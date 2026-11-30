@@ -5,7 +5,11 @@ import path from 'node:path'
 import { GUIA_ARTICLES } from '@/components/guia/guia-articles'
 import { GUIA_PATH } from '@/components/guia/guia-head'
 import { SOCIAL_LINKS } from '@/components/landing/onside-landing-content'
-import { HOME_STRUCTURED_DATA, jsonLd } from './structured-data'
+import {
+  HOME_STRUCTURED_DATA,
+  jsonLd,
+  ONSIDE_DEFINITION
+} from './structured-data'
 
 const PUBLIC = path.join(import.meta.dir, '../../public')
 
@@ -126,6 +130,12 @@ describe('llms.txt (llmstxt.org)', () => {
     const [titulo, , resumo] = llms.split('\n')
     expect(titulo).toBe('# Onside')
     expect(resumo?.startsWith('> ')).toBe(true)
+  })
+
+  it('abre com a mesma definição do Organization', () => {
+    const resumo = llms.split('\n')[2]
+    expect(resumo?.startsWith(`> ${ONSIDE_DEFINITION}`)).toBe(true)
+    expect(doTipo('Organization')?.description).toBe(ONSIDE_DEFINITION)
   })
 
   it('não diz que as páginas de bar exigem conta', () => {

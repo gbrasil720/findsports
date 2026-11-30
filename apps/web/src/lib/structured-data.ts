@@ -19,6 +19,14 @@ const ORGANIZATION_ID = `${HOME_URL}#organization`
 
 const SITE_NAME = 'Onside'
 
+/**
+ * Definição da marca, idêntica no `description` do `Organization` e na
+ * abertura do `llms.txt` (o teste confere). Diz que é um app brasileiro e que
+ * não é a Onside.io, com quem buscadores e IAs vinham confundindo a Onside.
+ */
+export const ONSIDE_DEFINITION =
+  'Onside é um app brasileiro, de São Paulo, que mostra quais bares vão passar cada jogo, com telão, som, preço médio e distância. Não tem relação com a Onside.io.'
+
 export const HOME_STRUCTURED_DATA = {
   '@context': 'https://schema.org',
   '@graph': [
@@ -45,8 +53,7 @@ export const HOME_STRUCTURED_DATA = {
         height: 512
       },
       email: 'contato@onside.sh',
-      description:
-        'A Onside mostra aos torcedores os bares que vão passar o jogo, com ambiente, preço médio e distância.',
+      description: ONSIDE_DEFINITION,
       areaServed: 'BR',
       sameAs: SOCIAL_LINKS.map((rede) => rede.href)
     },
