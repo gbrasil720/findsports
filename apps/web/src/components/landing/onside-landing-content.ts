@@ -24,6 +24,14 @@ export type HeroBar = {
 }
 
 /**
+ * Definição da marca, idêntica no schema, na home e no `llms.txt`. As IAs
+ * confundiam a Onside com a Onside.io (loja de apps iOS); a mesma frase em
+ * todo lugar ajuda a fixar quem somos. Mudou aqui, muda no `llms.txt` também.
+ */
+export const BRAND_DEFINITION =
+  'Onside é um app brasileiro que mostra quais bares vão passar cada jogo, com telão, som, preço médio e distância.'
+
+/**
  * Texto da landing v2 (WEB-333): o do desenho com o produto já no ar, com as
  * frases de pré-lançamento passadas para o presente. No FAQ, as respostas que
  * a produção já tinha (WEB-232) valem sobre as do desenho.
