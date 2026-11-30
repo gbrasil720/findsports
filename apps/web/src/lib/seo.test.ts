@@ -39,6 +39,17 @@ describe('JSON-LD da home (nome do site no Google)', () => {
     expect(org.sameAs).toEqual(SOCIAL_LINKS.map((rede) => rede.href))
   })
 
+  it('Organization se diferencia da Onside.io: app brasileiro, sem nome parecido', () => {
+    const org = doTipo('Organization') as No
+    expect(org.alternateName).toEqual(['Onside App', 'onside.sh'])
+    expect(String(org.disambiguatingDescription)).toContain('App brasileiro')
+    expect(org.areaServed).toMatchObject({ identifier: 'BR' })
+    expect(org.foundingLocation).toMatchObject({
+      address: { addressLocality: 'São Paulo', addressCountry: 'BR' }
+    })
+    expect(JSON.stringify(org.alternateName)).not.toContain('.io')
+  })
+
   it('o WebSite aponta para a Organization como publisher', () => {
     const site = doTipo('WebSite') as No
     expect(site.publisher).toEqual({ '@id': doTipo('Organization')?.['@id'] })

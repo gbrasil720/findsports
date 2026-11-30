@@ -43,7 +43,7 @@ export const HOME_STRUCTURED_DATA = {
       '@type': 'Organization',
       '@id': ORGANIZATION_ID,
       name: SITE_NAME,
-      alternateName: 'onside.sh',
+      alternateName: ['Onside App', 'onside.sh'],
       url: HOME_URL,
       // Quadrado, acima dos 112 px que o Google pede para logo.
       logo: {
@@ -54,7 +54,24 @@ export const HOME_STRUCTURED_DATA = {
       },
       email: 'contato@onside.sh',
       description: ONSIDE_DEFINITION,
-      areaServed: 'BR',
+      disambiguatingDescription:
+        'App brasileiro para achar bar que passa o jogo. Não é a Onside.io.',
+      foundingLocation: {
+        '@type': 'Place',
+        name: 'São Paulo, SP, Brasil',
+        address: {
+          '@type': 'PostalAddress',
+          addressLocality: 'São Paulo',
+          addressRegion: 'SP',
+          addressCountry: 'BR'
+        }
+      },
+      areaServed: { '@type': 'Country', name: 'Brasil', identifier: 'BR' },
+      knowsAbout: [
+        'bares que transmitem jogos',
+        'transmissão de jogos em bares',
+        'futebol'
+      ],
       sameAs: SOCIAL_LINKS.map((rede) => rede.href)
     },
     {
