@@ -51,7 +51,7 @@ export const LANDING_COPY = {
       '(ótima)',
       'resposta.'
     ],
-    body: 'Com a Onside, você vai encontrar bares com a melhor infraestrutura para chamar seus amigos e assistir ao jogo, comparando localização e preço antes de sair de casa.',
+    body: BRAND_DEFINITION,
     ctaLead:
       'Acesse gratuitamente pelo navegador, sem baixar nada, e encontre o bar perfeito para assistir ao seu próximo jogo',
     secondaryCta: 'Como funciona',
