@@ -47,6 +47,10 @@ export const HOME_STRUCTURED_DATA = {
       },
       email: 'contato@onside.sh',
       description: BRAND_DEFINITION,
+      // Separa a marca da Onside.io (loja de apps iOS), com quem as IAs
+      // chegaram a confundir a Onside.
+      disambiguatingDescription:
+        'App brasileiro para achar bar que passa o jogo. Não tem relação com a Onside.io.',
       areaServed: 'BR',
       sameAs: SOCIAL_LINKS.map((rede) => rede.href)
     },
