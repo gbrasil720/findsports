@@ -36,7 +36,7 @@ export const HOME_STRUCTURED_DATA = {
       '@type': 'Organization',
       '@id': ORGANIZATION_ID,
       name: SITE_NAME,
-      alternateName: 'onside.sh',
+      alternateName: ['Onside App', 'onside.sh'],
       url: HOME_URL,
       // Quadrado, acima dos 112 px que o Google pede para logo.
       logo: {
