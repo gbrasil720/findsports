@@ -1,4 +1,5 @@
 import {
+  BRAND_DEFINITION,
   FAQ_ITEMS,
   SOCIAL_LINKS
 } from '@/components/landing/onside-landing-content'
@@ -45,8 +46,7 @@ export const HOME_STRUCTURED_DATA = {
         height: 512
       },
       email: 'contato@onside.sh',
-      description:
-        'A Onside mostra aos torcedores os bares que vão passar o jogo, com ambiente, preço médio e distância.',
+      description: BRAND_DEFINITION,
       areaServed: 'BR',
       sameAs: SOCIAL_LINKS.map((rede) => rede.href)
     },
