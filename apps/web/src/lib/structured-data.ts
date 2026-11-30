@@ -51,7 +51,13 @@ export const HOME_STRUCTURED_DATA = {
       // chegaram a confundir a Onside.
       disambiguatingDescription:
         'App brasileiro para achar bar que passa o jogo. Não tem relação com a Onside.io.',
-      areaServed: 'BR',
+      foundingLocation: { '@type': 'Country', name: 'Brasil' },
+      areaServed: { '@type': 'Country', name: 'Brasil' },
+      knowsAbout: [
+        'Bares que transmitem jogos',
+        'Transmissão de jogos de futebol em bares',
+        'Onde assistir futebol'
+      ],
       sameAs: SOCIAL_LINKS.map((rede) => rede.href)
     },
     {
