@@ -4,7 +4,11 @@ import path from 'node:path'
 
 import { GUIA_ARTICLES } from '@/components/guia/guia-articles'
 import { GUIA_PATH } from '@/components/guia/guia-head'
-import { SOCIAL_LINKS } from '@/components/landing/onside-landing-content'
+import {
+  BRAND_DEFINITION,
+  LANDING_COPY,
+  SOCIAL_LINKS
+} from '@/components/landing/onside-landing-content'
 import { HOME_STRUCTURED_DATA, jsonLd } from './structured-data'
 
 const PUBLIC = path.join(import.meta.dir, '../../public')
@@ -33,6 +37,20 @@ describe('JSON-LD da home (nome do site no Google)', () => {
     const arquivo = path.join(PUBLIC, new URL(logo.url).pathname)
     expect(fs.existsSync(arquivo)).toBe(true)
     expect(org.sameAs).toEqual(SOCIAL_LINKS.map((rede) => rede.href))
+  })
+
+  it('a mesma definição da marca na Organization, na home e no llms.txt', () => {
+    const org = doTipo('Organization') as No
+    expect(org.description).toBe(BRAND_DEFINITION)
+    expect(LANDING_COPY.hero.body).toBe(BRAND_DEFINITION)
+    const llms = fs.readFileSync(path.join(PUBLIC, 'llms.txt'), 'utf8')
+    expect(llms.split('\n')[2]).toStartWith(`> ${BRAND_DEFINITION}`)
+  })
+
+  it('a Organization se separa da Onside.io sem se apresentar como ela', () => {
+    const org = doTipo('Organization') as No
+    expect(org.disambiguatingDescription).toContain('Onside.io')
+    expect(org.alternateName).toEqual(['Onside App', 'onside.sh'])
   })
 
   it('o WebSite aponta para a Organization como publisher', () => {
