@@ -1,6 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { TACA_SVG } from './taca-still'
-import { TACA_TINTA_SVG } from './taca-tinta'
 
 /** As cenas do palco que o web usa (o app tem mais). */
 export type JulesEstado =
@@ -22,8 +20,9 @@ type Palco = Window & {
 const REAGE_EM_MS = 700
 
 /**
- * O Jules no web (WEB-554, WEB-555). Primeiro a taça parada em SVG, que já
- * sai no HTML do servidor; depois de a página carregar, o palco do app
+ * O Jules no web (WEB-554, WEB-555). Primeiro a taça parada, uma imagem SVG
+ * de `public/jules` (25 KB que não entram no JavaScript de entrada: a página
+ * de erro vai em toda página); depois de a página carregar, o palco do app
  * (`/jules/stage.html`, ~76 KB, gerado por `apps/mobile/scripts/mascot`) num
  * iframe do mesmo domínio, que troca de lugar com ela quando fica pronto.
  * Nada disso entra no JavaScript de entrada além deste componente, e com
@@ -121,11 +120,12 @@ export function Jules({
 
   return (
     <div className={className} aria-hidden="true">
-      <span
+      <img
         className="jules-parado"
+        src={tinta ? '/jules/taca-tinta.svg' : '/jules/taca.svg'}
+        alt=""
+        draggable={false}
         style={pronto ? { visibility: 'hidden' } : undefined}
-        // biome-ignore lint/security/noDangerouslySetInnerHtml: SVG estático gerado, sem dado de usuário
-        dangerouslySetInnerHTML={{ __html: tinta ? TACA_TINTA_SVG : TACA_SVG }}
       />
       {montar ? (
         <iframe

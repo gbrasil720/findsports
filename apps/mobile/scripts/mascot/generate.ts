@@ -115,12 +115,12 @@ await writeFile(
   webStill,
   `${header}export const TACA_SVG = ${JSON.stringify(decorative)}\n`
 )
-// Um arquivo por cor: quem só usa uma não carrega as duas (~25 KB cada).
-const webInk = join(app, '../web/src/components/jules/taca-tinta.ts')
-await writeFile(
-  webInk,
-  `${header}\n/** A taça em tinta, com olhos acid, para fundo acid. */\nexport const TACA_TINTA_SVG = ${JSON.stringify(ink)}\n`
-)
+// A taça parada do componente `Jules` do web é imagem, não texto no JavaScript:
+// a página de erro entra no JavaScript de entrada de toda página, e cada taça
+// pesa ~25 KB. Uma por cor (a de tinta é a dos painéis acid).
+const webPublic = join(app, '../web/public/jules')
+await writeFile(join(webPublic, 'taca.svg'), `${decorative}\n`)
+await writeFile(join(webPublic, 'taca-tinta.svg'), `${ink}\n`)
 // No formato do Biome, para o arquivo gerado não mudar a cada `bun run check`.
 Bun.spawnSync([
   'bunx',
@@ -128,8 +128,7 @@ Bun.spawnSync([
   'format',
   '--write',
   join(app, 'components/ai/mascot-still.ts'),
-  webStill,
-  webInk
+  webStill
 ])
 console.log(
   `stage.html ${Math.round(html.length / 1024)} KB, mascot-still.ts ${Math.round(still.length / 1024)} KB`

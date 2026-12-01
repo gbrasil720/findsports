@@ -1728,7 +1728,8 @@ invente layout que o projeto não tem.
   (mensagem `stamp` do palco, WEB-546). O convite só aparece com a IA disponível
   (`useAiReady`, `components/ai/ready.ts`: `ai.enabled`, que é pública, e
   `ai.status` para o torcedor). **No web** o Jules é `components/jules/jules.tsx`:
-  a taça parada em SVG (`taca-still.ts` e `taca-tinta.ts`, gerados com o palco)
+  a taça parada como imagem (`public/jules/taca.svg` e `taca-tinta.svg`, gerados com
+  o palco; fora do JavaScript de entrada, que a página de erro leva a toda página)
   e, depois do `load`, o mesmo palco num iframe (`public/jules/stage.html`,
   configurado pelo fragmento da URL), com o cursor da página repassado aos
   olhos; com "reduzir movimento", só a taça. Usam: as páginas de erro (WEB-554:
