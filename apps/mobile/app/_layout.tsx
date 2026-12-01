@@ -172,6 +172,20 @@ export default function Layout() {
                 />
                 {/* "Vou assistir aqui" (3d): folha nativa do iOS, quase alta. Fundo
                 transparente: é o que deixa o iOS 26 desenhar o vidro dela. */}
+                {/* "Compartilhar jogo": folha sólida alta, escura. */}
+                <Stack.Screen
+                  name="compartilhar/[eventId]"
+                  options={
+                    phone || Platform.OS !== 'ios'
+                      ? {
+                          presentation: 'formSheet',
+                          sheetAllowedDetents: [1],
+                          sheetGrabberVisible: true,
+                          contentStyle: { backgroundColor: '#12120f' }
+                        }
+                      : { presentation: 'pageSheet' }
+                  }
+                />
                 <Stack.Screen
                   name="vou/[barId]"
                   options={

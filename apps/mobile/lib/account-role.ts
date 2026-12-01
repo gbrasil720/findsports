@@ -75,6 +75,7 @@ const OWNER = new Set([
 // entrar. O resto é do torcedor: tela nova cai lá sem ninguém lembrar.
 const SHARED = new Set([
   'bar',
+  'compartilhar',
   'foto',
   'fotos',
   'configuracoes',

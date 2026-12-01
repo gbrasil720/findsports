@@ -118,13 +118,19 @@ export default function NovoJogo() {
     const target = box.y + box.height + 12 - footTop.current
     if (target > scrollY.current) scroll.current?.scrollTo({ y: target })
   }
-  const done = () => {
+  const done = (eventId?: string) => {
     haptic.success()
     queryClient.invalidateQueries()
     if (first && picked)
       return router.replace({
         pathname: '/jogo-no-ar',
-        params: { title: picked.title, startsAt: picked.startsAt }
+        params: { title: picked.title, startsAt: picked.startsAt, eventId }
+      })
+    // Jogo novo publicado: a folha de divulgar no lugar do formulário.
+    if (eventId)
+      return router.replace({
+        pathname: '/compartilhar/[eventId]',
+        params: { eventId }
       })
     router.back()
   }
@@ -133,10 +139,16 @@ export default function NovoJogo() {
     setProblem(errorMessage(error, 'Não deu para salvar. Tente de novo.'))
   }
   const create = useMutation(
-    trpc.pub.createEvent.mutationOptions({ onSuccess: done, onError: fail })
+    trpc.pub.createEvent.mutationOptions({
+      onSuccess: (created) => done(created?.eventId),
+      onError: fail
+    })
   )
   const update = useMutation(
-    trpc.pub.updateEvent.mutationOptions({ onSuccess: done, onError: fail })
+    trpc.pub.updateEvent.mutationOptions({
+      onSuccess: () => done(),
+      onError: fail
+    })
   )
 
   const list_ = (suggestions.data ?? []).filter((game) =>

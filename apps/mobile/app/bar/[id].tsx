@@ -599,10 +599,20 @@ export function BarDetail({
       ],
       'plain-text'
     )
-  const share = () =>
+  // Com jogo à frente, o cartão do jogo (folha "Compartilhar"); sem, o link.
+  const share = () => {
+    const game = games[0]
+    if (game) {
+      router.push({
+        pathname: '/compartilhar/[eventId]',
+        params: { eventId: game.id }
+      })
+      return
+    }
     Share.share({
       message: `${data?.name ?? name} na Onside: ${env.EXPO_PUBLIC_SERVER_URL}/pub/${id}`
     })
+  }
 
   // As seções da página, na ordem do celular; fora dele, em duas colunas.
   // O jogo de hoje no bar (2g): o cartão de tinta, com a oferta dentro.

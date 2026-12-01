@@ -26,9 +26,10 @@ export default function JogoNoAr() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   useStatusBar(palette.dark ? 'light' : 'dark')
-  const { title, startsAt } = useLocalSearchParams<{
+  const { title, startsAt, eventId } = useLocalSearchParams<{
     title?: string
     startsAt?: string
+    eventId?: string
   }>()
   const owner = useOwnerBar()
   const bar = owner.bar
@@ -164,16 +165,22 @@ export default function JogoNoAr() {
             accessibilityRole="button"
             style={{ flex: 1 }}
             onPress={() =>
-              Share.share({
-                message: `${bar?.name} vai passar ${title}${when ? ` (${when})` : ''}. Marca que vai: ${link}`
-              })
+              // O cartão do jogo (folha "Compartilhar"); sem o jogo, o texto.
+              eventId
+                ? router.push({
+                    pathname: '/compartilhar/[eventId]',
+                    params: { eventId }
+                  })
+                : Share.share({
+                    message: `${bar?.name} vai passar ${title}${when ? ` (${when})` : ''}. Marca que vai: ${link}`
+                  })
             }
           >
             <HardShadow color="#7f9a12" offset={4} radius={999} />
             <View style={[styles.button, { backgroundColor: ACID }]}>
               <Icon name="share" size={18} color={INK} />
               <Text style={[text(16, 'Bold', 1.2), { color: INK }]}>
-                WhatsApp
+                {eventId ? 'Divulgar' : 'WhatsApp'}
               </Text>
             </View>
           </Pressable>
