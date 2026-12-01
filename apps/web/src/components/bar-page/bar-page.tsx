@@ -9,6 +9,7 @@ import { useNavigate, useRouteContext } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { pinDoPlano } from '@/components/app/map-icons'
+import { useCompartilhar } from '@/components/compartilhar/compartilhar'
 import { Foto } from '@/components/foto'
 import { GUIA_FOOTER_LINKS } from '@/components/landing/onside-landing-content'
 import { Logo } from '@/components/landing/v3/icons'
@@ -95,7 +96,7 @@ export type Neighbor = {
 /** O que a `?acao=` pode fazer na página do bar. */
 type AcaoDaPagina = { tipo: 'vou' | 'fav'; id: string } | { tipo: 'app' }
 
-export type BarPageSearch = { jogo?: string; acao?: string }
+export type BarPageSearch = { jogo?: string; acao?: string; ref?: string }
 
 type Props = {
   bar: LiveBar
@@ -404,7 +405,13 @@ export function BarPage({
     else setConfirm(daPagina)
   }, [acaoTexto, session, viewer.data, bar.id, bar.events, game])
 
+  const compartilhar = useCompartilhar()
   const share = async () => {
+    // Com jogo, o cartão do jogo (folha "Compartilhar"); sem jogo, o link do bar.
+    if (game && gameState(game, now) !== 'ended') {
+      compartilhar.open(game.id)
+      return
+    }
     const text = shareText(bar, game, now)
     if (typeof navigator.share === 'function') {
       try {
@@ -734,6 +741,7 @@ export function BarPage({
           onClose={() => setModal(null)}
         />
       ) : null}
+      {compartilhar.node}
       {modal === 'share' ? (
         <ShareModal
           bar={bar}

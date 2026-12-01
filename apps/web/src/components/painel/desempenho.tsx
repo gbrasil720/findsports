@@ -403,6 +403,8 @@ export function DesempenhoPage() {
         <Classicos data={d} vs={vs} />
       ) : null}
 
+      <Compartilhamentos />
+
       {creating ? (
         <NovoJogo mode={{ kind: 'new' }} onClose={() => setCreating(false)} />
       ) : null}
@@ -1015,6 +1017,49 @@ function Classicos({
           </p>
         </>
       )}
+    </section>
+  )
+}
+
+/**
+ * Os cartões de compartilhar dos jogos do bar nos últimos 30 dias: quantos o
+ * bar mandou, quantos torcedores mandaram e quantas vezes os links foram
+ * abertos (robô de prévia não conta). Some sem nenhum link.
+ */
+function Compartilhamentos() {
+  const trpc = useTRPC()
+  const stats = useQuery({
+    ...trpc.share.barStats.queryOptions(),
+    meta: { errorToast: false }
+  })
+  const d = stats.data
+  if (!d || d.bar + d.fans === 0) return null
+  return (
+    <section className="pn-card pn-sec" aria-labelledby="pn-shr-t">
+      <div className="pn-chd">
+        <h3 id="pn-shr-t">Jogos compartilhados</h3>
+        <small>últimos 30 dias</small>
+      </div>
+      <div className="pn-nums">
+        <div>
+          <b>{fmt(d.bar)}</b>
+          <span>{d.bar === 1 ? 'link seu' : 'links seus'}</span>
+        </div>
+        <div>
+          <b>{fmt(d.fans)}</b>
+          <span>
+            {d.fans === 1 ? 'link de torcedor' : 'links de torcedores'}
+          </span>
+        </div>
+        <div>
+          <b>{fmt(d.opens)}</b>
+          <span>{d.opens === 1 ? 'abertura' : 'aberturas'} dos links</span>
+        </div>
+      </div>
+      <p className="pn-note">
+        Conta quem abriu o link do cartão, de qualquer jogo seu. A prévia do
+        WhatsApp não conta como abertura.
+      </p>
     </section>
   )
 }

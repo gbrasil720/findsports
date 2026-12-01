@@ -16,6 +16,7 @@ import {
   getDeleteErrorMessage
 } from '@/components/admin/events-manager'
 import { useMinuteNow } from '@/components/app/minute-tick'
+import { useCompartilhar } from '@/components/compartilhar/compartilhar'
 import {
   Add,
   Arrow,
@@ -133,6 +134,7 @@ export function JogosPage({
   const [weekOffset, setWeekOffset] = useState(0)
   const [selected, setSelected] = useState<string | null>(initialId ?? null)
   const [sheet, setSheet] = useState<NovoJogoMode | null>(null)
+  const compartilhar = useCompartilhar()
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const analytics = useEventAnalytics(analyticsRange, all)
   // Jogo passado aberto por link (`?jogo=`) antes de a grade carregar.
@@ -317,6 +319,7 @@ export function JogosPage({
         )
       }}
       onEdit={() => setSheet({ kind: 'edit', event: shown })}
+      onShare={() => compartilhar.open(shown.id)}
       onDuplicate={() => setSheet({ kind: 'duplicate', event: shown })}
       onDelete={() => {
         del.reset()
@@ -553,7 +556,14 @@ export function JogosPage({
         <DetalheFolha onClose={() => setSelected(null)}>{detail}</DetalheFolha>
       ) : null}
 
-      {sheet ? <NovoJogo mode={sheet} onClose={() => setSheet(null)} /> : null}
+      {sheet ? (
+        <NovoJogo
+          mode={sheet}
+          onClose={() => setSheet(null)}
+          onPublished={compartilhar.open}
+        />
+      ) : null}
+      {compartilhar.node}
 
       {deleting ? (
         <EventDeleteDialog
@@ -893,6 +903,7 @@ function Detalhe({
   patchError,
   onPatch,
   onEdit,
+  onShare,
   onDuplicate,
   onDelete
 }: {
@@ -915,6 +926,7 @@ function Detalhe({
     publish?: true
   }) => void
   onEdit: () => void
+  onShare: () => void
   onDuplicate: () => void
   onDelete: () => void
 }) {
@@ -1140,6 +1152,14 @@ function Detalhe({
             onClick={() => onPatch({ publish: true })}
           >
             {saving ? 'Publicando…' : 'Publicar'}
+          </button>
+        ) : state !== 'past' ? (
+          <button
+            type="button"
+            className="pn-btn pn-acid pn-sm"
+            onClick={onShare}
+          >
+            Divulgar
           </button>
         ) : null}
         <button

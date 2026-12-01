@@ -152,10 +152,13 @@ function initialOf(mode: NovoJogoMode) {
 export function NovoJogo({
   mode,
   onClose,
+  onPublished,
   elite
 }: {
   mode: NovoJogoMode
   onClose: () => void
+  /** O jogo novo publicado (não rascunho): Jogos abre "Divulgue o jogo". */
+  onPublished?: (eventId: string) => void
   /**
    * Fora do painel (o "Seu primeiro jogo" do cadastro) não há o contexto do
    * layout: quem abre diz se o bar é Elite. Sem isso, vale o do painel.
@@ -183,7 +186,12 @@ export function NovoJogo({
             <Close size={18} />
           </button>
         </header>
-        <Formulario mode={mode} onDone={onClose} elite={elite} />
+        <Formulario
+          mode={mode}
+          onDone={onClose}
+          onPublished={onPublished}
+          elite={elite}
+        />
       </div>
     </FolhaNativa>
   )
@@ -192,10 +200,12 @@ export function NovoJogo({
 function Formulario({
   mode,
   onDone,
+  onPublished,
   elite: eliteProp
 }: {
   mode: NovoJogoMode
   onDone: () => void
+  onPublished?: (eventId: string) => void
   elite?: boolean
 }) {
   const trpc = useTRPC()
@@ -480,14 +490,15 @@ function Formulario({
         ...(!publicar && { draft: true })
       },
       {
-        onSuccess: () =>
-          publicar
-            ? analytics.eventCreated({
-                championship,
-                sport: selectedSport?.name ?? sportId,
-                has_teams: participantIds.length > 0
-              })
-            : undefined
+        onSuccess: (created) => {
+          if (!publicar) return
+          analytics.eventCreated({
+            championship,
+            sport: selectedSport?.name ?? sportId,
+            has_teams: participantIds.length > 0
+          })
+          if (created?.eventId) onPublished?.(created.eventId)
+        }
       }
     )
   }
