@@ -121,7 +121,7 @@ export default function LevelUp() {
         <Text style={[text(15, 'Regular', 1.45), styles.line]}>
           {level.unlocked} {level.unlocked === 1 ? 'conquista' : 'conquistas'}.
           {medal
-            ? ` A ${medal.name} fechou a conta${medal.where ? `, no ${medal.where}` : ''}.`
+            ? ` A ${medal.name} fechou a conta${medal.where ? (/^No /.test(medal.where) ? `, n${medal.where.slice(1)}` : `, no ${medal.where}`) : ''}.`
             : ''}
         </Text>
       </Animated.View>
