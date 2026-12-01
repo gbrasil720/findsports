@@ -3,6 +3,7 @@ import {
   boolean,
   check,
   customType,
+  date,
   doublePrecision,
   foreignKey,
   index,
@@ -26,6 +27,7 @@ import {
 } from '../bar-gallery'
 import { AVERAGE_SPEND_MAX_CENTS, MENU_URL_MAX_LENGTH } from '../bar-menu'
 import { HOUSE_OFFER_MAX_LENGTH } from '../house-offer'
+import type { ProfileAlert } from '../profile-alerts'
 import { user } from './auth'
 import { barRating } from './rating'
 import { reviewStatusEnum } from './review-status'
@@ -593,6 +595,25 @@ export const barTeam = pgTable(
   ]
 )
 
+/**
+ * Alerta de perfil incompleto (painel do bar): uma linha por bar e assunto.
+ * `dismissed_until` é o "Agora não" (3 dias); `shown_on` é o último dia de
+ * Brasília em que o assunto foi mostrado, o que deixa o servidor perceber que
+ * ele foi resolvido ou dispensado hoje sem mexer nas mutations de cada campo.
+ */
+export const barProfileAlert = pgTable(
+  'bar_profile_alert',
+  {
+    barId: text('bar_id')
+      .notNull()
+      .references(() => bar.id, { onDelete: 'cascade' }),
+    alert: text('alert').$type<ProfileAlert>().notNull(),
+    dismissedUntil: timestamp('dismissed_until', { withTimezone: true }),
+    shownOn: date('shown_on')
+  },
+  (table) => [primaryKey({ columns: [table.barId, table.alert] })]
+)
+
 export const subscription = pgTable(
   'subscription',
   {
@@ -651,6 +672,33 @@ export const subscription = pgTable(
       'subscription_billing_interval_check',
       sql`${table.billingInterval} in ('month', 'year')`
     )
+  ]
+)
+
+/**
+ * Teste grátis do cadastro, um por e-mail (relatório de vulnerabilidades,
+ * 20/11/2026). Uma linha por `completePub`: `granted` diz se aquele bar ganhou
+ * o teste. Sem FK para `user` e com `bar_id` anulado na exclusão: a linha
+ * sobrevive à conta, senão excluir e cadastrar de novo daria outro teste.
+ * E-mail e endereço vão como HMAC com o `BETTER_AUTH_SECRET`
+ * (`packages/api/src/lib/trial-grant.ts`), sem dado pessoal.
+ */
+export const trialGrant = pgTable(
+  'trial_grant',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    emailHash: text('email_hash').notNull(),
+    addressHash: text('address_hash'),
+    barId: text('bar_id').references(() => bar.id, { onDelete: 'set null' }),
+    granted: boolean('granted').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull()
+  },
+  (table) => [
+    index('trial_grant_email_hash_idx').on(table.emailHash),
+    index('trial_grant_address_hash_idx').on(table.addressHash),
+    index('trial_grant_bar_id_idx').on(table.barId)
   ]
 )
 

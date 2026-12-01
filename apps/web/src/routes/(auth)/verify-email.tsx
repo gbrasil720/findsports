@@ -1,6 +1,8 @@
+import { isMicrosoftConsumerEmail } from '@findsports_oficial/db/microsoft-mail'
 import { useMutation } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
+import AlertCircle from 'reicon-react/icons/AlertCircle'
 import Check from 'reicon-react/icons/Check'
 import Envelope from 'reicon-react/icons/Envelope'
 import Loader from 'reicon-react/icons/Loader'
@@ -42,6 +44,8 @@ const PANEL: AuthPanel = {
   items: ['Confirme o e-mail e siga para o próximo passo']
 }
 
+const RESEND_COOLDOWN = 60
+
 export const Route = createFileRoute('/(auth)/verify-email')({
   head: () =>
     pageHead({
@@ -63,6 +67,12 @@ function VerifyEmailPage() {
   const [email, setEmail] = useState('')
   const [checking, setChecking] = useState(false)
   const [resending, setResending] = useState(false)
+  // Segundos até liberar o reenvio (WEB-526), os mesmos 60 do app: o link
+  // acabou de sair, e repetir em seguida só gasta a cota do dia. Conta pelo
+  // relógio, não por tique: aba suspensa ou timer atrasado não estica a espera.
+  const [resendAt, setResendAt] = useState(0)
+  const [now, setNow] = useState(() => Date.now())
+  const cooldown = Math.max(0, Math.ceil((resendAt - now) / 1000))
   const [pubError, setPubError] = useState<string | null>(null)
   // WEB-248: sem sessão neste navegador (confirmou em outro aparelho) nenhum
   // dos dois botões resolve; o caminho é o login.
@@ -116,8 +126,9 @@ function VerifyEmailPage() {
         // inteiro, com a rotina.
         const { step: _step, ...payload } = draft
         let created = false
+        let trial = true
         try {
-          await completePub(payload)
+          trial = (await completePub(payload)).trial
           created = true
         } catch (err) {
           const concluido = mensagemOnboardingJaConcluido(err)
@@ -131,6 +142,12 @@ function VerifyEmailPage() {
         }
         localStorage.removeItem(PUB_ONBOARDING_DRAFT_KEY)
         await refreshSessionCache()
+        // Sem teste (o e-mail já usou o seu) o bar fica fora do ar até
+        // contratar: sem comprovante, direto ao plano.
+        if (!trial) {
+          navigate({ to: '/plan' })
+          return
+        }
         const comprovante = created ? await finishSignup(payload) : null
         if (comprovante) setReceipt(comprovante)
         else navigate({ to: PUB_LIVE_PATH })
@@ -152,7 +169,27 @@ function VerifyEmailPage() {
   }, [callbackUrl, completePub, finishSignup, navigate])
 
   useEffect(() => {
-    setEmail(readPendingEmail())
+    if (now >= resendAt) return
+    const timer = setTimeout(
+      () => setNow(Date.now()),
+      Math.min(1000, resendAt - now)
+    )
+    return () => clearTimeout(timer)
+  }, [now, resendAt])
+
+  const startCooldown = useCallback(() => {
+    const t = Date.now()
+    setNow(t)
+    setResendAt(t + RESEND_COOLDOWN * 1000)
+  }, [])
+
+  useEffect(() => {
+    const pending = readPendingEmail()
+    setEmail(pending)
+    if (pending) startCooldown()
+  }, [startCooldown])
+
+  useEffect(() => {
     if (new URLSearchParams(window.location.search).get('confirmed') === '1') {
       void continueVerified()
     }
@@ -181,6 +218,7 @@ function VerifyEmailPage() {
       )
       return
     }
+    startCooldown()
     toast.success('Se o endereço estiver cadastrado, um novo link foi enviado.')
   }
 
@@ -218,10 +256,23 @@ function VerifyEmailPage() {
             {email ? <strong>{email}</strong> : 'o endereço cadastrado'}. Ele
             confirma que a conta é realmente sua e libera o próximo passo.
           </p>
+          {isMicrosoftConsumerEmail(email) ? (
+            <div className="ent-spam" role="note">
+              <AlertCircle size={22} color="currentColor" aria-hidden="true" />
+              <div>
+                <p className="ent-spam-t">Olhe também o lixo eletrônico</p>
+                <p>
+                  O Hotmail e o Outlook às vezes mandam a mensagem da Onside
+                  para lá. Achou? Marque como “Não é lixo eletrônico” (ou “Não é
+                  spam”) para as próximas chegarem na caixa de entrada.
+                </p>
+              </div>
+            </div>
+          ) : null}
           <ol className="my-7 grid gap-3 text-sm">
             <li className="flex items-center gap-3">
               <Check size={18} color="currentColor" aria-hidden="true" /> Abra o
-              e-mail do Onside.
+              e-mail da Onside.
             </li>
             <li className="flex items-center gap-3">
               <Check size={18} color="currentColor" aria-hidden="true" />
@@ -252,10 +303,22 @@ function VerifyEmailPage() {
             <button
               type="button"
               onClick={resend}
-              disabled={resending}
+              disabled={resending || cooldown > 0}
               className="onside-btn onside-btn-outline ent-full"
             >
-              {resending ? 'Reenviando…' : 'Reenviar link'}
+              {resending ? (
+                'Reenviando…'
+              ) : cooldown > 0 ? (
+                <span>
+                  Reenviar em{' '}
+                  <span className="tabular-nums">
+                    {Math.floor(cooldown / 60)}:
+                    {String(cooldown % 60).padStart(2, '0')}
+                  </span>
+                </span>
+              ) : (
+                'Reenviar link'
+              )}
             </button>
           </div>
           {captchaOn ? captcha.widget : null}

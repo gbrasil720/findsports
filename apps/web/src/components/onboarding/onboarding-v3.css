@@ -360,12 +360,20 @@
   }
 }
 
-.lp3.ob3 .onside-chip[aria-pressed="true"],
-.lp3.ob3 .onside-chip[aria-pressed="true"]:hover:not(:disabled) {
+.lp3.ob3 .onside-chip[aria-pressed="true"] {
   background: var(--card);
   box-shadow:
     inset 0 0 0 2px var(--ink),
     var(--shadow);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lp3.ob3 .onside-chip[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--card);
+    box-shadow:
+      inset 0 0 0 2px var(--ink),
+      var(--shadow);
+  }
 }
 
 .lp3.ob3 .ob-radius {
@@ -551,7 +559,7 @@
 .lp3.ob3.obb {
   display: flex;
   flex-direction: column;
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--paper);
 }
 
@@ -730,6 +738,17 @@
   font: 600 12px / 1 var(--body);
   letter-spacing: 0;
   text-transform: none;
+}
+
+/* O link ao lado do rótulo tem 24 px de altura: o toque ganha 36 sem mexer no desenho. */
+.lp3.ob3 .ob-fl-head > a {
+  position: relative;
+}
+
+.lp3.ob3 .ob-fl-head > a::before {
+  content: "";
+  position: absolute;
+  inset: -6px -4px;
 }
 
 .lp3.ob3 .ob-fl.auto :is(.onside-input, .onside-select) {
@@ -1682,12 +1701,20 @@
 
 .lp3.ob3 .ob-sports button[aria-pressed="true"],
 .lp3.ob3 .ob-radius button[aria-pressed="true"],
-.lp3.ob3 .ob-teams .onside-chip[aria-pressed="true"],
-.lp3.ob3 .ob-teams .onside-chip[aria-pressed="true"]:hover:not(:disabled) {
+.lp3.ob3 .ob-teams .onside-chip[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
   box-shadow: 0 4px 0 var(--acid);
   transform: translateY(-2px);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lp3.ob3 .ob-teams .onside-chip[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--ink);
+    color: var(--paper);
+    box-shadow: 0 4px 0 var(--acid);
+    transform: translateY(-2px);
+  }
 }
 
 .lp3.ob3 .ob-sports button[aria-pressed="true"] .e {
@@ -1814,9 +1841,9 @@
   align-items: center;
   justify-content: center;
   gap: 22px;
-  min-height: calc(100vh - 77px);
+  min-height: calc(100dvh - 77px);
   padding: 40px 34px;
-  color: #f4efe6;
+  color: #f1eee6;
   text-align: center;
 }
 
@@ -1844,7 +1871,7 @@
 
 .lp3.ob3 .ob-tv .phone {
   width: auto;
-  height: min(545px, 62vh);
+  height: min(545px, 62svh);
 }
 
 .lp3.ob3 .ob-tv-cap {
@@ -2027,6 +2054,176 @@
   margin-top: 32px;
 }
 
+/* ─── Horário: atalhos, a semana e o interruptor de cada dia ─── */
+.lp3.ob3 .ob-kick {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted);
+  font: 600 12px / 1.3 var(--mono);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.lp3.ob3 .ob-quick {
+  margin-top: 22px;
+}
+
+.lp3.ob3 .ob-hrs {
+  margin: 16px 0 0;
+  padding: 6px 20px;
+  border-radius: 22px;
+  background: var(--card);
+  box-shadow: var(--shadow);
+  list-style: none;
+}
+
+.lp3.ob3 .ob-hrs li {
+  display: grid;
+  grid-template-columns: 52px auto minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  min-height: 64px;
+  padding: 10px 0;
+}
+
+.lp3.ob3 .ob-hrs li + li {
+  border-top: 1px solid var(--line);
+}
+
+.lp3.ob3 .ob-hrs .d {
+  font: 400 20px / 1 var(--display);
+}
+
+.lp3.ob3 .ob-hrs .tt {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  color: var(--muted);
+}
+
+.lp3.ob3 .ob-hrs input[type="time"] {
+  min-width: 0;
+  height: 44px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--field);
+  color: var(--ink);
+  font: 500 15px var(--mono);
+  box-shadow: inset 0 0 0 1px var(--line2);
+}
+
+.lp3.ob3 .ob-hrs input[type="time"]:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+
+.lp3.ob3 .ob-hrs .closed {
+  justify-self: end;
+  color: var(--muted);
+  font: 500 13px var(--mono);
+}
+
+.lp3.ob3 .ob-tg {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--line2);
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.lp3.ob3 .ob-tg::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #f1eee6;
+  transition: transform 0.2s var(--ease);
+}
+
+.lp3.ob3 .ob-tg[aria-checked="true"] {
+  background: var(--acid);
+}
+
+.lp3.ob3 .ob-tg[aria-checked="true"]::after {
+  background: #12120f;
+  transform: translateX(22px);
+}
+
+/* 30 px de altura: o toque ganha 44 sem mexer no desenho. */
+.lp3.ob3 .ob-tg::before {
+  content: "";
+  position: absolute;
+  inset: -7px 0;
+}
+
+.lp3.ob3 .ob-tg:active {
+  scale: 0.97;
+}
+
+.lp3.ob3 .ob-tg:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+/* "aberto agora · até 00:00" na prévia, como o torcedor vê. */
+.lp3.ob3 .ob-pin mark {
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--acid);
+  color: #12120f;
+  font-weight: 600;
+}
+
+/* "Pular por agora" fica entre o Voltar e o Continuar. */
+.lp3.ob3 .ob-nav-row .ob-link {
+  margin-left: auto;
+  padding: 0 6px;
+}
+
+.lp3.ob3 .ob-nav-row .ob-link + .btn-acid {
+  margin-left: 0;
+}
+
+@media (max-width: 760px) {
+  .lp3.ob3 .ob-hrs {
+    padding: 4px 14px;
+  }
+
+  .lp3.ob3 .ob-hrs li {
+    grid-template-columns: 40px auto minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .lp3.ob3 .ob-hrs .d {
+    font-size: 17px;
+  }
+
+  .lp3.ob3 .ob-hrs .tt {
+    gap: 4px;
+  }
+
+  .lp3.ob3 .ob-hrs input[type="time"] {
+    padding: 0 6px;
+    font-size: 14px;
+  }
+
+  /* No celular o toque abre o seletor do sistema; o ícone só tirava espaço
+     ("05:00 PM" cortava em 390 px). */
+  .lp3.ob3 .ob-hrs input[type="time"]::-webkit-calendar-picker-indicator {
+    display: none;
+  }
+}
+
 /*
  * Movimento reduzido no cadastro do bar: o que subia, crescia ou afundava só
  * esmaece. No fim do arquivo para vencer as regras de cada peça.
@@ -2043,5 +2240,16 @@
   .lp3.ob3 .ob-stepper button:active:not(:disabled),
   .lp3.ob3 .ob-pc:active {
     transform: none;
+  }
+
+  .lp3.ob3 :is(.ob-tg, .ob-tg::after) {
+    transition: none;
+  }
+}
+
+/* No toque, campo abaixo de 16 px faz o iOS dar zoom e não voltar. */
+@media (pointer: coarse) {
+  .lp3.ob3 .ob-hrs input[type="time"] {
+    font-size: 16px;
   }
 }

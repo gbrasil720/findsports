@@ -1,7 +1,7 @@
 import { getEventEnd } from '@findsports_oficial/db/event-window'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
-import { useEffect, useRef, useState } from 'react'
+import { type CSSProperties, useEffect, useRef, useState } from 'react'
 import type { AdminEvent } from '@/components/admin/admin-model'
 import {
   useMyBar,
@@ -25,6 +25,7 @@ import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 import { ListaDeAvaliacoes } from './avaliacao'
 import { Avisos, PlanoCard } from './avisos'
+import { smooth } from './curva'
 import {
   barScreen,
   type GoingGame,
@@ -437,7 +438,7 @@ function Agora({
               <div className="pn-bar">
                 <i
                   style={{
-                    width: `${counts.going ? Math.round((counts.arrived / counts.going) * 100) : 0}%`
+                    transform: `translateX(${(counts.going ? Math.round((counts.arrived / counts.going) * 100) : 0) - 100}%)`
                   }}
                 />
               </div>
@@ -517,7 +518,9 @@ function Noite({
           {rule.nowAt !== null ? (
             <div
               className="pn-nowline"
-              style={{ left: `${rule.nowAt}%` }}
+              style={
+                { left: `${rule.nowAt}%`, '--at': rule.nowAt } as CSSProperties
+              }
               aria-hidden="true"
             />
           ) : null}
@@ -757,22 +760,6 @@ function sumDaily(series: Daily[]): number[] {
     .map(([, value]) => value)
 }
 
-/** Curva do protótipo (`smooth`, `avg3`): média de três dias, suavizada. */
-function smooth(points: [number, number][]): string {
-  const [first] = points
-  if (!first) return ''
-  let d = `M${first[0].toFixed(1)} ${first[1].toFixed(1)}`
-  for (let i = 0; i < points.length - 1; i++) {
-    const p1 = points[i] as [number, number]
-    const p0 = points[i - 1] ?? p1
-    const p2 = points[i + 1] as [number, number]
-    const p3 = points[i + 2] ?? p2
-    const t = 0.18
-    d += ` C${(p1[0] + (p2[0] - p0[0]) * t).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) * t).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) * t).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) * t).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`
-  }
-  return d
-}
-
 function Chart({ points: raw }: { points: number[] }) {
   if (raw.length < 2) return null
   const W = 600
@@ -791,7 +778,7 @@ function Chart({ points: raw }: { points: number[] }) {
         number
       ]
   )
-  const line = smooth(pts)
+  const line = smooth(pts, H - 14)
   const last = pts.at(-1) as [number, number]
   return (
     <svg

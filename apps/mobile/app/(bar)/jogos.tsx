@@ -22,6 +22,7 @@ import {
 import { HardShadow } from '@/components/explore'
 import { useNavInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
+import { useProfileAlert } from '@/components/profile-alert'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -72,6 +73,7 @@ export default function Jogos() {
   const nav = useNavInsets()
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
+  const profileAlert = useProfileAlert()
   const owner = useOwnerBar()
   const events = useQuery(trpc.pub.getMyEvents.queryOptions())
   const going = useQuery({
@@ -143,6 +145,7 @@ export default function Jogos() {
           gap: 14
         }}
       >
+        {profileAlert.view}
         <View style={styles.head}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.kicker, { color: palette.muted }]}>
@@ -353,6 +356,7 @@ export default function Jogos() {
           ))
         )}
       </ScrollView>
+      {profileAlert.toast}
       <View
         pointerEvents="box-none"
         style={[
@@ -566,7 +570,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     borderWidth: 2
   },
-  dayName: { fontFamily: 'GeistMono-SemiBold', fontSize: 10.5 },
+  dayName: { fontFamily: 'GeistMono-SemiBold', fontSize: 11 },
   dayNumber: { fontFamily: 'Anton', fontSize: 26, marginVertical: -4 },
   dots: { flexDirection: 'row', gap: 3, height: 8, alignItems: 'center' },
   dotMark: { width: 6, height: 6, borderRadius: 3 },

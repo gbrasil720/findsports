@@ -10,7 +10,12 @@ import { readGoing } from './attendance'
 import { classicRuleLateral, currentClassicRulesCte } from './classics'
 import { getCurrentPlan, type SubscriptionForPlan } from './current-plan'
 import { resolveEventScreen } from './event-screen'
-import { gameTitle } from './game-participants'
+import {
+  gameMatchKey,
+  gameTitle,
+  majorityTitle,
+  voteTitle
+} from './game-participants'
 import { effectiveHouseOffer } from './house-offer'
 import { normalizeOpeningHours, type OpeningHours } from './opening-hours'
 import { hasPublicRating, RATING_PUBLIC_FLOOR } from './rating'
@@ -50,6 +55,7 @@ type BoardRow = {
   sport_slug: string
   sport_name: string
   title: string
+  match_key: string
   on_big_screen: boolean | null
   with_sound: boolean | null
   event_offer: string | null
@@ -96,6 +102,11 @@ function readRows(input: BoardInput) {
           participantFreeText: sql`e.participant_free_text`,
           championship: sql`e.championship`
         })} AS title,
+        ${gameMatchKey({
+          id: sql`e.id`,
+          participantFreeText: sql`e.participant_free_text`,
+          championship: sql`e.championship`
+        })} AS match_key,
         e.on_big_screen, e.with_sound,
         e.house_offer AS event_offer, e.no_house_offer, e.attendance_enabled,
         b.name, b.neighborhood, b.photo_url, b.latitude, b.longitude,
@@ -217,9 +228,17 @@ export async function readGameBoard(input: BoardInput, now = new Date()) {
     }
   }
 
+  // Título → bares, por jogo: com os times em ordens diferentes, vale a
+  // ordem da maioria.
+  const titles = new Map<string, Map<string, Set<string>>>()
+
   for (const row of rows) {
     const startsAt = utcIso(row.starts_at)
-    const key = `${startsAt}|${row.title}`
+    // "A × B" e "B × A" no mesmo horário são o mesmo jogo.
+    const key = `${startsAt}|${row.match_key}`
+    const votes = titles.get(key) ?? new Map<string, Set<string>>()
+    voteTitle(votes, row.title, row.bar_id)
+    titles.set(key, votes)
     let game = games.get(key)
     if (!game) {
       game = {
@@ -237,6 +256,10 @@ export async function readGameBoard(input: BoardInput, now = new Date()) {
     if (!game.bars.some((bar) => bar.barId === row.bar_id)) {
       game.bars.push(toBar(row))
     }
+  }
+
+  for (const game of games.values()) {
+    game.title = majorityTitle(titles.get(game.key) as Map<string, Set<string>>)
   }
 
   return { day: input.day, games: [...games.values()] }

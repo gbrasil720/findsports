@@ -51,8 +51,9 @@
   translate: 0 calc(-100% - 4px);
   z-index: 1000;
   background: var(--onside-acid);
-  border: 2px solid var(--onside-ink);
-  color: var(--onside-ink);
+  /* Tinta fixa: no escuro `--onside-ink` vira papel, que some sobre o acid. */
+  border: 2px solid #12120f;
+  color: #12120f;
   padding: 10px 14px;
   font-weight: 700;
   font-size: 13px;
@@ -122,7 +123,7 @@
   border: 1.5px solid var(--onside-ink);
   background: var(--onside-paper);
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -150,6 +151,7 @@
   display: flex;
   gap: 8px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   padding-bottom: 4px;
   -webkit-overflow-scrolling: touch;
 }
@@ -270,7 +272,7 @@
 .onside-app .onside-stat-label {
   margin-top: 8px;
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -351,17 +353,19 @@
  * duas barras horizontais. Aqui a superfície é o destaque e o anel, quando
  * aparece, encosta por dentro (ver `--onside-focus-offset`).
  */
-.onside-menu
-[data-slot="dropdown-menu-item"]:is(:hover, :focus, [data-highlighted]),
-.onside-app
-  [data-slot="dropdown-menu-content"]
-  [data-slot="dropdown-menu-item"]:is(:hover, :focus, [data-highlighted]),
-.onside-app
-  [data-slot="select-content"]
-  [data-slot="select-item"]:is(:hover, :focus, [data-highlighted]) {
-  background: var(--onside-acid);
-  color: var(--onside-ink);
-  box-shadow: inset 3px 0 0 var(--onside-ink);
+@media (hover: hover) and (pointer: fine) {
+  .onside-menu
+    [data-slot="dropdown-menu-item"]:is(:hover, :focus, [data-highlighted]),
+  .onside-app
+    [data-slot="dropdown-menu-content"]
+    [data-slot="dropdown-menu-item"]:is(:hover, :focus, [data-highlighted]),
+  .onside-app
+    [data-slot="select-content"]
+    [data-slot="select-item"]:is(:hover, :focus, [data-highlighted]) {
+    background: var(--onside-acid);
+    color: var(--onside-ink);
+    box-shadow: inset 3px 0 0 var(--onside-ink);
+  }
 }
 
 /*
@@ -376,20 +380,22 @@
   color: var(--onside-live-text);
 }
 
-.onside-menu .onside-menu-destructive:is(:hover, :focus, [data-highlighted]),
-.onside-app
-  [data-slot="dropdown-menu-content"]
-  .onside-menu-destructive:is(:hover, :focus, [data-highlighted]),
-.onside-app
-  [data-slot="dropdown-menu-content"]
-  [data-slot="dropdown-menu-item"][data-variant="destructive"]:is(
-    :hover,
-    :focus,
-    [data-highlighted]
-  ) {
-  background: color-mix(in srgb, var(--onside-live) 10%, var(--onside-paper));
-  color: var(--onside-ink);
-  box-shadow: inset 3px 0 0 var(--onside-live);
+@media (hover: hover) and (pointer: fine) {
+  .onside-menu .onside-menu-destructive:is(:hover, :focus, [data-highlighted]),
+  .onside-app
+    [data-slot="dropdown-menu-content"]
+    .onside-menu-destructive:is(:hover, :focus, [data-highlighted]),
+  .onside-app
+    [data-slot="dropdown-menu-content"]
+    [data-slot="dropdown-menu-item"][data-variant="destructive"]:is(
+      :hover,
+      :focus,
+      [data-highlighted]
+    ) {
+    background: color-mix(in srgb, var(--onside-live) 10%, var(--onside-paper));
+    color: var(--onside-ink);
+    box-shadow: inset 3px 0 0 var(--onside-live);
+  }
 }
 
 .onside-app

@@ -230,7 +230,7 @@ html:has(.pn3) body {
 
 .pn3 .pn-photo-st.is-rec {
   background: var(--live);
-  color: #12120f;
+  color: #000;
 }
 
 .pn3 .pn-photo-cap {
@@ -404,9 +404,11 @@ html:has(.pn3) body {
   cursor: pointer;
 }
 
-.pn3 button.pn-addph:hover:not(:disabled) {
-  border-color: var(--fg);
-  color: var(--fg);
+@media (hover: hover) and (pointer: fine) {
+  .pn3 button.pn-addph:hover:not(:disabled) {
+    border-color: var(--fg);
+    color: var(--fg);
+  }
 }
 
 .pn3 .pn-addph.is-soon {
@@ -824,7 +826,7 @@ html:has(.pn3) body {
   aspect-ratio: 448 / 976;
   padding: 2.6%;
   border-radius: 15.5% / 7.2%;
-  background: #0a0a08;
+  background: #0b0b09;
   box-shadow:
     inset 0 0 0 1.5px #3a3a33,
     0 40px 70px -30px rgba(0, 0, 0, 0.6);
@@ -870,7 +872,7 @@ html:has(.pn3) body {
   border-radius: 6px;
   background: #12120f;
   color: #c9f135;
-  font: 600 10.5px / 1 var(--mono);
+  font: 600 11px / 1 var(--mono);
   font-style: normal;
   letter-spacing: 0.05em;
 }
@@ -1272,8 +1274,10 @@ html[data-theme="dark"] .pn3 .pn-savebar {
   box-shadow: inset 0 0 0 1.5px rgba(241, 238, 230, 0.35);
 }
 
-.pn3 .pn-planhero .pn-ghost:hover {
-  box-shadow: inset 0 0 0 1.5px #f1eee6;
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-planhero .pn-ghost:hover {
+    box-shadow: inset 0 0 0 1.5px #f1eee6;
+  }
 }
 
 .pn3 .pn-ph-cancel {
@@ -1540,12 +1544,14 @@ html[data-theme="dark"] .pn3 .pn-savebar {
   cursor: pointer;
 }
 
-.pn3 .pn-subnav button:hover {
-  background: var(--sub);
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-subnav button:hover {
+    background: var(--sub);
+  }
 }
 
 .pn3 .pn-subnav .is-dz {
-  color: var(--live-text);
+  color: var(--live-on-sub);
 }
 
 .pn3 .pn-ln-ed {
@@ -1641,6 +1647,7 @@ html[data-theme="dark"] .pn3 .pn-savebar {
     position: static;
     flex-direction: row;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scrollbar-width: none;
   }
 
@@ -1892,4 +1899,11 @@ html[data-theme="dark"] .pn3 .pn-savebar {
 
 .pn3 .pn-av-mais {
   margin-top: 6px;
+}
+
+/* No toque, campo abaixo de 16 px faz o iOS dar zoom e não voltar. */
+@media (pointer: coarse) {
+  .pn3 .pn-hr-t .pn-inp {
+    font-size: 16px;
+  }
 }

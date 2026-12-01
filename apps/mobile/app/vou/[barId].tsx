@@ -26,7 +26,7 @@ import {
   TextLink,
   text
 } from '@/components/ui'
-import { authClient } from '@/lib/auth-client'
+import { useFan } from '@/lib/account'
 import { formatTime, goingSummary, isLive } from '@/lib/explore'
 import { trpc } from '@/lib/trpc'
 
@@ -61,7 +61,7 @@ export default function GoingSheet() {
   const reduced = useReducedMotion()
   const after = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(after.current), [])
-  const fan = authClient.useSession().data?.user.role === 'fan'
+  const fan = useFan()
   // Sem bar (link quebrado, amigo sem jogo), a folha fecha em vez de pedir
   // ao servidor um id vazio (erro do zod).
   const bar = useQuery({
@@ -506,7 +506,11 @@ function GameRow({
       style={[styles.row, selected && { backgroundColor: palette.ink }]}
     >
       <View style={{ width: 62 }}>
+        {/* A coluna tem 62 pt: a hora encolhe para caber em vez de quebrar em
+            "21:" e "30" com a letra grande. */}
         <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
           style={[
             styles.time,
             { color: live ? (selected ? '#f3421d' : palette.live) : fg }
@@ -514,7 +518,9 @@ function GameRow({
         >
           {time}
         </Text>
-        <Text style={[styles.day, soft]}>{day.toLocaleUpperCase('pt-BR')}</Text>
+        <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.day, soft]}>
+          {day.toLocaleUpperCase('pt-BR')}
+        </Text>
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
@@ -738,14 +744,14 @@ const styles = StyleSheet.create({
   },
   day: {
     fontFamily: 'GeistMono-SemiBold',
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 0.6,
     marginTop: 4
   },
   tag: { paddingVertical: 5, paddingHorizontal: 7, borderRadius: 6 },
   tagText: {
     fontFamily: 'GeistMono-SemiBold',
-    fontSize: 10.5,
+    fontSize: 11,
     letterSpacing: 0.5
   },
   who: { flexDirection: 'row', alignItems: 'center', gap: 10 },
@@ -760,7 +766,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontFamily: 'GeistMono-SemiBold',
-    fontSize: 10.5,
+    fontSize: 11,
     letterSpacing: 0.84
   },
   friend: { width: 56, alignItems: 'center', gap: 5 },
@@ -784,7 +790,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  goes: { fontFamily: 'GeistMono-SemiBold', fontSize: 10, letterSpacing: 0.4 },
+  goes: { fontFamily: 'GeistMono-SemiBold', fontSize: 11, letterSpacing: 0.4 },
   note: {
     flexDirection: 'row',
     alignItems: 'center',

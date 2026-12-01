@@ -3,6 +3,7 @@ import {
   AMENITY_GROUPS
 } from '@findsports_oficial/api/lib/amenities'
 import type { PublicGame } from '@findsports_oficial/api/lib/public-bar-page'
+import { cityPath, neighborhoodPath } from '@findsports_oficial/db/bar-listing'
 import {
   BRASILIA_TIME_ZONE,
   brasiliaDay,
@@ -30,6 +31,8 @@ export type PageBar = {
   photoUrl: string | null
   screenCount: number | null
   amenities: number[]
+  /** Gasto médio por pessoa, em centavos; só vem quando o plano libera. */
+  averageSpendCents?: number | null
   rating: {
     total: number
     percentage: number
@@ -164,14 +167,19 @@ export function amenityGroups(ids: readonly number[]) {
 }
 
 /** O que a casa tem, em poucas palavras, para descrição e cartão. */
-function highlights(bar: PageBar): string {
-  const parts = [
+function highlightParts(bar: PageBar): string[] {
+  return [
     screensLabel(bar)?.toLowerCase(),
     bar.amenities.includes(2) ? 'som do jogo' : null,
     bar.amenities.includes(4) ? 'área externa' : null
-  ].filter(Boolean)
-  return parts.join(', ')
+  ].filter((part): part is string => Boolean(part))
 }
+
+function highlights(bar: PageBar): string {
+  return highlightParts(bar).join(', ')
+}
+
+const TITLE_MAX = 60
 
 const DESCRIPTION_MAX = 158
 
@@ -183,7 +191,20 @@ export function barPageTitle(bar: PageBar, now: Date): string {
   const [first] = todayGames(bar.events, now)
   if (first)
     return `Onde assistir ${first.title} hoje: ${bar.name}, ${bar.neighborhood} — Onside`
-  return `${bar.name}, ${bar.neighborhood}: jogos no telão — Onside`
+  const head = `${bar.name}, ${bar.neighborhood}`
+  const generic = `${head}: jogos no telão — Onside`
+  // Sem jogo, o que distingue o bar é o que ele tem de verdade: acrescenta
+  // os diferenciais enquanto o título couber nos 60 caracteres.
+  let best = generic
+  let picked = ''
+  for (const part of highlightParts(bar)) {
+    const next = picked ? `${picked}, ${part}` : part
+    const title = `${head}: ${next} — Onside`
+    if (title.length > TITLE_MAX) break
+    picked = next
+    best = title
+  }
+  return best
 }
 
 /** Descrição para o Google, com a grade de hoje ou a próxima. */
@@ -257,8 +278,8 @@ const DAY_SCHEMA = [
 ]
 
 /**
- * JSON-LD da página: o bar (`BarOrPub`) e um `Event` por jogo que não
- * acabou. A nota só sai quando a página a mostra (acima do piso público).
+ * JSON-LD da página: o bar (`BarOrPub`), o `BreadcrumbList` e um
+ * `SportsEvent` por jogo que não acabou. A nota só sai quando a página a mostra (acima do piso público).
  */
 export function barJsonLd(bar: PageBar, url: string, now: Date) {
   const id = `${url}#bar`
@@ -299,6 +320,8 @@ export function barJsonLd(bar: PageBar, url: string, now: Date) {
           )
         }
       : {}),
+    ...amenityJsonLd(bar),
+    ...(priceRange(bar) ? { priceRange: priceRange(bar) } : {}),
     ...(bar.rating
       ? {
           // As estrelas (1 a 5) são a nota que o schema.org espera; sem
@@ -325,7 +348,9 @@ export function barJsonLd(bar: PageBar, url: string, now: Date) {
   const events = bar.events
     .filter((game) => gameState(game, now) !== 'ended')
     .map((game) => ({
-      '@type': 'Event',
+      '@type': 'SportsEvent',
+      ...(game.sport ? { sport: game.sport } : {}),
+      ...sportsTeams(game.teams),
       name: `${game.title} no ${bar.name}`,
       startDate: brasiliaIso(game.startsAt),
       endDate: brasiliaIso(getEventEnd(game)),
@@ -339,5 +364,89 @@ export function barJsonLd(bar: PageBar, url: string, now: Date) {
         ? { description: `${game.championship}, no telão do ${bar.name}.` }
         : {})
     }))
-  return { '@context': 'https://schema.org', '@graph': [place, ...events] }
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [place, barBreadcrumb(bar, url), ...events]
+  }
+}
+
+const PAYMENT_SLUGS = new Set(['pix', 'card', 'meal_voucher'])
+
+/**
+ * O que a página mostra na lista de características: formas de pagamento em
+ * `paymentAccepted` e o resto em `amenityFeature`. Só o que o bar declarou.
+ */
+function amenityJsonLd(bar: PageBar) {
+  const declared = AMENITIES.filter((item) => bar.amenities.includes(item.id))
+  const payments = declared.filter((item) => PAYMENT_SLUGS.has(item.slug))
+  const features = declared.filter((item) => !PAYMENT_SLUGS.has(item.slug))
+  return {
+    ...(features.length
+      ? {
+          amenityFeature: features.map((item) => ({
+            '@type': 'LocationFeatureSpecification',
+            name: item.label,
+            value: true
+          }))
+        }
+      : {}),
+    ...(payments.length
+      ? { paymentAccepted: payments.map((item) => item.label).join(', ') }
+      : {})
+  }
+}
+
+/** "R$ 60 por pessoa": o mesmo gasto médio que a página mostra, e só ele. */
+function priceRange(bar: PageBar): string | null {
+  const spend = bar.averageSpendCents
+  if (spend == null || spend <= 0) return null
+  const value = (spend / 100).toLocaleString('pt-BR', {
+    style: 'currency',
+    currency: 'BRL',
+    maximumFractionDigits: 0
+  })
+  return `${value} por pessoa`
+}
+
+const team = (name: string) => ({ '@type': 'SportsTeam', name })
+
+/**
+ * Dois times viram mandante e visitante, na ordem em que o bar cadastrou;
+ * outro número de times (um só, ou três ou mais) vai em `competitor`.
+ */
+function sportsTeams(teams: string[]) {
+  const names = teams.map((name) => name.trim()).filter(Boolean)
+  if (names.length === 2) {
+    return { homeTeam: team(names[0] ?? ''), awayTeam: team(names[1] ?? '') }
+  }
+  return names.length > 0 ? { competitor: names.map(team) } : {}
+}
+
+/**
+ * Onside → cidade → bairro → bar. Cidade e bairro levam `item` quando a
+ * listagem existe; o último nível fica sem `item`, como o Google aceita.
+ */
+function barBreadcrumb(bar: PageBar, url: string) {
+  const origin = new URL(url).origin
+  const levels: { name: string; item?: string }[] = [
+    { name: 'Onside', item: `${origin}/` }
+  ]
+  const city = cityPath(bar.city)
+  levels.push({ name: bar.city, ...(city ? { item: `${origin}${city}` } : {}) })
+  const hood = neighborhoodPath(bar.city, bar.neighborhood)
+  levels.push({
+    name: bar.neighborhood,
+    ...(hood ? { item: `${origin}${hood}` } : {})
+  })
+  levels.push({ name: bar.name })
+  return {
+    '@type': 'BreadcrumbList',
+    '@id': `${url}#breadcrumb`,
+    itemListElement: levels.map((level, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: level.name,
+      ...(level.item ? { item: level.item } : {})
+    }))
+  }
 }

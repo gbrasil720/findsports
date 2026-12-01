@@ -1,5 +1,12 @@
-import { useRouter } from 'expo-router'
-import { authClient } from './auth-client'
+import { useRouter, useSegments } from 'expo-router'
+import { useEffect } from 'react'
+import { Alert } from 'react-native'
+import { accountKind, leavesRoute } from './account-role'
+import {
+  authClient,
+  readStoredRole,
+  useAccountWithoutData
+} from './auth-client'
 import { type Acao, savePending } from './pending-action'
 
 /**
@@ -8,7 +15,36 @@ import { type Acao, savePending } from './pending-action'
  * torcedor esperam por `useFan()`; o que grava passa por `useWithAccount()`.
  */
 export function useFan() {
-  return authClient.useSession().data?.user.role === 'fan'
+  return useAccountKind() === 'fan'
+}
+
+/**
+ * Torcedor, bar ou nenhum. Com a sessão, o papel dela; na conta no aparelho
+ * sem resposta do servidor (WEB-538), o da última sessão boa, guardado: o
+ * torcedor segue como conta (as leituras rodam e caem no erro de cada tela,
+ * nada chama para entrar) e o bar não vira torcedor. Regra em
+ * `lib/account-role.ts`.
+ */
+export function useAccountKind() {
+  const role = authClient.useSession().data?.user.role
+  const withoutData = useAccountWithoutData()
+  return accountKind(role, withoutData ? readStoredRole() : null, withoutData)
+}
+
+/**
+ * A conta abriu uma tela que não é do papel dela (link direto, recarga): volta
+ * à abertura, que leva à área certa, ou mostra o "Sinal caiu" na conta sem
+ * dados até a sessão chegar. Montado uma vez, na raiz.
+ */
+export function useOfflineRouteGuard() {
+  const kind = useAccountKind()
+  const withoutData = useAccountWithoutData()
+  const segment = useSegments()[0]
+  const router = useRouter()
+  const leave = leavesRoute(kind, withoutData, segment)
+  useEffect(() => {
+    if (leave) router.replace('/')
+  }, [leave, router])
 }
 
 /**
@@ -18,8 +54,16 @@ export function useFan() {
  */
 export function useWithAccount() {
   const fan = useFan()
+  const offline = useAccountWithoutData()
   const router = useRouter()
   return (action: () => void, acao: Acao = { kind: 'conta', what: '' }) => {
+    // A conta está no aparelho, só o servidor não respondeu (WEB-538): pedir
+    // para entrar diria que ela saiu.
+    if (offline)
+      return Alert.alert(
+        'Sem conexão',
+        'Sua conta continua aqui. Tente de novo quando a rede voltar.'
+      )
     if (fan) return action()
     savePending(acao)
     router.push({

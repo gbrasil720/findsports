@@ -1,3 +1,4 @@
+import { USER_NAME_MAX } from '@findsports_oficial/db/user-name'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { StyleSheet, View } from 'react-native'
@@ -19,6 +20,7 @@ import {
 } from '@/components/ui'
 import { attemptPhase, retryable, settleAuth } from '@/lib/auth-attempt'
 import { authClient } from '@/lib/auth-client'
+import { verifiedCallbackURL } from '@/lib/verify-link'
 
 /*
  * "Criar conta" (4g do design). O papel vem do perfil de uso. Depois do
@@ -57,7 +59,7 @@ export default function SignUp() {
         email: email.trim(),
         password,
         role,
-        callbackURL: '/verified',
+        callbackURL: await verifiedCallbackURL(),
         fetchOptions: turnstile.fetchOptions
       })
     )
@@ -106,6 +108,7 @@ export default function SignUp() {
         placeholder="Como você aparece na Onside"
         autoComplete="name"
         textContentType="name"
+        maxLength={USER_NAME_MAX}
         value={name}
         onChangeText={setName}
       />

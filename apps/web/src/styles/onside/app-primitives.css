@@ -1,3 +1,4 @@
+/* polish-ok: movimento reduzido destas peças está em app-motion.css. */
 /* ─── Typography helpers ─── */
 /*
  * Anton é condensada e o espaço dela já é estreito; o `letter-spacing`
@@ -54,7 +55,7 @@
 
 /* Kicker usado como etiqueta com moldura: o tamanho do `onside-badge`. */
 .onside-app .onside-kicker-sm {
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .onside-app .onside-text-muted-on-ink {
@@ -159,9 +160,11 @@
   border-color: var(--onside-live);
 }
 
-.onside-app .onside-btn-danger:hover:not(:disabled) {
-  background: var(--onside-live-text);
-  border-color: var(--onside-live-text);
+@media (hover: hover) and (pointer: fine) {
+  .onside-app .onside-btn-danger:hover:not(:disabled) {
+    background: var(--onside-live-text);
+    border-color: var(--onside-live-text);
+  }
 }
 
 .onside-app .onside-btn-full {
@@ -452,7 +455,7 @@
   padding-top: 6px;
   padding-bottom: 6px;
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -464,12 +467,16 @@
 }
 
 /* O realce é da linha de dados. A de cabeçalho não é alvo e não muda. */
-.onside-app [data-slot="table-body"] [data-slot="table-row"]:hover {
-  background: rgb(18 18 15 / 5%);
+@media (hover: hover) and (pointer: fine) {
+  .onside-app [data-slot="table-body"] [data-slot="table-row"]:hover {
+    background: rgb(18 18 15 / 5%);
+  }
 }
 
-.onside-app [data-slot="table-header"] [data-slot="table-row"]:hover {
-  background: transparent;
+@media (hover: hover) and (pointer: fine) {
+  .onside-app [data-slot="table-header"] [data-slot="table-row"]:hover {
+    background: transparent;
+  }
 }
 
 /* ─── Checkbox e radio do shadcn ───
@@ -557,7 +564,7 @@
   padding: 0 6px;
   margin-left: -6px;
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -597,9 +604,11 @@
   transition: background-color var(--onside-motion-fast) ease;
 }
 
-.onside-app [data-slot="accordion-trigger"]:hover {
-  background: rgb(18 18 15 / 7%);
-  text-decoration: none;
+@media (hover: hover) and (pointer: fine) {
+  .onside-app [data-slot="accordion-trigger"]:hover {
+    background: rgb(18 18 15 / 7%);
+    text-decoration: none;
+  }
 }
 
 .onside-app [data-slot="accordion-trigger"][data-panel-open] {
@@ -709,8 +718,10 @@
   transition: background-color var(--onside-motion-fast) ease;
 }
 
-.onside-app .onside-chip:hover:not(:disabled) {
-  background: var(--onside-stone);
+@media (hover: hover) and (pointer: fine) {
+  .onside-app .onside-chip:hover:not(:disabled) {
+    background: var(--onside-stone);
+  }
 }
 
 .onside-app .onside-chip[aria-pressed="true"] {
@@ -723,12 +734,16 @@
   color: var(--onside-paper);
 }
 
-.onside-app .onside-chip-ink[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--onside-ink);
+@media (hover: hover) and (pointer: fine) {
+  .onside-app .onside-chip-ink[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--onside-ink);
+  }
 }
 
-.onside-app .onside-chip[aria-pressed="true"]:hover:not(:disabled) {
-  background: var(--onside-acid);
+@media (hover: hover) and (pointer: fine) {
+  .onside-app .onside-chip[aria-pressed="true"]:hover:not(:disabled) {
+    background: var(--onside-acid);
+  }
 }
 
 .onside-app .onside-chip:disabled {
@@ -751,7 +766,7 @@
 
 .onside-app .onside-chip-note {
   font-family: var(--onside-mono);
-  font-size: 8px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.1em;
   line-height: 1;
@@ -774,6 +789,7 @@
   width: fit-content;
   max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border: 1px solid var(--onside-ink);
   background: var(--onside-paper);
 }
@@ -794,8 +810,10 @@
     background-color var(--onside-motion-fast) ease;
 }
 
-.onside-app .onside-tablist > [role="tab"]:hover {
-  color: var(--onside-ink);
+@media (hover: hover) and (pointer: fine) {
+  .onside-app .onside-tablist > [role="tab"]:hover {
+    color: var(--onside-ink);
+  }
 }
 
 .onside-app .onside-tablist > [role="tab"][aria-selected="true"] {
@@ -811,7 +829,7 @@
   padding: 4px 10px;
   border: 1px solid var(--onside-ink);
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -821,7 +839,7 @@
 .onside-app .onside-badge-live {
   background: var(--onside-live);
   border-color: var(--onside-live);
-  color: var(--onside-paper);
+  color: #000;
   font-weight: 700;
 }
 

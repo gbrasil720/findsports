@@ -89,15 +89,13 @@ import {
   DISPLAY_FONT_SCALE,
   Icon,
   INK,
-  MAX_FONT_SCALE,
   PAPER,
   Text,
   text,
   useStatusBar
 } from '@/components/ui'
-import { useWithAccount } from '@/lib/account'
+import { useFan, useWithAccount } from '@/lib/account'
 import { clock } from '@/lib/ai-chat'
-import { authClient } from '@/lib/auth-client'
 import { barPhone, phoneLabel, telUrl, whatsappUrl } from '@/lib/bar-contact'
 import { closedNote } from '@/lib/bar-states'
 import { trackCommercialEvent } from '@/lib/commercial'
@@ -110,6 +108,13 @@ import { shortTitle } from '@/lib/maintenance-ticker'
 import { MAP_STYLE } from '@/lib/map-style'
 import { formatCode } from '@/lib/my-games'
 import { trpc } from '@/lib/trpc'
+
+/*
+ * A foto do topo tem altura fixa e o texto cresce de baixo para cima: com a
+ * letra do sistema no máximo, "ELITE" subia até ficar atrás do selo "AO VIVO".
+ * O topo acompanha a letra só até aqui, como o cabeçalho do Explorar.
+ */
+const HERO_FONT_SCALE = 1.1
 
 /*
  * "Página do bar" (2g do design): a foto com o nome, o jogo de hoje no mesmo
@@ -325,7 +330,8 @@ export function BarDetail({
   const router = useRouter()
   const palette = usePalette()
   const clockNow = useClockNow()
-  const session = authClient.useSession()
+  // A regra única do papel (`useFan`): a conta sem dados segue como conta.
+  const fan = useFan()
   const soon = useSoon()
   const attendPress = usePress(0, 3)
   const goPress = usePressScale()
@@ -347,14 +353,13 @@ export function BarDetail({
   const favorite = favorites.ids.has(id)
   // "Avisar quando marcar" (rodada 8): o aviso que já existe, do bar com os
   // seus times (ou o seu esporte, sem time), e o bar salvo junto.
-  const fanAccount = session.data?.user.role === 'fan'
   const myTeams = useQuery({
     ...trpc.pubs.getMyTeams.queryOptions(),
-    enabled: fanAccount
+    enabled: fan
   })
   const mySports = useQuery({
     ...trpc.pubs.getMyPreferences.queryOptions(),
-    enabled: fanAccount
+    enabled: fan
   })
   const alert = useMutation(trpc.recommendations.setAlert.mutationOptions())
   const [alertOn, setAlertOn] = useState(false)
@@ -411,7 +416,6 @@ export function BarDetail({
 
   // Uma visita por abertura da página, só depois de ela existir.
   const loaded = bar.isSuccess
-  const fan = session.data?.user.role === 'fan'
   // "Como chegar" conta para o bar como no web (só torcedor) e, vindo da IA,
   // como ação da resposta.
   const onRoute = () => {
@@ -1188,7 +1192,12 @@ export function BarDetail({
           {pinLive ? (
             <View style={[styles.liveBadge, { top: insets.top + 54 }]}>
               <View style={styles.liveBadgeDot} />
-              <Text style={styles.liveBadgeText}>AO VIVO</Text>
+              <Text
+                style={styles.liveBadgeText}
+                maxFontSizeMultiplier={HERO_FONT_SCALE}
+              >
+                AO VIVO
+              </Text>
             </View>
           ) : null}
           <View style={styles.heroText}>
@@ -1199,6 +1208,7 @@ export function BarDetail({
             {data?.plan === 'elite' ? (
               <View style={styles.eliteTag}>
                 <Text
+                  maxFontSizeMultiplier={HERO_FONT_SCALE}
                   style={{
                     fontFamily: 'GeistMono-SemiBold',
                     fontSize: 11,
@@ -1215,12 +1225,16 @@ export function BarDetail({
               numberOfLines={2}
               adjustsFontSizeToFit
               minimumFontScale={0.6}
+              maxFontSizeMultiplier={HERO_FONT_SCALE}
             >
               {(data?.name ?? name ?? '').toUpperCase()}
             </Text>
             {/* "aberto agora · até 02:00" em acid (2g); sem horário, nada. */}
             {turn ? (
-              <Text style={[styles.turn, { color: turn.open ? ACID : PAPER }]}>
+              <Text
+                style={[styles.turn, { color: turn.open ? ACID : PAPER }]}
+                maxFontSizeMultiplier={HERO_FONT_SCALE}
+              >
                 {/* Fechado em papel, não em vermelho: vermelho é só ao vivo. */}
                 {turn.open
                   ? `● aberto agora · até ${turn.closes}`
@@ -1233,7 +1247,7 @@ export function BarDetail({
               entering={SWAP}
               style={[text(15, 'Regular', 1.4), styles.info]}
               numberOfLines={2}
-              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              maxFontSizeMultiplier={HERO_FONT_SCALE}
             >
               {heroInfo || ' '}
             </Animated.Text>
@@ -2186,7 +2200,7 @@ const styles = StyleSheet.create({
   },
   nxDay: {
     fontFamily: 'GeistMono-SemiBold',
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 0.6,
     marginTop: 5
   },

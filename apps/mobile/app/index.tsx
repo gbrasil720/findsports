@@ -1,11 +1,25 @@
 import { useQuery } from '@tanstack/react-query'
-import { Link, Redirect } from 'expo-router'
+import { Link, Redirect, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Pressable, View } from 'react-native'
+import { Alert, Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Text, useStatusBar } from '@/components/ui'
-import { authClient, hasStoredSession } from '@/lib/auth-client'
+import { usePalette } from '@/components/theme'
+import {
+  authErrorMessage,
+  BG,
+  ErrorState,
+  Text,
+  useStatusBar
+} from '@/components/ui'
+import { useAccountKind } from '@/lib/account'
+import { settleAuth } from '@/lib/auth-attempt'
+import {
+  authClient,
+  hasStoredSession,
+  useAccountWithoutData
+} from '@/lib/auth-client'
 import { firstOpenSeen } from '@/lib/first-open'
+import { readTodayCode } from '@/lib/maintenance'
 import { trpc } from '@/lib/trpc'
 
 // Tela de partida do app: prova que as duas pontas estão ligadas — a API
@@ -13,8 +27,15 @@ import { trpc } from '@/lib/trpc'
 // lugar desta.
 export default function Home() {
   const insets = useSafeAreaInsets()
+  const router = useRouter()
   const session = authClient.useSession()
-  useStatusBar('light')
+  // Conta no aparelho sem resposta do servidor (WEB-538): nem visitante nem
+  // tela de conta, o "Sinal caiu" até a sessão chegar.
+  const offline = useAccountWithoutData()
+  // O papel da última sessão boa: o bar não tem favoritos nem código.
+  const fanNote = useAccountKind() === 'fan'
+  const palette = usePalette()
+  useStatusBar(offline && !palette.dark ? 'dark' : 'light')
   const api = useQuery(trpc.appConfig.getPublic.queryOptions())
   const [seen, setSeen] = useState<boolean>()
   useEffect(() => {
@@ -33,13 +54,48 @@ export default function Home() {
   const retried = tries >= 3
   const { refetch } = session
   useEffect(() => {
-    if (!empty || !stored || retried) return
+    if (!empty || !stored || retried || offline) return
     const timer = setTimeout(
       () => Promise.resolve(refetch()).finally(() => setTries((n) => n + 1)),
       400 * (tries + 1)
     )
     return () => clearTimeout(timer)
-  }, [empty, stored, retried, tries, refetch])
+  }, [empty, stored, retried, offline, tries, refetch])
+
+  if (offline) {
+    // O código de hoje fica no aparelho e é apagado ao sair da conta: sem o
+    // id da pessoa, o guardado é o desta conta.
+    const saved = readTodayCode(undefined)
+    return (
+      <View
+        style={{
+          flex: 1,
+          backgroundColor: BG,
+          paddingTop: insets.top + 24,
+          paddingHorizontal: 22
+        }}
+      >
+        <ErrorState
+          kind="signal"
+          title="Sua conta continua aqui."
+          fanNote={fanNote}
+          ghosts={false}
+          error={session.error}
+          onRetry={() => refetch()}
+          retrying={session.isRefetching}
+          onCode={
+            saved && fanNote
+              ? () =>
+                  router.push({
+                    pathname: '/codigo/[eventId]',
+                    params: { eventId: saved.eventId }
+                  })
+              : undefined
+          }
+        />
+      </View>
+    )
+  }
 
   // Sem sessão, o app abre aberto (rodada 1 do redesign): O jogo de hoje na
   // primeira vez, depois o Explorar. Só sem sessão de fato: logo depois de
@@ -98,7 +154,15 @@ export default function Home() {
           <Pressable
             accessibilityRole="button"
             className="items-center border-2 border-paper px-5 py-4"
-            onPress={() => authClient.signOut()}
+            onPress={async () => {
+              // Sem rede o cliente lança: avisa como Configurações › Sair.
+              const result = await settleAuth(authClient.signOut())
+              if (result.error)
+                Alert.alert(
+                  'Não foi possível sair',
+                  authErrorMessage(result.error, 'Tente de novo.')
+                )
+            }}
           >
             <Text className="font-bold text-paper">Sair</Text>
           </Pressable>

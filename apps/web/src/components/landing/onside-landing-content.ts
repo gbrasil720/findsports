@@ -24,6 +24,14 @@ export type HeroBar = {
 }
 
 /**
+ * Definição da marca, idêntica no schema, na home e no `llms.txt`. As IAs
+ * confundiam a Onside com a Onside.io (loja de apps iOS); a mesma frase em
+ * todo lugar ajuda a fixar quem somos. Mudou aqui, muda no `llms.txt` também.
+ */
+export const BRAND_DEFINITION =
+  'Onside é um app brasileiro que mostra quais bares vão passar cada jogo, com telão, som, preço médio e distância.'
+
+/**
  * Texto da landing v2 (WEB-333): o do desenho com o produto já no ar, com as
  * frases de pré-lançamento passadas para o presente. No FAQ, as respostas que
  * a produção já tinha (WEB-232) valem sobre as do desenho.
@@ -43,7 +51,7 @@ export const LANDING_COPY = {
       '(ótima)',
       'resposta.'
     ],
-    body: 'Com a Onside, você vai encontrar bares com a melhor infraestrutura para chamar seus amigos e assistir ao jogo, comparando localização e preço antes de sair de casa.',
+    body: BRAND_DEFINITION,
     ctaLead:
       'Acesse gratuitamente pelo navegador, sem baixar nada, e encontre o bar perfeito para assistir ao seu próximo jogo',
     secondaryCta: 'Como funciona',
@@ -121,6 +129,26 @@ export const NAV_ITEMS: NavItem[] = [
   { id: 'como-funciona', label: 'Como funciona', href: '#como-funciona' },
   { id: 'duvidas', label: 'Dúvidas', href: '#duvidas' }
 ]
+
+/**
+ * Artigos do guia linkados no rodapé de todas as páginas, para o `/guia` e os
+ * textos de busca ("onde assistir") não ficarem a um clique só do menu.
+ * Os slugs precisam existir em `GUIA_ARTICLES`.
+ */
+export const GUIA_FOOTER_LINKS = [
+  {
+    label: 'Onde assistir futebol em São Paulo',
+    to: '/guia/onde-assistir-futebol-em-sao-paulo'
+  },
+  {
+    label: 'Como achar o bar do seu time',
+    to: '/guia/como-achar-bar-que-passa-o-jogo-do-seu-time'
+  },
+  {
+    label: 'Como atrair torcedores para o seu bar',
+    to: '/guia/como-atrair-torcedores-para-o-seu-bar-em-dia-de-jogo'
+  }
+] as const
 
 /**
  * Os seis bares do hero, na ordem da cena (`BARS` em `onside-scenes.ts`).

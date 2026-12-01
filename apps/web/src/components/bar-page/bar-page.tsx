@@ -2,17 +2,23 @@ import { groupOpeningHours } from '@findsports_oficial/api/lib/opening-hours'
 import type { PublicGame } from '@findsports_oficial/api/lib/public-bar-page'
 import { RATING_REASONS } from '@findsports_oficial/api/lib/rating-reasons'
 import { photoCategoryLabel } from '@findsports_oficial/db/bar-gallery'
+import { cityPath, neighborhoodPath } from '@findsports_oficial/db/bar-listing'
 import { BRASILIA_TIME_ZONE } from '@findsports_oficial/db/event-window'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouteContext } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
-
 import { pinDoPlano } from '@/components/app/map-icons'
+import { Foto } from '@/components/foto'
+import { GUIA_FOOTER_LINKS } from '@/components/landing/onside-landing-content'
 import { Logo } from '@/components/landing/v3/icons'
 import { ThemeSwitch } from '@/components/landing/v3/theme-switch'
 import { QRCode } from '@/components/qr-code'
-import { destinoContaNova, lerAcao } from '@/components/torcedor/acao'
+import {
+  destinoContaNova,
+  lerAcao,
+  tomarAcaoPendente
+} from '@/components/torcedor/acao'
 import { avisarNaProxima } from '@/components/torcedor/avisos'
 import { canRecordCommercialEvents } from '@/domain/viewer'
 import { analytics } from '@/lib/analytics'
@@ -38,7 +44,7 @@ import {
   shortDate,
   starsLabel
 } from './bar-page-model'
-import { type LoginKind, LoginSheet } from './login-sheet'
+import { ConfirmSheet, type LoginKind, LoginSheet } from './login-sheet'
 
 const OnsideMap = lazy(() =>
   import('@/components/app/onside-map').then((m) => ({ default: m.OnsideMap }))
@@ -79,6 +85,16 @@ export type Nearby = {
   endsAt: Date | null
 }
 
+export type Neighbor = {
+  id: string
+  name: string
+  neighborhood: string
+  path: string
+}
+
+/** O que a `?acao=` pode fazer na página do bar. */
+type AcaoDaPagina = { tipo: 'vou' | 'fav'; id: string } | { tipo: 'app' }
+
 export type BarPageSearch = { jogo?: string; acao?: string }
 
 type Props = {
@@ -87,6 +103,7 @@ type Props = {
   now: Date
   ownerPreview: boolean
   nearby: Nearby[]
+  neighbors?: Neighbor[]
   search: BarPageSearch
 }
 
@@ -157,6 +174,7 @@ export function BarPage({
   now,
   ownerPreview,
   nearby,
+  neighbors = [],
   search
 }: Props) {
   const session = useSession()
@@ -235,6 +253,14 @@ export function BarPage({
   const contaNova = useRef(false)
   const sucesso = (texto: string) =>
     contaNova.current ? avisarNaProxima(texto) : toast.success(texto)
+  const joinApp = useMutation(
+    trpc.appWaitlist.join.mutationOptions({
+      onSuccess: ({ email }) =>
+        toast.success(`Combinado. Avisamos ${email} no dia em que o app sair.`),
+      onError: (error) =>
+        toast.error(getUserFacingMessage(error, 'Não deu para salvar agora.'))
+    })
+  )
   const attend = useMutation(
     trpc.attendance.set.mutationOptions({
       onSuccess: async (result) => {
@@ -291,25 +317,26 @@ export function BarPage({
    * A ação pedida antes de entrar (`?acao=`, `torcedor/acao.ts`): a folha de
    * login, o cadastro, o e-mail, o 2FA e o onboarding voltam para cá com ela,
    * e ela acontece uma vez só. O formato antigo (`vou`, `salvar`) vale com o
-   * bar da página e o jogo do cartão.
+   * bar da página e o jogo do cartão. Só vale o que é desta página (este bar,
+   * um jogo dele), e só sai sozinha a que este navegador guardou ao abrir a
+   * folha (`tomarAcaoPendente`); a outra pede confirmação.
    */
+  const [confirm, setConfirm] = useState<AcaoDaPagina | null>(null)
   const pending = useRef(false)
-  useEffect(() => {
-    if (!search.acao || !session || !viewer.data || pending.current) return
-    pending.current = true
-    const { acao: texto, ...rest } = search
-    const limpar = () =>
-      void navigate({
-        to: '.',
-        search: rest,
-        replace: true,
-        resetScroll: false
-      })
-    const acao = lerAcao(texto, { barId: bar.id, eventId: game?.id })
-    if (!acao || acao.tipo === 'lembrar') return limpar()
-    if (!viewer.data.fan) {
+  const { acao: acaoTexto, ...semAcaoNaUrl } = search
+  const limpar = () =>
+    void navigate({
+      to: '.',
+      search: semAcaoNaUrl,
+      replace: true,
+      resetScroll: false
+    })
+  const executar = (acao: AcaoDaPagina) => {
+    if (!session || !viewer.data) return
+    // "Me avise" da linha dos amigos: amigos só existem no app.
+    if (acao.tipo === 'app') {
       limpar()
-      toast.info('Marcar presença e salvar bar são para conta de torcedor.')
+      joinApp.mutate()
       return
     }
     // Conta nova (sem onboarding): depois da ação, a tela dela com o card da
@@ -319,7 +346,7 @@ export function BarPage({
     const nova = session.user.onboardingCompleted === false
     contaNova.current = nova
     if (!nova) limpar()
-    if (acao.tipo === 'fav' && !(acao.id === bar.id && viewer.data.favorited))
+    if (acao.tipo === 'fav' && !viewer.data.favorited)
       favorite.mutate(
         { barId: acao.id },
         {
@@ -343,7 +370,39 @@ export function BarPage({
           }
         }
       )
-  }, [search, session, viewer.data, navigate, favorite, attend, bar.id, game])
+  }
+  const executarRef = useRef(executar)
+  executarRef.current = executar
+  const limparRef = useRef(limpar)
+  limparRef.current = limpar
+  useEffect(() => {
+    if (!acaoTexto || !session || !viewer.data || pending.current) return
+    pending.current = true
+    const acao = lerAcao(acaoTexto, { barId: bar.id, eventId: game?.id })
+    const daPagina: AcaoDaPagina | null =
+      acao?.tipo === 'app'
+        ? acao
+        : acao?.tipo === 'fav' && acao.id === bar.id
+          ? { tipo: 'fav', id: acao.id }
+          : acao?.tipo === 'vou' && bar.events.some((e) => e.id === acao.id)
+            ? { tipo: 'vou', id: acao.id }
+            : null
+    if (!daPagina) return limparRef.current()
+    if (daPagina.tipo === 'app') {
+      // Sem cartão de confirmação próprio: a que este navegador não guardou
+      // só sai da URL.
+      if (tomarAcaoPendente(daPagina)) executarRef.current(daPagina)
+      else limparRef.current()
+      return
+    }
+    if (!viewer.data.fan) {
+      limparRef.current()
+      toast.info('Marcar presença e salvar bar são para conta de torcedor.')
+      return
+    }
+    if (tomarAcaoPendente(daPagina)) executarRef.current(daPagina)
+    else setConfirm(daPagina)
+  }, [acaoTexto, session, viewer.data, bar.id, bar.events, game])
 
   const share = async () => {
     const text = shareText(bar, game, now)
@@ -376,14 +435,12 @@ export function BarPage({
       ) : null}
       <main>
         <section className="hero">
-          {bar.photoUrl ? (
-            <img
-              src={bar.photoUrl}
-              alt={`Foto do ${bar.name}`}
-              width={1800}
-              height={900}
-            />
-          ) : null}
+          <Foto
+            src={bar.photoUrl ?? undefined}
+            alt={`Foto do ${bar.name}`}
+            width={1800}
+            height={900}
+          />
           <div className="wrap">
             <div className="hacts">
               <button
@@ -507,6 +564,10 @@ export function BarPage({
               />
               <Hours bar={bar} now={now} />
             </div>
+            {neighbors.length ? (
+              <NeighborsSection neighbors={neighbors} />
+            ) : null}
+            <GuiaSection />
           </div>
           <aside className="side" aria-label="Jogo de hoje">
             {game ? (
@@ -548,8 +609,22 @@ export function BarPage({
             <li>
               <a href="/">Onside</a>
             </li>
-            <li>{bar.city}</li>
-            <li>{bar.neighborhood}</li>
+            <li>
+              {cityPath(bar.city) ? (
+                <a href={cityPath(bar.city) ?? ''}>{bar.city}</a>
+              ) : (
+                bar.city
+              )}
+            </li>
+            <li>
+              {neighborhoodPath(bar.city, bar.neighborhood) ? (
+                <a href={neighborhoodPath(bar.city, bar.neighborhood) ?? ''}>
+                  {bar.neighborhood}
+                </a>
+              ) : (
+                bar.neighborhood
+              )}
+            </li>
             <li aria-current="page">{bar.name}</li>
           </ol>
         </div>
@@ -636,6 +711,20 @@ export function BarPage({
         now={now}
         onClose={() => setLogin(null)}
       />
+      {confirm && confirm.tipo !== 'app' ? (
+        <ConfirmSheet
+          kind={confirm.tipo === 'vou' ? 'vou' : 'salvar'}
+          game={bar.events.find((e) => e.id === confirm.id) ?? null}
+          bar={bar}
+          now={now}
+          onAnswer={(yes) => {
+            const acao = confirm
+            setConfirm(null)
+            if (yes) executar(acao)
+            else limpar()
+          }}
+        />
+      ) : null}
       {modal === 'code' && game && mine?.attendance?.code ? (
         <CodeModal
           code={mine.attendance.code}
@@ -918,10 +1007,10 @@ function TodayCard({
             ) : null}
             {!session ? (
               <small>
+                Amigos que vão aparecem aqui quando o app chegar.{' '}
                 <button className="linkish" type="button" onClick={onFriends}>
-                  Entre
-                </button>{' '}
-                para ver se algum amigo vai.
+                  Me avise
+                </button>
               </small>
             ) : null}
           </span>
@@ -1262,7 +1351,7 @@ function Gallery({ bar }: { bar: LiveBar }) {
         <div className="gal">
           {shown.map((photo) => (
             <figure key={photo.id}>
-              <img
+              <Foto
                 src={photo.url}
                 alt={photo.caption ?? photoCategoryLabel(photo.category)}
                 loading="lazy"
@@ -1585,6 +1674,43 @@ function Hours({ bar, now }: { bar: LiveBar; now: Date }) {
   )
 }
 
+function NeighborsSection({ neighbors }: { neighbors: Neighbor[] }) {
+  return (
+    <section className="sec o-neighbors" aria-labelledby="vz-h">
+      <div className="sh">
+        <h2 id="vz-h">Outros bares perto daqui</h2>
+      </div>
+      <ul>
+        {neighbors.map((item) => (
+          <li key={item.id}>
+            <a href={item.path}>
+              {item.name}, {item.neighborhood}
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+/** Links para os guias, para as páginas de texto terem links internos. */
+function GuiaSection() {
+  return (
+    <section className="sec o-neighbors" aria-labelledby="guia-h">
+      <div className="sh">
+        <h2 id="guia-h">Como escolher o bar do jogo</h2>
+      </div>
+      <ul>
+        {GUIA_FOOTER_LINKS.slice(0, 2).map((item) => (
+          <li key={item.to}>
+            <a href={item.to}>{item.label}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
 function NearSection({ nearby, now }: { nearby: Nearby[]; now: Date }) {
   return (
     <section className="sec o-near" aria-labelledby="p-h" id="perto">
@@ -1597,9 +1723,7 @@ function NearSection({ nearby, now }: { nearby: Nearby[]; now: Date }) {
           return (
             <a className="nc" href={item.path} key={item.id}>
               <span className="ph">
-                {item.photoUrl ? (
-                  <img src={item.photoUrl} alt="" loading="lazy" />
-                ) : null}
+                <Foto src={item.photoUrl ?? undefined} alt="" loading="lazy" />
                 <span className={`w${live ? ' lv' : ''}`}>
                   {live ? '● AO VIVO' : clock(item.startsAt)}
                 </span>
@@ -1711,7 +1835,11 @@ function ShareModal({
       </button>
       <h2>Mandar pro grupo</h2>
       <div className="preview">
-        <img src={bar.photoUrl ?? '/og-image.jpg'} alt="" />
+        <Foto
+          src={bar.photoUrl ?? '/og-image.jpg'}
+          alt=""
+          fallback={<img src="/og-image.jpg" alt="" />}
+        />
         <div className="t">
           <b>
             {bar.name} · {bar.neighborhood}

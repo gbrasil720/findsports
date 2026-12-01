@@ -1,11 +1,16 @@
 import type { SubscriptionPlan } from '@findsports_oficial/db'
 import { db, eq } from '@findsports_oficial/db'
 import { bar, subscription } from '@findsports_oficial/db/schema/platform'
+import { env } from '@findsports_oficial/env/server'
 import {
   type AbacateSubscription,
   cancelSubscriptionIfActive,
-  getSubscription
+  getSubscription,
+  getSubscriptionCheckout,
+  productIdFor
 } from './abacatepay'
+import { founderSeatCount, readFounderCoupon } from './stripe-checkout'
+import { stripeClient } from './stripe-client'
 import { ANNUAL_MONTHS } from './stripe-plan'
 import { logBillingError } from './stripe-sync'
 
@@ -15,10 +20,11 @@ export const PIX_FOUNDER_DISCOUNT_REAIS = 28
 const PLANS: SubscriptionPlan[] = ['starter', 'pro', 'elite']
 
 /**
- * O `externalId` do checkout leva tudo o que o webhook precisa para achar o
- * bar sem consultar mais nada: `onside:<barId>:<plano>:<f|t>:<nonce>`, `f`
+ * O `externalId` do checkout leva o que o webhook precisa para achar o bar:
+ * `onside:<barId>:<plano>:<f|t>:<nonce>`, `f`
  * para o produto de fundador e `t` para a tabela, e `:y` no fim para o anual
- * (sem ele, mensal: os checkouts de antes do anual seguem valendo).
+ * (sem ele, mensal: os checkouts de antes do anual seguem valendo). O
+ * webhook o lê do checkout na AbacatePay, não do corpo (`trustedPixRef`).
  */
 export function pixExternalId(
   barId: string,
@@ -52,6 +58,18 @@ export function parsePixExternalId(externalId: string | null | undefined): {
 }
 
 /**
+ * `externalId` do produto na AbacatePay (`pix:setup`): `<plano>_monthly`,
+ * `<plano>_founder_yearly` etc. O checkout pede este; o webhook confere.
+ */
+export function pixProductExternalId(ref: {
+  plan: SubscriptionPlan
+  founder: boolean
+  annual: boolean
+}): string {
+  return `${ref.plan}_${ref.founder ? 'founder_' : ''}${ref.annual ? 'yearly' : 'monthly'}`
+}
+
+/**
  * Desconto de fundador da fatura, como o Stripe grava no anual (WEB-442): no
  * mensal R$ 28, no anual `ANNUAL_MONTHS` vezes isso, a fatura do ano.
  */
@@ -73,6 +91,33 @@ export type PixEvent =
   | 'subscription.cancelled'
 
 type Row = typeof subscription.$inferSelect
+
+/**
+ * As vagas de fundador já tinham acabado quando este Pix foi pago. Checkout
+ * aberto não reserva vaga, então um Pix de fundador pode ser pago depois de
+ * esgotar.
+ *
+ * Só serve ao log: o preço de fundador é honrado de qualquer jeito (ver
+ * `applyPixSubscription`). Por isso a conta que não fecha (Stripe sem
+ * responder, sem `STRIPE_SECRET_KEY`, ou o banco) não trava o aviso: vai ao
+ * log com o motivo e conta como "não esgotou".
+ */
+export async function founderSeatsFull(): Promise<boolean> {
+  const coupon = await readFounderCoupon(stripeClient, founderSeatCount)
+  if (coupon.state === 'unknown') {
+    logBillingError('pix_founder_seat_unverified', {
+      reason:
+        coupon.source === 'db'
+          ? 'db_unavailable'
+          : env.STRIPE_SECRET_KEY
+            ? 'stripe_unavailable'
+            : 'stripe_key_missing',
+      message: coupon.message
+    })
+    return false
+  }
+  return coupon.state === 'invalid'
+}
 
 /**
  * Situação de uma assinatura ativa sem confiar na ordem dos avisos (a
@@ -118,6 +163,58 @@ export function readLagsBehind(eventType: string, status: string): boolean {
 }
 
 /**
+ * Bar, plano, fundador e intervalo da assinatura, lidos da AbacatePay e não
+ * do corpo do aviso: quem tivesse o segredo do webhook mandaria o
+ * `externalId` de um Elite de fundador anual para qualquer bar pagando um
+ * Starter. O checkout da assinatura (`checkoutId`) só nasce com a nossa
+ * chave (`startPixCheckout`), e traz o `externalId` e o produto que ele
+ * cobrou: os dois têm de bater com o corpo e entre si.
+ *
+ * Recusa vai ao log e volta nula (o aviso responde 200, sem reenvio: repetir
+ * não muda a resposta). Falha de rede lança e vira 500, como o resto.
+ * Assinatura sem `checkoutId` também lança: a API o marca como anulável, e
+ * responder 200 perderia um pagamento de verdade se ele chegar depois, como
+ * a leitura atrasada de `readLagsBehind`.
+ */
+export async function trustedPixRef(
+  sub: AbacateSubscription,
+  bodyExternalId: string | null | undefined
+): Promise<NonNullable<ReturnType<typeof parsePixExternalId>> | null> {
+  const refuse = (reason: string, details: Record<string, unknown> = {}) => {
+    logBillingError('pix_webhook_untrusted', {
+      reason,
+      subscriptionId: sub.id,
+      checkoutId: sub.checkoutId,
+      bodyExternalId: bodyExternalId ?? null,
+      ...details
+    })
+    return null
+  }
+  if (!sub.checkoutId) {
+    refuse('no_checkout')
+    throw new Error(`Assinatura Pix ${sub.id} sem checkoutId: aviso reenviado.`)
+  }
+  const checkout = await getSubscriptionCheckout(sub.checkoutId)
+  const ref = parsePixExternalId(checkout.externalId)
+  if (!ref) {
+    return refuse('unknown_external_id', { externalId: checkout.externalId })
+  }
+  if (bodyExternalId && bodyExternalId !== checkout.externalId) {
+    return refuse('external_id_mismatch', { externalId: checkout.externalId })
+  }
+  const expected = await productIdFor(pixProductExternalId(ref))
+  const items = checkout.items ?? []
+  if (items.length !== 1 || items[0]?.id !== expected) {
+    return refuse('product_mismatch', {
+      externalId: checkout.externalId,
+      expected,
+      items: items.map((item) => item.id)
+    })
+  }
+  return ref
+}
+
+/**
  * Grava o estado ATUAL de uma assinatura Pix, como `applyStripeSubscription`:
  * relê a assinatura na AbacatePay em vez de confiar no corpo do evento.
  *
@@ -139,16 +236,10 @@ export function readLagsBehind(eventType: string, status: string): boolean {
 export async function applyPixSubscription(
   subscriptionId: string,
   externalId: string | null | undefined,
-  eventType: PixEvent | string
+  eventType: PixEvent | string,
+  // Os testes dublam a contagem; o padrão pergunta ao Stripe.
+  { seatsFull = founderSeatsFull }: { seatsFull?: () => Promise<boolean> } = {}
 ): Promise<string | null> {
-  const ref = parsePixExternalId(externalId)
-  if (!ref) {
-    logBillingError('pix_webhook_unknown_external_id', {
-      subscriptionId,
-      externalId: externalId ?? null
-    })
-    return null
-  }
   const sub = await getSubscription(subscriptionId)
   if (readLagsBehind(eventType, sub.status)) {
     // A leitura da AbacatePay demora a refletir a escrita (visto ~1 min no
@@ -159,6 +250,9 @@ export async function applyPixSubscription(
     )
   }
   if (sub.status === 'PENDING') return null
+
+  const ref = await trustedPixRef(sub, externalId)
+  if (!ref) return null
 
   const foundBar = await db.query.bar.findFirst({
     where: eq(bar.id, ref.barId),
@@ -228,6 +322,21 @@ export async function applyPixSubscription(
   }
   if (previous) await cancelSubscriptionIfActive(previous)
 
+  // Quem já tem a vaga no Pix (renovação, troca de plano) a mantém.
+  // Quem já tem a vaga (renovação, troca de plano, cartão que veio ao Pix)
+  // não ocupa outra.
+  const holdsSeat = (existing?.monthlyDiscountReais ?? 0) > 0
+  // Pago depois de esgotar: o checkout saiu com o preço de fundador e ninguém
+  // avisou o bar de que as vagas acabaram, então o preço é honrado (dono,
+  // 15/11/2026). O dono fica sabendo pelo log.
+  if (ref.founder && !holdsSeat && (await seatsFull())) {
+    logBillingError('pix_founder_seat_overflow', {
+      barId: ref.barId,
+      subscriptionId: sub.id,
+      plan: ref.plan,
+      annual: ref.annual
+    })
+  }
   const values = {
     status: pixStanding({ eventType, periodEnd, existing, isCurrent }),
     plan: ref.plan,

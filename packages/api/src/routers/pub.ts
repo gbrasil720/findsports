@@ -9,7 +9,15 @@ import {
   upsertCustomer
 } from '@findsports_oficial/auth/abacatepay'
 import { liveStripeSubscriptionId } from '@findsports_oficial/auth/account-deletion-policy'
-import { pixExternalId } from '@findsports_oficial/auth/pix-sync'
+import {
+  checkMediaUpload,
+  confirmMediaUpload,
+  MediaCheckError
+} from '@findsports_oficial/auth/media-upload-record'
+import {
+  pixExternalId,
+  pixProductExternalId
+} from '@findsports_oficial/auth/pix-sync'
 import {
   annualPlansAvailable,
   CardFromPixRefusal,
@@ -30,13 +38,15 @@ import { cancelReasonSchema } from '@findsports_oficial/db/cancel-reasons'
 import {
   EVENT_CHAMPIONSHIP_MAX_LENGTH,
   EVENT_CHAMPIONSHIP_MIN_LENGTH,
-  EVENT_PARTICIPANT_FREE_TEXT_MAX_LENGTH
+  EVENT_PARTICIPANT_FREE_TEXT_MAX_LENGTH,
+  EVENT_PARTICIPANTS_MAX
 } from '@findsports_oficial/db/event-limits'
 import {
   EVENT_START_PROBLEM_MESSAGE,
   getEventStartProblem
 } from '@findsports_oficial/db/event-window'
 import { HOUSE_OFFER_MAX_LENGTH } from '@findsports_oficial/db/house-offer'
+import { PROFILE_ALERTS } from '@findsports_oficial/db/profile-alerts'
 import { stripeSubscription, user } from '@findsports_oficial/db/schema/auth'
 import {
   bar,
@@ -102,7 +112,7 @@ import {
   GAME_SUGGESTION_MAX,
   gameSuggestionSource
 } from '../lib/game-suggestions'
-import { geocodeAddress } from '../lib/geocode-address'
+import { cotaDeGeocode, geocodeAddress } from '../lib/geocode-address'
 import {
   assertCanConfigureHouseOffer,
   type GameHouseOffer,
@@ -122,6 +132,7 @@ import {
 import { readMonthProof } from '../lib/month-proof'
 import { normalizeOpeningHours, openingHoursSchema } from '../lib/opening-hours'
 import { PLAN_NAMES, STARTER_EVENT_LIMIT } from '../lib/plan-limits'
+import { dismissProfileAlert, readProfileAlert } from '../lib/profile-alert'
 import { recommendPlan, routineSchema } from '../lib/pub-routine'
 import {
   hasPublicRating,
@@ -618,7 +629,9 @@ export const pubRouter = router({
             uf: input.uf ?? existingBar.uf,
             cep: input.cep
           },
-          apiKey
+          apiKey,
+          fetch,
+          cotaDeGeocode(userId)
         )
       }
 
@@ -887,6 +900,21 @@ export const pubRouter = router({
           message: `A legenda aceita até ${PHOTO_CAPTION_MAX} caracteres.`
         })
       }
+      // Só a chave que `/api/bar/photo` assinou para esta conta, com bytes
+      // de imagem (o que não for sai do bucket na hora).
+      const upload = {
+        userId: ctx.session.user.id,
+        key: new URL(input.url).pathname.slice(1),
+        kind: 'bar_photo' as const
+      }
+      try {
+        await checkMediaUpload(upload)
+      } catch (err) {
+        if (err instanceof MediaCheckError) {
+          throw new TRPCError({ code: 'BAD_REQUEST', message: err.message })
+        }
+        throw err
+      }
 
       return db.transaction(async (tx) => {
         await tx
@@ -902,6 +930,12 @@ export const pubRouter = router({
           throw new TRPCError({
             code: 'CONFLICT',
             message: GALLERY_FULL_MESSAGE
+          })
+        }
+        if (!(await confirmMediaUpload(upload, tx))) {
+          throw new TRPCError({
+            code: 'CONFLICT',
+            message: 'Esta foto já foi enviada.'
           })
         }
         if (input.cover) {
@@ -1166,6 +1200,39 @@ export const pubRouter = router({
       })
     }),
 
+  /**
+   * Alerta de perfil incompleto do painel (web e app): um assunto por vez,
+   * regras em `lib/profile-alert.ts`. A leitura marca o assunto como mostrado
+   * hoje, para o servidor perceber quando ele é resolvido. `skip` tira
+   * assuntos que a tela não resolve (o app pula WhatsApp e cardápio).
+   */
+  getProfileAlert: pubProcedure
+    .input(
+      z
+        .object({ skip: z.array(z.enum(PROFILE_ALERTS)).max(6) })
+        .partial()
+        .optional()
+    )
+    .query(async ({ ctx, input }) => {
+      const existingBar = await getOwnBar(ctx.session.user.id)
+      return {
+        alert: await readProfileAlert(
+          existingBar.id,
+          existingBar.subscription ?? null,
+          input?.skip
+        )
+      }
+    }),
+
+  /** "Agora não": o assunto some por 3 dias, na conta do bar. */
+  dismissProfileAlert: pubProcedure
+    .input(z.object({ alert: z.enum(PROFILE_ALERTS) }))
+    .mutation(async ({ ctx, input }) => {
+      const existingBar = await getOwnBar(ctx.session.user.id)
+      await dismissProfileAlert(existingBar.id, input.alert)
+      return { success: true }
+    }),
+
   // "Times da casa" (WEB-433): Meu espaço, no web e no app.
   getMyHouseTeams: pubProcedure.query(async ({ ctx }) => {
     const existingBar = await getBarByUserId(ctx.session.user.id)
@@ -1214,7 +1281,10 @@ export const pubRouter = router({
           .max(EVENT_CHAMPIONSHIP_MAX_LENGTH),
         startsAt: z.string().datetime(),
         endsAt: z.string().datetime().optional(),
-        participantIds: z.array(z.string().uuid()).optional(),
+        participantIds: z
+          .array(z.string().uuid())
+          .max(EVENT_PARTICIPANTS_MAX)
+          .optional(),
         participantFreeText: z
           .string()
           .max(EVENT_PARTICIPANT_FREE_TEXT_MAX_LENGTH)
@@ -1309,7 +1379,10 @@ export const pubRouter = router({
           .optional(),
         startsAt: z.string().datetime().optional(),
         endsAt: z.string().datetime().nullable().optional(),
-        participantIds: z.array(z.string().uuid()).optional(),
+        participantIds: z
+          .array(z.string().uuid())
+          .max(EVENT_PARTICIPANTS_MAX)
+          .optional(),
         participantFreeText: z
           .string()
           .max(EVENT_PARTICIPANT_FREE_TEXT_MAX_LENGTH)
@@ -1651,7 +1724,11 @@ export const pubRouter = router({
       try {
         const [productId, customerId] = await Promise.all([
           productIdFor(
-            `${input.plan}_${founder ? 'founder_' : ''}${input.annual ? 'yearly' : 'monthly'}`
+            pixProductExternalId({
+              plan: input.plan,
+              founder,
+              annual: input.annual
+            })
           ),
           upsertCustomer({
             email: ctx.session.user.email,

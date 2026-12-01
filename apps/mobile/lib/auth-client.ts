@@ -10,8 +10,16 @@ import {
 import { createAuthClient } from 'better-auth/react'
 import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
+import { useRef } from 'react'
+import { roleToStore } from './account-role'
 import { env } from './env'
 import { queryClient } from './query-client'
+import {
+  accountWithoutData,
+  authFetch,
+  sessionStep,
+  type sessionToKeep
+} from './stored-session'
 
 // O mesmo better-auth do web, em `<servidor>/api/auth`. No app não há cookie
 // de navegador: o plugin do Expo guarda a sessão no SecureStore e a repassa
@@ -20,6 +28,9 @@ const scheme = Constants.expoConfig?.scheme as string
 
 export const authClient = createAuthClient({
   baseURL: env.EXPO_PUBLIC_SERVER_URL,
+  // Portal de Wi-Fi e servidor mudo viram falha de rede, em toda rota
+  // (`authFetch`, em `lib/stored-session.ts`).
+  fetchOptions: { customFetchImpl: authFetch() },
   plugins: [
     expoClient({
       scheme,
@@ -40,7 +51,38 @@ export const authClient = createAuthClient({
   ]
 })
 
+// Leitura da sessão que falhou sem o servidor responder (sem rede, 5xx): fica
+// a guardada no aparelho, mesmo vencida, em vez de virar visitante. A regra e
+// o porquê estão em `lib/stored-session.ts`; todas as telas leem por aqui, pelo
+// `useSession` (`app/index.tsx`, a aba Você, `useFan`, `useWithAccount`).
+// Pelo `storageAdapter`, como o plugin: sessão grande vai em pedaços.
 const storage = storageAdapter(SecureStore)
+const sessionKey = `${scheme}_session_data`
+const sessionAtom = authClient.$store.atoms.session
+let restored: ReturnType<typeof sessionToKeep> = null
+sessionAtom.listen((state) => {
+  const step = sessionStep(state, storage.getItem(sessionKey), restored)
+  restored = step.restored
+  // O mesmo que o plugin grava ao sair (`clearSessionCache`).
+  if (step.clearCache) storage.setItem(sessionKey, '{}')
+  if (step.set !== undefined) sessionAtom.set({ ...state, data: step.set })
+})
+
+// O papel da última sessão boa (torcedor ou bar), para a conta sem dados
+// saber de quem são as telas (WEB-538, `lib/account-role.ts`). Sai com a
+// conta: 401, ou o servidor sem sessão.
+const ROLE_KEY = 'onside.papel'
+sessionAtom.subscribe((state) => {
+  const role = roleToStore(state)
+  if (role === undefined || role === SecureStore.getItem(ROLE_KEY)) return
+  ;(role
+    ? SecureStore.setItemAsync(ROLE_KEY, role)
+    : SecureStore.deleteItemAsync(ROLE_KEY)
+  ).catch(() => {})
+})
+
+/** O papel guardado da última sessão boa (`fan`, `pub`) ou `null`. */
+export const readStoredRole = () => SecureStore.getItem(ROLE_KEY)
 
 /**
  * Adota a sessão que volta pelo link do e-mail de confirmação. O link abre no
@@ -65,8 +107,23 @@ export async function adoptSessionCookie(setCookie: string) {
 export const hasStoredSession = () =>
   Boolean(SecureStore.getItem(`${scheme}_cookie`))
 
-/** Onde a tela de senha nova acha o e-mail, para entrar logo depois. */
-export const RESET_EMAIL_KEY = 'onside.reset-email'
+/**
+ * A conta está no aparelho (cookie de sessão válido), mas a sessão não veio
+ * porque o servidor não respondeu e não há dados guardados para mostrar. As
+ * telas tratam como conta sem dados ("Sinal caiu"), nunca como visitante;
+ * a regra está em `lib/stored-session.ts`. A biblioteca relê a sessão no
+ * primeiro plano e com a rede de volta.
+ */
+export function useAccountWithoutData() {
+  const state = authClient.useSession()
+  const before = useRef(false)
+  before.current = accountWithoutData(
+    state,
+    storage.getItem(`${scheme}_cookie`),
+    before.current
+  )
+  return before.current
+}
 
 /**
  * Relê a sessão do banco. O servidor guarda a sessão num cookie por 60 s, e o
@@ -79,7 +136,12 @@ export async function refreshSession() {
   await authClient
     .$fetch('/expire-session-cache', { method: 'POST', body: {} })
     .catch(() => {})
-  await authClient.getSession({ query: { disableCookieCache: true } })
+  // Sem rede o cliente lança: quem chamou já gravou o que queria, e a
+  // releitura do `useSession` (sinal abaixo, primeiro plano, rede de volta)
+  // traz a sessão nova quando o servidor responder.
+  await authClient
+    .getSession({ query: { disableCookieCache: true } })
+    .catch(() => {})
   authClient.$store.notify('$sessionSignal')
   // Nome, foto e raio mudam por aqui, fora das mutations do tRPC: o cache
   // vence do mesmo jeito (ver `lib/query-client.ts`).

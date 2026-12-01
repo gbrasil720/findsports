@@ -1,4 +1,5 @@
 import {
+  BRAND_DEFINITION,
   FAQ_ITEMS,
   SOCIAL_LINKS
 } from '@/components/landing/onside-landing-content'
@@ -35,7 +36,7 @@ export const HOME_STRUCTURED_DATA = {
       '@type': 'Organization',
       '@id': ORGANIZATION_ID,
       name: SITE_NAME,
-      alternateName: 'onside.sh',
+      alternateName: ['Onside App', 'onside.sh'],
       url: HOME_URL,
       // Quadrado, acima dos 112 px que o Google pede para logo.
       logo: {
@@ -45,9 +46,18 @@ export const HOME_STRUCTURED_DATA = {
         height: 512
       },
       email: 'contato@onside.sh',
-      description:
-        'A Onside mostra aos torcedores os bares que vão passar o jogo, com ambiente, preço médio e distância.',
-      areaServed: 'BR',
+      description: BRAND_DEFINITION,
+      // Separa a marca da Onside.io (loja de apps iOS), com quem as IAs
+      // chegaram a confundir a Onside.
+      disambiguatingDescription:
+        'App brasileiro para achar bar que passa o jogo. Não tem relação com a Onside.io.',
+      foundingLocation: { '@type': 'Country', name: 'Brasil' },
+      areaServed: { '@type': 'Country', name: 'Brasil' },
+      knowsAbout: [
+        'Bares que transmitem jogos',
+        'Transmissão de jogos de futebol em bares',
+        'Onde assistir futebol'
+      ],
       sameAs: SOCIAL_LINKS.map((rede) => rede.href)
     },
     {

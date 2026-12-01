@@ -1,4 +1,5 @@
 import { gameTitle } from '@findsports_oficial/db/game-title'
+import { USER_NAME_MAX } from '@findsports_oficial/db/user-name'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { type ComponentProps, useEffect, useRef, useState } from 'react'
@@ -30,6 +31,7 @@ import { authClient, refreshSession } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
 import { finishPending, takePending } from '@/lib/pending-action'
 import { queryClient, trpc } from '@/lib/trpc'
+import { verifiedCallbackURL } from '@/lib/verify-link'
 
 /*
  * A folha de entrar e criar conta (rodada 2 do redesign, telas 1 e 2): por
@@ -131,9 +133,10 @@ export default function Entrar() {
     // de sair e entrar de novo, as telas seguintes ficavam sem o usuário
     // (carteirinha sem nome nem número) até reabrir o app.
     await refreshSession()
-    const session = await authClient.getSession()
+    // Já entrou: sem resposta aqui, a folha fecha sem concluir a ação.
+    const session = await authClient.getSession().catch(() => null)
     if (router.canGoBack()) router.back()
-    const user = session.data?.user
+    const user = session?.data?.user
     if (!user) return
     const acao = await finishPending(user)
     // Sem bar nem jogo na mão (o "Entrar" do topo, "Já tenho conta"), o
@@ -190,7 +193,7 @@ export default function Entrar() {
         password,
         // Quem chegou por um jogo é torcedor.
         role: 'fan',
-        callbackURL: '/verified',
+        callbackURL: await verifiedCallbackURL(),
         fetchOptions: turnstile.fetchOptions
       })
     )
@@ -234,7 +237,7 @@ export default function Entrar() {
     const result = await settleAuth(
       authClient.sendVerificationEmail({
         email: email.trim(),
-        callbackURL: '/verified',
+        callbackURL: await verifiedCallbackURL(),
         fetchOptions: turnstile.fetchOptions
       })
     )
@@ -412,6 +415,7 @@ export default function Entrar() {
               label="Nome"
               autoComplete="name"
               textContentType="name"
+              maxLength={USER_NAME_MAX}
               value={name}
               onChangeText={setName}
             />

@@ -1,3 +1,4 @@
+import { USER_NAME_MAX } from '@findsports_oficial/db/user-name'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -468,9 +469,10 @@ export function Responsavel({
         <span className="pn-fl-l">{rotulo}</span>
         <input
           id="cfg-nome"
+          enterKeyHint="done"
           className="pn-inp"
           value={valor}
-          maxLength={100}
+          maxLength={USER_NAME_MAX}
           autoComplete="name"
           aria-invalid={erro ? true : undefined}
           // biome-ignore lint/a11y/noAutofocus: abriu para editar este campo.

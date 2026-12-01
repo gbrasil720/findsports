@@ -22,7 +22,6 @@ import {
 import Animated, {
   cancelAnimation,
   Easing,
-  FadeOut,
   ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
@@ -35,9 +34,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PlanNudge } from '@/components/bar-owner'
 import { useLocalSteps } from '@/components/bar-tour'
 import { Seal, useStamp } from '@/components/fan-card'
-import { EASE, haptic, useShake } from '@/components/motion'
+import { EASE, haptic, SWAP_OUT, useShake } from '@/components/motion'
 import {
   ACID,
+  DISPLAY_FONT_SCALE,
   errorMessage,
   Icon,
   INK,
@@ -626,7 +626,7 @@ function Valid({
           </Text>
         </Pressable>
         {undoing ? (
-          <Animated.View exiting={FadeOut.duration(150)} style={styles.undo}>
+          <Animated.View exiting={SWAP_OUT} style={styles.undo}>
             <Text style={[text(15, 'Regular', 1.3), { color: PAPER }]}>
               Código validado
             </Text>
@@ -908,7 +908,15 @@ function Outline({
       style={styles.outline}
     >
       <Icon name={icon} size={20} color={PAPER} accent={ACID} />
-      <Text style={[text(16, 'Bold', 1.2), { color: PAPER }]}>{label}</Text>
+      {/* Letra grande: o rótulo encolhe para caber, em vez de empurrar o ícone para fora da pílula. */}
+      <Text
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+        style={[text(16, 'Bold', 1.2), { color: PAPER, flexShrink: 1 }]}
+      >
+        {label}
+      </Text>
     </Pressable>
   )
 }
@@ -1051,7 +1059,8 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 8
+    gap: 8,
+    paddingHorizontal: 14
   },
   recent: { borderRadius: 22, backgroundColor: '#1c1c18', padding: 14, gap: 4 },
   recentHead: { flexDirection: 'row', justifyContent: 'space-between' },

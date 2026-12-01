@@ -1,5 +1,6 @@
 import { Link, useLocation, useNavigate } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
+import { Foto } from '@/components/foto'
 import { useTurnstile } from '@/components/turnstile'
 import { authClient } from '@/lib/auth-client'
 import { PENDING_VERIFICATION_KEY } from '@/lib/pending-verification'
@@ -9,7 +10,7 @@ import {
 } from '@/lib/two-factor-challenge'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { withCallbackUrl } from '@/utils/callback-url'
-import { type Acao, acaoPulaOnboarding, comAcao } from './acao'
+import { type Acao, acaoPulaOnboarding, comAcao, guardarAcao } from './acao'
 import { Ic, type IconName } from './icones'
 
 /*
@@ -101,6 +102,12 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
   const mostrado = pedido ?? ultimo
   const tipo = mostrado?.tipo ?? 'entrar'
   const destino = comAcao(href, mostrado?.acao)
+
+  // A volta do cadastro, do e-mail e do 2FA só conclui a ação guardada aqui.
+  const acaoPedida = pedido?.acao
+  useEffect(() => {
+    if (acaoPedida) guardarAcao(acaoPedida)
+  }, [acaoPedida])
 
   useEffect(() => {
     if (!aberta) return
@@ -199,12 +206,16 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
           <div className="ctx">
             {mostrado.contexto.hora ? (
               <span className="ctx-h">{mostrado.contexto.hora}</span>
-            ) : mostrado.contexto.foto ? (
-              <img src={mostrado.contexto.foto} alt="" />
             ) : (
-              <span className="ctx-h">
-                <Ic n="beer" s={26} />
-              </span>
+              <Foto
+                src={mostrado.contexto.foto ?? undefined}
+                alt=""
+                fallback={
+                  <span className="ctx-h">
+                    <Ic n="beer" s={26} />
+                  </span>
+                }
+              />
             )}
             <span>
               <b>{mostrado.contexto.titulo}</b>
@@ -231,6 +242,9 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
             <input
               ref={emailRef}
               id="sh-e"
+              autoCapitalize="none"
+              autoCorrect="off"
+              spellCheck={false}
               type="email"
               autoComplete="email"
               inputMode="email"
@@ -244,6 +258,7 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
             Senha
             <input
               id="sh-p"
+              enterKeyHint="go"
               type="password"
               autoComplete="current-password"
               required

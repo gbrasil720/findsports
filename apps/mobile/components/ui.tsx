@@ -1773,6 +1773,17 @@ type ErrorStateProps = {
       kind: 'signal'
       title: string
       onCode?: () => void
+      /**
+       * "Seus favoritos e o código do jogo de hoje continuam no aparelho":
+       * só do torcedor. Fora dele (o bar, o papel desconhecido na abertura),
+       * `false` tira a frase.
+       */
+      fanNote?: boolean
+      /**
+       * A lista apagada embaixo do cartão. Só faz sentido no lugar de uma
+       * lista (o Explorar); sozinha, parece carregamento travado.
+       */
+      ghosts?: boolean
     }
 )
 
@@ -1880,6 +1891,8 @@ function SignalLost({
   onRetry,
   retrying,
   onCode,
+  fanNote = true,
+  ghosts = true,
   style
 }: Extract<ErrorStateProps, { kind: 'signal' }>) {
   // A sombra do iOS não troca sozinha com o tema: vem da paleta.
@@ -1915,8 +1928,10 @@ function SignalLost({
             { color: SIGNAL_FG, opacity: 0.75 }
           ]}
         >
-          Pode ser a conexão ou o nosso servidor. Seus favoritos e o código do
-          jogo de hoje continuam no aparelho.
+          Pode ser a conexão ou o nosso servidor.
+          {fanNote
+            ? ' Seus favoritos e o código do jogo de hoje continuam no aparelho.'
+            : ''}
         </Text>
         <View style={styles.signalButtons}>
           <Pressable
@@ -1954,9 +1969,9 @@ function SignalLost({
           ) : null}
         </View>
       </View>
-      {GHOSTS.map((key) => (
-        <View key={key} style={styles.signalGhost} />
-      ))}
+      {ghosts
+        ? GHOSTS.map((key) => <View key={key} style={styles.signalGhost} />)
+        : null}
     </View>
   )
 }
@@ -2257,6 +2272,12 @@ export function authErrorMessage(
       return 'Código incorreto. Confira no app autenticador.'
     case 'INVALID_BACKUP_CODE':
       return 'Código de recuperação incorreto.'
+    // Destino do link de nova senha recusado pelo servidor.
+    case 'RESET_REDIRECT_NOT_ALLOWED':
+      return 'Atualize o app ou redefina a senha pelo site da Onside.'
+    // Nome recusado (`user-name.ts`): a frase do servidor diz o que corrigir.
+    case 'INVALID_NAME':
+      return error.message || fallback
   }
   if (error.status === 429) return 'Muitas tentativas. Espere um pouco.'
   // `status: 0`: o pedido nem chegou ao servidor (`settleAuth`, WEB-469).

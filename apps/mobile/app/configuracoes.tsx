@@ -1,3 +1,4 @@
+import { isTransientError } from '@findsports_oficial/api/lib/transient-error'
 import {
   keepPreviousData,
   useMutation,
@@ -38,6 +39,7 @@ import { usePalette } from '@/components/theme'
 import {
   ACCENT,
   ACID,
+  authErrorMessage,
   Icon,
   INK,
   LIVE,
@@ -47,6 +49,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { settleAuth } from '@/lib/auth-attempt'
 import { authClient, refreshSession } from '@/lib/auth-client'
 import {
   AvatarError,
@@ -221,7 +224,10 @@ function Preferences({
     if (km === radiusKm) return
     haptic.select()
     setPicked(km)
-    const result = await authClient.updateUser({ searchRadiusKm: km })
+    // Sem rede o cliente lança: o raio volta e o aviso aparece.
+    const result = await settleAuth(
+      authClient.updateUser({ searchRadiusKm: km })
+    )
     if (result.error) {
       setPicked(null)
       Alert.alert('Não foi possível salvar o raio', 'Tente de novo.')
@@ -834,9 +840,14 @@ function Account({ leave = true }: { leave?: boolean }) {
       async (name) => {
         const trimmed = name?.trim()
         if (!trimmed || trimmed === user?.name) return
-        const result = await authClient.updateUser({ name: trimmed })
+        const result = await settleAuth(
+          authClient.updateUser({ name: trimmed })
+        )
         if (result.error)
-          return Alert.alert('Não foi possível salvar o nome', 'Tente de novo.')
+          return Alert.alert(
+            'Não foi possível salvar o nome',
+            authErrorMessage(result.error, 'Tente de novo.')
+          )
         haptic.success()
         await refreshSession()
       },
@@ -862,7 +873,10 @@ function Account({ leave = true }: { leave?: boolean }) {
         'Foto do perfil',
         error instanceof AvatarError
           ? error.message
-          : 'Não foi possível trocar a foto. Tente de novo.'
+          : // Sem rede ou sem resposta (WEB-538): a frase de conexão.
+            isTransientError(error)
+            ? authErrorMessage({ status: 0 }, '')
+            : 'Não foi possível trocar a foto. Tente de novo.'
       )
     }
     setPhotoBusy(false)
@@ -1070,7 +1084,7 @@ export function Sessions() {
               accessibilityRole="button"
               onPress={async () => {
                 const email = user?.email
-                await authClient.signOut()
+                if (await signOutFailed()) return
                 router.replace({ pathname: '/sign-in', params: { email } })
               }}
               suppressHighlighting
@@ -1122,6 +1136,20 @@ export function Sessions() {
   )
 }
 
+/**
+ * Sai da conta; `true` se o servidor não respondeu. Sem rede o cliente lança
+ * e a sessão fica: a pessoa continua na tela, com a frase de conexão.
+ */
+async function signOutFailed() {
+  const result = await settleAuth(authClient.signOut())
+  if (!result.error) return false
+  Alert.alert(
+    'Não foi possível sair',
+    authErrorMessage(result.error, 'Tente de novo.')
+  )
+  return true
+}
+
 /** "Sair da conta" e "Excluir conta", no fim da Conta e à esquerda do "Você" deitado. */
 function useLeaveActions() {
   const router = useRouter()
@@ -1132,7 +1160,7 @@ function useLeaveActions() {
         text: 'Sair',
         style: 'destructive',
         onPress: async () => {
-          await authClient.signOut()
+          if (await signOutFailed()) return
           router.replace('/explore')
         }
       }
@@ -1152,11 +1180,17 @@ function useLeaveActions() {
               undefined,
               async (password) => {
                 if (!password) return
-                const result = await authClient.deleteUser({ password })
+                const result = await settleAuth(
+                  authClient.deleteUser({ password })
+                )
+                // Sem rede, a frase de conexão; recusa, a do servidor.
                 if (result.error)
                   return Alert.alert(
                     'Não foi possível excluir',
-                    result.error.message ?? 'Confira a senha e tente de novo.'
+                    authErrorMessage(
+                      result.error,
+                      result.error.message ?? 'Confira a senha e tente de novo.'
+                    )
                   )
                 router.replace('/explore')
               },
@@ -1221,6 +1255,8 @@ function Privacy({
   const queryClient = useQueryClient()
   const session = authClient.useSession()
   const me = useQuery(trpc.friends.me.queryOptions())
+  // "Me encontrar pelo e-mail" nasce ligado; resposta antiga sem o campo, também.
+  const findable = me.data?.findableByEmail ?? true
   const board = useQuery(trpc.ranking.friends.queryOptions({ metric: 'bars' }))
   const monthBars = board.data?.rows.find(
     (row) => row.id === session.data?.user.id
@@ -1294,6 +1330,21 @@ function Privacy({
               save.mutate({ friendRequestsFrom: keyOf(ADDS, label) })
             }
           />
+        }
+      />
+      <Row
+        title="Me encontrar pelo e-mail"
+        sub="Quem tem seu e-mail na agenda te acha em Contatos"
+        divided
+        right={<Toggle on={findable} />}
+        checked={findable}
+        onPress={
+          me.data
+            ? () => {
+                haptic.select()
+                save.mutate({ findableByEmail: !findable })
+              }
+            : undefined
         }
       />
     </Section>
@@ -1419,6 +1470,16 @@ function Privacy({
               save.mutate({ friendRequestsFrom: key })
             )
           }
+        />
+        <MenuRow
+          icon="people"
+          title="Me encontrar pelo e-mail"
+          value={findable ? 'ligado' : 'desligado'}
+          onPress={() => {
+            if (!me.data) return
+            haptic.select()
+            save.mutate({ findableByEmail: !findable })
+          }}
         />
       </MenuBox>
       <ScalePress
@@ -1602,9 +1663,14 @@ function MenuRow({
           color={palette.ink}
           accent={palette.dark ? ACID : ACCENT}
         />
+        {/* O título cede (até duas linhas) e o valor fica inteiro: com a letra
+            grande era o valor que virava "To…" e "l…". */}
         <Text
-          numberOfLines={1}
-          style={[text(15, 'SemiBold', 1.2), { color: palette.ink }]}
+          numberOfLines={2}
+          style={[
+            text(15, 'SemiBold', 1.2),
+            { color: palette.ink, flex: 1, minWidth: 0 }
+          ]}
         >
           {title}
         </Text>
@@ -2002,7 +2068,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12
   },
-  menuValue: { flex: 1, alignItems: 'flex-end', minWidth: 0 },
+  menuValue: { flexShrink: 0, maxWidth: '55%', alignItems: 'flex-end' },
   menuMono: { fontFamily: 'GeistMono-SemiBold', fontSize: 12.5 },
   menuOn: {
     color: INK,

@@ -144,9 +144,11 @@ html[data-theme="dark"] .tc {
   color: var(--ink);
   box-shadow: 0 4px 0 var(--acid-drop);
 }
-.tc .b-acid:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--acid-drop);
+@media (hover: hover) and (pointer: fine) {
+  .tc .b-acid:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--acid-drop);
+  }
 }
 .tc .b-acid:active {
   box-shadow: 0 1px 0 var(--acid-drop);
@@ -156,16 +158,20 @@ html[data-theme="dark"] .tc {
   color: var(--bg);
   box-shadow: 0 4px 0 #000;
 }
-.tc .b-ink:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 #000;
+@media (hover: hover) and (pointer: fine) {
+  .tc .b-ink:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 #000;
+  }
 }
 .tc .b-ghost {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--line2);
 }
-.tc .b-ghost:hover {
-  box-shadow: inset 0 0 0 1.5px var(--fg);
+@media (hover: hover) and (pointer: fine) {
+  .tc .b-ghost:hover {
+    box-shadow: inset 0 0 0 1.5px var(--fg);
+  }
 }
 .tc .sm {
   height: 42px;
@@ -267,8 +273,10 @@ html[data-theme="dark"] .tc {
   padding: 10px 12px;
   border-radius: 999px;
 }
-.tc .hdr nav .lnk:hover {
-  background: var(--sub);
+@media (hover: hover) and (pointer: fine) {
+  .tc .hdr nav .lnk:hover {
+    background: var(--sub);
+  }
 }
 .tc .night {
   padding: 26px max(28px, var(--gr)) 22px max(28px, var(--gl));
@@ -309,9 +317,12 @@ html[data-theme="dark"] .tc {
   color: var(--fg);
 }
 .tc .rule-wrap {
-  margin: 18px -16px 0;
-  padding: 0 16px;
+  /* O selo "AGORA" sobe 7px acima da régua: o espaço dele fica dentro da
+     caixa que rola, que recorta também em cima. */
+  margin: 8px -16px 0;
+  padding: 10px 16px 0;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
   scroll-behavior: smooth;
 }
@@ -320,6 +331,7 @@ html[data-theme="dark"] .tc {
 }
 .tc .rule {
   position: relative;
+  container-type: inline-size;
   min-width: 980px;
   height: 226px;
 }
@@ -354,10 +366,19 @@ html[data-theme="dark"] .tc {
   position: absolute;
   top: -6px;
   left: 50%;
-  transform: translate(-50%, -100%);
+  /* Perto das 18h e das 2h o selo encostaria fora da régua e sairia cortado:
+     fica preso dentro dela (--at é a posição da linha, em % da régua). */
+  transform: translate(
+    clamp(
+      calc(var(--at, 50) * -1cqw),
+      -50%,
+      calc((100 - var(--at, 50)) * 1cqw - 100%)
+    ),
+    -100%
+  );
   background: var(--live);
-  color: #12120f;
-  font: 600 10.5px / 1 var(--mono);
+  color: #000;
+  font: 600 11px / 1 var(--mono);
   letter-spacing: 0.06em;
   padding: 4px 6px;
   border-radius: 5px;
@@ -382,9 +403,11 @@ html[data-theme="dark"] .tc {
   overflow: hidden;
   z-index: 1;
 }
-.tc .gm:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 5px 0 var(--drop);
+@media (hover: hover) and (pointer: fine) {
+  .tc .gm:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 0 var(--drop);
+  }
 }
 .tc .gm .t1 {
   display: flex;
@@ -449,7 +472,7 @@ html[data-theme="dark"] .tc {
 .tc .main {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(380px, 42%);
-  min-height: calc(100vh - 76px);
+  min-height: calc(100dvh - 76px);
 }
 .tc .list {
   padding: 30px max(28px, var(--gl)) 64px max(28px, var(--gl));
@@ -494,8 +517,10 @@ html[data-theme="dark"] .tc {
   gap: 7px;
   transition: background 0.2s;
 }
-.tc .chip:hover {
-  background: var(--line2);
+@media (hover: hover) and (pointer: fine) {
+  .tc .chip:hover {
+    background: var(--line2);
+  }
 }
 .tc .chip.on {
   background: var(--fg);
@@ -509,16 +534,13 @@ html[data-theme="dark"] .tc {
   padding: 0 12px 0 13px;
   --spark: var(--acid);
 }
-.tc .chip.rad select {
-  appearance: none;
-  -webkit-appearance: none;
-  border: 0;
-  background: transparent;
-  color: inherit;
+/* Rótulo à vista (14 px, com a seta) e select nativo transparente por cima,
+   com 16 px: tocar abre o seletor do sistema e o iOS não dá zoom. */
+.tc .sel-v {
+  display: inline-grid;
+  padding-right: 18px;
   font: 600 14px / 1 var(--text);
-  padding: 0 18px 0 0;
-  cursor: pointer;
-  outline: none;
+  white-space: nowrap;
   background-image:
     linear-gradient(45deg, transparent 50%, currentColor 50%),
     linear-gradient(135deg, currentColor 50%, transparent 50%);
@@ -528,10 +550,31 @@ html[data-theme="dark"] .tc {
   background-size: 5px 5px;
   background-repeat: no-repeat;
 }
-.tc .chip.rad select option {
+.tc .sel-v > * {
+  grid-area: 1 / 1;
+}
+.tc .sel-v > [data-fantasma] {
+  visibility: hidden;
+}
+.tc .chip.rad select,
+.tc .sort-v select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  font-size: 16px;
+  appearance: none;
+  -webkit-appearance: none;
+  border: 0;
+  cursor: pointer;
+}
+.tc .chip.rad select option,
+.tc .sort-v select option {
   color: #12120f;
 }
-.tc .chip.rad:focus-within {
+.tc .chip.rad:has(select:focus-visible),
+.tc .sort-v:has(select:focus-visible) {
   outline: 3px solid var(--acid);
   outline-offset: 2px;
 }
@@ -548,25 +591,18 @@ html[data-theme="dark"] .tc {
   font: 500 14px var(--text);
   color: var(--muted);
 }
-.tc .sort select {
+.tc .sort-v {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
   height: 40px;
   border-radius: 999px;
-  border: 0;
   background: var(--sub);
-  padding: 0 34px 0 14px;
-  font: 600 14px var(--text);
+  padding: 0 11px 0 14px;
   color: var(--fg);
-  appearance: none;
-  -webkit-appearance: none;
-  background-image:
-    linear-gradient(45deg, transparent 50%, currentColor 50%),
-    linear-gradient(135deg, currentColor 50%, transparent 50%);
-  background-position:
-    calc(100% - 18px) 18px,
-    calc(100% - 13px) 18px;
-  background-size: 5px 5px;
-  background-repeat: no-repeat;
-  cursor: pointer;
+}
+.tc .sort-v .sel-v {
+  padding-right: 23px;
 }
 .tc .cards {
   display: grid;
@@ -596,12 +632,19 @@ html[data-theme="dark"] .tc {
     transform: none;
   }
 }
-.tc .bc:hover,
 .tc .bc.hot {
   transform: translateY(-3px);
   box-shadow:
     0 5px 0 var(--drop),
     0 30px 50px -30px rgba(18, 18, 15, 0.5);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tc .bc:hover {
+    transform: translateY(-3px);
+    box-shadow:
+      0 5px 0 var(--drop),
+      0 30px 50px -30px rgba(18, 18, 15, 0.5);
+  }
 }
 .tc .ph {
   position: relative;
@@ -616,8 +659,10 @@ html[data-theme="dark"] .tc {
   object-fit: cover;
   transition: transform 0.8s var(--ease);
 }
-.tc .bc:hover .ph img {
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  .tc .bc:hover .ph img {
+    transform: scale(1.04);
+  }
 }
 .tc .ph .when {
   position: absolute;
@@ -636,7 +681,7 @@ html[data-theme="dark"] .tc {
 }
 .tc .ph .when.lv {
   background: var(--live);
-  color: #12120f;
+  color: #000;
 }
 .tc .ph .elite {
   position: absolute;
@@ -667,6 +712,15 @@ html[data-theme="dark"] .tc {
   margin: 0;
   font: 700 21px / 1.2 var(--text);
 }
+/* O nome é o link do cartão: a linha tem 22 a 25 px, o toque ganha 38+. */
+.tc .r1 h3 a {
+  position: relative;
+}
+.tc .r1 h3 a::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
 .tc .r1 .meta {
   margin: 5px 0 0;
   color: var(--muted);
@@ -686,8 +740,13 @@ html[data-theme="dark"] .tc {
     transform 0.2s var(--ease),
     background 0.2s;
 }
-.tc .fav:hover {
-  transform: scale(1.08);
+@media (hover: hover) and (pointer: fine) {
+  .tc .fav:hover {
+    transform: scale(1.08);
+  }
+}
+.tc .fav:active {
+  transform: scale(0.94);
 }
 .tc .tags {
   display: flex;
@@ -813,10 +872,15 @@ html[data-theme="dark"] .tc {
     box-shadow 0.2s;
   animation: tc-in 0.45s var(--ease) both;
 }
-.tc .bq:hover,
 .tc .bq.hot {
   background: var(--card);
   box-shadow: inset 0 0 0 1.5px var(--fg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tc .bq:hover {
+    background: var(--card);
+    box-shadow: inset 0 0 0 1.5px var(--fg);
+  }
 }
 .tc .bq a {
   display: grid;
@@ -874,7 +938,7 @@ html[data-theme="dark"] .tc {
 .tc .map {
   position: sticky;
   top: 76px;
-  height: calc(100vh - 76px);
+  height: calc(100dvh - 76px);
   overflow: hidden;
   background: var(--sub);
 }
@@ -1019,7 +1083,7 @@ html[data-theme="dark"] .tc .m-d {
 }
 .tc .hero {
   position: relative;
-  height: min(52vh, 520px);
+  height: min(52svh, 520px);
   overflow: hidden;
   background: #12120f;
 }
@@ -1335,6 +1399,7 @@ html[data-theme="dark"] .tc .m-d {
   padding: calc(22px + env(safe-area-inset-top, 0px)) max(28px, var(--gr))
     calc(28px + env(safe-area-inset-bottom, 0px)) 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
 }
 .tc.open .scrim {
   opacity: 1;
@@ -1530,6 +1595,7 @@ html[data-theme="dark"] .tc .m-d {
   .tc .chips {
     flex-wrap: nowrap;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     margin-left: calc(-1 * var(--gl));
     margin-right: calc(-1 * var(--gr));
     padding: 0 var(--gr) 4px var(--gl);
@@ -1631,6 +1697,7 @@ html[data-theme="dark"] .tc .m-d {
   display: flex;
   gap: 10px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
   padding: 12px var(--gr) 6px var(--gl);
   scrollbar-width: none;
@@ -1777,7 +1844,7 @@ html[data-theme="dark"] .tc .m-d {
 }
 @media (max-width: 760px) {
   .tc .hero {
-    height: 62vh;
+    height: 62svh;
     min-height: 420px;
   }
   .tc .hero h1 {
@@ -1802,6 +1869,7 @@ html[data-theme="dark"] .tc .m-d {
   .tc .gal {
     display: flex;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     gap: 10px;
     margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl));
@@ -1837,6 +1905,7 @@ html[data-theme="dark"] .tc .m-d {
   .tc .quotes {
     display: flex;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     margin: 22px calc(-1 * var(--gr)) 0 calc(-1 * var(--gl));
     padding: 0 var(--gr) 6px var(--gl);
@@ -1948,9 +2017,13 @@ html[data-theme="dark"] .tc .m-d {
   align-items: center;
   gap: 8px;
 }
-.tc .acct a:hover,
 .tc .acct a.cur {
   background: var(--sub);
+}
+@media (hover: hover) and (pointer: fine) {
+  .tc .acct a:hover {
+    background: var(--sub);
+  }
 }
 .tc .acct a .n {
   font: 600 12px var(--mono);
@@ -1964,7 +2037,7 @@ html[data-theme="dark"] .tc .m-d {
   height: 40px;
   border-radius: 50%;
   background: #e8320c;
-  color: #fff;
+  color: #000;
   display: grid;
   place-items: center;
   font: 700 14px var(--text);
@@ -2000,6 +2073,7 @@ html[data-theme="dark"] .tc .m-d {
   width: max-content;
   max-width: 100%;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   margin-top: 24px;
 }
 .tc .tabsx button {
@@ -2163,7 +2237,7 @@ html[data-theme="dark"] .tc .m-d {
   color: var(--fg);
 }
 .tc .codepage {
-  min-height: calc(100vh - 76px);
+  min-height: calc(100dvh - 76px);
   background: #0b0b09;
   color: #f1eee6;
   display: grid;
@@ -2522,8 +2596,10 @@ html[data-theme="dark"] .tc .m-d {
   background: var(--acid);
   --spark: #12120f;
 }
-.tc .stars button:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .tc .stars button:hover {
+    transform: translateY(-2px);
+  }
 }
 .tc .why2 {
   display: flex;
@@ -2665,6 +2741,7 @@ html[data-theme="dark"] .tc .m-d {
   .tc .wk {
     grid-template-columns: repeat(7, minmax(130px, 1fr));
     overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
 }
 @media (max-width: 760px) {
@@ -2824,9 +2901,11 @@ html[data-theme="dark"] .tc .m-d {
   cursor: pointer;
   text-align: left;
 }
-.tc .umenu a:hover,
-.tc .umenu button:hover {
-  background: var(--sub);
+@media (hover: hover) and (pointer: fine) {
+  .tc .umenu a:hover,
+  .tc .umenu button:hover {
+    background: var(--sub);
+  }
 }
 .tc .umenu .sep {
   height: 1px;
@@ -2854,7 +2933,7 @@ html[data-theme="dark"] .tc .m-d {
   height: 104px;
   border-radius: 30px;
   background: #e8320c;
-  color: #fff;
+  color: #000;
   display: grid;
   place-items: center;
   font: 400 44px / 1 var(--display);
@@ -3363,7 +3442,7 @@ html[data-theme="dark"] .tc .m-d {
   letter-spacing: 0.05em;
 }
 .tc .ob {
-  min-height: calc(100vh - 76px);
+  min-height: calc(100dvh - 76px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
@@ -3585,7 +3664,7 @@ html[data-theme="dark"] .tc .m-d {
     max-width: none;
     padding: 22px var(--gr) calc(28px + env(safe-area-inset-bottom, 0px))
       var(--gl);
-    min-height: calc(100vh - 66px);
+    min-height: calc(100dvh - 66px);
   }
   .tc .prefs {
     grid-template-columns: 1fr;
@@ -3594,6 +3673,9 @@ html[data-theme="dark"] .tc .m-d {
     position: static;
     flex-direction: row;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
+    /* A fileira que rola recorta: o respiro deixa a sombra sólida da aba inteira. */
+    padding-bottom: 4px;
   }
   .tc .pnav button {
     flex: none;
@@ -3780,7 +3862,8 @@ html[data-theme="dark"] .tc .m-d {
   grid-area: ph;
   position: relative;
   display: block;
-  border-radius: 18px;
+  /* Canto dentro de canto: os 26 da linha menos os 14 de respiro. */
+  border-radius: 12px;
   overflow: hidden;
   align-self: stretch;
   min-height: 150px;
@@ -3794,8 +3877,10 @@ html[data-theme="dark"] .tc .m-d {
   object-fit: cover;
   transition: transform 0.5s var(--ease);
 }
-.tc .rd-row:hover .rd-ph img {
-  transform: scale(1.04);
+@media (hover: hover) and (pointer: fine) {
+  .tc .rd-row:hover .rd-ph img {
+    transform: scale(1.04);
+  }
 }
 .tc .rd-match {
   position: absolute;
@@ -3836,9 +3921,11 @@ html[data-theme="dark"] .tc .m-d {
 .tc .rd-hd h3 a {
   text-decoration: none;
 }
-.tc .rd-hd h3 a:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 2px;
+@media (hover: hover) and (pointer: fine) {
+  .tc .rd-hd h3 a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+  }
 }
 .tc .rd-m {
   display: inline-flex;
@@ -3957,8 +4044,10 @@ html[data-theme="dark"] .tc .m-d {
 .tc .rd-skip {
   opacity: 0.55;
 }
-.tc .rd-skip:hover {
-  opacity: 0.85;
+@media (hover: hover) and (pointer: fine) {
+  .tc .rd-skip:hover {
+    opacity: 0.85;
+  }
 }
 .tc .rd-map {
   position: sticky;
@@ -4503,6 +4592,13 @@ html[data-consent] .tc .mx {
   color: #c9c7c0;
   margin-top: 2px;
 }
+.tc .fresh .tx .cf-alvo {
+  color: #f1eee6;
+  margin-top: 4px;
+}
+.tc .fresh .tx .cf-alvo strong {
+  font-weight: 700;
+}
 .tc .fresh .ac {
   display: flex;
   gap: 8px;
@@ -4541,7 +4637,32 @@ html[data-consent] .tc .mx {
   font: 600 13.5px var(--text);
   --spark: #e8320c;
 }
+/* A mesma peça presa ao pé da janela: a confirmação de uma `?acao=` que este
+   navegador não guardou (`shell.tsx`), acima das abas e do aviso de cookies. */
+.tc .fresh.flutua {
+  position: fixed;
+  z-index: 96;
+  left: 16px;
+  right: 16px;
+  bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+  width: auto;
+  max-width: 640px;
+  margin: 0 auto;
+  box-shadow:
+    inset 0 0 0 1px rgba(241, 238, 230, 0.1),
+    0 4px 0 #000,
+    0 20px 40px -10px rgba(0, 0, 0, 0.5);
+}
+html[data-consent] .tc .fresh.flutua {
+  bottom: calc(24px + var(--onside-consent-space));
+}
 @media (max-width: 760px) {
+  .tc.logged .fresh.flutua {
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+  }
+  html[data-consent] .tc.logged .fresh.flutua {
+    bottom: calc(84px + var(--onside-consent-space));
+  }
   .tc .fresh {
     grid-template-columns: auto minmax(0, 1fr);
   }
@@ -4635,4 +4756,49 @@ html[data-consent] .tc .mx {
 .tc .achou-jules-btn:focus-visible {
   outline: 3px solid #12120f;
   outline-offset: 3px;
+}
+
+/*
+ * Área de toque: a peça fica do tamanho do desenho e o alvo passa dela, para o
+ * dedo acertar (36 de altura com palavra, 44 só com ícone).
+ */
+.tc :where(.secx .hdx a, .rd-src a, .logo, .days button) {
+  position: relative;
+}
+
+.tc :where(.secx .hdx a, .rd-src a, .logo, .days button)::before {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+
+/* O ponto oco do mapa (bar sem jogo) tem 9 px: o alvo é de 44. */
+.tc .maplibregl-marker[data-oco]::before {
+  content: "";
+  position: absolute;
+  inset: -18px;
+}
+
+/* Peça sem sombra sólida afunda um pouco ao toque, para o dedo sentir que pegou. */
+.tc
+:where(
+  .acct a,
+  .ava,
+  .tabsx a,
+  .rd-alert,
+  .chips2 button,
+  .pnav a,
+  .chip,
+  .days button
+):active {
+  scale: 0.97;
+}
+
+/* No toque, campo abaixo de 16 px faz o iOS dar zoom e não voltar. */
+@media (pointer: coarse) {
+  .tc .tc-picker .onside-input,
+  .tc .tc-cidade .onside-input,
+  .tc .tc-cidade input {
+    font-size: 16px;
+  }
 }

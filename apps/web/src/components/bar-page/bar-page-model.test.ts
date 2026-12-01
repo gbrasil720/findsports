@@ -130,11 +130,25 @@ describe('título e descrição', () => {
   test('sem jogo hoje, o próximo', () => {
     const page = bar([SUNDAY])
     expect(barPageTitle(page, NOW)).toBe(
-      'Bar do Zé, Vila Madalena: jogos no telão — Onside'
+      'Bar do Zé, Vila Madalena: 3 telões, som do jogo — Onside'
     )
     expect(barPageDescription(page, NOW)).toStartWith(
       'Próximo jogo no Bar do Zé: São Paulo × Grêmio, amanhã às 16:00.'
     )
+  })
+  test('sem jogo, o título traz o diferencial de cada bar e cabe em 60', () => {
+    const a = barPageTitle(bar([], { amenities: [2], screenCount: null }), NOW)
+    const b = barPageTitle(bar([], { amenities: [4], screenCount: null }), NOW)
+    const none = barPageTitle(
+      bar([], { amenities: [], screenCount: null }),
+      NOW
+    )
+    expect(a).toBe('Bar do Zé, Vila Madalena: som do jogo — Onside')
+    expect(b).toBe('Bar do Zé, Vila Madalena: área externa — Onside')
+    expect(a).not.toBe(b)
+    expect(none).toBe('Bar do Zé, Vila Madalena: jogos no telão — Onside')
+    for (const title of [a, b, none, barPageTitle(bar([]), NOW)])
+      expect(title.length).toBeLessThanOrEqual(60)
   })
   test('cabe em 158 e larga o horário primeiro', () => {
     const page = bar([LIVE, LATER], {
@@ -161,10 +175,15 @@ describe('título e descrição', () => {
 
 describe('JSON-LD', () => {
   const URL = 'https://www.onside.sh/bar/bar-do-ze-vila-madalena-b0b0b0b0'
-  test('o bar e um Event por jogo que não acabou', () => {
+  test('o bar e um SportsEvent por jogo que não acabou', () => {
     const data = barJsonLd(bar([ENDED, LIVE, LATER]), URL, NOW)
-    const [place, ...events] = data['@graph'] as Record<string, unknown>[]
+    const [place, crumbs, ...events] = data['@graph'] as Record<
+      string,
+      unknown
+    >[]
     expect(place?.['@type']).toBe('BarOrPub')
+    expect(crumbs?.['@type']).toBe('BreadcrumbList')
+    expect(events.every((e) => e['@type'] === 'SportsEvent')).toBe(true)
     expect(place?.aggregateRating).toBeUndefined()
     expect(events.map((e) => e.name)).toEqual([
       'Corinthians × Bahia no Bar do Zé',
@@ -172,6 +191,75 @@ describe('JSON-LD', () => {
     ])
     expect(events[1]?.startDate).toBe('2026-11-07T21:30:00-03:00')
     expect(events[1]?.endDate).toBe('2026-11-08T00:30:00-03:00')
+  })
+  test('breadcrumb: Onside, cidade, bairro e bar, o último sem item', () => {
+    const data = barJsonLd(bar([]), URL, NOW)
+    const crumbs = data['@graph'][1] as {
+      itemListElement: { position: number; name: string; item?: string }[]
+    }
+    const items = crumbs.itemListElement
+    expect(items.map((i) => i.position)).toEqual([1, 2, 3, 4])
+    expect(items[0]?.item).toBe('https://www.onside.sh/')
+    expect(items[1]?.item).toMatch(
+      /^https:\/\/www\.onside\.sh\/bares\/[a-z-]+$/
+    )
+    expect(items[2]?.item).toMatch(/\/bares\/[a-z-]+\/[a-z-]+$/)
+    expect(items[3]?.name).toBe('Bar do Zé')
+    expect(items[3]).not.toHaveProperty('item')
+  })
+  test('SportsEvent: 2 times viram mandante e visitante', () => {
+    const data = barJsonLd(bar([LIVE]), URL, NOW)
+    const event = data['@graph'][2] as Record<string, unknown>
+    expect(event.sport).toBe('Futebol')
+    expect(event.homeTeam).toEqual({ '@type': 'SportsTeam', name: 'Flamengo' })
+    expect(event.awayTeam).toEqual({ '@type': 'SportsTeam', name: 'Palmeiras' })
+    expect(event).not.toHaveProperty('competitor')
+  })
+  test('SportsEvent: 1 time vira competitor; texto livre sem times', () => {
+    const one = barJsonLd(bar([game({ teams: ['Brasil'] })]), URL, NOW)
+    const e1 = one['@graph'][2] as Record<string, unknown>
+    expect(e1.competitor).toEqual([{ '@type': 'SportsTeam', name: 'Brasil' }])
+    expect(e1).not.toHaveProperty('homeTeam')
+    const free = barJsonLd(bar([game({ teams: [], sport: null })]), URL, NOW)
+    const e2 = free['@graph'][2] as Record<string, unknown>
+    expect(e2).not.toHaveProperty('competitor')
+    expect(e2).not.toHaveProperty('sport')
+    expect(Object.values(e2).includes(undefined)).toBe(false)
+  })
+  test('comodidades e pagamento: só o que o bar declarou', () => {
+    const full = barJsonLd(bar([], { amenities: [1, 4, 16, 17, 19] }), URL, NOW)
+    const place = full['@graph'][0] as Record<string, unknown>
+    const feature = (name: string) => ({
+      '@type': 'LocationFeatureSpecification',
+      name,
+      value: true
+    })
+    expect(place.amenityFeature).toEqual([
+      feature('Telão / projetor'),
+      feature('Área externa'),
+      feature('Couvert')
+    ])
+    expect(place.paymentAccepted).toBe('Pix, Cartão')
+    const none = barJsonLd(bar([], { amenities: [] }), URL, NOW)
+    const bare = none['@graph'][0] as Record<string, unknown>
+    expect(bare).not.toHaveProperty('amenityFeature')
+    expect(bare).not.toHaveProperty('paymentAccepted')
+    const onlyPay = barJsonLd(bar([], { amenities: [18] }), URL, NOW)
+    const pay = onlyPay['@graph'][0] as Record<string, unknown>
+    expect(pay).not.toHaveProperty('amenityFeature')
+    expect(pay.paymentAccepted).toBe('Vale-refeição')
+  })
+  test('priceRange só com gasto médio liberado', () => {
+    const priced = barJsonLd(bar([], { averageSpendCents: 6000 }), URL, NOW)
+    expect((priced['@graph'][0] as Record<string, unknown>).priceRange).toMatch(
+      /^R\$\s60 por pessoa$/
+    )
+    for (const spend of [null, undefined, 0]) {
+      const data = barJsonLd(bar([], { averageSpendCents: spend }), URL, NOW)
+      const place = data['@graph'][0] as Record<string, unknown>
+      expect(place).not.toHaveProperty('priceRange')
+      expect(Object.values(place).includes(undefined)).toBe(false)
+    }
   })
   test('nota só quando a página a mostra', () => {
     const data = barJsonLd(

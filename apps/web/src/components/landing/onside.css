@@ -235,8 +235,10 @@ html:has(.onside-page) {
   transition: transform var(--onside-motion-base) var(--onside-ease-out);
 }
 
-.onside-page .onside-nav-links a:hover::after {
-  transform: scaleX(1);
+@media (hover: hover) and (pointer: fine) {
+  .onside-page .onside-nav-links a:hover::after {
+    transform: scaleX(1);
+  }
 }
 
 .onside-page .onside-nav-cta {
@@ -397,7 +399,7 @@ html:has(.onside-page) {
   gap: 22px;
   color: #d6d3cb;
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.06em;
   text-transform: uppercase;
 }
@@ -796,7 +798,7 @@ html:has(.onside-page) {
   margin: 0;
   color: var(--onside-muted-on-ink);
   font-family: var(--onside-mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.12em;
   text-transform: uppercase;
   opacity: 0;
@@ -868,7 +870,7 @@ html:has(.onside-page) {
   background: var(--onside-acid);
   color: var(--onside-ink);
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   text-transform: uppercase;
   letter-spacing: 0.06em;
   cursor: pointer;
@@ -1015,12 +1017,12 @@ html:has(.onside-page) {
 .onside-page .onside-definition-points span {
   color: var(--onside-acid);
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .onside-page .onside-definition-points p {
   margin: 0;
-  color: #e4e1d9;
+  color: #e7e3db;
   font-size: 16px;
 }
 
@@ -1117,7 +1119,7 @@ html:has(.onside-page) {
   justify-content: center;
   gap: 6px;
   font-family: var(--onside-mono);
-  font-size: 8px;
+  font-size: 11px;
   letter-spacing: 0.04em;
 }
 
@@ -1302,7 +1304,7 @@ html:has(.onside-page) {
 .onside-page .onside-occasion-list strong {
   color: var(--onside-live);
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
 }
 
 .onside-page .onside-occasion-list span {
@@ -1316,7 +1318,7 @@ html:has(.onside-page) {
   padding: 8px 10px;
   border: 1px solid var(--onside-ink);
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
@@ -1521,7 +1523,7 @@ html:has(.onside-page) {
 /* O bar girando: imagem parada fora do desktop, canvas por cima no desktop. */
 .onside-page .onside-final-stage {
   position: relative;
-  height: clamp(460px, 58vh, 620px);
+  height: clamp(460px, 58svh, 620px);
 }
 
 .onside-page .onside-final-stage > img {
@@ -1563,7 +1565,7 @@ html:has(.onside-page) {
   margin: 0 0 20px;
   color: var(--onside-muted-on-ink);
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.13em;
   text-transform: uppercase;
 }
@@ -1671,7 +1673,7 @@ html:has(.onside-page) {
   /* #8f8d86, e não o #77766f do desenho: 9px sobre tinta precisa de 4,5:1. */
   color: #8f8d86;
   font-family: var(--onside-mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -1726,7 +1728,7 @@ html:has(.onside-page) {
   border-top: 1px solid rgb(255 255 255 / 14%);
   color: #8f8d86;
   font-family: var(--onside-mono);
-  font-size: 9px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -1808,7 +1810,7 @@ html:has(.onside-page) {
 .onside-page .onside-sticky-cta > span {
   color: var(--onside-muted-on-ink);
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
@@ -2475,7 +2477,7 @@ html:has(.onside-page) {
 
   .onside-page .onside-sticky-cta > span {
     flex: 1;
-    font-size: 9px;
+    font-size: 11px;
   }
 
   .onside-page .onside-sticky-button {
@@ -2563,4 +2565,29 @@ html:has(.onside-page) {
       transform: translateY(-6px);
     }
   }
+}
+
+/* Área de toque dos links do rodapé e da marca: o alvo passa do texto. */
+.onside-page :where(.onside-footer-column a, .onside-brand-link) {
+  position: relative;
+}
+
+.onside-page :where(.onside-footer-column a, .onside-brand-link)::before {
+  content: "";
+  position: absolute;
+  /* 7 de cada lado fecha a folga de 14 entre os links sem um cobrir o outro. */
+  inset: -7px -4px;
+}
+
+/* No toque o link já tem 44 e a folga é zero: o alvo não passa para cima nem para baixo. */
+@media (pointer: coarse) {
+  .onside-page .onside-footer-column a::before {
+    inset-block: 0;
+  }
+}
+
+/* Peça sem sombra sólida afunda um pouco ao toque, para o dedo sentir que pegou. */
+.onside-page
+:where(.onside-nav-cta, .onside-legal-contact a, .onside-footer-cta):active {
+  scale: 0.97;
 }

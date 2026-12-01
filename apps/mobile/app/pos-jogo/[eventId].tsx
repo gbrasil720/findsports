@@ -12,7 +12,6 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
-  TextInput,
   View
 } from 'react-native'
 import Animated, {
@@ -35,6 +34,7 @@ import {
   INK,
   PAPER,
   Text,
+  TextInput,
   text,
   useStatusBar
 } from '@/components/ui'
@@ -43,6 +43,9 @@ import { authClient } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
 import type { MedalId } from '@/lib/medals'
 import { trpc, trpcClient } from '@/lib/trpc'
+
+/* Constante de módulo: escrita no JSX, o Reanimated recomeça a entrada a cada renderização. */
+const FADE_IN = FadeIn.duration(200)
 
 /*
  * "Como foi?" (rodada 4 do redesign, tela 1): uma tela só, que cresce para
@@ -773,7 +776,7 @@ function Sent({
     })
   return (
     <Animated.View
-      entering={FadeIn.duration(200)}
+      entering={FADE_IN}
       style={[
         styles.screen,
         styles.body,
@@ -975,7 +978,7 @@ const styles = StyleSheet.create({
   },
   medalLabel: {
     fontFamily: 'GeistMono-SemiBold',
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 0.8,
     color: ACID,
     marginBottom: 2

@@ -1,69 +1,9 @@
 {
-  "id": "cadbe8ef-47cb-4fe7-88ff-19fd374ca242",
+  "id": "540bbbc7-c4e6-46e9-b275-fc5ed4874d99",
   "prevId": "ffc49dfb-5f39-44eb-9b34-36119331d0e3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "public.secret_achievement": {
-      "name": "secret_achievement",
-      "schema": "",
-      "columns": {
-        "user_id": {
-          "name": "user_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "achievement_id": {
-          "name": "achievement_id",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "via": {
-          "name": "via",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "found_at": {
-          "name": "found_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        }
-      },
-      "indexes": {},
-      "foreignKeys": {
-        "secret_achievement_user_id_user_id_fk": {
-          "name": "secret_achievement_user_id_user_id_fk",
-          "tableFrom": "secret_achievement",
-          "tableTo": "user",
-          "columnsFrom": [
-            "user_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {
-        "secret_achievement_user_id_achievement_id_pk": {
-          "name": "secret_achievement_user_id_achievement_id_pk",
-          "columns": [
-            "user_id",
-            "achievement_id"
-          ]
-        }
-      },
-      "uniqueConstraints": {},
-      "policies": {},
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
     "public.ai_action": {
       "name": "ai_action",
       "schema": "",
@@ -2380,6 +2320,13 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "findable_by_email": {
+          "name": "findable_by_email",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
         },
         "banned": {
           "name": "banned",

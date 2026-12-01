@@ -22,7 +22,15 @@
   --acid: #c9f135;
   --acid-drop: #7f9a12;
   --live-text: #c92b0c;
+  /* Vermelho de texto sobre `--sub` (4,5:1 lá também). */
+  --live-on-sub: #b3260a;
   --spark: #e8320c;
+  /* Alerta de perfil: a única cor amarela do painel. */
+  --warn-bg: #fff4c7;
+  --warn-line: #e8c547;
+  --warn-fg: #3d3000;
+  --warn-sub: #5f4b00;
+  --warn-ic: #a87600;
   --rail: #12120f;
   --rail-fg: #f1eee6;
   --rail-mute: #aaa9a4;
@@ -55,7 +63,13 @@ html[data-theme="dark"] .pn3 {
   --drop: #000;
   --field: #1c1c18;
   --live-text: #f3421d;
+  --live-on-sub: #ff6242;
   --spark: #c9f135;
+  --warn-bg: #2a2410;
+  --warn-line: #6b5a1c;
+  --warn-fg: #fbe7a1;
+  --warn-sub: #d9c88a;
+  --warn-ic: #f5c84b;
   --rail: #0b0b09;
   --rail-on: #1c1c18;
   --shadow: 0 3px 0 #000, 0 24px 40px -30px rgba(0, 0, 0, 0.8);
@@ -173,8 +187,10 @@ html[data-theme="dark"]:has(.pn3) body {
   box-shadow: inset 0 0 0 1.5px var(--line2);
 }
 
-:is(.pn3, .dlg3) .pn-ghost:hover {
-  box-shadow: inset 0 0 0 1.5px currentColor;
+@media (hover: hover) and (pointer: fine) {
+  :is(.pn3, .dlg3) .pn-ghost:hover {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
 }
 
 :is(.pn3, .dlg3) .pn-sm {
@@ -353,12 +369,15 @@ html[data-theme="dark"]:has(.pn3) body {
   text-decoration: none;
   transition:
     background 0.2s,
-    color 0.2s;
+    color 0.2s,
+    scale 0.16s var(--ease);
 }
 
-.pn3 .pn-nav a:hover {
-  background: rgba(241, 238, 230, 0.06);
-  color: var(--rail-fg);
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-nav a:hover {
+    background: rgba(241, 238, 230, 0.06);
+    color: var(--rail-fg);
+  }
 }
 
 .pn3 .pn-nav a[aria-current="page"] {
@@ -405,9 +424,14 @@ html[data-theme="dark"]:has(.pn3) body {
   cursor: pointer;
 }
 
-.pn3 .pn-me:hover,
 .pn3 .pn-me[aria-expanded="true"] {
   background: rgba(241, 238, 230, 0.06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-me:hover {
+    background: rgba(241, 238, 230, 0.06);
+  }
 }
 
 .pn3 .pn-me .pn-l {
@@ -516,9 +540,11 @@ html[data-theme="dark"]:has(.pn3) body {
   cursor: pointer;
 }
 
-.pn3 .pn-pop > a:hover,
-.pn3 .pn-pop > button:hover {
-  background: rgba(241, 238, 230, 0.08);
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-pop > a:hover,
+  .pn3 .pn-pop > button:hover {
+    background: rgba(241, 238, 230, 0.08);
+  }
 }
 
 .pn3 .pn-pop .pn-sair {
@@ -834,18 +860,110 @@ html[data-theme="dark"]:has(.pn3) body {
   display: none;
 }
 
-/* Trilho de ícones até 1180 px (como o painel antigo). */
-@media (max-width: 1180px) and (min-width: 861px) {
+/* Topo da sidebar: a marca e o botão de recolher (canvas "Sidebar
+   recolhível do painel"). */
+.pn3 .pn-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pn3 .pn-tgl {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin-left: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--rail-mute);
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    color 0.2s;
+}
+
+/* No tablet a sidebar é tocada: sem o flash cinza, sem a espera do toque
+   duplo e sem selecionar o rótulo ao segurar (skill mobile-native). */
+.pn3 .pn-rail :is(a, button) {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-tgl:hover {
+    background: rgba(241, 238, 230, 0.08);
+    color: var(--rail-fg);
+  }
+}
+
+.pn3 .pn-tgl:active {
+  background: rgba(241, 238, 230, 0.12);
+}
+
+.pn3 .pn-veu {
+  display: none;
+}
+
+/* A seta do botão gira para o lado em que a sidebar vai. */
+.pn3 .pn-tgl-seta {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.2s var(--ease);
+}
+
+.pn3 .pn-tgl[aria-expanded="true"] .pn-tgl-seta {
+  transform: rotate(180deg);
+}
+
+/* Recolher e abrir (`animarTrilho`, em `trilho.ts`). O conteúdo tem fundo
+   próprio e não passa da janela enquanto anda, e a placa é a tinta da
+   sidebar inteira atrás dos ícones: em repouso fica em `scaleX(0)`, e só
+   encolhe de onde a borda estava até o trilho. */
+@media (min-width: 861px) {
   .pn3 .pn-shell {
+    overflow-x: clip;
+  }
+
+  .pn3 .pn-col {
+    background: var(--bg);
+  }
+
+  .pn3 .pn-rail::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 256px;
+    background: var(--rail);
+    transform: scaleX(0);
+    transform-origin: left;
+    pointer-events: none;
+  }
+}
+
+/* Trilho de ícones: o padrão entre 861 e 1180 px e a sidebar recolhida no
+   desktop (`data-pn-trilho`, em `trilho.ts`). */
+@media (min-width: 861px) {
+  html[data-pn-trilho="1"] .pn3 .pn-shell {
     --rail-w: 84px;
   }
 
-  .pn3 .pn-rail {
+  html[data-pn-trilho="1"] .pn3 .pn-rail {
     align-items: center;
     padding: 22px 12px 18px;
   }
 
-  .pn3 .pn-rail .pn-l {
+  html[data-pn-trilho="1"] .pn3 .pn-rail .pn-l {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -854,47 +972,141 @@ html[data-theme="dark"]:has(.pn3) body {
     white-space: nowrap;
   }
 
-  .pn3 .pn-logo {
+  html[data-pn-trilho="1"] .pn3 .pn-top {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  html[data-pn-trilho="1"] .pn3 .pn-tgl {
+    margin-left: 0;
+  }
+
+  html[data-pn-trilho="1"] .pn3 .pn-logo {
     padding: 0;
   }
 
-  .pn3 .pn-logo b,
-  .pn3 .pn-barcard em {
+  html[data-pn-trilho="1"] .pn3 .pn-logo b,
+  html[data-pn-trilho="1"] .pn3 .pn-barcard em {
     display: none;
   }
 
-  .pn3 .pn-barcard {
+  html[data-pn-trilho="1"] .pn3 .pn-barcard {
     padding: 6px;
     background: none;
   }
 
-  .pn3 .pn-nav a {
+  html[data-pn-trilho="1"] .pn3 .pn-nav a {
     position: relative;
     justify-content: center;
     width: 52px;
     padding: 0;
   }
 
-  .pn3 .pn-nav .pn-n {
+  /* O número vira a pílula acid no canto do ícone. */
+  html[data-pn-trilho="1"] .pn3 .pn-nav .pn-n {
     position: absolute;
     top: 4px;
-    right: 2px;
-    font-size: 10.5px;
+    right: 3px;
+    display: grid;
+    place-items: center;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    border-radius: 9px;
+    background: #c9f135;
+    color: #12120f;
+    font-size: 11px;
+    line-height: 1;
   }
 
-  .pn3 .pn-vbtn {
+  html[data-pn-trilho="1"] .pn3 .pn-vbtn {
+    position: relative;
     width: 54px;
     padding: 0;
     border-radius: 50%;
   }
 
-  .pn3 .pn-me {
+  html[data-pn-trilho="1"] .pn3 .pn-me {
     justify-content: center;
     padding: 6px;
   }
+}
 
+/* O nome de cada peça do trilho (`DicaTrilho`, Tooltip da `packages/ui`):
+   abre no portal da casca, dentro do `.pn3`. Fica sobre o conteúdo, então
+   segue o tema dele: tinta no claro, papel no escuro. Entra em 150 ms e sai
+   seco; passando de uma peça à vizinha, troca sem animar. */
+.pn3 .pn-dica-pos {
+  z-index: 70;
+}
+
+.pn3 .pn-dica {
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: var(--fg);
+  color: var(--bg);
+  font: 600 13.5px / 1 var(--text);
+  white-space: pre;
+  box-shadow: 0 3px 0 var(--drop);
+  transform-origin: left center;
+  pointer-events: none;
+  transition:
+    opacity 0.15s var(--ease),
+    transform 0.15s var(--ease);
+}
+
+.pn3 .pn-dica[data-starting-style] {
+  opacity: 0;
+  transform: translateX(-4px) scale(0.97);
+}
+
+.pn3 .pn-dica[data-ending-style],
+.pn3 .pn-dica[data-instant="delay"] {
+  transition: none;
+}
+
+@media (max-width: 1180px) and (min-width: 861px) {
   .pn3 .pn-main {
     padding: 28px 28px 80px;
+  }
+
+  /* Aberta no tablet: a sidebar inteira por cima, com véu. */
+  html[data-pn-trilho="sobre"] .pn3 .pn-shell {
+    --rail-w: 84px;
+  }
+
+  html[data-pn-trilho="sobre"] .pn3 .pn-rail {
+    position: fixed;
+    z-index: 45;
+    top: 0;
+    left: 0;
+    width: 256px;
+    box-shadow: 24px 0 60px -24px rgba(0, 0, 0, 0.55);
+  }
+
+  html[data-pn-trilho="sobre"] .pn3 .pn-col {
+    grid-column: 2;
+  }
+
+  /* O véu fica na página e esmaece nos dois sentidos: fechar no meio da
+     abertura volta de onde estava. */
+  .pn3 .pn-veu {
+    position: fixed;
+    z-index: 44;
+    inset: 0;
+    display: block;
+    padding: 0;
+    border: 0;
+    background: rgba(18, 18, 15, 0.45);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.18s var(--ease);
+  }
+
+  html[data-pn-trilho="sobre"] .pn3 .pn-veu {
+    opacity: 1;
+    pointer-events: auto;
+    transition-duration: 0.24s;
   }
 }
 
@@ -1061,6 +1273,15 @@ html[data-theme="dark"]:has(.pn3) body {
   }
 
   :is(.pn3, .dlg3) .pn-btn {
+    transition: none;
+  }
+
+  /* O nome do trilho e o véu só esmaecem; a seta troca sem girar. */
+  .pn3 .pn-dica[data-starting-style] {
+    transform: none;
+  }
+
+  .pn3 .pn-tgl-seta {
     transition: none;
   }
 }

@@ -244,10 +244,31 @@ export function fakeEmailApi(cleanups: (() => unknown)[], status = 200) {
     sent.push(JSON.parse(String(init?.body)))
     return Promise.resolve(new Response('{}', { status }))
   }) as typeof fetch)
-  cleanups.push(() => {
+  cleanups.push(async () => {
     spy.mockRestore()
     keys.EMAIL_API_KEY = undefined
     keys.EMAIL_FROM = undefined
+    // O orçamento de hoje (`email-budget.ts`) começa zerado em cada teste.
+    const [{ db, sql }, { rateLimit }, { emailBudgetDay }] = await Promise.all([
+      import('@findsports_oficial/db'),
+      import('@findsports_oficial/db/schema/auth'),
+      import('@findsports_oficial/auth/email-budget')
+    ])
+    await db
+      .delete(rateLimit)
+      .where(sql`${rateLimit.key} like ${`${emailBudgetDay(new Date())}%`}`)
   })
   return sent
+}
+
+/**
+ * Envelhece contas para o check-in verificar a avaliação (7 dias na hora do
+ * check-in, `checkInVerifies`). Chame antes de gravar o check-in.
+ */
+export async function ageAccounts(ids: string[], days = 8) {
+  const { db } = await load()
+  await db
+    .update(user)
+    .set({ createdAt: new Date(Date.now() - days * 86_400_000) })
+    .where(inArray(user.id, ids))
 }

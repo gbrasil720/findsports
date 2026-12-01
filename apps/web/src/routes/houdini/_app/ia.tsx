@@ -888,7 +888,7 @@ function DailyBars({
               {marked ? (
                 <span
                   className="hd-mono"
-                  style={{ fontSize: 10.5, color: 'var(--hd-muted)' }}
+                  style={{ fontSize: 11, color: 'var(--hd-muted)' }}
                 >
                   {d.costUsd.toLocaleString('pt-BR', {
                     minimumFractionDigits: 2,
@@ -1358,6 +1358,7 @@ function LimitsEditor({
             <input
               className="hd-input hd-mono"
               inputMode="decimal"
+              autoComplete="off"
               value={draft[f.key]}
               onChange={(event) =>
                 setDraft({ ...draft, [f.key]: event.target.value })

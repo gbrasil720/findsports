@@ -300,7 +300,7 @@ html[data-consent]:has(.houdini) body {
 .hd-brand-sub {
   display: block;
   margin-top: 5px;
-  font: 600 10.5px / 1 var(--hd-mono);
+  font: 600 11px / 1 var(--hd-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--hd-muted);
@@ -318,7 +318,7 @@ html[data-consent]:has(.houdini) body {
 
 .hd-nav-label {
   padding: 14px 12px 6px;
-  font: 600 10.5px / 1 var(--hd-mono);
+  font: 600 11px / 1 var(--hd-mono);
   letter-spacing: 0.1em;
   text-transform: uppercase;
   color: var(--hd-muted);
@@ -1157,7 +1157,7 @@ a.hd-row + a.hd-row {
 
 .hd-dl dt {
   margin-bottom: 6px;
-  font: 600 10.5px / 1 var(--hd-mono);
+  font: 600 11px / 1 var(--hd-mono);
   letter-spacing: 0.08em;
   text-transform: uppercase;
   color: var(--hd-muted);
@@ -1251,6 +1251,7 @@ a.hd-row + a.hd-row {
   display: flex;
   gap: 4px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-bottom: 1px solid var(--hd-line);
 }
 
@@ -1397,6 +1398,10 @@ a.hd-row + a.hd-row {
   font: 600 14px var(--hd-sans);
   text-align: left;
   cursor: pointer;
+}
+
+.hd-palette-item:active {
+  background: var(--hd-hover);
 }
 
 .hd-palette-item[aria-selected="true"] {
@@ -1708,5 +1713,65 @@ a.hd-row + a.hd-row {
   .houdini *::backdrop {
     transition: none;
     animation: none;
+  }
+}
+
+/* ---------- alvo de toque e pressionado ---------- */
+
+/* Link de texto, interruptor e botão de 34 px: a área de toque passa da peça
+   sem mexer no desenho. :where() não pesa na especificidade. */
+.houdini
+:where(
+  .hd-help,
+  .hd-link,
+  .hd-crumbs a,
+  .hd-card-hd a,
+  summary.hd-small,
+  .hd-switch,
+  .hd-btn.is-sm,
+  .hd-btn-soft,
+  .hd-seg button
+) {
+  position: relative;
+}
+
+.houdini
+  :where(
+    .hd-help,
+    .hd-link,
+    .hd-crumbs a,
+    .hd-card-hd a,
+    summary.hd-small
+  )::before {
+  content: "";
+  position: absolute;
+  inset: -11px -6px;
+}
+
+.houdini .hd-switch::before {
+  content: "";
+  position: absolute;
+  inset: -8px 0;
+}
+
+.houdini :where(.hd-btn.is-sm, .hd-btn-soft, .hd-seg button)::before {
+  content: "";
+  position: absolute;
+  inset: -1px 0;
+}
+
+.hd-switch:active:not(:disabled) {
+  scale: 0.97;
+}
+
+a.hd-row:active {
+  background: var(--hd-hover);
+}
+
+/* No toque, campo abaixo de 16 px faz o iOS dar zoom e não voltar. */
+@media (pointer: coarse) {
+  .hd-input,
+  .hd-select {
+    font-size: 16px;
   }
 }

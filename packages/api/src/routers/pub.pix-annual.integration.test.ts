@@ -22,7 +22,10 @@ const abacate = {
     externalId: string
     items: { id: string; quantity: number }[]
   }[],
-  subs: new Map<string, { status: string; currentPeriodEnd: string }>()
+  subs: new Map<
+    string,
+    { status: string; currentPeriodEnd: string; checkoutId: string }
+  >()
 }
 const realFetch = globalThis.fetch
 const reply = (data: unknown, status = 200, error: string | null = null) =>
@@ -57,6 +60,14 @@ beforeAll(() => {
       })
     }
     if (path === '/subscriptions/checkouts/delete') return reply({})
+    if (path === '/subscriptions/checkouts/get') {
+      // `bill_<n>` é o n-ésimo checkout criado, com o produto que ele pediu.
+      const n = Number(url.searchParams.get('id')?.replace('bill_', ''))
+      const checkout = abacate.checkouts[n - 1]
+      return checkout
+        ? reply({ id: `bill_${n}`, ...checkout })
+        : reply(null, 404, 'Checkout not found')
+    }
     if (path === '/subscriptions/get') {
       const id = url.searchParams.get('id') ?? ''
       const sub = abacate.subs.get(id)
@@ -121,7 +132,8 @@ integrationTest(
     const seats = founderSeats()
     try {
       await ctx.owner.pub.startPixCheckout({ plan: 'elite', annual: true })
-      expect(abacate.products.at(-1)).toBe('elite_founder_yearly')
+      // O produto vem dos itens do checkout: `productIdFor` guarda o id por
+      // processo, e outro teste pode já ter buscado este.
       const checkout = abacate.checkouts.at(-1)
       expect(checkout?.items).toEqual([
         { id: 'prod_elite_founder_yearly', quantity: 1 }
@@ -132,7 +144,8 @@ integrationTest(
       const paidUntil = new Date(Date.now() + 365 * DAY)
       abacate.subs.set('subs_anual', {
         status: 'ACTIVE',
-        currentPeriodEnd: paidUntil.toISOString()
+        currentPeriodEnd: paidUntil.toISOString(),
+        checkoutId: `bill_${abacate.checkouts.length}`
       })
       await applyPixSubscription(
         'subs_anual',
@@ -169,7 +182,9 @@ integrationTest(
       )
       expect(same.message).toBe('Você já paga este plano pelo Pix.')
       await ctx.owner.pub.startPixCheckout({ plan: 'elite', annual: false })
-      expect(abacate.products.at(-1)).toBe('elite_founder_monthly')
+      expect(abacate.checkouts.at(-1)?.items).toEqual([
+        { id: 'prod_elite_founder_monthly', quantity: 1 }
+      ])
       expect(abacate.checkouts.at(-1)?.externalId.endsWith(':y')).toBe(false)
     } finally {
       seats.mockRestore()

@@ -96,11 +96,12 @@ const rawEnv = createEnv({
      */
     LOCATIONIQ_API_KEY: z.string().min(1).optional(),
     /**
-     * Cloudflare Turnstile no cadastro, na recuperação de senha e no reenvio
-     * da verificação. Ausente, a verificação no servidor fica
-     * desligada (um log no boot de produção): o deploy pode chegar antes do
-     * segredo. Presente, o token passa a ser obrigatório — então a site key
-     * (`VITE_TURNSTILE_SITE_KEY`) precisa estar no build ANTES deste segredo.
+     * Cloudflare Turnstile no cadastro, no login, na recuperação de senha e
+     * no reenvio da verificação. Obrigatório em produção no domínio
+     * `onside.sh` (recusa logo abaixo). Fora dele, ausente, a verificação no
+     * servidor fica desligada (um log no boot de produção). Presente, o token
+     * passa a ser obrigatório — então a site key (`VITE_TURNSTILE_SITE_KEY`)
+     * precisa estar no build ANTES deste segredo.
      */
     TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
     /**
@@ -132,12 +133,15 @@ const rawEnv = createEnv({
      * (TTL e cookie de sessão). `LOCATIONIQ_BASE_URL`: stub do geocoding.
      * `STRIPE_API_BASE_URL`: stub da API do Stripe.
      * `ABACATE_PAY_API_BASE_URL`: stub da API da AbacatePay (WEB-536).
+     * `R2_MEDIA_API_BASE_URL`: stub do R2 para o que o servidor lê e apaga
+     * no bucket (o `PUT` assinado continua no host do R2).
      */
     E2E_EMAIL_OUTBOX: z.string().min(1).optional(),
     E2E_DISABLE_CACHES: z.literal('1').optional(),
     LOCATIONIQ_BASE_URL: z.url().optional(),
     STRIPE_API_BASE_URL: z.url().optional(),
     ABACATE_PAY_API_BASE_URL: z.url().optional(),
+    R2_MEDIA_API_BASE_URL: z.url().optional(),
     NODE_ENV: z
       .enum(['development', 'production', 'test'])
       .default('development')
@@ -154,7 +158,8 @@ const TEST_ONLY_ENV_KEYS = [
   'E2E_DISABLE_CACHES',
   'LOCATIONIQ_BASE_URL',
   'STRIPE_API_BASE_URL',
-  'ABACATE_PAY_API_BASE_URL'
+  'ABACATE_PAY_API_BASE_URL',
+  'R2_MEDIA_API_BASE_URL'
 ]
 
 if (rawEnv.NODE_ENV === 'production') {
@@ -176,6 +181,17 @@ if (
   throw new Error('EMAIL_DELIVERY=console recusada no domínio de produção.')
 }
 
+// Sem o Turnstile, cadastro, login e envios de e-mail ficam só com o limite
+// por IP. Em produção ele é obrigatório; o preview (outro domínio) segue livre.
+if (
+  rawEnv.NODE_ENV === 'production' &&
+  !rawEnv.TURNSTILE_SECRET_KEY &&
+  rawEnv.PUBLIC_APP_URL &&
+  /(^|\.)onside\.sh$/.test(new URL(rawEnv.PUBLIC_APP_URL).hostname)
+) {
+  throw new Error('TURNSTILE_SECRET_KEY é obrigatória no domínio de produção.')
+}
+
 // O preview e o `vite dev` não podem cobrar cartão de verdade: chave viva do
 // Stripe só no domínio de produção.
 if (
@@ -188,6 +204,18 @@ if (
       'STRIPE_SECRET_KEY viva recusada fora do domínio de produção.'
     )
   }
+}
+
+// Sem o segredo, o webhook do Stripe responde 500 a todo aviso e a assinatura
+// paga não chega à `subscription`. Em produção (e no preview), não sobe.
+if (
+  rawEnv.NODE_ENV === 'production' &&
+  rawEnv.STRIPE_SECRET_KEY &&
+  !rawEnv.STRIPE_WEBHOOK_SECRET
+) {
+  throw new Error(
+    'STRIPE_WEBHOOK_SECRET é obrigatória em produção junto com STRIPE_SECRET_KEY.'
+  )
 }
 
 // Mesma regra para o Pix: chave de produção da AbacatePay só em onside.sh.

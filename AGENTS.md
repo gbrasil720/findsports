@@ -36,6 +36,26 @@ bun run db:push      # empurra o schema sem gerar migration (ver aviso abaixo)
 bun run db:studio    # open Drizzle Studio
 ```
 
+O CI confere ainda, além de lint, tipos, testes e E2E: migration nova com `DROP
+TABLE`/`DROP COLUMN`, `RENAME`, `SET NOT NULL` ou `SET DATA TYPE` falha sem a linha
+`-- contract: <motivo>` no arquivo (`scripts/check-migrations.sh`, também no pre-push);
+schema mudado sem `db:generate` (job `unit-test`); o JavaScript de entrada do web acima
+de 215 kB com gzip (job `e2e-worker`); o app empacotando no Metro (job `mobile`); e,
+depois do deploy, `/` e `/api/app/status` respondendo (passo `Smoke`). O repositório tem
+secret scanning com push protection e alertas do Dependabot ligados; o
+`.github/dependabot.yml` só atualiza as actions.
+
+Na lista de checks do PR os jobs aparecem pelo `name`, que diz o que rodam: `check` é
+"lint, tipos e migrations", `unit-test` "testes e schema", `e2e-worker` "bundle do
+Worker e tamanho", `mobile` "bundle do app" e `deploy` "deploy e smoke". A proteção de
+`master` exige os checks por esse nome: mudou o `name`, mude a proteção junto.
+
+Em PR, todos esses jobs esperam o `coderabbit` ("revisão do CodeRabbit"), que lê o
+status `CodeRabbit` do commit e só libera quando a revisão termina ou ele avisa que não
+vai revisar (cota de revisões acabou, bot): achado dele se corrige antes de gastar uma
+rodada de CI. Sem status em 3 min, ou em pending por 15, segue sem ele. No push em
+`master` não espera.
+
 Turbo filter syntax: `turbo -F <package-name> <task>` — use the `name` field from that package's `package.json`.
 
 Testes de integração (`*.integration.test.ts`) são pulados sem banco descartável. Eles
@@ -107,6 +127,17 @@ código e o rollback (`bunx wrangler rollback`) não a desfaz, ela tem de ser
 compatível com o código anterior (expand → contract). PR publica no Worker
 `onside-web-preview`, com o branch `preview` do Neon, depois de migrá-lo.
 
+**Segredos do deploy só no job `deploy`.** O job `check` decide o alvo pelo evento,
+sem ler segredo (`production` = push em `master` do repositório original; `preview` =
+PR de branch deste repositório que não seja do Dependabot; fork e Dependabot pulam).
+Só o `deploy`, que roda com `environment: production|preview`, lê
+`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID` e `DATABASE_URL_PROD`/`_PREVIEW`, e
+falha alto se faltar algum. O lugar desses segredos é o environment (`Production` com
+política de branch `master`, `Preview` com o token do preview); secret de environment
+sobrepõe o de repositório de mesmo nome. Job novo que precise de segredo de deploy
+entra com `environment:`, nunca lendo segredo num job sem ele. Actions de terceiros
+ficam fixadas por SHA de commit, com a versão em comentário.
+
 **Preview** (`https://onside-web-preview.dev-guilhermebrasil.workers.dev`): uma URL só,
 o último PR publicado ganha. Banco = branch `preview` do Neon (cópia de produção, com
 e-mails de usuários reais) via Hyperdrive `onside-db-preview`; o CI migra pelo segredo
@@ -122,6 +153,10 @@ Aceitável por ser ambiente de teste; o env recusa `EMAIL_DELIVERY=console` com
 `PUBLIC_APP_URL` em `onside.sh`, e produção sem `EMAIL_API_KEY` continua falhando alto.
 Sem chaves R2: upload de foto desligado. Para atualizar os dados, Neon → branch
 `preview` → **Reset from parent** (mesma conexão; Hyperdrive e segredo não mudam).
+O deploy do preview anonimiza o banco depois de migrar (`db:anonymize:preview`,
+`packages/db/scripts/anonymize-preview.ts`): quem não é admin nem conta de teste
+(`+qa`, `*.test`, `@onside.local`) perde o login e fica com nome e e-mail
+inventados. Até o PR seguinte ao reset, os dados reais voltam; o Grimório fica.
 
 `db:push` continua existindo para experimentar schema sem gerar arquivo, mas **não use
 para pôr um banco em dia**: ele cria os objetos sem escrever em
@@ -208,12 +243,41 @@ Split by runtime boundary:
 - `packages/env/src/server.ts` — `DATABASE_URL`, `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `LOCATIONIQ_API_KEY`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `NODE_ENV`
 - `apps/web/src/lib/env.ts` — client-safe `VITE_*` vars only
 
+`TURNSTILE_SECRET_KEY` é obrigatória em produção com `PUBLIC_APP_URL` em `onside.sh`
+(o env recusa subir sem ela); no preview e no `vite dev` segue opcional.
+
+Campos de `user` que o servidor grava (`role` além de `fan`/`pub`, `stripeCustomerId`,
+`onboardingCompleted`, `twoFactorEnabled`, `banned`) levam `input: false` ou validador,
+senão `/sign-up/email` e `/update-user` os aceitam do cliente. Campo de plugin substitui
+o anterior inteiro: para mudar um, redeclare-o num plugin depois do que o criou
+(`packages/auth/src/index.ts`).
+
 **E-mail (WEB-476):** todo envio passa por `sendEmail`
 (`packages/auth/src/verification-email.ts`), um `POST <EMAIL_API_URL>/emails` no
 da MillionSend (plano Free da nuvem, 100 por dia). O provedor é `EMAIL_API_URL` (var do
 `wrangler.jsonc`, padrão `https://api.millionsend.com`) com o segredo `EMAIL_API_KEY` e o
 remetente `EMAIL_FROM`. A Resend saiu em 29/10/2026 (WEB-482). DNS de envio:
 `docs/email-dns.md`.
+
+**Orçamento da cota:** todos os envios dividem a mesma cota da conta, então
+`sendEmail` pede `category` e conta o envio em `rate_limit` antes de chamar o provedor
+(`packages/auth/src/email-budget.ts`, valores em `EMAIL_BUDGET`). Cada categoria tem
+um balde por dia de UTC, e a soma fica em 90: `signup` (verificação do cadastro, 25),
+`verify` (reenvio, login sem verificar e admin, 15), `reset` (15), `notices` (25),
+`feedback` (5) e `export` (5); um flood de cadastro não come o reset nem os avisos da
+segunda. As três abertas sem login contam também por IP (`extrairIp`, o mesmo do
+tRPC): 5 por IP no dia, somadas, e `verify`/`reset` 3 por hora para o mesmo endereço
+**a partir do mesmo IP** (contar só pelo endereço deixaria outra pessoa travar o reset
+da vítima; cadastrar, entrar duas vezes sem verificar e reenviar cabe). Nas chaves de
+`rate_limit`, e-mail e IP vão como HMAC com o `BETTER_AUTH_SECRET` (`emailBudgetHash`),
+sem dado pessoal; as linhas vencidas ainda não são apagadas por rotina. Passou de um
+teto, ou o provedor respondeu 429: `EmailBudgetExceeded`, sem chamar o provedor, e
+`email_budget_refused` no log. Verificação e reset recusados saem calados (a resposta
+do better-auth não muda); o admin (reenviar e reset no Houdini) é avisado antes por
+`emailCategoryExhausted`; `feedback.send` (3 por pessoa no dia) e `account.requestExport`
+respondem `TOO_MANY_REQUESTS` sem devolver a tentativa. Outbox do E2E,
+`EMAIL_DELIVERY=console` e falta de chave não contam. Testes sem banco passam `reserve`
+(dublê); o `fakeEmailApi` zera os baldes de hoje a cada teste.
 
 Client env lives in the app, not in `packages/env`: `import.meta.env` is only
 typed where Vite's types are, and the shared package needed an `any` cast to
@@ -253,8 +317,8 @@ e webhook (`/api/auth/stripe/webhook`, com assinatura conferida) são rotas do p
   do ano), então o anual leva o segundo cupom, `FOUNDER_ANNUAL_COUPON_ID`
   (`fundador_anual`, R$ 280 por fatura, para sempre), pelo mesmo `discounts` do
   checkout (`checkoutParamsFor` com `annual`, vindo do
-  `subscription.upgrade({ annual })`). Mesmas 100 vagas: resgates dos dois cupons e
-  o Pix somam (`readFounderCoupon`). Sem vaga, o anual sai a preço de tabela, sem
+  `subscription.upgrade({ annual })`). Mesmas 100 vagas, cartão e Pix
+  (`readFounderCoupon`). Sem vaga, o anual sai a preço de tabela, sem
   código promocional. O teste do cadastro vale igual (`trial_end`). Na assinatura
   anual, `monthly_discount_reais` é o desconto da fatura do ano (280). O Pix também
   tem anual (ver "Pix anual" abaixo). `/plan` mostra Mensal/Anual para quem vai ao
@@ -266,7 +330,33 @@ e webhook (`/api/auth/stripe/webhook`, com assinatura conferida) são rotas do p
   meses do mensal que o bar pagaria. Mensal ou anual da assinatura vem de
   `stripe_subscription.billing_interval`, que o plugin grava
   (`getMySubscription().billingInterval`); `billedPlan` dá o preço e o "/ano" ao card
-  do plano, ao placar e ao recibo.
+  do plano, ao placar e ao recibo. **Troca de plano no cartão fica no intervalo da
+  assinatura**: o hook do `/subscription/upgrade` recusa `annual` diferente do
+  `stripe_subscription.billing_interval` da assinatura viva
+  (`changesBillingInterval`, `BILLING_INTERVAL_MISMATCH`), e a `/plan` manda o do
+  assinante. Sem isso a anual virava mensal com o cupom de R$ 280 em cada fatura.
+  Mudar entre mensal e anual no cartão não tem caminho no app.
+  **O cupom de fundador acompanha o intervalo do preço** (dono, 15/11/2026: os dois
+  cupons valem em todos os planos, mensais e anuais, sem `applies_to`): o portal do
+  Stripe deixa trocar de preço fora do nosso hook, então o webhook troca o cupom de
+  fundador que não bate com o intervalo pelo do intervalo certo
+  (`fixFounderCouponInterval`, `stripe_founder_coupon_interval_fixed`), mantendo os
+  outros descontos e com chave de idempotência por desconto errado. Stripe recusando
+  o cupom certo (o `eM7dQpMF` com teto esgotado, por exemplo), o errado sai assim
+  mesmo e o bar fica sem desconto de fundador até o dono resolver
+  (`stripe_founder_coupon_interval_refused` no log): o cupom do outro intervalo nunca
+  fica.
+- **Vagas de fundador são do app** (`founderSeatCount`, `FOUNDER_SEATS` = 100): linhas
+  de `subscription` com o desconto de fundador (R$ 28 ou R$ 280; cartão e Pix, uma por
+  bar), também com a assinatura encerrada. `times_redeemed` do Stripe não conta: a
+  troca de cupom acima resgata de novo e contaria o bar duas vezes. O cupom no Stripe
+  só diz se a oferta segue (`valid`); o `max_redemptions` dele, se houver, encerra a
+  oferta antes do teto do app.
+- **Rotas do plugin que o app recusa** (`billing-access.ts`): `/subscription/cancel`
+  e `/subscription/restore` (404; o cancelamento é pelo portal,
+  `createSubscriptionCancelUrl`) e `metadata` no corpo do `/subscription/upgrade`
+  (o plugin a mescla na assinatura, e o webhook lê dali `founderCoupon` e
+  `pixUpgradeCents`). `/subscription/success` fica: é a volta do checkout.
 - **Teste grátis nasce no cadastro, sem cartão**: 90 dias para todo bar novo,
   contados de quando ele vai ao ar no `completePub` (`ONBOARDING_TRIAL`, em
   `packages/api/src/lib/plan-limits.ts`), no plano que a rotina do cadastro recomenda
@@ -274,6 +364,14 @@ e webhook (`/api/auth/stripe/webhook`, com assinatura conferida) são rotas do p
   primeiro valor"). Cliente anterior, sem rotina, nasce no Elite. Quem contrata antes
   do fim herda a data: o checkout manda `trial_end` e o Stripe só cobra quando o teste
   acabaria (`packages/auth/src/stripe-checkout.ts`).
+- **Um teste por e-mail** (dono, 20/11/2026): `trial_grant` guarda o HMAC do e-mail
+  normalizado (sem `+etiqueta`, sem os pontos do Gmail) e do endereço, sem FK para a
+  conta, e sobrevive à exclusão (`lib/trial-grant.ts`). E-mail que já ganhou o teste:
+  o `completePub` cria o bar sem assinatura e fora do ar, responde `trial: false`, e
+  web e app vão ao plano sem prometer teste (`onboarding.trialAvailable`). No Houdini,
+  a ficha do bar tem "Liberar teste" (`adminBars.startTrial`, Grimório
+  `bar.start_trial`) e o aviso "Mesmo endereço de um bar anterior", que não bloqueia.
+  Vale a partir do deploy: contas anteriores não têm linha.
 - **O teste do cadastro vale para qualquer plano** (WEB-358): o dono escolhe o do teste
   depois do primeiro jogo e troca em `/plan` ("Testar o X grátis"), sem cartão e
   quantas vezes quiser, por `pub.changeTrialPlan`. Só `subscription.plan` muda (e
@@ -315,17 +413,29 @@ e webhook (`/api/auth/stripe/webhook`, com assinatura conferida) são rotas do p
 - **Cobrança não tem chave em `app_config`** (WEB-233): a contratação está sempre
   aberta, o teste do cadastro é a constante acima e o cupom de fundador é
   `FOUNDER_COUPON_ID` (`stripe-checkout.ts`), o mesmo id no sandbox e em produção.
-  Todo checkout novo sai com ele enquanto o Stripe o der como válido; esgotado,
-  expirado ou inexistente na conta, o checkout segue a preço de tabela
-  (`usableFounderCoupon`). A oferta acaba no painel do Stripe, não no app.
+  Todo checkout novo sai com ele enquanto o Stripe o der como válido e houver vaga
+  (`founderSeatCount`); esgotado, expirado ou inexistente na conta, o checkout segue
+  a preço de tabela (`usableFounderCoupon`). A oferta acaba no painel do Stripe, não no app.
 - **Pix Automático pela AbacatePay** (11/11/2026): `ABACATE_PAY_API_KEY` (`abc_dev_`
   é o Modo Teste; `abc_prod_` só em `onside.sh`) e `ABACATE_PAY_WEBHOOK_SECRET`; sem a
   chave o Pix some das telas. Cliente em `packages/auth/src/abacatepay.ts`, produtos
   achados por `externalId` (`<plano>_monthly` e `<plano>_founder_monthly`: o cupom não
   vale no Pix, o preço de fundador é o produto). `subscription.provider = 'abacatepay'`.
   O webhook (`/api/abacatepay/webhook`, segredo + HMAC) relê a assinatura na AbacatePay
-  (`applyPixSubscription`, `pix-sync.ts`), como no Stripe. As 100 vagas de fundador
-  somam cartão e Pix (`readFounderCoupon`). A AbacatePay só cancela na hora: o painel
+  (`applyPixSubscription`, `pix-sync.ts`), como no Stripe. O segredo vale só pelo
+  cabeçalho `X-Webhook-Secret` (a AbacatePay o manda também na query, que vai ao log).
+  Bar, plano, fundador e intervalo saem do checkout da assinatura lido na AbacatePay
+  (`checkoutId`: `externalId` e produto, `trustedPixRef`), nunca do corpo; corpo ou
+  produto que não bate vai ao log (`pix_webhook_untrusted`) e responde 200, sem reenvio. As 100 vagas de fundador
+  somam cartão e Pix (`founderSeatCount`). Checkout de fundador só nasce com vaga, mas
+  checkout aberto não reserva vaga. **Pago depois de esgotar, o preço de fundador
+  é honrado** (dono, 15/11/2026: sem aviso de esgotado antes de pagar, vale o
+  preço de fundador; com aviso, preço cheio, e o Pix hoje não tem esse aviso): o
+  webhook grava o desconto mesmo passando de 100 e registra
+  `pix_founder_seat_overflow` (a conta só serve ao log, sem lock: dois pagos ao
+  mesmo tempo podem escapar dele). Conta que não fecha (Stripe sem responder, sem
+  `STRIPE_SECRET_KEY`, ou o banco) não trava o aviso: vai ao log como
+  `pix_founder_seat_unverified`, com o motivo. A AbacatePay só cancela na hora: o painel
   grava `cancel_at` no fim do mês pago e `reconcileBarPlans` encerra depois. Trocar de
   plano no Pix é uma autorização nova (a anterior é cancelada). **No teste do
   cadastro o Pix espera o fim dele** (dono, 11/11/2026): a AbacatePay não agenda
@@ -366,11 +476,17 @@ e webhook (`/api/auth/stripe/webhook`, com assinatura conferida) são rotas do p
   `pub.startCardFromPix`; o `/subscription/upgrade` recusa Pix ativo,
   `blocksCardOverPix`): `trial_end` = fim do ciclo pago, e na **subida** a diferença
   (`pixUpgradeCents`, a mesma conta na tela: proporcional de mensal novo − mensal do
-  Pix, preços pagos de fato, anual = 10/12) vai como item avulso, que o Stripe cobra
+  Pix, preços pagos de fato, anual = 10/12, pelo resto do ciclo pago: um mês, ou
+  12 no Pix anual) vai como item avulso, que o Stripe cobra
   na tela do checkout (dono, 14/11/2026: a troca só vale com a diferença paga).
   Cartão recusado não cria assinatura; voltando sem concluir, `/plan?troca=cartao`
   diz que nada mudou e pede outro cartão. Com a diferença na sessão, o cupom de
-  fundador vai na metadata e o webhook o aplica (`applyUpgradeCoupon`). No webhook,
+  A sessão leva `cardFromPix` na metadata, e o webhook cancela a assinatura do
+  cartão que chega sobre Pix vivo sem ele (um checkout do plugin aberto no teste do
+  cadastro e pago depois do Pix; `pix_card_over_pix`), e o bar segue no Pix.
+  fundador vai na metadata e o webhook o aplica (`applyUpgradeCoupon`), só com
+  `pixUpgradeCents` e só o cupom de fundador do intervalo da assinatura
+  (`upgradeCouponFor`); outro vai ao log (`pix_upgrade_coupon_untrusted`). No webhook,
   a ordem é: primeira fatura paga (`upgradePaid`; sem ela a assinatura do cartão é
   cancelada e o bar segue no Pix), cupom, Pix cancelado na AbacatePay, linha do
   Stripe; falha na AbacatePay lança e o Stripe reenvia, com o bar no Pix. A
@@ -378,6 +494,43 @@ e webhook (`/api/auth/stripe/webhook`, com assinatura conferida) são rotas do p
   `ABACATE_PAY_API_KEY` a sessão é recusada: o Pix não seria cancelado. O fundador
   do Pix leva a vaga, e o `cancelled` do Pix que chega depois não é da assinatura
   atual e não derruba nada.
+
+### Alerta de perfil do bar
+
+Um aviso por vez no painel (web e app) sobre o que falta no perfil, numa fila fixa:
+`horario` (sem `opening_hours`), `whatsapp` (telefone com 10+ dígitos sem "aceita
+WhatsApp"), `oferta` (só Elite vigente), `cardapio` (Pro e Elite vigentes), `descricao`
+(nem aprovada nem em revisão) e `times` (nenhum time da casa). Chaves em
+`packages/db/src/profile-alerts.ts`; regras em `packages/api/src/lib/profile-alert.ts`;
+`pub.getProfileAlert` (`{ alert }`) e `pub.dismissProfileAlert`. "Agora não" vale 3 dias
+na conta do bar (`bar_profile_alert.dismissed_until`). A leitura grava `shown_on` (dia de
+Brasília): se o assunto mostrado hoje saiu da fila (resolvido, dispensado ou fora do
+plano), nada aparece até amanhã, sem mexer nas mutations de cada campo. Bar fora do ar
+não tem alerta.
+
+No web, `AlertaDePerfil` (`components/painel/alerta-perfil.tsx`, montado no layout
+`routes/admin.tsx` acima do `<Outlet />`): caixa amarela (tokens `--warn-*` do `.pn3`, a
+única cor amarela do painel), título, porquê e o link sublinhado para Meu espaço no campo
+(`/admin/meu-espaco#esp-hor`, `#esp-wpp`, `#esp-oferta`, `#esp-menu`, `#esp-desc`,
+`#esp-tdc`; `irParaCampo` rola e foca). O X é otimista, com o aviso "Lembramos de novo em
+<dia>"; falha devolve o alerta. Fica fora de Meu espaço e durante o passeio, e cede em Hoje
+ao card "Primeiros passos" (`usePrimeirosPassosVisivel`) e aos avisos do plano (fora do ar,
+teste, limite, plano parado; `usePlanAvisosVisiveis`) e em Jogos ao do limite. Só lê quando
+pode mostrar (a leitura grava `shown_on`); erro não mostra nada. Meu espaço e Times da casa
+invalidam `getProfileAlert` ao salvar.
+
+No app (`apps/mobile/components/profile-alert.tsx`, `useProfileAlert`): `view` no topo do
+conteúdo de Hoje, Jogos, Quem vai, Desempenho e Configurações do bar (não em Meu espaço),
+`toast` na raiz da tela. Cores `warn*` na `PALETTE`. Erro ao ler não mostra nada. **O app
+só mostra o que resolve** (dono, 16/11/2026): pede `getProfileAlert({ skip: ['whatsapp',
+'cardapio'] })`, e o servidor tira os dois só daquela leitura (o seguinte aparece no lugar;
+pulado não conta como resolvido na regra do `shown_on`, então o web segue com o dele). O
+link de horário e oferta abre `completar-perfil?passo=3`, o de descrição `?passo=2` (um
+passo só: salvar, "Depois" e voltar fecham a tela, sem a rotina; a oferta só aparece no
+Elite vigente, o mesmo de quem recebe o assunto), e o de times Meu espaço
+(`?aba=dados&secao=times`, rola até os times da casa).
+O X some na hora, avisa "Tudo bem. Lembramos de novo em <dia>." e, se o servidor recusar,
+o alerta volta. Mutation que resolve um assunto já vence o cache inteiro (`query-client.ts`).
 
 ### Avisos por e-mail do bar (WEB-441)
 
@@ -407,6 +560,13 @@ da meia-noite até agora, contra a média da mesma janela nas quatro semanas ant
 nos 30 dias do Starter; semana de antes de o bar existir não entra; com menos de duas,
 "—").
 
+A retenção do plano (`maxDaysRetention`: 30 dias no Starter, 365 no Pro) é contada a
+partir de hoje, não só pelo tamanho da janela: `assertAnalyticsPeriodAllowed` recusa
+início antes dos últimos N dias de Brasília no overview e no breakdown por jogo, com um
+dia de folga (o painel calcula o período uma vez, e a aba aberta desde antes da
+meia-noite pede o início de ontem). O período personalizado do Desempenho para nos N
+dias exatos.
+
 ### Baixar meus dados (WEB-418)
 
 `account.requestExport` monta o JSON no servidor e o manda de anexo para o e-mail da
@@ -434,16 +594,23 @@ exige na tela), e o card do web não as pergunta.
 
 - **Só a verificada entra na nota** (WEB-408): código validado no balcão (e não desfeito)
   ou check-in "Estou aqui" (`attendance.checkIn`, `lib/check-in.ts`: até 150 m do bar, na
-  janela do código, um por jogo; o web não tem tela, quem chama é o app).
-  `bar_rating.verified` é do banco (triggers da migration 0083, a mesma regra de
-  `lib/visits.ts`); `rating_count`, `rating_positive` e `rating_stars_*` do bar contam só
-  as verificadas. A 0083 recontou os bares: quem só tinha avaliação sem código validado
-  ficou sem nota pública.
+  janela do código, um por jogo, dois por dia de Brasília, `TOO_MANY_REQUESTS` acima;
+  o web não tem tela, quem chama é o app). **Check-in só verifica com a conta de 7 dias
+  ou mais na hora dele** (relatório de vulnerabilidades, dono em 20/11/2026: GPS se
+  falsifica; `checkInVerifies`, migration 0101); o de conta nova segue como visita
+  (conquistas, ranking). `bar_rating.verified` é do banco (triggers das migrations 0083 e
+  0101: a regra de `lib/visits.ts` menos esse check-in); `rating_count`, `rating_positive`
+  e `rating_stars_*` do bar contam só as verificadas. A 0083 recontou os bares: quem só
+  tinha avaliação sem código validado ficou sem nota pública; a 0101 recontou de novo.
+  A ficha do bar no Houdini avisa a semana com 3+ verificadas de contas com menos de 30
+  dias (`adminBars.ficha().youngRaterWeeks`).
 - **Piso público: 5 avaliações verificadas** (`RATING_PUBLIC_FLOOR`, `lib/rating.ts`,
   decisão do dono para não expor o bar com uma única negativa). Abaixo dele nada da nota
   sai na leitura pública: nem %, nem estrelas, nem "O que pesou?", nem comentários. Vale
   para `pubs.getById` (`rating`, `ratingReasons`, `reviews`), a busca e a ordenação por
-  nota, e o `app_config` `rating.public_display` continua por cima.
+  nota, e o `app_config` `rating.public_display` continua por cima. Com ela desligada, a
+  nota também sai da ordem padrão da busca (a qualidade vale 0 em `linear.ts` e
+  `tiered.ts`): o `nextCursor` leva a chave da ordem em base64 legível.
 - **Comentário passa pela revisão da Onside** (`/houdini/revisao`,
   `adminReview.decideComment`, decisão no Grimório como `bar.rating_comment_*`). Recusado
   não aparece em lugar nenhum e o torcedor não é avisado; o resto da avaliação vale.
@@ -495,7 +662,11 @@ AI com o token do login do `wrangler` e o Gateway `default` (o `getPlatformProxy
 Bun). Toda chamada passa por `runAi` (`lib/ai/run.ts`): confere `ai.enabled` (desligada por
 padrão, no `app_config`), o teto do mês somando `ai_run.cost_usd`, US$ 1,50/mês e 30
 chamadas/dia por pessoa, manda `run_id`, `variant` e `feature` como metadados do Gateway e
-grava uma linha em `ai_run` (assim como polegar e ações em `ai_action`: abrir bar, Vou assistir,
+grava uma linha em `ai_run`. A linha `running` nasce numa transação com
+`pg_advisory_xact_lock` por pessoa, que relê o uso e confere os tetos de novo, e o chat
+aceita uma mensagem por vez (linha `running` de mais de 5 min não segura): pedidos
+simultâneos não furam os limites (`AiBlockedError` volta como a trava de sempre). Polegar
+e ações vão em `ai_action` (abrir bar, Vou assistir,
 rota, Ligar e WhatsApp da página do bar vinda da IA, WEB-427). Tetos e sorteio
 (hash de usuário + teste, pesos em `ai.variant_weights`, que somam 100 em cada teste) são
 puros em `lib/ai/limits.ts`; os valores dos tetos e limites moram em `ai.limits` no
@@ -591,6 +762,12 @@ Add app-specific blocks: run shadcn CLI from `apps/web`.
 
 Import shared components: `import { Button } from "@findsports_oficial/ui/components/button"`
 
+**Acabamento de interface:** antes de mexer em tela, CSS, texto de tela ou animação (web
+e app), e em todo pedido de revisão de design, use a skill `ui-polish`
+(`.agents/skills/ui-polish/`): as regras da casa, a varredura do código (`scripts/scan.ts`),
+a medição da tela renderizada em 1280 e 390, claro e escuro (`scripts/shoot.ts`), e a
+passagem pelas skills de animação.
+
 ### Mapa
 
 MapLibre GL JS com basemap Protomaps: archive `.pmtiles` no R2, tiles ZXY via
@@ -646,7 +823,11 @@ próprio o `rewrite` do router tira o prefixo (`apps/web/src/lib/houdini-host.ts
 `www` o caminho `/houdini` dá 404 (admin é mandado para o host); no preview e no
 `vite dev` o Houdini responde em `/houdini`. Quem entra é decidido no servidor por
 `lib/houdini-gate.ts`: só admin com 2FA ligado; o resto recebe o 404 de verdade (a
-"Cortina"). Telas novas entram em `routes/houdini/_app/` e no grupo delas em
+"Cortina"). O 2FA é flag da conta (`user.twoFactorEnabled`, lida também por
+`adminProcedure` e `admin-guard.ts`), não da sessão: por isso ligar o 2FA encerra as
+outras sessões da conta (`packages/auth/src/two-factor-enable.ts`), e toda sessão
+seguinte passa pelo login com TOTP. Pelo mesmo motivo, em conta com 2FA o link de
+confirmação de e-mail só confirma, sem abrir sessão (`verify-email-two-factor.ts`). Telas novas entram em `routes/houdini/_app/` e no grupo delas em
 `HOUDINI_NAV_GROUPS` (`components/houdini/shell.tsx`). O visual é o redesign na
 linguagem da Onside (WEB-480, canvas https://claude.ai/artifact/DmzHetdEyDNRP3eWaXqzHz),
 todo em `components/houdini/houdini.css`, preso a `.houdini`: Anton, Archivo e Geist
@@ -668,13 +849,26 @@ Elite (`lib/bar-gallery.ts`). Upload por `/api/bar/photo?galeria` (`&capa` deixa
 Starter mandar a capa) e `pub.addPhoto`; `bar.gallery_photos` é a coluna antiga, sem
 leitura. Painel: `components/painel/espaco-fotos.tsx`.
 
+**Chave assinada fica registrada** (`media_upload`, `packages/auth/src/media-upload-record.ts`):
+`/api/bar/photo` e `/api/user/avatar` gravam a chave ao assinar o `PUT`. `pub.addPhoto`
+e o `image` do `/update-user` (avatar novo, outro `?v=`) só aceitam chave assinada para
+aquela conta e ainda sem confirmar, e leem os primeiros bytes no R2: JPG, PNG ou WebP
+iguais ao `content-type` guardado, senão o arquivo sai do bucket na hora e a resposta
+recusa. A rotina `media_cleanup` (cron diário, 100 por execução) apaga do bucket o que
+ficou 24 h sem confirmar, menos o avatar em uso e a chave que já está em `bar_photo`.
+Testes dublam o bucket com `setMediaStore`; o E2E, pelo stub (`R2_MEDIA_API_BASE_URL`).
+
 ### Cadastro do bar e primeiro valor (WEB-501)
 
 Protótipo `docs/design/redesign-2026-11/painel/index.src.html` (branch do guia
 navegável). Duas partes:
 
 - **Cadastro** (`routes/(onboarding)/onboarding.pub.tsx`): Boas-vindas,
-  Estabelecimento, Características, Sua rotina e Revisão, sem passo de plano. A rotina
+  Estabelecimento, Características, Horário, Sua rotina e Revisão, sem passo de
+  plano. Horário é opcional ("Pular por agora", e o passo pulado não ganha o
+  visto no topo): a mesma semana e a mesma validação de Meu espaço (`horario` em
+  `components/painel/espaco-rascunho.ts`), com atalhos (`pub-hours-step.tsx`); vai
+  no rascunho e no `completePub` (`openingHours`), e pulado não manda nada. A rotina
   (jogos por mês, gasto por cliente, o que o dono espera; `routineSchema`) vai no
   rascunho e no `completePub`, que a grava em `bar.routine` e começa o teste no plano
   que ela recomenda, com `bar.trial_plan_chosen_at` nulo. O comprovante não tem plano
@@ -806,7 +1000,15 @@ mandado ao `/admin`.
   recebe com sessão a conclui uma vez: a casca do torcedor e a página do bar
   (`/bar/$slug`; `/pub/<id>` repassa a `acao`), pelo mesmo módulo. O formato antigo da
   página do bar (`?acao=vou` com `?jogo=`, `?acao=salvar`) continua aceito na leitura
-  (`lerAcao` com o bar e o jogo da página).
+  (`lerAcao` com o bar e o jogo da página). **A `?acao=` só sai sozinha se este
+  navegador a guardou** (achado de segurança `web-acao-url-auto-executes-mutation`):
+  a folha de entrar, da casca ou da página do bar, grava a ação no `localStorage` ao
+  abrir (`guardarAcao`, um dia, uma vez) e a volta só a conclui se bater
+  (`tomarAcaoPendente`). Link de fora, ou e-mail confirmado em outro aparelho, mostra
+  um cartão de confirmação ("Marcar presença neste jogo?", `CONFIRMAR`, com jogo, bar
+  e hora por `pubs.actionTarget`, aberta; sem alvo marcável a ação só sai da URL) e
+  nada grava sem o toque; "Agora não" tira a `acao` da URL. Na página do bar só vale a ação dela:
+  `fav` do próprio bar e `vou` de um jogo dele, o resto é ignorado.
 - **Conta nova por uma ação: a ação primeiro, as preferências depois** (protótipo
   `bem-vindo-curto`). Torcedor sem onboarding com `?acao=` no destino não vai ao
   onboarding (`applyAuthGuards`, `acaoPulaOnboarding`; a confirmação do e-mail e a
@@ -885,7 +1087,41 @@ invente layout que o projeto não tem.
 - **Sessão:** `@better-auth/expo` guarda a sessão no SecureStore e a manda como cabeçalho
   `Cookie`. No servidor, o plugin `expo()` e o esquema `onside://` em
   `packages/auth/src/trusted-origins.ts` (`APP_SCHEME`, igual ao `scheme` do `app.json`).
-  `exp://` e `localhost:8081` só valem em `development`.
+  `exp://` e `localhost:8081` só valem em `development`. **Só o servidor tira da
+  conta** (WEB-538): o plugin guarda a última `/get-session` em `onside_session_data`,
+  mas só a usa na partida se não venceu; a leitura que falha sem resposta (sem rede,
+  timeout, 5xx) adota a guardada mesmo vencida (`sessionToKeep`, `lib/stored-session.ts`,
+  ligado ao átomo da sessão em `lib/auth-client.ts`), e 401 ou 200 sem sessão saem.
+  Sem nada guardado, mas com o cookie de sessão válido em `onside_cookie`, a conta
+  fica sem dados (`accountWithoutData`, lido por `useAccountWithoutData`): a abertura
+  mostra o "Sinal caiu" até a sessão chegar, e `useWithAccount` avisa sem conexão em
+  vez de abrir o "Entrar". `useFan()` conta essa conta como conta, então link direto
+  (bar, Explorar, Seus bares, Você) não mostra nada de visitante: as leituras da conta
+  rodam e caem no erro da tela, e o menu Você troca o nome por "Sua conta continua
+  aqui." e "Tentar". Sessão revogada sai na releitura, até 60 s depois (o cache do
+  cookie no servidor). O papel (torcedor ou bar) só vem do servidor: a última sessão
+  boa o grava em `onside.papel` no SecureStore, e 401 ou 200 sem sessão o apagam
+  (`roleToStore`). `useAccountKind()` (`lib/account.ts`, regra em `accountKind`,
+  `lib/account-role.ts`) é o papel da sessão ou, na conta sem dados, o guardado; sem
+  papel guardado não chuta. `useFan()` sai dele, então o bar sem dados não vira
+  torcedor. Na raiz, `useOfflineRouteGuard` manda à abertura a conta que abre tela do
+  outro papel (`leavesRoute`: grupo `(bar)` e as telas do dono numa lista, as dos dois
+  noutra, o resto é do torcedor), com a sessão ou sem dados; papel desconhecido só fica
+  nas telas dos dois. A abertura mostra o "Sinal caiu" até a sessão chegar (fora do
+  torcedor sem a frase dos favoritos e do código) e então leva à área certa. Tela nova
+  do dono entra em `OWNER`, senão a conta de bar é mandada de volta dela.
+  Rede que mente também é queda: todo `fetch` do cliente passa
+  por `authFetch` (`fetchOptions.customFetchImpl`). Em `/get-session`, um 200 que não é
+  `null` nem a sessão do better-auth (`session.id`, `userId` igual a `user.id`,
+  `expiresAt` em data; `isSessionBody`) vira erro de rede antes de o plugin gravar por
+  cima do `onside_session_data` (portal de Wi-Fi). Nas outras rotas, 2xx que não é JSON
+  também. E nenhuma espera os ~60 s do iOS: sem resposta em 8 s na sessão
+  (`SESSION_TIMEOUT_MS`) ou 15 s no resto (`AUTH_TIMEOUT_MS`: login, cadastro, e-mail,
+  duas etapas, `/app-session/redeem`), o mesmo erro de rede. Nas telas de conta,
+  `settleAuth` o devolve com `status: 0` (frase de sem conexão, "Tentar de novo"); nada
+  é repetido sozinho, porque login, cadastro e envio de e-mail não são idempotentes.
+  Chamada do `authClient` fora de `settleAuth` lança sem rede: trate (`.catch` ou
+  `settleAuth`), como `refreshSession` e as Configurações.
 - **Turnstile no app:** o servidor exige o desafio em `sign-in`, `sign-up` e nos envios de
   e-mail sempre que tem `TURNSTILE_SECRET_KEY` (o `.env` local tem). O app resolve numa WebView
   (`apps/mobile/components/turnstile.tsx`, mesmo contrato do `useTurnstile` do web) com a
@@ -899,6 +1135,12 @@ invente layout que o projeto não tem.
   `.env`, então nenhum arquivo muda.
 - **Login por e-mail sem `callbackURL`:** com ele o servidor responde `redirect: true` e o
   plugin do Expo abre a janela de login social do iOS ("deseja usar … para iniciar sessão").
+- **Patch do expo-router** (`patches/expo-router@57.0.26.patch`, WEB-496): o
+  `NavigationContainer` do 57 cria a promessa do link inicial na renderização e chamava o
+  `setState` mesmo com a renderização descartada ("state update on a component that hasn't
+  mounted yet"); o patch guarda o link até a montagem. Ele vale só para essa versão exata:
+  ao subir o expo-router, refaça com `bunx bun@1.3.1 patch expo-router` ou apague (o 58
+  já lê o estado inicial sem promessa).
 - **React próprio:** o app usa o React que o Expo exige (19.2.3), separado do web. Não suba a
   versão à mão: `bunx expo install --check` diz o que o SDK aceita.
 - `EXPO_PUBLIC_*` vai embutida no bundle: nunca é lugar de segredo.
@@ -934,12 +1176,27 @@ invente layout que o projeto não tem.
   "Sua conta guarda tudo" e os itens "com conta"; cidade, raio e termos são livres. "Entrar com
   a Apple" espera a conta de desenvolvedor paga.
 - **Conta ("04 Conta"):** `profile` (torcedor ou bar, vira `role` no cadastro), `sign-up`,
-  `verify-email`, `sign-in`, `forgot-password`, `reset-sent`, `reset-password`, `two-factor`;
-  peças em `components/ui.tsx`. O link de confirmação abre no navegador; o servidor entra e
-  redireciona para o app (`callbackURL: '/verified'`, que o cliente vira `onside://` ou
-  `exp://`) com a sessão em `?cookie=`, e `app/verified.tsx` a guarda (`adoptSessionCookie`):
-  o cliente do Expo só faz isso sozinho no login social. O reset usa `redirectTo` com
-  `Linking.createURL`, porque o cliente não converte esse campo. Em dev o link do e-mail sai
+  `verify-email`, `sign-in`, `forgot-password`, `reset-sent`, `two-factor`;
+  peças em `components/ui.tsx`. O link de confirmação abre no navegador; o servidor confirma
+  e redireciona para o app (`verifiedCallbackURL`, `lib/verify-link.ts`: `onside://verified`
+  ou `exp://…/--/verified` com `?c=<desafio>`). **A sessão nunca vai na URL**, porque
+  qualquer app pode registrar `onside://`. É um PKCE: o cadastro e o reenvio guardam um
+  verificador secreto no SecureStore (1 h, o `expiresIn` da confirmação) e mandam só o
+  SHA-256 dele. No servidor, o plugin `appSessionHandoff`
+  (`packages/auth/src/app-session-handoff.ts`, logo depois do `expo()`) tira o `?cookie=` que
+  o `expo()` acrescenta (em toda rota em que ele o faz: `/verify-email`, `/callback*`,
+  `/oauth2/callback*`, `/magic-link/verify`; `carriesAppCookie`) e põe um `?code=` de uso único (60 s, tabela `verification`), preso ao
+  desafio. `app/verified.tsx` (portão puro em `lib/verified-gate.ts`) troca código +
+  verificador pela sessão em `POST /api/auth/app-session/redeem` e a guarda
+  (`adoptSessionCookie`). Código errado, vencido ou reusado é recusado (e gasto na primeira
+  tentativa). Sem `?c=` (app antigo) a URL sai sem sessão e o login diz "E-mail confirmado.
+  Entre para continuar.". Com uma conta já aberta, a troca pede confirmação. **A senha nova é
+  escolhida no site**: o app manda `redirectTo: '/reset-password'` (a página do web). No
+  servidor, `resetRedirectTarget` (`packages/auth/src/trusted-origins.ts`) troca destino no
+  esquema do app pela página do site (build antigo do app e e-mails de antes da regra) e
+  recusa (400, `RESET_REDIRECT_NOT_ALLOWED`) o que não é do site, porque outro app pode
+  registrar `onside://` e receber o token. Com
+  universal link (conta Apple paga) o reset pode voltar ao app. Em dev o link do e-mail sai
   com `PUBLIC_APP_URL` (senão `BETTER_AUTH_URL`, `localhost`), que não abre no celular: para
   testar no aparelho, suba o web com `PUBLIC_APP_URL=http://<ip-do-mac>:3001`.
 - **Onboarding do torcedor ("05", 4i–4n; rodada 2 do redesign, proposta B):**
@@ -956,6 +1213,15 @@ invente layout que o projeto não tem.
   Depois de salvar, `refreshSession` (`lib/auth-client.ts`) expira o cache da sessão (com
   corpo `{}`, senão 415) e relê com `disableCookieCache`. O banco local nasce sem times:
   `NODE_ENV=development bun run db:catalog:sync` (o resolver fixa o Postgres local).
+- **Cadastro do bar no app (rodada 10):** `app/cadastro-bar.tsx`, cinco passos: boas-vindas,
+  estabelecimento, características, **Horário** (opcional, 4 de 5) e revisão, com a placa
+  do bar se preenchendo. O horário é `components/opening-hours.tsx`: os sete dias em lista
+  (abre, fecha e o interruptor), atalhos da semana e a folha do dia (duas rodas de meia em
+  meia hora, sem dependência nova, e "usar também em"). Só "Continuar" no passo manda
+  `openingHours` no `completePub`; "Pular e preencher depois" não manda nada e a revisão
+  diz "Não informado". Depois do primeiro jogo, `app/completar-perfil.tsx` (capa,
+  descrição, horário e oferta) só pede o horário a quem ainda não tem; sem ele e fora do
+  Elite, são dois passos.
 - **Avulsas ("06"):** `app/+not-found.tsx` (404) e `app/legal.tsx` (Termos e Privacidade).
   O texto legal vem de `packages/legal`, o mesmo do site.
 - **Manutenção (26d, 26e, WEB-466):** o Houdini liga no card "Manutenção do app" dos
@@ -1022,7 +1288,8 @@ invente layout que o projeto não tem.
   O Elite desliga a lista de quem vai jogo a jogo no formulário do painel (WEB-437,
   `event.attendance_enabled`): o botão some para quem não marcou, marcação nova e
   chamado de amigo são recusados e Quem vai do painel deixa o jogo de fora; quem já
-  marcou fica, com o código valendo.
+  marcou fica, com o código valendo. Bar que perdeu o Elite com código em aberto
+  (WEB-341) vê em Quem vai só quem tem código a honrar, não a lista inteira.
 - **Vou assistir ("08"):** o botão da página do bar abre a folha `app/vou/[barId].tsx`
   (`formSheet` nativo com o vidro do iOS 26: fundo transparente em `contentStyle` e na
   tela; o `ScrollView` é filho direto da tela, com `flex: 1`, senão o
@@ -1108,7 +1375,7 @@ invente layout que o projeto não tem.
   senha). Ligar troca a sessão: a lista de aparelhos é relida. O `@usuário`
   dos amigos se troca na Conta. Avisos segue o desenho com os controles desligados e o
   aviso de "em breve" (o push existe, mas sem preferência por tipo: ver "Push"); em Privacidade, "Onde você foi" funciona
-  (quem vê os bares e jogos, quem pode te adicionar), "Aparecer no ranking global" grava
+  (quem vê os bares e jogos, quem pode te adicionar, "Me encontrar pelo e-mail"), "Aparecer no ranking global" grava
   `user.ranking_global` (WEB-465), comunidades seguem "em breve", e "Baixar meus dados" pede o arquivo (`account.requestExport`, WEB-418): o
   servidor monta o JSON (perfil, preferências, favoritos, jogos, avaliações, amigos e
   conquistas; de outra pessoa, só nome e `@` de amigo; para bar, `barData`) e o manda de
@@ -1128,10 +1395,21 @@ invente layout que o projeto não tem.
   pelo `expo-camera`), `amigo/[id]` (11d: nível, o mês lado a lado, o jogo marcado com
   "Vou também", bares em comum, tudo pela privacidade da pessoa), `contatos` (a conta não
   tem telefone: o app manda o SHA-256 dos e-mails da agenda, pelo `expo-contacts/legacy`,
-  e só aparece quem aceita pedido de todos). Sugestões só de amigos de amigos. O link de
+  e só aparece quem deixou "Me encontrar pelo e-mail" ligado, `user.findable_by_email`,
+  padrão ligado, interruptor em Privacidade, dono em 16/11/2026, e aceita pedido de
+  todos; teto de 500 hashes por dia por conta, os primeiros 500 de cada chamada, e
+  recusa em conta com menos de um dia, dono em 20/11/2026).
+  Sugestões só de amigos de amigos. A cidade de outra pessoa só sai na lista de amigos
+  aceitos (`overview`); busca, código, pedidos, sugestões, perfil e contatos a devolvem
+  nula, e a busca por nome não lista quem escolheu "Ninguém" para quem não tem nada com
+  ela. `byCode` e `joinByInvite` dividem 10 tentativas por hora. O link de
   convite é `/convite/<código>` no web (página `noindex` que abre `onside://convite/…`):
-  conta criada há menos de um dia já entra como amiga; sem conta, o app guarda o código
-  (`savePendingInvite`) e as abas do torcedor aceitam depois (`usePendingInvite`).
+  o convite manda um pedido a quem convidou, como pelo código (sem aceite direto: o
+  código é permanente e curto; aceite direto só com um convite de uso único, ainda por
+  fazer), pela regra de "Quem pode te adicionar"; sem conta, o app guarda o código
+  (`savePendingInvite`) só no toque de "Criar conta e pedir amizade" ou "Entrar e
+  pedir" (abrir o link não guarda, "Fechar" apaga), por 1 h e preso à conta que
+  tocou, e as abas do torcedor mandam o pedido depois, já com sessão (`usePendingInvite`).
   "Convidar" (comunidades) avisa "em breve". Pedido respondido e
   sugestão adicionada ficam na tela com o botão trocado até ela abrir de novo
   (`useKept`): tirar a linha fazia o card pular, e `LinearTransition` não anima a
@@ -1221,6 +1499,8 @@ invente layout que o projeto não tem.
   (tabela `push_token`, chave o token, **presa à sessão**: sair da conta, revogar o aparelho
   em Sessões ou trocar a sessão no 2FA apaga a linha em cascata, e o app registra de novo
   quando a sessão muda; permissão negada nos ajustes do celular chama `push.unregister`). Token
+  de outra conta com a sessão dela viva não muda de dono (resposta normal, só
+  `push_token_rebind_refused` no log); com ela vencida, passa para quem registrou. Token
   que a Expo dá como `DeviceNotRegistered` sai no envio; os recibos não são lidos. Gatilhos
   hoje: o chamado de amigo (24g, em `createFriendCall`, com a categoria `friend_call`), "Marina
   vai também" (`friends.respondCall` com "Vou também", depois do commit; "Agora não" não avisa
@@ -1508,7 +1788,7 @@ invente layout que o projeto não tem.
 ### Falha de rede (WEB-460)
 
 Uma regra só para o painel e o app, em `packages/api/src/lib/transient-error.ts`: falha
-passageira (sem rede, timeout, 5xx, 429, página de gateway que não é JSON) tenta de novo
+passageira (sem rede, timeout, 5xx, página de gateway que não é JSON; 429 não, que repetir gasta a cota) tenta de novo
 com espera crescente (1 s, 2 s, 4 s); recusa da regra não repete. Mutation só repete
 sozinha se estiver em `IDEMPOTENT_MUTATIONS` (mandar duas vezes dá no mesmo; o porquê das
 que ficaram de fora está no comentário): mutation nova entra lá só depois de conferir no
@@ -1523,6 +1803,15 @@ código" só quando há código de hoje guardado no aparelho, `readTodayCode`). 
 `PainelShell` e no `_layout.tsx` do app: no app é a 14j do design ("Sem internet · mostrando
 o que estava salvo", vidro escuro, "Tentar"), por cima de folhas e modais
 (`components/offline-banner.tsx`); ao reconectar, a tela é relida. No app, "Simular sem rede" no navegador DEV liga e desliga o `onlineManager`.
+
+### Content-Security-Policy
+
+O HTML do SSR sai com CSP de nonce (`apps/web/src/lib/csp.ts`, posta pelo middleware
+de `start.ts`; no `vite dev` não): `script-src 'nonce-…' 'strict-dynamic'`, sem
+`'unsafe-eval'`. Script inline novo leva `nonce={useRouter().options.ssr?.nonce}`, e
+origem nova de `fetch`, iframe ou worker entra na diretiva dela em `csp.ts`, senão o
+navegador recusa calado. O E2E roda com a política e falha com violação no console
+(`fixtures/test.ts`). Arquivos de `public/` não passam pelo Worker e ficam sem CSP.
 
 ### Routing
 

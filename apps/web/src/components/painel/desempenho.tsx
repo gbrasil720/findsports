@@ -1,3 +1,4 @@
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import {
   comparisonStartsOn,
   performanceStage,
@@ -36,6 +37,7 @@ import { getPlan } from '@/lib/plan-catalog'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 import { ComoCadaJogo } from './como-cada-jogo'
+import { curveY, fitTop, smooth } from './curva'
 import {
   isDraft,
   useEventAnalytics,
@@ -174,6 +176,10 @@ export function DesempenhoPage() {
   const periods = entitlements.data
     ? getAvailableAnalyticsPeriods(entitlements.data.maxDaysRetention)
     : []
+  // O servidor recusa início antes dos últimos N dias do plano.
+  const maxDays = entitlements.data?.maxDaysRetention ?? null
+  const earliest =
+    maxDays === null ? undefined : brasiliaDay(new Date(), -(maxDays - 1))
   const choose = (next: AnalyticsPeriodPreset) => {
     setCustomError(null)
     if (next === 'custom') return setAnalyticsPreset(next)
@@ -194,6 +200,8 @@ export function DesempenhoPage() {
       return setCustomError(
         'A data inicial deve ser anterior ou igual à data final.'
       )
+    if (earliest && custom.from < earliest)
+      return setCustomError(`Seu plano mostra só os últimos ${maxDays} dias.`)
     setAnalyticsRange(custom)
     setAnalyticsPreset('custom')
   }
@@ -303,6 +311,7 @@ export function DesempenhoPage() {
               type="date"
               className="pn-inp"
               aria-label="Data inicial"
+              min={earliest}
               value={custom.from}
               onChange={(event) => {
                 setCustom({ ...custom, from: event.target.value })
@@ -316,6 +325,7 @@ export function DesempenhoPage() {
               type="date"
               className="pn-inp"
               aria-label="Data final"
+              min={earliest}
               value={custom.to}
               onChange={(event) => {
                 setCustom({ ...custom, to: event.target.value })
@@ -523,22 +533,6 @@ export function dailySeries(d: {
   }))
 }
 
-/** Curva do protótipo (`smooth`): passa por todos os pontos. */
-function smooth(points: [number, number][]): string {
-  const [first] = points
-  if (!first) return ''
-  let d = `M${first[0].toFixed(1)} ${first[1].toFixed(1)}`
-  for (let i = 0; i < points.length - 1; i++) {
-    const p1 = points[i] as [number, number]
-    const p0 = points[i - 1] ?? p1
-    const p2 = points[i + 1] as [number, number]
-    const p3 = points[i + 2] ?? p2
-    const t = 0.18
-    d += ` C${(p1[0] + (p2[0] - p0[0]) * t).toFixed(1)} ${(p1[1] + (p2[1] - p0[1]) * t).toFixed(1)} ${(p2[0] - (p3[0] - p1[0]) * t).toFixed(1)} ${(p2[1] - (p3[1] - p1[1]) * t).toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`
-  }
-  return d
-}
-
 /** "11/10". */
 const shortDay = (date: string) => `${date.slice(8, 10)}/${date.slice(5, 7)}`
 
@@ -570,6 +564,8 @@ function Atividade({
   since?: string | Date
 }) {
   const [show, setShow] = useState({ views: true, actions: true })
+  // Onde o cursor está, em dias (fracionário: o ponto anda por cima da curva
+  // e encosta no topo, que pode cair entre dois dias). O dia é o mais perto.
   const [hover, setHover] = useState<number | null>(null)
   const all = dailySeries(d)
   const live = since ? sinceLive(all, since) : all
@@ -582,16 +578,30 @@ function Atividade({
     Math.max(...days.flatMap((day) => [day.views, day.actions]))
   )
   const x = (i: number) => (count === 1 ? W / 2 : (i / (count - 1)) * W)
-  const y = (v: number) => H - BASE - (v / top) * (H - BASE - TOP)
-  const views = smooth(days.map((day, i) => [x(i), y(day.views)]))
-  const actions = smooth(days.map((day, i) => [x(i), y(day.actions)]))
-  const active = hover ?? (count === 1 ? 0 : null)
+  const floor = H - BASE
+  const scale = (v: number, t: number) => floor - (v / top) * (floor - t)
+  const series = (t: number) =>
+    [days.map((d) => d.views), days.map((d) => d.actions)].map((vs) =>
+      vs.map((v, i): [number, number] => [x(i), scale(v, t)])
+    )
+  // O arredondado entre dois dias iguais no alto sobe acima deles: a escala
+  // desce até ele caber no SVG, sem cortar nem achatar o pico. A folga de 8
+  // cabe o raio do ponto do cursor (6px) até na altura de 200px do celular.
+  const plotTop = fitTop(series(TOP), floor, TOP, 8)
+  const [viewsPts = [], actionsPts = []] = series(plotTop)
+  const views = smooth(viewsPts, floor)
+  const actions = smooth(actionsPts, floor)
+  const at = hover ?? (count === 1 ? 0 : null)
+  const active = at === null ? null : Math.round(at)
   const day = active === null ? undefined : days[active]
   const clamp = (i: number) => Math.min(count - 1, Math.max(0, i))
+  const cx = at === null ? 0 : count === 1 ? W / 2 : (at / (count - 1)) * W
+  const dotTop = (pts: [number, number][]) =>
+    `${((count === 1 ? (pts[0]?.[1] ?? floor) : curveY(pts, floor, cx)) / H) * 100}%`
   const pick = (event: PointerEvent<HTMLDivElement>) => {
     const box = event.currentTarget.getBoundingClientRect()
     const f = (event.clientX - box.left) / box.width
-    setHover(clamp(Math.round(f * (count - 1))))
+    setHover(clamp(f * (count - 1)))
   }
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.key === 'Escape') return setHover(null)
@@ -599,12 +609,13 @@ function Atividade({
       event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
     if (!step) return
     event.preventDefault()
-    setHover((current) => clamp((current ?? (step > 0 ? -1 : count)) + step))
+    setHover((current) =>
+      clamp(Math.round(current ?? (step > 0 ? -1 : count)) + step)
+    )
   }
   const ticks = [
     ...new Set([0, 0.25, 0.5, 0.75, 1].map((f) => Math.round(f * (count - 1))))
   ]
-  const pct = (i: number) => (count === 1 ? 50 : (i / (count - 1)) * 100)
   const viewsChange = vs ? changeText(d.profileViewsChange) : null
   const actionsChange = vs ? changeText(d.highIntentActionsChange) : null
 
@@ -680,8 +691,8 @@ function Atividade({
               key={f}
               x1="0"
               x2={W}
-              y1={H - BASE - f * (H - BASE - TOP)}
-              y2={H - BASE - f * (H - BASE - TOP)}
+              y1={floor - f * (floor - plotTop)}
+              y2={floor - f * (floor - plotTop)}
               stroke="var(--line)"
               strokeWidth="1"
               vectorEffect="non-scaling-stroke"
@@ -715,10 +726,10 @@ function Atividade({
               vectorEffect="non-scaling-stroke"
             />
           ) : null}
-          {active !== null ? (
+          {at !== null ? (
             <line
-              x1={x(active)}
-              x2={x(active)}
+              x1={cx}
+              x2={cx}
               y1={10}
               y2={H - BASE}
               stroke="var(--fg)"
@@ -728,7 +739,11 @@ function Atividade({
             />
           ) : null}
         </svg>
-        <span className="pn-ytop" aria-hidden="true">
+        <span
+          className="pn-ytop"
+          style={{ top: `calc(${(plotTop / H) * 100}% - 16px)` }}
+          aria-hidden="true"
+        >
           {fmt(top)}
         </span>
         {day && active !== null ? (
@@ -736,10 +751,7 @@ function Atividade({
             {show.views ? (
               <span
                 className="pn-dot"
-                style={{
-                  left: `${pct(active)}%`,
-                  top: `${(y(day.views) / H) * 100}%`
-                }}
+                style={{ left: `${(cx / W) * 100}%`, top: dotTop(viewsPts) }}
                 aria-hidden="true"
               />
             ) : null}
@@ -747,17 +759,17 @@ function Atividade({
               <span
                 className="pn-dot is-d"
                 style={{
-                  left: `${pct(active)}%`,
-                  top: `${(y(day.actions) / H) * 100}%`
+                  left: `${(cx / W) * 100}%`,
+                  top: dotTop(actionsPts)
                 }}
                 aria-hidden="true"
               />
             ) : null}
+            {/* Ao lado da linha do cursor, do lado com mais espaço: em cima
+                dela cobria o ponto do pico. */}
             <div
-              className="pn-tip"
-              style={{
-                left: `${Math.min(88, Math.max(12, pct(active)))}%`
-              }}
+              className={`pn-tip${cx > W / 2 ? ' is-l' : ''}`}
+              style={{ left: `${(cx / W) * 100}%` }}
               aria-hidden="true"
             >
               {longDay(day.date)}

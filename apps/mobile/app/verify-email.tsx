@@ -1,4 +1,5 @@
 import { gameTitle } from '@findsports_oficial/db/game-title'
+import { isMicrosoftConsumerEmail } from '@findsports_oficial/db/microsoft-mail'
 import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
@@ -43,6 +44,7 @@ import { formatTime } from '@/lib/explore'
 import { shortTitle } from '@/lib/maintenance-ticker'
 import { type Acao, peekPending } from '@/lib/pending-action'
 import { trpc } from '@/lib/trpc'
+import { verifiedCallbackURL } from '@/lib/verify-link'
 
 /*
  * "Confirmar e-mail" (4h do design), depois do cadastro e do login de quem
@@ -61,6 +63,7 @@ export default function VerifyEmail() {
   const framed = useBrandFrame()
   const insets = useSafeAreaInsets()
   const palette = usePalette()
+  const junk = isMicrosoftConsumerEmail(email)
   // O que a pessoa tentava fazer quando a conta foi pedida (rodada 2): a
   // espera ganha rumo ("Guardado pra você").
   const [saved, setSaved] = useState<Acao | null>(null)
@@ -87,7 +90,7 @@ export default function VerifyEmail() {
     const result = await settleAuth(
       authClient.sendVerificationEmail({
         email,
-        callbackURL: '/verified',
+        callbackURL: await verifiedCallbackURL(),
         fetchOptions: turnstile.fetchOptions
       })
     )
@@ -188,6 +191,7 @@ export default function VerifyEmail() {
           </Text>
           . Abra no celular em que começou o cadastro e você entra direto.
         </Text>
+        {junk ? <JunkNotice /> : null}
         <View style={styles.steps}>
           <Step n="1">
             Abra o e-mail “Confirme seu e-mail para entrar em campo”
@@ -265,6 +269,7 @@ export default function VerifyEmail() {
         Mandamos para <Text style={text(15, 'Bold', 1.45)}>{email}</Text>. O
         link vale por 1 hora.
       </Text>
+      {junk ? <JunkNotice /> : null}
       <PillButton
         label="Abrir o Mail"
         leading="mail"
@@ -373,6 +378,39 @@ export default function VerifyEmail() {
 
 const MAIL = Platform.OS === 'ios' ? 'message://' : 'mailto:'
 
+/**
+ * Hotmail e Outlook mandam a confirmação para o lixo eletrônico (WEB-526):
+ * quem usa um deles fica sabendo onde olhar e como tirar a Onside de lá.
+ */
+function JunkNotice() {
+  const palette = usePalette()
+  return (
+    <View
+      accessible
+      style={[
+        styles.junk,
+        {
+          backgroundColor: palette.card,
+          borderColor: palette.cardLine,
+          shadowColor: palette.drop
+        }
+      ]}
+    >
+      <Icon name="mail" size={20} color={palette.ink} />
+      <View style={styles.junkBody}>
+        <Text style={[text(14.5, 'Bold', 1.3), { color: palette.ink }]}>
+          Olhe também o lixo eletrônico
+        </Text>
+        <Text style={[text(13.5, 'Regular', 1.4), { color: palette.ink }]}>
+          O Hotmail e o Outlook às vezes mandam a mensagem da Onside para lá.
+          Achou? Marque como “Não é lixo eletrônico” (ou “Não é spam”) para as
+          próximas chegarem na caixa de entrada.
+        </Text>
+      </View>
+    </View>
+  )
+}
+
 /** Um passo numerado do quadro de confirmação (a08). */
 function Step({ n, children }: { n: string; children: string }) {
   return (
@@ -419,7 +457,7 @@ const styles = StyleSheet.create({
   },
   notifTime: {
     fontFamily: 'GeistMono-SemiBold',
-    fontSize: 10,
+    fontSize: 11,
     color: '#55554f'
   },
   notifButton: {
@@ -437,7 +475,7 @@ const styles = StyleSheet.create({
   monoSmall: { fontFamily: 'GeistMono-SemiBold', fontSize: 12.5 },
   monoTiny: {
     fontFamily: 'GeistMono-SemiBold',
-    fontSize: 10,
+    fontSize: 11,
     letterSpacing: 0.8
   },
   underline: { textDecorationLine: 'underline' },
@@ -451,6 +489,17 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }
   },
+  junk: {
+    flexDirection: 'row',
+    gap: 10,
+    padding: 14,
+    borderRadius: 18,
+    borderWidth: 1,
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 3 }
+  },
+  junkBody: { flex: 1, minWidth: 0, gap: 3 },
   savedPhoto: { width: 52, height: 52, borderRadius: 12 },
   stepRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   stepDot: {

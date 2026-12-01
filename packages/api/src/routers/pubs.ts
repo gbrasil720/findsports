@@ -74,7 +74,7 @@ import {
   replaceFavoriteTeams
 } from '../lib/favorite-teams'
 import { readGameBoard } from '../lib/game-board'
-import { byMatchOrder, gameTitle } from '../lib/game-participants'
+import { byMatchOrder, gameMatchKey, gameTitle } from '../lib/game-participants'
 import { type HereNow, readHereNow } from '../lib/here-now'
 import { effectiveHouseOffer } from '../lib/house-offer'
 import { decodeCursor, encodeCursor } from '../lib/keyset-cursor'
@@ -403,15 +403,18 @@ export const pubsRouter = router({
       bars: number
       live: boolean
     }>(sql`
-      SELECT g.title, g.starts_at, count(DISTINCT g.bar_id)::int AS bars,
-        bool_or(g.live) AS live
-      FROM (
+      WITH g AS (
         SELECT
           ${gameTitle({
             id: sql`e.id`,
             participantFreeText: sql`e.participant_free_text`,
             championship: sql`e.championship`
           })} AS title,
+          ${gameMatchKey({
+            id: sql`e.id`,
+            participantFreeText: sql`e.participant_free_text`,
+            championship: sql`e.championship`
+          })} AS match_key,
           e.starts_at,
           e.bar_id,
           e.starts_at <= ${utcNowSql()} AND ${eventNotEndedSql('e')} AS live
@@ -420,9 +423,24 @@ export const pubsRouter = router({
         WHERE b.is_active
           AND e.published_at IS NOT NULL
           AND ${onBrasiliaDaysSql(sql`e.starts_at`, brasiliaTodaySql())}
-      ) g
-      GROUP BY g.title, g.starts_at
-      ORDER BY g.starts_at, g.title
+      ),
+      -- Com os times em ordens diferentes, vale o título que mais bares
+      -- usaram; no empate, o primeiro na ordem dos códigos (majorityTitle).
+      titled AS (
+        SELECT DISTINCT ON (match_key, starts_at) match_key, starts_at, title
+        FROM (
+          SELECT match_key, starts_at, title, count(DISTINCT bar_id) AS n
+          FROM g GROUP BY match_key, starts_at, title
+        ) votes
+        ORDER BY match_key, starts_at, n DESC, title COLLATE "C"
+      )
+      SELECT t.title, g.starts_at,
+        count(DISTINCT g.bar_id)::int AS bars, bool_or(g.live) AS live
+      FROM g
+      JOIN titled t USING (match_key, starts_at)
+      -- "A × B" e "B × A" no mesmo horário são o mesmo jogo.
+      GROUP BY g.match_key, g.starts_at, t.title
+      ORDER BY g.starts_at, t.title
       LIMIT ${TODAY_GAMES_LIMIT}
     `)
     return games.rows.map((game) => ({
@@ -432,6 +450,72 @@ export const pubsRouter = router({
       live: Boolean(game.live)
     }))
   }),
+
+  /**
+   * O que o cartão de confirmação da `?acao=` do web mostra (achado de
+   * segurança `web-acao-url-auto-executes-mutation`): só o título do jogo, o
+   * bar e o horário, para a pessoa saber o que está confirmando. Jogo
+   * publicado, de bar no ar, que ainda não começou (e, para presença, com a
+   * lista de quem vai aberta); bar no ar para salvar. O resto é `null`, e a
+   * tela não pergunta nada. Aberta: nada de presença nem do dono.
+   */
+  actionTarget: publicProcedure
+    .input(
+      z.object({
+        tipo: z.enum(['vou', 'fav', 'lembrar']),
+        id: z.string().uuid()
+      })
+    )
+    .query(async ({ input }) => {
+      if (input.tipo === 'fav') {
+        const found = await db.execute<{
+          name: string
+          neighborhood: string
+        }>(sql`
+          SELECT b.name, b.neighborhood FROM bar b
+          WHERE b.id = ${input.id} AND b.is_active
+        `)
+        const row = found.rows[0]
+        return row
+          ? {
+              title: null,
+              barName: row.name,
+              neighborhood: row.neighborhood,
+              startsAt: null
+            }
+          : null
+      }
+      const found = await db.execute<{
+        title: string
+        bar_name: string
+        neighborhood: string
+        starts_at: string
+      }>(sql`
+        SELECT
+          ${gameTitle({
+            id: sql`e.id`,
+            participantFreeText: sql`e.participant_free_text`,
+            championship: sql`e.championship`
+          })} AS title,
+          b.name AS bar_name, b.neighborhood, e.starts_at
+        FROM event e
+        JOIN bar b ON b.id = e.bar_id
+        WHERE e.id = ${input.id}
+          AND b.is_active
+          AND e.published_at IS NOT NULL
+          AND e.starts_at > ${utcNowSql()}
+          ${input.tipo === 'vou' ? sql`AND e.attendance_enabled` : sql``}
+      `)
+      const row = found.rows[0]
+      return row
+        ? {
+            title: row.title,
+            barName: row.bar_name,
+            neighborhood: row.neighborhood,
+            startsAt: utcIso(row.starts_at)
+          }
+        : null
+    }),
 
   /**
    * O que o onboarding do app mostra em cada escolha (rodada 2 do redesign):
@@ -580,6 +664,7 @@ export const pubsRouter = router({
       const normalizado = {
         ...input,
         sort: porNota ? ('rating' as const) : ('relevance' as const),
+        ratingPublic: notaPublica,
         amenities: input.amenities?.length
           ? normalizeAmenityIds(input.amenities)
           : undefined,

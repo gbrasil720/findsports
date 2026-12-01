@@ -691,8 +691,43 @@
     {
       "idx": 99,
       "version": "7",
-      "when": 1794756265208,
-      "tag": "0099_secret_achievement",
+      "when": 1794840184412,
+      "tag": "0099_user_findable_by_email",
+      "breakpoints": true
+    },
+    {
+      "idx": 100,
+      "version": "7",
+      "when": 1794849272804,
+      "tag": "0100_bar_profile_alert",
+      "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1795208240216,
+      "tag": "0101_checkin_account_age_verified",
+      "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1795302088087,
+      "tag": "0102_trial_grant",
+      "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1795360219270,
+      "tag": "0103_media_upload",
+      "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1796134949216,
+      "tag": "0104_secret_achievement",
       "breakpoints": true
     }
   ]

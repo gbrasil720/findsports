@@ -1,4 +1,4 @@
-import { Link, useRouteContext } from '@tanstack/react-router'
+import { Link, useRouteContext, useRouter } from '@tanstack/react-router'
 import {
   type CSSProperties,
   Fragment,
@@ -28,6 +28,7 @@ import {
 import { OnsideFaqList } from './onside-faq'
 import {
   DEFINITION_POINTS,
+  GUIA_FOOTER_LINKS,
   JOURNEY_STEPS,
   type JourneyStep,
   LANDING_COPY,
@@ -352,6 +353,11 @@ export function OnsideFooter({ home = '' }: OnsideChromeProps) {
               </a>
             ))}
             <Link to="/guia">Guia</Link>
+            {GUIA_FOOTER_LINKS.map((item) => (
+              <a key={item.to} href={item.to}>
+                {item.label}
+              </a>
+            ))}
           </div>
           <div className="onside-footer-column">
             <p>Conta</p>
@@ -695,6 +701,7 @@ function SectionKicker({ children }: { children: ReactNode }) {
 export function OnsideLanding() {
   const pageRef = useRef<HTMLDivElement>(null)
   const sticky = useStickyCta()
+  const nonce = useRouter().options.ssr?.nonce
   useLandingMotion(pageRef)
 
   // Aviso de cookies pendente: o hero cede o espaço da barra. No primeiro
@@ -769,6 +776,7 @@ export function OnsideLanding() {
          */}
         <script
           suppressHydrationWarning
+          nonce={nonce}
           // biome-ignore lint/security/noDangerouslySetInnerHtml: texto fixo do próprio app, sem dado de fora
           dangerouslySetInnerHTML={{ __html: HERO_CONSENT_FIT_SCRIPT }}
         />

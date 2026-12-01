@@ -35,6 +35,7 @@ import { Route as AdminMeuEspacoRouteImport } from './routes/admin.meu-espaco'
 import { Route as AdminQuemVaiRouteImport } from './routes/admin.quem-vai'
 import { Route as AdminValidateRouteImport } from './routes/admin.validate'
 import { Route as BarSlugRouteImport } from './routes/bar.$slug'
+import { Route as BaresSplatRouteImport } from './routes/bares.$'
 import { Route as ConviteCodeRouteImport } from './routes/convite.$code'
 import { Route as ErroCodigoRouteImport } from './routes/erro.$codigo'
 import { Route as GuiaIndexRouteImport } from './routes/guia.index'
@@ -204,6 +205,11 @@ const AdminValidateRoute = AdminValidateRouteImport.update({
 const BarSlugRoute = BarSlugRouteImport.update({
   id: '/bar/$slug',
   path: '/bar/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BaresSplatRoute = BaresSplatRouteImport.update({
+  id: '/bares/$',
+  path: '/bares/$',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConviteCodeRoute = ConviteCodeRouteImport.update({
@@ -440,6 +446,7 @@ export interface FileRoutesByFullPath {
   '/admin/quem-vai': typeof AdminQuemVaiRoute
   '/admin/validate': typeof AdminValidateRoute
   '/bar/$slug': typeof BarSlugRoute
+  '/bares/$': typeof BaresSplatRoute
   '/convite/$code': typeof ConviteCodeRoute
   '/erro/$codigo': typeof ErroCodigoRoute
   '/guia/$slug': typeof GuiaSlugRoute
@@ -506,6 +513,7 @@ export interface FileRoutesByTo {
   '/admin/quem-vai': typeof AdminQuemVaiRoute
   '/admin/validate': typeof AdminValidateRoute
   '/bar/$slug': typeof BarSlugRoute
+  '/bares/$': typeof BaresSplatRoute
   '/convite/$code': typeof ConviteCodeRoute
   '/erro/$codigo': typeof ErroCodigoRoute
   '/guia/$slug': typeof GuiaSlugRoute
@@ -573,6 +581,7 @@ export interface FileRoutesById {
   '/admin/quem-vai': typeof AdminQuemVaiRoute
   '/admin/validate': typeof AdminValidateRoute
   '/bar/$slug': typeof BarSlugRoute
+  '/bares/$': typeof BaresSplatRoute
   '/convite/$code': typeof ConviteCodeRoute
   '/erro/$codigo': typeof ErroCodigoRoute
   '/guia/$slug': typeof GuiaSlugRoute
@@ -643,6 +652,7 @@ export interface FileRouteTypes {
     | '/admin/quem-vai'
     | '/admin/validate'
     | '/bar/$slug'
+    | '/bares/$'
     | '/convite/$code'
     | '/erro/$codigo'
     | '/guia/$slug'
@@ -709,6 +719,7 @@ export interface FileRouteTypes {
     | '/admin/quem-vai'
     | '/admin/validate'
     | '/bar/$slug'
+    | '/bares/$'
     | '/convite/$code'
     | '/erro/$codigo'
     | '/guia/$slug'
@@ -775,6 +786,7 @@ export interface FileRouteTypes {
     | '/admin/quem-vai'
     | '/admin/validate'
     | '/bar/$slug'
+    | '/bares/$'
     | '/convite/$code'
     | '/erro/$codigo'
     | '/guia/$slug'
@@ -836,6 +848,7 @@ export interface RootRouteChildren {
   authVerifyEmailRoute: typeof authVerifyEmailRoute
   dashboardDashboardRoute: typeof dashboardDashboardRoute
   BarSlugRoute: typeof BarSlugRoute
+  BaresSplatRoute: typeof BaresSplatRoute
   ConviteCodeRoute: typeof ConviteCodeRoute
   ErroCodigoRoute: typeof ErroCodigoRoute
   GuiaSlugRoute: typeof GuiaSlugRoute
@@ -1044,6 +1057,13 @@ declare module '@tanstack/react-router' {
       path: '/bar/$slug'
       fullPath: '/bar/$slug'
       preLoaderRoute: typeof BarSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bares/$': {
+      id: '/bares/$'
+      path: '/bares/$'
+      fullPath: '/bares/$'
+      preLoaderRoute: typeof BaresSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/convite/$code': {
@@ -1424,6 +1444,7 @@ const rootRouteChildren: RootRouteChildren = {
   authVerifyEmailRoute: authVerifyEmailRoute,
   dashboardDashboardRoute: dashboardDashboardRoute,
   BarSlugRoute: BarSlugRoute,
+  BaresSplatRoute: BaresSplatRoute,
   ConviteCodeRoute: ConviteCodeRoute,
   ErroCodigoRoute: ErroCodigoRoute,
   GuiaSlugRoute: GuiaSlugRoute,

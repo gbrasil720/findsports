@@ -1,3 +1,7 @@
+import {
+  getErrorCode,
+  getErrorText
+} from '@findsports_oficial/api/lib/transient-error'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import * as Contacts from 'expo-contacts/legacy'
 import * as Crypto from 'expo-crypto'
@@ -36,8 +40,8 @@ import {
 import { inviteMessage } from '@/lib/invite'
 import { trpc } from '@/lib/trpc'
 
-/** Teto do que vai ao servidor; agenda maior manda os primeiros. */
-const MAX_EMAILS = 2000
+/** Teto do servidor por chamada e por dia; agenda maior manda os primeiros. */
+const MAX_EMAILS = 500
 
 /**
  * Quem da agenda já está na Onside ("Contatos" da 11a). A conta tem e-mail,
@@ -161,6 +165,18 @@ export default function ContactsScreen() {
                 state === 'blocked' ? Linking.openSettings() : read()
               }
             />
+          </View>
+        ) : getErrorCode(match.error) === 'TOO_MANY_REQUESTS' ? (
+          // Limite do dia: tentar de novo agora só repete a recusa.
+          <View style={styles.empty}>
+            <Text
+              style={[
+                text(15, 'SemiBold', 1.45),
+                { color: palette.ink, textAlign: 'center' }
+              ]}
+            >
+              {getErrorText(match.error)}
+            </Text>
           </View>
         ) : match.isError || state === 'failed' ? (
           <View style={styles.empty}>
@@ -355,7 +371,7 @@ const styles = StyleSheet.create({
   },
   boardKicker: {
     fontFamily: 'GeistMono-SemiBold',
-    fontSize: 10.5,
+    fontSize: 11,
     letterSpacing: 1,
     color: ACID
   },

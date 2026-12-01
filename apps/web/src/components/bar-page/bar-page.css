@@ -164,10 +164,12 @@ html[data-theme="dark"]:has(.bp) body {
   color: var(--ink);
   box-shadow: 0 4px 0 var(--acid-drop);
 }
-.bp .b-acid:hover,
-.bp-layer .b-acid:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 var(--acid-drop);
+@media (hover: hover) and (pointer: fine) {
+  .bp .b-acid:hover,
+  .bp-layer .b-acid:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 var(--acid-drop);
+  }
 }
 .bp .b-acid:active,
 .bp-layer .b-acid:active {
@@ -180,10 +182,12 @@ html[data-theme="dark"]:has(.bp) body {
   color: var(--bg);
   box-shadow: 0 4px 0 #000;
 }
-.bp .b-ink:hover,
-.bp-layer .b-ink:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 6px 0 #000;
+@media (hover: hover) and (pointer: fine) {
+  .bp .b-ink:hover,
+  .bp-layer .b-ink:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 0 #000;
+  }
 }
 .bp .b-paper,
 .bp-layer .b-paper {
@@ -196,18 +200,22 @@ html[data-theme="dark"]:has(.bp) body {
   background: transparent;
   box-shadow: inset 0 0 0 1.5px var(--line2);
 }
-.bp .b-ghost:hover,
-.bp-layer .b-ghost:hover {
-  box-shadow: inset 0 0 0 1.5px var(--fg);
+@media (hover: hover) and (pointer: fine) {
+  .bp .b-ghost:hover,
+  .bp-layer .b-ghost:hover {
+    box-shadow: inset 0 0 0 1.5px var(--fg);
+  }
 }
 .bp .on-ink .b-ghost,
 .bp-layer .on-ink .b-ghost {
   box-shadow: inset 0 0 0 1.5px rgba(241, 238, 230, 0.28);
   color: #f1eee6;
 }
-.bp .on-ink .b-ghost:hover,
-.bp-layer .on-ink .b-ghost:hover {
-  box-shadow: inset 0 0 0 1.5px #f1eee6;
+@media (hover: hover) and (pointer: fine) {
+  .bp .on-ink .b-ghost:hover,
+  .bp-layer .on-ink .b-ghost:hover {
+    box-shadow: inset 0 0 0 1.5px #f1eee6;
+  }
 }
 .bp .sm,
 .bp-layer .sm {
@@ -276,8 +284,10 @@ html[data-theme="dark"]:has(.bp) body {
   gap: 7px;
   align-items: center;
 }
-.bp .lnk:hover {
-  background: var(--sub);
+@media (hover: hover) and (pointer: fine) {
+  .bp .lnk:hover {
+    background: var(--sub);
+  }
 }
 .bp .ava {
   width: 40px;
@@ -711,8 +721,10 @@ html[data-theme="dark"]:has(.bp) body {
   padding: 6px;
   align-self: center;
 }
-.bp .txtbtn:hover {
-  color: #f1eee6;
+@media (hover: hover) and (pointer: fine) {
+  .bp .txtbtn:hover {
+    color: #f1eee6;
+  }
 }
 /* sem jogo */
 .bp .today.empty h2 {
@@ -951,8 +963,10 @@ html[data-theme="dark"]:has(.bp) body {
   cursor: pointer;
   transition: background 0.2s;
 }
-.bp .nextl button:hover {
-  background: var(--card);
+@media (hover: hover) and (pointer: fine) {
+  .bp .nextl button:hover {
+    background: var(--card);
+  }
 }
 .bp .nextl .h {
   font: 600 20px / 1 var(--mono);
@@ -998,7 +1012,7 @@ html[data-theme="dark"]:has(.bp) body {
 }
 .bp .tg.lv {
   background: var(--live);
-  color: #12120f;
+  color: #000;
 }
 .bp .nextl .go {
   color: var(--muted);
@@ -1177,8 +1191,10 @@ html[data-theme="dark"]:has(.bp) body {
   flex-direction: column;
   transition: transform 0.2s var(--ease);
 }
-.bp .nc:hover {
-  transform: translateY(-3px);
+@media (hover: hover) and (pointer: fine) {
+  .bp .nc:hover {
+    transform: translateY(-3px);
+  }
 }
 .bp .nc .ph {
   position: relative;
@@ -1203,7 +1219,7 @@ html[data-theme="dark"]:has(.bp) body {
 }
 .bp .nc .ph .w.lv {
   background: var(--live);
-  color: #12120f;
+  color: #000;
 }
 .bp .nc .bd {
   padding: 14px 16px 16px;
@@ -1241,8 +1257,10 @@ html[data-theme="dark"]:has(.bp) body {
 .bp .crumbs a {
   text-decoration: none;
 }
-.bp .crumbs a:hover {
-  text-decoration: underline;
+@media (hover: hover) and (pointer: fine) {
+  .bp .crumbs a:hover {
+    text-decoration: underline;
+  }
 }
 
 footer.bp-foot {
@@ -1271,8 +1289,10 @@ footer.bp-foot {
 .bp .bp-foot nav a {
   text-decoration: none;
 }
-.bp .bp-foot nav a:hover {
-  color: #f1eee6;
+@media (hover: hover) and (pointer: fine) {
+  .bp .bp-foot nav a:hover {
+    color: #f1eee6;
+  }
 }
 .bp .bp-foot .own {
   font-size: 14.5px;
@@ -1401,10 +1421,19 @@ dialog.bp-layer::backdrop {
 .bp-layer .ctx .ph {
   width: 64px;
   height: 64px;
-  border-radius: 12px;
+  /* Canto dentro de canto: os 18 da caixa menos os 12 de respiro. */
+  border-radius: 6px;
   object-fit: cover;
   background: #12120f;
   display: block;
+}
+/* A confirmação da `?acao=` (`ConfirmSheet`): o ícone da ação no lugar da foto. */
+.bp-layer .ctx .ph.acao {
+  --spark: #e8320c;
+  background: var(--acid);
+  color: #12120f;
+  display: grid;
+  place-items: center;
 }
 .bp-layer .ctx b {
   display: block;
@@ -1506,6 +1535,7 @@ dialog.bp-layer::backdrop {
   width: min(440px, calc(100% - 32px));
   max-height: calc(100% - 48px);
   overflow-y: auto;
+  overscroll-behavior: contain;
   border-radius: 28px;
   box-shadow:
     0 4px 0 rgba(0, 0, 0, 0.55),
@@ -1727,6 +1757,7 @@ dialog.bp-layer::backdrop {
   .bp .gal {
     display: flex;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     margin: 14px calc(-1 * var(--gr)) 0 calc(-1 * var(--gl));
     padding: 0 var(--gr) 4px var(--gl);
@@ -1744,6 +1775,7 @@ dialog.bp-layer::backdrop {
   .bp .chips {
     flex-wrap: nowrap;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     margin: 0 calc(-1 * var(--gr)) 0 calc(-1 * var(--gl));
     padding: 0 var(--gr) 2px var(--gl);
     scrollbar-width: none;
@@ -1785,6 +1817,7 @@ dialog.bp-layer::backdrop {
   .bp .quotes {
     display: flex;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     margin: 20px calc(-1 * var(--gr)) 0 calc(-1 * var(--gl));
     padding: 0 var(--gr) 6px var(--gl);
@@ -1935,4 +1968,40 @@ dialog.bp-layer::backdrop {
     transition: none !important;
     scroll-behavior: auto !important;
   }
+}
+
+/*
+ * Área de toque: a peça fica do tamanho do desenho e o alvo passa dela, para o
+ * dedo acertar (36 de altura com palavra, 44 só com ícone).
+ */
+.bp :where(.linkish, .crumbs a, .bp-foot a, .logo) {
+  position: relative;
+}
+
+.bp :where(.linkish, .crumbs a, .bp-foot a, .logo)::before {
+  content: "";
+  position: absolute;
+  /* 10, não 12: no rodapé quebrado em duas linhas (folga de 20) um alvo cobriria o outro. */
+  inset: -10px -6px;
+}
+
+/* Listas de links (outros bares, guias): o link é o alvo, com 36 de altura, e
+   no celular vão para o fim (sem `order` subiam para cima do jogo de hoje). */
+.bp .o-neighbors {
+  order: 99;
+}
+.bp .o-neighbors ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.bp .o-neighbors a {
+  display: block;
+  padding: calc((36px - 1lh) / 2) 0;
+}
+.bp .o-neighbors a:active {
+  opacity: 0.6;
+}
+.bp .ava:active {
+  transform: scale(0.94);
 }

@@ -188,7 +188,13 @@ export function SuggestionCard({
       {behind && !reveal ? null : (
         <Reveal value={reveal}>
           <View style={styles.bottom}>
-            <Text style={styles.meta} numberOfLines={1}>
+            {/* Encolhe antes de cortar: o fim da linha é o "% voltariam". */}
+            <Text
+              style={styles.meta}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+            >
               {meta}
               {item.isExpandedRadius ? ' · FORA DO RAIO' : ''}
             </Text>
@@ -690,7 +696,7 @@ export function DeckButtons({
     const d = drag.get()
     return { transform: [{ scale: d > 0 ? 1 + 0.12 * d : 1 + 0.08 * d }] }
   })
-  const card = dark ? '#1c1c18' : '#fbf9f4'
+  const card = dark ? '#1c1c18' : '#faf8f3'
   const drop = dark ? '#000' : 'rgba(18,18,15,.09)'
   const ink = dark ? PAPER : INK
   return (

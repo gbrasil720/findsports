@@ -9,14 +9,14 @@
  */
 
 .lp3.ent {
-  min-height: 100vh;
+  min-height: 100dvh;
   background: var(--paper);
 }
 
 .lp3 .ent-split {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 .lp3 .ent-left {
@@ -170,9 +170,11 @@
   box-shadow: inset 0 0 0 1.5px rgba(18, 18, 15, 0.25);
 }
 
-.lp3.ent .onside-btn-outline:hover,
-.lp3.ent .onside-btn-ghost:hover {
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .lp3.ent .onside-btn-outline:hover,
+  .lp3.ent .onside-btn-ghost:hover {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
 }
 
 .lp3.ent .btn.btn-ghost {
@@ -180,8 +182,10 @@
   box-shadow: inset 0 0 0 1.5px rgba(18, 18, 15, 0.25);
 }
 
-.lp3.ent .btn.btn-ghost:hover {
-  box-shadow: inset 0 0 0 1.5px var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .lp3.ent .btn.btn-ghost:hover {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
 }
 
 /* ─── Campos ─── */
@@ -352,7 +356,7 @@
   position: sticky;
   top: 0;
   align-self: start;
-  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   background: var(--ink);
   color: var(--paper);
@@ -631,5 +635,54 @@
   .lp3.ent .ent-boxes [data-slot="input-otp-slot"] {
     height: 56px;
     font-size: 24px;
+  }
+}
+
+/* Aviso do lixo eletrônico para Hotmail e Outlook (WEB-526). Entra depois do
+   resto: o e-mail vem do `sessionStorage`, só depois da hidratação. */
+.lp3.ent .ent-spam {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  padding: 16px 18px;
+  border-radius: 20px;
+  background: var(--white);
+  box-shadow: 0 3px 0 var(--sand);
+  color: var(--ink);
+  font-size: 14.5px;
+  line-height: 1.45;
+  animation: ent-spam-in 240ms var(--ease) both;
+}
+
+.lp3.ent .ent-spam svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+.lp3.ent .ent-spam p {
+  margin: 0;
+}
+
+.lp3.ent .ent-spam .ent-spam-t {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+@keyframes ent-spam-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lp3.ent .ent-spam {
+    animation-name: ent-spam-fade;
+  }
+
+  @keyframes ent-spam-fade {
+    from {
+      opacity: 0;
+    }
   }
 }

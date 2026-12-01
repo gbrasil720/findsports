@@ -1,5 +1,6 @@
 {
   "lockfileVersion": 1,
+  "configVersion": 0,
   "workspaces": {
     "": {
       "name": "findsports_oficial",
@@ -169,7 +170,6 @@
         "@findsports_oficial/db": "workspace:*",
         "@findsports_oficial/env": "workspace:*",
         "@trpc/server": "catalog:",
-        "aws4fetch": "^1.0.20",
         "zod": "catalog:",
       },
       "devDependencies": {
@@ -187,6 +187,7 @@
         "@findsports_oficial/db": "workspace:*",
         "@findsports_oficial/env": "workspace:*",
         "@tanstack/react-start": "^1.168.60",
+        "aws4fetch": "^1.0.20",
         "better-auth": "catalog:",
         "react": "^19.2.5",
         "react-dom": "^19.2.5",
@@ -263,6 +264,9 @@
         "typescript": "catalog:",
       },
     },
+  },
+  "patchedDependencies": {
+    "expo-router@57.0.26": "patches/expo-router@57.0.26.patch",
   },
   "overrides": {
     "drizzle-orm": "0.45.2",

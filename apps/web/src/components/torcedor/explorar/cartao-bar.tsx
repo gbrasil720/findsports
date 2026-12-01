@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import type { CSSProperties } from 'react'
+import { Foto } from '@/components/foto'
 import { brasiliaTime } from '@/components/painel/noite'
 import {
   abertoAgora,
@@ -93,23 +94,22 @@ export function CartaoBar({
       className={`bc${quente ? ' hot' : ''}`}
       data-bar={bar.barId}
       style={{ animationDelay: `${atraso}ms` } as CSSProperties}
-      onMouseEnter={() => onQuente?.(bar.barId)}
-      onMouseLeave={() => onQuente?.(null)}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && onQuente?.(bar.barId)}
+      onPointerLeave={() => onQuente?.(null)}
     >
       <Link className="ph" {...linkDoBar} aria-label={`Abrir ${bar.name}`}>
-        {bar.photoUrl ? (
-          <img
-            src={bar.photoUrl}
-            alt=""
-            loading="lazy"
-            width={480}
-            height={360}
-          />
-        ) : (
-          <span className="ph-vazio">
-            <Ic n="beer" s={40} />
-          </span>
-        )}
+        <Foto
+          src={bar.photoUrl ?? undefined}
+          alt=""
+          loading="lazy"
+          width={480}
+          height={360}
+          fallback={
+            <span className="ph-vazio">
+              <Ic n="beer" s={40} />
+            </span>
+          }
+        />
         <span className={`when${estado === 'live' ? ' lv' : ''}`}>
           {quando(jogo, estado, rotuloDoDia)}
         </span>
@@ -237,23 +237,22 @@ export function CartaoSemJogo({
     <article
       className={`bq${quente ? ' hot' : ''}`}
       data-bar={bar.barId}
-      onMouseEnter={() => onQuente?.(bar.barId)}
-      onMouseLeave={() => onQuente?.(null)}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && onQuente?.(bar.barId)}
+      onPointerLeave={() => onQuente?.(null)}
     >
       <Link to="/pub/$pubId" params={{ pubId: bar.barId }}>
-        {bar.photoUrl ? (
-          <img
-            src={bar.photoUrl}
-            alt=""
-            loading="lazy"
-            width={72}
-            height={72}
-          />
-        ) : (
-          <span className="ph-vazio">
-            <Ic n="beer" s={26} />
-          </span>
-        )}
+        <Foto
+          src={bar.photoUrl ?? undefined}
+          alt=""
+          loading="lazy"
+          width={72}
+          height={72}
+          fallback={
+            <span className="ph-vazio">
+              <Ic n="beer" s={26} />
+            </span>
+          }
+        />
         <div className="bq-bd">
           <h3>{bar.name}</h3>
           <p className="meta">

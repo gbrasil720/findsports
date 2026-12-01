@@ -58,7 +58,7 @@ function isRuleRefusal(
 }
 
 /**
- * Falha passageira (sem rede, timeout, 5xx, 429): a regra comum de web e app
+ * Falha passageira (sem rede, timeout, 5xx; 429 não): a regra comum de web e app
  * (WEB-460), em `@findsports_oficial/api/lib/transient-error`.
  */
 export const isRetryableError = isTransientError
@@ -79,6 +79,11 @@ export function getUserFacingError(
   const status = getErrorStatus(error)
   const text = getErrorText(error)
   const normalizedText = text.toLowerCase()
+
+  // Nome recusado pelo better-auth (`user-name.ts`): a frase já é a da tela.
+  if (code === 'INVALID_NAME' && text) {
+    return { message: text, retryable: false }
+  }
 
   if (
     code === 'INVALID_CREDENTIALS' ||

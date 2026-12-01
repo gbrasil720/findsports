@@ -106,7 +106,18 @@ const stripeTaxIds = new Map<
  */
 const abacateSubscriptions = new Map<
   string,
-  { id: string; status: string; currentPeriodEnd: string; createdAt: string }
+  {
+    id: string
+    status: string
+    currentPeriodEnd: string
+    createdAt: string
+    checkoutId?: string | null
+  }
+>()
+/** Checkouts de assinatura criados pelo app, lidos pelo webhook. */
+const abacateCheckouts = new Map<
+  string,
+  { externalId: string | null; items: unknown }
 >()
 const abacateCalls: { method: string; path: string; body: unknown }[] = []
 
@@ -124,6 +135,11 @@ function abacatepay(path: string, body: unknown, url: URL) {
   }
   if (path === '/subscriptions/create') {
     const id = `bill_e2e_${crypto.randomUUID().slice(0, 8)}`
+    const { externalId = null, items = [] } = (body ?? {}) as {
+      externalId?: string
+      items?: unknown
+    }
+    abacateCheckouts.set(id, { externalId, items })
     return reply(200, {
       id,
       url: `${STUB_URL}/abacatepay/checkout/${id}`,
@@ -132,6 +148,13 @@ function abacatepay(path: string, body: unknown, url: URL) {
     })
   }
   if (path === '/subscriptions/checkouts/delete') return reply(200, {})
+  if (path === '/subscriptions/checkouts/get') {
+    const id = url.searchParams.get('id') ?? ''
+    const checkout = abacateCheckouts.get(id)
+    return checkout
+      ? reply(200, { id, status: 'PAID', ...checkout })
+      : reply(404, null, 'Checkout not found')
+  }
   if (path === '/subscriptions/get') {
     const sub = abacateSubscriptions.get(url.searchParams.get('id') ?? '')
     return sub ? reply(200, sub) : reply(404, null, 'Subscription not found')
@@ -163,6 +186,11 @@ const cors = {
   'access-control-allow-headers': '*',
   'access-control-expose-headers': '*'
 }
+
+const mediaObjects = new Map<
+  string,
+  { bytes: Uint8Array; contentType: string }
+>()
 
 Bun.serve({
   port: STUB_PORT,
@@ -220,13 +248,20 @@ Bun.serve({
       url.pathname === '/abacatepay/subscriptions' &&
       request.method === 'POST'
     ) {
-      const sub = (await request.json()) as {
+      const { externalId, ...sub } = (await request.json()) as {
         id: string
         currentPeriodEnd: string
+        externalId?: string
       }
+      // A assinatura nasce do checkout que o app criou com esse externalId.
+      const checkoutId =
+        [...abacateCheckouts].find(
+          ([, checkout]) => externalId && checkout.externalId === externalId
+        )?.[0] ?? null
       abacateSubscriptions.set(sub.id, {
         status: 'ACTIVE',
         createdAt: new Date().toISOString(),
+        checkoutId,
         ...sub
       })
       return Response.json({ ok: true })
@@ -273,6 +308,36 @@ Bun.serve({
     ) {
       return new Response('<!doctype html><title>Stripe (stub)</title>', {
         headers: { 'content-type': 'text/html' }
+      })
+    }
+
+    // Bucket de mídia (`R2_MEDIA_API_BASE_URL`): o `PUT` chega pelo
+    // `fixtures/media.ts`, que o repassa do navegador; o servidor lê o começo
+    // (Range) para conferir os bytes e apaga o que não é imagem.
+    if (url.pathname.startsWith('/r2/')) {
+      const key = url.pathname.slice('/r2/'.length)
+      if (request.method === 'PUT') {
+        mediaObjects.set(key, {
+          bytes: new Uint8Array(await request.arrayBuffer()),
+          contentType: request.headers.get('content-type') ?? ''
+        })
+        return new Response(null, { status: 200 })
+      }
+      if (request.method === 'DELETE') {
+        mediaObjects.delete(key)
+        return new Response(null, { status: 204 })
+      }
+      const object = mediaObjects.get(key)
+      if (!object) return new Response('NoSuchKey', { status: 404 })
+      const range = /^bytes=(\d+)-(\d+)$/.exec(
+        request.headers.get('range') ?? ''
+      )
+      const body = range
+        ? object.bytes.slice(Number(range[1]), Number(range[2]) + 1)
+        : object.bytes
+      return new Response(body, {
+        status: range ? 206 : 200,
+        headers: { 'content-type': object.contentType }
       })
     }
 

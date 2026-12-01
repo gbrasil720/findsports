@@ -83,7 +83,7 @@
   height: 38px;
   border-radius: 50%;
   background: var(--red);
-  color: #fff;
+  color: #000;
   display: grid;
   place-items: center;
   font: 700 13px / 1 var(--mono);
@@ -176,7 +176,7 @@
   padding: 9px 13px;
   border-radius: 14px 14px 4px 14px;
   background: var(--red);
-  color: #fff;
+  color: #000;
   font: 700 14px / 1 var(--body);
   box-shadow: 0 3px 0 #8f1f07;
 }
@@ -201,7 +201,7 @@
 }
 .lp3 .pains .ic {
   background: var(--red);
-  color: #fff;
+  color: #000;
   font: 700 15px / 1 var(--mono);
   box-shadow: 0 3px 0 #8f1f07;
 }
@@ -271,8 +271,10 @@
   box-shadow: 0 3px 0 var(--sand);
   transition: transform 0.35s var(--ease);
 }
-.lp3 .occ li:hover {
-  transform: translateY(-3px);
+@media (hover: hover) and (pointer: fine) {
+  .lp3 .occ li:hover {
+    transform: translateY(-3px);
+  }
 }
 .lp3 .occ .n {
   font: 600 14px / 1 var(--mono);
@@ -299,8 +301,10 @@
   box-shadow: 0 4px 0 #7f9a12;
   transform: rotate(-1.2deg);
 }
-.lp3 .occ li.hl:hover {
-  transform: rotate(-1.2deg) translateY(-3px);
+@media (hover: hover) and (pointer: fine) {
+  .lp3 .occ li.hl:hover {
+    transform: rotate(-1.2deg) translateY(-3px);
+  }
 }
 .lp3 .occ li.hl .n {
   color: var(--ink);
@@ -412,7 +416,7 @@
   font-size: inherit;
 }
 .lp3 .foot-col p {
-  margin: 0 0 14px;
+  margin: 0 0 6px;
   font: 600 12px / 1 var(--mono);
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -421,8 +425,9 @@
 .lp3 .foot-col a,
 .lp3 .foot-col button {
   display: block;
-  margin: 0 0 10px;
-  padding: 0;
+  margin: 0;
+  /* 36 de altura no próprio link: alvo que passa da peça cobriria o link vizinho. */
+  padding: calc((36px - 1.4em) / 2) 0;
   border: 0;
   background: none;
   color: var(--muted-ink);
@@ -431,9 +436,11 @@
   cursor: pointer;
   text-align: left;
 }
-.lp3 .foot-col a:hover,
-.lp3 .foot-col button:hover {
-  color: var(--paper);
+@media (hover: hover) and (pointer: fine) {
+  .lp3 .foot-col a:hover,
+  .lp3 .foot-col button:hover {
+    color: var(--paper);
+  }
 }
 .lp3 .foot-bar {
   display: flex;
@@ -480,8 +487,8 @@
 }
 /* celular dos três passos menor: cabe na tela com folga */
 .lp3 .stick {
-  top: calc(50vh - min(34vh, 320px));
-  height: min(68vh, 640px);
+  top: calc(50svh - min(34svh, 320px));
+  height: min(68svh, 640px);
 }
 @media (max-width: 900px) {
   .lp3 .step .mphone {
@@ -608,6 +615,7 @@
     flex-direction: row;
     gap: 14px;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     margin: 0 calc(var(--gut) * -1) 0 calc(var(--gut) * -1);
     margin-right: calc(var(--gut-r) * -1);
@@ -696,6 +704,7 @@
   .lp3 .occ {
     flex-direction: row;
     overflow-x: auto;
+    overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
     margin: 0 calc(var(--gut-r) * -1) 0 calc(var(--gut) * -1);
     padding: 6px var(--gut-r) 10px var(--gut);
@@ -764,7 +773,6 @@
   }
   .lp3 .foot-col a,
   .lp3 .foot-col button {
-    margin-bottom: 7px;
     font-size: 14px;
   }
 }
@@ -867,8 +875,10 @@ html:has(.lp3) body {
   transition: color 0.3s;
 }
 
-.lp3 .theme-switch label:hover {
-  color: #f1eee6;
+@media (hover: hover) and (pointer: fine) {
+  .lp3 .theme-switch label:hover {
+    color: #f1eee6;
+  }
 }
 
 .lp3 .theme-switch label[data-on="true"] {
@@ -989,9 +999,14 @@ html.vt-theme::view-transition-new(root) {
   opacity: 0.75;
 }
 
-.lp3 .theme-switch.is-compact label:hover,
 .lp3 .theme-switch.is-compact label[data-on="true"] {
   opacity: 1;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .lp3 .theme-switch.is-compact label:hover {
+    opacity: 1;
+  }
 }
 
 .lp3 .theme-switch.is-compact label[data-on="true"] {
@@ -1023,4 +1038,30 @@ html.vt-theme::view-transition-new(root) {
   .lp3 :is(.nav, .ent-top) .theme-flip {
     display: grid;
   }
+}
+
+/*
+ * Área de toque: a peça fica do tamanho do desenho e o alvo passa dela, para o
+ * dedo acertar (36 de altura com palavra, 44 só com ícone).
+ */
+.lp3 :where(.lg-meta a, .ent-link, .logo, .dock .acts .btn-ghost) {
+  position: relative;
+}
+
+.lp3 :where(.lg-meta a, .ent-link, .logo, .dock .acts .btn-ghost)::before {
+  content: "";
+  position: absolute;
+  inset: -11px -4px;
+}
+
+/* Peça sem sombra sólida afunda um pouco ao toque, para o dedo sentir que pegou. */
+.lp3
+:where(
+  .mpick button,
+  .theme-flip,
+  .lg-index a,
+  .lg-index-toggle,
+  .pl-cyc button
+):active {
+  scale: 0.97;
 }

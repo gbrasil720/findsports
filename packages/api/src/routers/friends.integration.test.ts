@@ -93,10 +93,11 @@ integrationTest('amizade de ponta a ponta', async () => {
     expect(byCode?.id).toBe(ana.id)
     expect(byCode?.relation).toBe('none')
 
-    // Convite: conta nova entra como amiga; conta antiga só manda pedido.
+    // Convite: manda pedido, conta nova ou antiga; Ana aceita.
     expect(
       (await as(eva).joinByInvite({ code: anaMe.friendCode })).relation
-    ).toBe('friends')
+    ).toBe('sent')
+    await as(ana).respond({ userId: eva.id, accept: true })
     const old = new Date(Date.now() - 5 * 86_400_000)
     expect(
       (await as(dora, old).joinByInvite({ code: anaMe.friendCode })).relation
@@ -105,7 +106,7 @@ integrationTest('amizade de ponta a ponta', async () => {
     // Contatos: só pelo hash do e-mail, e só quem aceita pedidos de todos.
     const hash = (email: string) =>
       createHash('sha256').update(email.toLowerCase()).digest('hex')
-    const matched = await as(caio).matchContacts({
+    const matched = await as(caio, old).matchContacts({
       hashes: [hash(ana.email), hash(dora.email.toUpperCase())]
     })
     expect(matched.map((m) => m.id)).toEqual([ana.id])

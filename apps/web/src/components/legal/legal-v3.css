@@ -160,8 +160,10 @@
   transition: transform 0.18s var(--ease);
 }
 
-.lp3 .lg-other:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .lp3 .lg-other:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .lp3 .lg-other > span {
@@ -269,7 +271,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  max-height: calc(100vh - 230px);
+  max-height: calc(100dvh - 230px);
   overflow-y: auto;
   overscroll-behavior: contain;
 }
@@ -286,9 +288,11 @@
   transition: background 0.2s;
 }
 
-.lp3 .lg-index nav a:hover {
-  background: var(--stone);
-  color: var(--ink);
+@media (hover: hover) and (pointer: fine) {
+  .lp3 .lg-index nav a:hover {
+    background: var(--stone);
+    color: var(--ink);
+  }
 }
 
 .lp3 .lg-index nav a span:first-child {
@@ -459,6 +463,7 @@
 
 .lp3 .lg-table {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   border-radius: 22px;
   background: var(--white);
   box-shadow:
@@ -642,7 +647,7 @@
     top: 68px;
     right: max(24px, var(--gut-r));
     left: max(24px, var(--gut));
-    max-height: min(60vh, 520px);
+    max-height: min(60svh, 520px);
     padding: 10px;
     border-radius: 22px;
     background: var(--white);
@@ -689,6 +694,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
     padding: 0;
+    border-radius: 0;
     background: none;
     box-shadow: none;
   }
@@ -712,7 +718,7 @@
   }
 
   .lp3 .lg-meta dt {
-    font-size: 10.5px;
+    font-size: 11px;
   }
 
   .lp3 .lg-meta dd {

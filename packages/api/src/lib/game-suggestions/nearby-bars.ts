@@ -1,6 +1,11 @@
 import { db, sql } from '@findsports_oficial/db'
 import { utcNowSql } from '@findsports_oficial/db/event-window-sql'
-import { gameTitle } from '../game-participants'
+import {
+  gameMatchKey,
+  gameTitle,
+  majorityTitle,
+  voteTitle
+} from '../game-participants'
 import { utcIso } from '../utc-timestamp'
 import type {
   GameSuggestion,
@@ -26,10 +31,12 @@ export type SuggestionRow = {
   participant_free_text: string | null
   participant_ids: string[] | null
   title: string
+  /** `gameMatchKey`: o mesmo jogo com os times em qualquer ordem. */
+  match_key: string
 }
 
 /**
- * Junta as linhas por jogo (início + título), tira os que o bar já tem e fica
+ * Junta as linhas por jogo (início + times em qualquer ordem), tira os que o bar já tem e fica
  * com os `limit` que mais bares marcaram, na ordem do início.
  */
 export function groupSuggestions(
@@ -37,10 +44,14 @@ export function groupSuggestions(
   { barId, limit }: Pick<SuggestionRequest, 'barId' | 'limit'>
 ): GameSuggestion[] {
   const games = new Map<string, GameSuggestion & { bars: Set<string> }>()
+  // Por jogo: título → bares, e a ordem dos times de cada título. Com os
+  // times em ordens diferentes, vale a da maioria (`majorityTitle`).
+  const titles = new Map<string, Map<string, Set<string>>>()
+  const orders = new Map<string, string[]>()
   const own = new Set<string>()
   for (const row of rows) {
     const startsAt = utcIso(row.starts_at)
-    const key = `${startsAt}|${row.title}`
+    const key = `${startsAt}|${row.match_key}`
     if (row.bar_id === barId) {
       own.add(key)
       continue
@@ -57,6 +68,16 @@ export function groupSuggestions(
     }
     game.bars.add(row.bar_id)
     games.set(key, game)
+    const votes = titles.get(key) ?? new Map<string, Set<string>>()
+    voteTitle(votes, row.title, row.bar_id)
+    titles.set(key, votes)
+    if (!orders.has(`${key}|${row.title}`)) {
+      orders.set(`${key}|${row.title}`, row.participant_ids ?? [])
+    }
+  }
+  for (const game of games.values()) {
+    game.title = majorityTitle(titles.get(game.key) as Map<string, Set<string>>)
+    game.participantIds = orders.get(`${game.key}|${game.title}`) ?? []
   }
   return [...games.values()]
     .filter((game) => !own.has(game.key))
@@ -81,7 +102,12 @@ export const nearbyBarsSource: GameSuggestionSource = {
                id: sql`e.id`,
                participantFreeText: sql`e.participant_free_text`,
                championship: sql`e.championship`
-             })} AS title
+             })} AS title,
+             ${gameMatchKey({
+               id: sql`e.id`,
+               participantFreeText: sql`e.participant_free_text`,
+               championship: sql`e.championship`
+             })} AS match_key
       FROM event e
       JOIN bar b ON b.id = e.bar_id
       WHERE e.published_at IS NOT NULL

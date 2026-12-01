@@ -595,7 +595,7 @@ export function LandingV3() {
               <div className="float f1">
                 <span
                   className="av"
-                  style={{ background: '#e8320c', color: '#fff' }}
+                  style={{ background: '#e8320c', color: '#000' }}
                 >
                   M
                 </span>
@@ -812,7 +812,7 @@ export function LandingV3() {
           id="como-funciona"
           aria-labelledby="h-how"
         >
-          <div className="wrap sec" style={{ paddingBottom: '12vh' }}>
+          <div className="wrap sec" style={{ paddingBottom: '12svh' }}>
             <p className="kick rv">{LANDING_COPY.journey.kicker}</p>
             <h2 id="h-how" className="disp rv">
               Tudo isso seguindo apenas{' '}

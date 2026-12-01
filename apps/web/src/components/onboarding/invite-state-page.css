@@ -120,7 +120,7 @@
   gap: 8px;
   margin: 0;
   font-family: var(--onside-mono);
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -203,7 +203,7 @@
   padding: 0 20px;
   border: 0;
   background: var(--onside-live);
-  color: #fff;
+  color: #000;
   font-family: inherit;
   font-size: 12px;
   font-weight: 700;
@@ -215,6 +215,11 @@
   transition:
     background 180ms ease,
     transform 180ms ease;
+}
+
+/* Como link, o `color: inherit` dos `a` da página ganhava: sobre o vermelho, preto (4,5:1). */
+.onside-invite-state a.onside-invite-cta:not(.onside-invite-cta-acid) {
+  color: #000;
 }
 
 /**
@@ -272,7 +277,7 @@
 .onside-invite-visual img {
   display: block;
   width: min(100%, 420px);
-  max-height: 46vh;
+  max-height: 46svh;
   object-fit: contain;
   object-position: center 38%;
   filter: drop-shadow(0 18px 22px rgb(18 18 15 / 14%));
@@ -291,7 +296,7 @@
 .onside-invite-legal {
   margin: 0;
   font-family: var(--onside-mono);
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -339,7 +344,7 @@
   }
 
   .onside-invite-label {
-    font-size: 10px;
+    font-size: 11px;
     letter-spacing: 0.14em;
   }
 
@@ -398,7 +403,7 @@
 
   .onside-invite-visual img {
     width: min(100%, 640px);
-    max-height: min(62vh, 580px);
+    max-height: min(62svh, 580px);
     transform: translateY(-4%);
   }
 }
@@ -414,13 +419,13 @@
 
   .onside-invite-visual img {
     width: min(100%, 700px);
-    max-height: min(64vh, 620px);
+    max-height: min(64svh, 620px);
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
   .onside-invite-cta:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--onside-live) 88%, var(--onside-ink));
+    background: color-mix(in srgb, var(--onside-live) 88%, #fff);
     transform: translateY(-1px);
   }
 
@@ -445,8 +450,10 @@
     transition: none;
   }
 
-  .onside-invite-cta:hover {
-    transform: none;
+  @media (hover: hover) and (pointer: fine) {
+    .onside-invite-cta:hover {
+      transform: none;
+    }
   }
 }
 

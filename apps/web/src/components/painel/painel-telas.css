@@ -34,8 +34,10 @@ html[data-theme="dark"] .pn3 {
   box-shadow: inset 0 0 0 1.5px var(--line2);
 }
 
-:is(.pn3, .dlg3) .pn-danger:hover:not(:disabled) {
-  box-shadow: inset 0 0 0 1.5px currentColor;
+@media (hover: hover) and (pointer: fine) {
+  :is(.pn3, .dlg3) .pn-danger:hover:not(:disabled) {
+    box-shadow: inset 0 0 0 1.5px currentColor;
+  }
 }
 
 .pn3 .pn-lnk-b {
@@ -104,9 +106,11 @@ html[data-theme="dark"] .pn3 {
   text-decoration: none;
 }
 
-.pn3 .pn-go:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-go:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
 }
 
 .pn3 .pn-err {
@@ -138,7 +142,9 @@ html[data-theme="dark"] .pn3 {
   height: 100%;
   border-radius: 8px;
   background: #c9f135;
-  transition: width 0.8s var(--ease);
+  /* Cheia e deslocada: anima `transform`, não `width` (o trilho recorta a sobra). */
+  width: 100%;
+  transition: transform 0.8s var(--ease);
 }
 
 .pn3 .pn-ok {
@@ -174,7 +180,7 @@ html[data-theme="dark"] .pn3 {
 
 .pn3 .pn-badge.is-live {
   background: var(--live);
-  color: #12120f;
+  color: #000;
 }
 
 .pn3 .pn-chip {
@@ -592,9 +598,13 @@ html[data-theme="dark"] .pn3 {
   margin-top: 22px;
 }
 
+/* A rolagem de lado recorta também em cima: o espaço do selo "AGORA", que
+   sobe 7px acima da régua, fica dentro da caixa que rola. */
 .pn3 .pn-rule-wrap {
-  margin-top: 16px;
+  margin-top: 6px;
+  padding-top: 10px;
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   scrollbar-width: none;
 }
 
@@ -604,6 +614,7 @@ html[data-theme="dark"] .pn3 {
 
 .pn3 .pn-rule {
   position: relative;
+  container-type: inline-size;
 }
 
 .pn3 .pn-hours {
@@ -652,10 +663,19 @@ html[data-theme="dark"] .pn3 {
   padding: 4px 6px;
   border-radius: 5px;
   background: var(--live);
-  color: #12120f;
-  font: 600 10.5px / 1 var(--mono);
+  color: #000;
+  font: 600 11px / 1 var(--mono);
   letter-spacing: 0.06em;
-  transform: translate(-50%, -100%);
+  /* Perto das 18h e das 2h o selo encostaria fora da régua e sairia cortado:
+     fica preso dentro dela (--at é a posição da linha, em % da régua). */
+  transform: translate(
+    clamp(
+      calc(var(--at, 50) * -1cqw),
+      -50%,
+      calc((100 - var(--at, 50)) * 1cqw - 100%)
+    ),
+    -100%
+  );
 }
 
 .pn3 .pn-trk {
@@ -676,8 +696,10 @@ html[data-theme="dark"] .pn3 {
     box-shadow 0.2s;
 }
 
-.pn3 .pn-trk:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-trk:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .pn3 .pn-t1 {
@@ -968,8 +990,10 @@ html[data-theme="dark"] .pn3 {
     box-shadow 0.2s;
 }
 
-.pn3 .pn-row:hover {
-  transform: translateY(-2px);
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-row:hover {
+    transform: translateY(-2px);
+  }
 }
 
 .pn3 .pn-row.is-on {
@@ -1187,6 +1211,7 @@ html[data-theme="dark"] .pn3 {
   max-height: calc(100dvh - 48px);
   padding: 24px;
   overflow: auto;
+  overscroll-behavior: contain;
   border-radius: 26px;
   background: var(--card);
   box-shadow: var(--shadow);
@@ -1678,6 +1703,7 @@ html[data-theme="dark"] .pn3 {
   .pn3 .pn-week {
     grid-template-columns: repeat(7, minmax(150px, 1fr));
     overflow-x: auto;
+    overscroll-behavior-x: contain;
   }
 }
 
@@ -1852,7 +1878,9 @@ html[data-theme="dark"] .pn3 {
   border-radius: 999px;
   background: var(--line2);
   cursor: pointer;
-  transition: background 0.2s;
+  transition:
+    background 0.2s,
+    scale 0.16s var(--ease);
 }
 
 .pn3 .pn-tg::after {
@@ -1931,7 +1959,7 @@ html[data-theme="dark"] .pn3 {
   height: 20px;
   margin-left: 8px;
   padding: 0 7px;
-  font-size: 10.5px;
+  font-size: 11px;
   vertical-align: 2px;
 }
 
@@ -1946,4 +1974,174 @@ html[data-theme="dark"] .pn3 {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* ─── Alerta de perfil (design "Alerta"; `alerta-perfil.tsx`) ─── */
+.pn3 .pn-wa {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  column-gap: 12px;
+  align-items: center;
+  margin-bottom: 22px;
+  padding: 12px 10px 12px 16px;
+  border-radius: 14px;
+  background: var(--warn-bg);
+  color: var(--warn-fg);
+  box-shadow: inset 0 0 0 1px var(--warn-line);
+}
+
+.pn3 .pn-wa > svg {
+  align-self: start;
+  margin-top: 1px;
+  color: var(--warn-ic);
+}
+
+.pn3 .pn-wa-t {
+  min-width: 0;
+}
+
+.pn3 .pn-wa b {
+  display: block;
+  font: 600 14.5px / 1.35 var(--text);
+}
+
+.pn3 .pn-wa p {
+  margin: 1px 0 0;
+  font-size: 13.5px;
+  line-height: 1.4;
+  color: var(--warn-sub);
+}
+
+.pn3 .pn-wa-go {
+  font-weight: 600;
+  color: var(--warn-fg);
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+}
+
+.pn3 .pn-wa-go::after {
+  content: " →";
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-wa-go:hover {
+    text-decoration-thickness: 2.5px;
+  }
+}
+
+.pn3 .pn-wa-x {
+  display: grid;
+  place-items: center;
+  align-self: start;
+  width: 34px;
+  height: 34px;
+  margin-top: -6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--warn-sub);
+  cursor: pointer;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pn3 .pn-wa-x:hover {
+    background: color-mix(in srgb, var(--warn-line) 30%, transparent);
+  }
+}
+
+.pn3 .pn-wa-x:focus-visible,
+.pn3 .pn-wa-go:focus-visible {
+  outline: 2px solid var(--warn-fg);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .pn3 .pn-wa-go {
+    display: block;
+    width: fit-content;
+    margin-top: 8px;
+  }
+}
+
+/*
+ * Área de toque: a peça fica do tamanho do desenho e o alvo passa dela, para o
+ * dedo acertar (36 de altura com palavra, 44 só com ícone).
+ */
+.pn3 :where(.pn-go, .pn-wa-go, .pn-lnk-b, .pn-fl-h a) {
+  position: relative;
+}
+
+.pn3 :where(.pn-go, .pn-wa-go, .pn-lnk-b, .pn-fl-h a)::before {
+  content: "";
+  position: absolute;
+  inset: -12px -6px;
+}
+
+.pn3 :where(.pn-tg, .pn-wa-x) {
+  position: relative;
+}
+
+.pn3 :where(.pn-tg, .pn-wa-x)::before {
+  content: "";
+  position: absolute;
+  inset: -7px -5px;
+}
+
+/* Peça sem sombra sólida afunda um pouco ao toque, para o dedo sentir que pegou.
+   O `scale` anima: sem transição, a peça encolhia seca ao apertar e voltava
+   seca ao soltar, e no menu isso parecia o ícone pular e voltar. A peça que
+   tem `transition` própria (`.pn-nav a`, `.pn-tg`) põe o `scale` na lista
+   dela, que vence esta. */
+.pn3
+:where(
+  .pn-nav a,
+  .pn-more a,
+  .pn-tabs button,
+  .pn-tchip,
+  .pn-tg,
+  .pn-step button,
+  .pn-subnav button,
+  .pn-me
+) {
+  transition: scale 0.16s var(--ease);
+}
+
+.pn3
+  :where(
+    .pn-nav a,
+    .pn-more a,
+    .pn-tabs button,
+    .pn-tchip,
+    .pn-tg,
+    .pn-step button,
+    .pn-subnav button,
+    .pn-me
+  ):active {
+  scale: 0.97;
+}
+
+/* Com movimento reduzido, a peça não encolhe. */
+@media (prefers-reduced-motion: reduce) {
+  .pn3
+    :where(
+      .pn-nav a,
+      .pn-more a,
+      .pn-tabs button,
+      .pn-tchip,
+      .pn-tg,
+      .pn-step button,
+      .pn-subnav button,
+      .pn-me
+    ):active {
+    scale: none;
+  }
+}
+
+/* No toque, campo abaixo de 16 px faz o iOS dar zoom e não voltar. */
+@media (pointer: coarse) {
+  .pn3 .pn-q input {
+    font-size: 16px;
+  }
 }
