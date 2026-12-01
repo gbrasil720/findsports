@@ -19,6 +19,7 @@ import {
   type Acao,
   AVISO_LINK,
   CONFIRMAR,
+  CONQUISTA_JULES,
   destinoContaNova,
   esquecerAcao,
   lerAcao,
@@ -94,6 +95,7 @@ function useAcoes(avisar: (texto: string) => void) {
   const salvar = useMutation(trpc.pubs.favorite.mutationOptions())
   const lembrar = useMutation(trpc.recommendations.remind.mutationOptions())
   const avisarApp = useMutation(trpc.appWaitlist.join.mutationOptions())
+  const acharJules = useMutation(trpc.achievements.findJules.mutationOptions())
 
   return useCallback(
     async (acao: Acao, nova = false) => {
@@ -120,6 +122,13 @@ function useAcoes(avisar: (texto: string) => void) {
             trpc.appWaitlist.status.queryFilter()
           )
           avisar(`Combinado. Avisamos ${email} no dia em que o app sair.`)
+          // Pelo easter egg do Explorar: a conquista secreta vai junto.
+          if (acao.jules) {
+            const { isNew } = await acharJules
+              .mutateAsync({ via: 'web' })
+              .catch(() => ({ isNew: false }))
+            if (isNew) avisar(CONQUISTA_JULES)
+          }
           return
         }
         if (acao.tipo === 'vou') {
@@ -167,7 +176,17 @@ function useAcoes(avisar: (texto: string) => void) {
         )
       }
     },
-    [avisar, marcar, salvar, lembrar, avisarApp, navigate, queryClient, trpc]
+    [
+      avisar,
+      marcar,
+      salvar,
+      lembrar,
+      avisarApp,
+      acharJules,
+      navigate,
+      queryClient,
+      trpc
+    ]
   )
 }
 
