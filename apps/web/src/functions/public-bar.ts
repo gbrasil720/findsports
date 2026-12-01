@@ -4,6 +4,7 @@ import {
   readPublicBarPage,
   resolveBarRef
 } from '@findsports_oficial/api/lib/public-bar-page'
+import { readSharePreview } from '@findsports_oficial/api/lib/share-card/http'
 import { db, eq } from '@findsports_oficial/db'
 import { barPath, parseBarRef } from '@findsports_oficial/db/bar-slug'
 import { bar } from '@findsports_oficial/db/schema/platform'
@@ -21,8 +22,12 @@ import { authMiddleware } from '@/middleware/auth'
  */
 export const getPublicBar = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
-  .inputValidator((slug: string) => String(slug).slice(0, 200))
-  .handler(async ({ data: slug, context }) => {
+  .inputValidator((input: { slug: string; jogo?: string; ref?: string }) => ({
+    slug: String(input.slug).slice(0, 200),
+    jogo: input.jogo ? String(input.jogo).slice(0, 64) : undefined,
+    ref: input.ref ? String(input.ref).slice(0, 16) : undefined
+  }))
+  .handler(async ({ data: { slug, jogo, ref: shareRef }, context }) => {
     const ref = parseBarRef(slug)
     const id = ref ? await resolveBarRef(ref) : null
     if (!id) return null
@@ -38,7 +43,13 @@ export const getPublicBar = createServerFn({ method: 'GET' })
         ? await readNearbyGamesToday(id, now)
         : []
     const neighbors = page.kind === 'live' ? await readNeighborBars(id) : []
-    return { ...page, nearby, neighbors, now }
+    // O link de um jogo (`?jogo=`, do cartão de compartilhar): a prévia do
+    // WhatsApp mostra o cartão daquele jogo, com as escolhas do link (`?ref=`).
+    const share =
+      page.kind === 'live' && jogo
+        ? await readSharePreview(id, jogo, shareRef)
+        : null
+    return { ...page, nearby, neighbors, now, share }
   })
 
 /**

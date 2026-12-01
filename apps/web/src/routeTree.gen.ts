@@ -41,6 +41,7 @@ import { Route as GuiaIndexRouteImport } from './routes/guia.index'
 import { Route as GuiaSlugRouteImport } from './routes/guia.$slug'
 import { Route as HoudiniAppRouteImport } from './routes/houdini/_app'
 import { Route as HoudiniEntrarRouteImport } from './routes/houdini/entrar'
+import { Route as JCodeRouteImport } from './routes/j.$code'
 import { Route as PlanConfirmedRouteImport } from './routes/plan_.confirmed'
 import { Route as dashboardDashboardBemVindoRouteImport } from './routes/(dashboard)/dashboard_.bem-vindo'
 import { Route as dashboardDashboardGamesRouteImport } from './routes/(dashboard)/dashboard_.games'
@@ -56,6 +57,7 @@ import { Route as ApiAppStatusRouteImport } from './routes/api/app/status'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBarCommercialEventRouteImport } from './routes/api/bar/commercial-event'
 import { Route as ApiBarPhotoRouteImport } from './routes/api/bar/photo'
+import { Route as ApiShareCardDotpngRouteImport } from './routes/api/share/card[.png]'
 import { Route as ApiTrpcSplatRouteImport } from './routes/api/trpc/$'
 import { Route as ApiUserAvatarRouteImport } from './routes/api/user/avatar'
 import { Route as HoudiniAppIndexRouteImport } from './routes/houdini/_app/index'
@@ -235,6 +237,11 @@ const HoudiniEntrarRoute = HoudiniEntrarRouteImport.update({
   path: '/entrar',
   getParentRoute: () => HoudiniRoute,
 } as any)
+const JCodeRoute = JCodeRouteImport.update({
+  id: '/j/$code',
+  path: '/j/$code',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PlanConfirmedRoute = PlanConfirmedRouteImport.update({
   id: '/plan_/confirmed',
   path: '/plan/confirmed',
@@ -313,6 +320,11 @@ const ApiBarCommercialEventRoute = ApiBarCommercialEventRouteImport.update({
 const ApiBarPhotoRoute = ApiBarPhotoRouteImport.update({
   id: '/api/bar/photo',
   path: '/api/bar/photo',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiShareCardDotpngRoute = ApiShareCardDotpngRouteImport.update({
+  id: '/api/share/card.png',
+  path: '/api/share/card.png',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
@@ -444,6 +456,7 @@ export interface FileRoutesByFullPath {
   '/convite/$code': typeof ConviteCodeRoute
   '/guia/$slug': typeof GuiaSlugRoute
   '/houdini/entrar': typeof HoudiniEntrarRoute
+  '/j/$code': typeof JCodeRoute
   '/plan/confirmed': typeof PlanConfirmedRoute
   '/admin/': typeof AdminIndexRoute
   '/guia/': typeof GuiaIndexRoute
@@ -461,6 +474,7 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
+  '/api/share/card.png': typeof ApiShareCardDotpngRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/ampulheta': typeof HoudiniAppAmpulhetaRoute
@@ -510,6 +524,7 @@ export interface FileRoutesByTo {
   '/convite/$code': typeof ConviteCodeRoute
   '/guia/$slug': typeof GuiaSlugRoute
   '/houdini/entrar': typeof HoudiniEntrarRoute
+  '/j/$code': typeof JCodeRoute
   '/plan/confirmed': typeof PlanConfirmedRoute
   '/admin': typeof AdminIndexRoute
   '/guia': typeof GuiaIndexRoute
@@ -527,6 +542,7 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
+  '/api/share/card.png': typeof ApiShareCardDotpngRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/ampulheta': typeof HoudiniAppAmpulhetaRoute
@@ -578,6 +594,7 @@ export interface FileRoutesById {
   '/guia/$slug': typeof GuiaSlugRoute
   '/houdini/_app': typeof HoudiniAppRouteWithChildren
   '/houdini/entrar': typeof HoudiniEntrarRoute
+  '/j/$code': typeof JCodeRoute
   '/plan_/confirmed': typeof PlanConfirmedRoute
   '/admin/': typeof AdminIndexRoute
   '/guia/': typeof GuiaIndexRoute
@@ -595,6 +612,7 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
+  '/api/share/card.png': typeof ApiShareCardDotpngRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/_app/ampulheta': typeof HoudiniAppAmpulhetaRoute
@@ -647,6 +665,7 @@ export interface FileRouteTypes {
     | '/convite/$code'
     | '/guia/$slug'
     | '/houdini/entrar'
+    | '/j/$code'
     | '/plan/confirmed'
     | '/admin/'
     | '/guia/'
@@ -664,6 +683,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
+    | '/api/share/card.png'
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/ampulheta'
@@ -713,6 +733,7 @@ export interface FileRouteTypes {
     | '/convite/$code'
     | '/guia/$slug'
     | '/houdini/entrar'
+    | '/j/$code'
     | '/plan/confirmed'
     | '/admin'
     | '/guia'
@@ -730,6 +751,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
+    | '/api/share/card.png'
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/ampulheta'
@@ -780,6 +802,7 @@ export interface FileRouteTypes {
     | '/guia/$slug'
     | '/houdini/_app'
     | '/houdini/entrar'
+    | '/j/$code'
     | '/plan_/confirmed'
     | '/admin/'
     | '/guia/'
@@ -797,6 +820,7 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
+    | '/api/share/card.png'
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/_app/ampulheta'
@@ -839,6 +863,7 @@ export interface RootRouteChildren {
   BaresSplatRoute: typeof BaresSplatRoute
   ConviteCodeRoute: typeof ConviteCodeRoute
   GuiaSlugRoute: typeof GuiaSlugRoute
+  JCodeRoute: typeof JCodeRoute
   PlanConfirmedRoute: typeof PlanConfirmedRoute
   GuiaIndexRoute: typeof GuiaIndexRoute
   dashboardDashboardBemVindoRoute: typeof dashboardDashboardBemVindoRoute
@@ -855,6 +880,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBarCommercialEventRoute: typeof ApiBarCommercialEventRoute
   ApiBarPhotoRoute: typeof ApiBarPhotoRoute
+  ApiShareCardDotpngRoute: typeof ApiShareCardDotpngRoute
   ApiTrpcSplatRoute: typeof ApiTrpcSplatRoute
   ApiUserAvatarRoute: typeof ApiUserAvatarRoute
   dashboardDashboardAvaliarEventIdRoute: typeof dashboardDashboardAvaliarEventIdRoute
@@ -1088,6 +1114,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HoudiniEntrarRouteImport
       parentRoute: typeof HoudiniRoute
     }
+    '/j/$code': {
+      id: '/j/$code'
+      path: '/j/$code'
+      fullPath: '/j/$code'
+      preLoaderRoute: typeof JCodeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/plan_/confirmed': {
       id: '/plan_/confirmed'
       path: '/plan/confirmed'
@@ -1191,6 +1224,13 @@ declare module '@tanstack/react-router' {
       path: '/api/bar/photo'
       fullPath: '/api/bar/photo'
       preLoaderRoute: typeof ApiBarPhotoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/share/card.png': {
+      id: '/api/share/card.png'
+      path: '/api/share/card.png'
+      fullPath: '/api/share/card.png'
+      preLoaderRoute: typeof ApiShareCardDotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/trpc/$': {
@@ -1427,6 +1467,7 @@ const rootRouteChildren: RootRouteChildren = {
   BaresSplatRoute: BaresSplatRoute,
   ConviteCodeRoute: ConviteCodeRoute,
   GuiaSlugRoute: GuiaSlugRoute,
+  JCodeRoute: JCodeRoute,
   PlanConfirmedRoute: PlanConfirmedRoute,
   GuiaIndexRoute: GuiaIndexRoute,
   dashboardDashboardBemVindoRoute: dashboardDashboardBemVindoRoute,
@@ -1443,6 +1484,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBarCommercialEventRoute: ApiBarCommercialEventRoute,
   ApiBarPhotoRoute: ApiBarPhotoRoute,
+  ApiShareCardDotpngRoute: ApiShareCardDotpngRoute,
   ApiTrpcSplatRoute: ApiTrpcSplatRoute,
   ApiUserAvatarRoute: ApiUserAvatarRoute,
   dashboardDashboardAvaliarEventIdRoute: dashboardDashboardAvaliarEventIdRoute,

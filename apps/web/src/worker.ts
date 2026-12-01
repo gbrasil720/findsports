@@ -15,6 +15,8 @@ import {
 } from '@findsports_oficial/api/lib/job-queue'
 import { runJob, runScheduledJobs } from '@findsports_oficial/api/lib/jobs'
 import { PUSH_CRON, pushDueReminders } from '@findsports_oficial/api/lib/push'
+import { SHARE_CARD_WASM } from '@findsports_oficial/api/lib/share-card/wasm.worker'
+import { setShareCardWasm } from '@findsports_oficial/api/lib/share-card/wasm-slot'
 import { setBackgroundTaskHandler } from '@findsports_oficial/auth/background'
 import { runWithDb } from '@findsports_oficial/db'
 import handler from '@tanstack/react-start/server-entry'
@@ -22,6 +24,9 @@ import handler from '@tanstack/react-start/server-entry'
 import { withSecurityHeaders } from './lib/security-headers'
 
 setBackgroundTaskHandler(waitUntil)
+// O cartão de compartilhar: o Worker não compila WebAssembly de bytes, então
+// os módulos do satori e do resvg chegam prontos pelo bundle.
+setShareCardWasm(SHARE_CARD_WASM)
 
 export default {
   async fetch(request, env) {
