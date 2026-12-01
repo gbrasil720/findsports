@@ -909,6 +909,33 @@ navegável). Duas partes:
   completar ou com "Esconder". O código de exemplo ("Treine o balcão", em Quem vai) é
   só na tela: não grava código nem visita.
 
+### Compartilhar jogo (01/12/2026)
+
+Cartão em imagem, no molde do post da final da Libertadores no Instagram (canvas
+https://claude.ai/artifact/HXqpweMqc1n4HjeCxQRNuh). Escolhas em
+`packages/db/src/share-card.ts` (sem imports): cartão `jogo`/`bar`/`oferta`, fundo
+`noite`/`dia`/`foto`, fonte, a chamada da faixa **de uma lista fechada** (sem texto
+livre: promoção no cartão só sai da oferta da casa do Elite, o cartão `oferta`) e o
+formato (feed 1080×1350, story 1080×1920, `og` 1200×630).
+- **A imagem sai do servidor**: `GET /api/share/card.png?e=<jogo>&…`, aberta, a mesma
+  no app, no web e na prévia do WhatsApp (`lib/share-card/`: satori 0.32, o último sem
+  harfbuzz, e resvg). No Worker os dois `.wasm` chegam pelo import do bundle
+  (`wasm.worker.ts`, `setShareCardWasm` no `worker.ts`): o Worker não compila
+  WebAssembly de bytes. Fontes do app embutidas em `fonts.generated.ts`
+  (`bun packages/api/scripts/share-card-fonts.ts`). O tamanho de cada texto sai da
+  medida da própria fonte (`metrics.ts`): nome longo diminui, a oferta quebra em linhas.
+  Foto só JPEG ou PNG; WebP passa pela conversão `cf.image` do Worker, senão o cartão
+  sai sem foto. Cache de 10 min na borda.
+- **Link curto** `/j/<código>` (`share_link`, `share.createLink`): guarda as escolhas,
+  leva a `/bar/<slug>?jogo=&ref=`, cuja prévia (`og:image`) é o cartão escolhido, e
+  conta `opens` (robô de prévia não conta). Desempenho mostra "Jogos compartilhados"
+  (`share.barStats`, 30 dias). Visitante sem conta compartilha o link sem código.
+- **Telas**: web `components/compartilhar/` (painel: "Divulgar" no jogo aberto e logo
+  depois de publicar em Jogos; página do bar: os botões de compartilhar com jogo);
+  app `app/compartilhar/[eventId].tsx` (depois de publicar no "Novo jogo", "Jogo no
+  ar" e a página do bar). Stories, feed, TikTok e Status abrem a folha do sistema com
+  a imagem e o link copiado: o atalho direto dos Stories pede o App ID da Meta.
+
 ### Jogos da semana com onde passa (WEB-433)
 
 Catálogo único da semana (segunda a domingo de Brasília) em `weekly_game`, montado pela
