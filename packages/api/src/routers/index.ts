@@ -31,6 +31,7 @@ import { rankingRouter } from './ranking'
 import { ratingsRouter } from './ratings'
 import { recommendationsRouter } from './recommendations'
 import { reservationValidationRouter } from './reservation-validation'
+import { shareRouter } from './share'
 
 export const appRouter = router({
   healthCheck: publicProcedure.query(() => {
@@ -66,6 +67,7 @@ export const appRouter = router({
   attendance: attendanceRouter,
   friends: friendsRouter,
   ranking: rankingRouter,
+  share: shareRouter,
   feedback: feedbackRouter,
   grimorio: grimorioRouter,
   houdini: houdiniRouter,
