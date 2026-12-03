@@ -3,6 +3,7 @@ import { useState } from 'react'
 
 import { TwoFactorSettings } from '@/components/account/two-factor-settings'
 import { HatIcon } from '@/components/houdini/icons'
+import { HoudiniFrame } from '@/components/houdini/shell'
 import type { HoudiniEnv } from '@/functions/houdini-gate'
 import { authClient } from '@/lib/auth-client'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
@@ -26,12 +27,16 @@ export const Route = createFileRoute('/houdini/_app')({
 })
 
 function HoudiniApp() {
-  const { gate } = Route.useRouteContext()
+  const { gate, env, admin } = Route.useRouteContext()
   if (gate.kind === 'impersonating') {
     return <NaPeleAqui name={gate.name} email={gate.email} />
   }
   if (gate.kind === 'needs2fa') return <DoisFatores />
-  return <Outlet />
+  return (
+    <HoudiniFrame env={env} user={admin}>
+      <Outlet />
+    </HoudiniFrame>
+  )
 }
 
 /** Admin com a sessão de outra conta: o Houdini só oferece sair da pele. */
