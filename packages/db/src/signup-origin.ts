@@ -39,12 +39,11 @@ export function originFromUrl(url: URL): SignupOrigin | null {
   return { source, medium, campaign, landingPath: url.pathname.slice(0, 200) }
 }
 
+/** Cada parte codificada antes de juntar: `|` no caminho não vira separador. */
 export function encodeSignupOrigin(origin: SignupOrigin): string {
-  return encodeURIComponent(
-    [origin.source, origin.medium, origin.campaign, origin.landingPath]
-      .map((v) => v ?? '')
-      .join('|')
-  )
+  return [origin.source, origin.medium, origin.campaign, origin.landingPath]
+    .map((v) => encodeURIComponent(v ?? ''))
+    .join('|')
 }
 
 /** Lê o cookie de um cabeçalho `Cookie`. Valor estranho volta nulo. */
@@ -58,14 +57,14 @@ export function readSignupOrigin(
     .find((part) => part.startsWith(`${SIGNUP_ORIGIN_COOKIE}=`))
     ?.slice(SIGNUP_ORIGIN_COOKIE.length + 1)
   if (!raw) return null
-  let decoded: string
+  let parts: string[]
   try {
-    decoded = decodeURIComponent(raw)
+    parts = raw.split('|').map(decodeURIComponent)
   } catch {
     return null
   }
-  const [source = '', medium = '', campaign = '', landingPath = ''] =
-    decoded.split('|')
+  if (parts.length !== 4) return null
+  const [source = '', medium = '', campaign = '', landingPath = ''] = parts
   const origin = {
     source: tag(source),
     medium: tag(medium),

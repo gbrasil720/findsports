@@ -27,16 +27,30 @@ describe('signup origin', () => {
     ).toEqual(origin)
   })
 
+  test('`|` no caminho não quebra as partes', () => {
+    const origin = originFromUrl(
+      new URL('https://www.onside.sh/a|b?utm_source=instagram&utm_campaign=x')
+    )
+    expect(
+      readSignupOrigin(cookie(encodeSignupOrigin(origin as never)))
+    ).toEqual(origin)
+  })
+
   test('link sem UTM não vira origem', () => {
     expect(originFromUrl(new URL('https://www.onside.sh/?dia=1'))).toBeNull()
   })
 
   test('cookie adulterado não passa nada estranho', () => {
     expect(readSignupOrigin(cookie('%E0%A4%A'))).toBeNull()
-    expect(readSignupOrigin(cookie(encodeURIComponent('||')))).toBeNull()
+    expect(readSignupOrigin(cookie('|||'))).toBeNull()
+    expect(readSignupOrigin(cookie('a|b'))).toBeNull()
     expect(
       readSignupOrigin(
-        cookie(encodeURIComponent("x'; drop table|a|<b>|https://evil"))
+        cookie(
+          ["x'; drop table", 'a', '<b>', 'https://evil']
+            .map(encodeURIComponent)
+            .join('|')
+        )
       )
     ).toEqual({
       source: 'x-drop-table',
