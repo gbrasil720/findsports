@@ -101,14 +101,17 @@ export const houdiniAdsRouter = router({
         updatedAt: new Date(),
         updatedBy: ctx.session.user.id
       }
-      // Leitura travada, gravação e Grimório juntos: dois admins ao mesmo
-      // tempo não registram o mesmo "antes", e sem registro nada muda.
+      // Trava por campanha (vale também para a que ainda não tem linha),
+      // leitura, gravação e Grimório juntos: dois admins ao mesmo tempo não
+      // registram o mesmo "antes", e sem registro nada muda.
       await db.transaction(async (tx) => {
+        await tx.execute(
+          sql`select pg_advisory_xact_lock(hashtext(${`ad_campaign:${input.campaign}`}))`
+        )
         const [before] = await tx
           .select()
           .from(adCampaign)
           .where(eq(adCampaign.campaign, input.campaign))
-          .for('update')
         await tx
           .insert(adCampaign)
           .values({ campaign: input.campaign, ...values })
