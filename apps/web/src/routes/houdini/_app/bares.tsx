@@ -1,9 +1,11 @@
 import { PLAN_NAMES } from '@findsports_oficial/api/lib/plan-limits'
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
 import type { inferRouterOutputs } from '@trpc/server'
 import { useState } from 'react'
+import { toast } from 'sonner'
 
 import {
   BarLinks,
@@ -12,6 +14,7 @@ import {
   STANDING_LABELS,
   searchDrift
 } from '@/components/houdini/bar-tricks'
+import { downloadCsv, toCsv } from '@/components/houdini/csv'
 import { formatDate, formatDateTime } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
 import { HoudiniShell, PageHead } from '@/components/houdini/shell'
@@ -60,6 +63,7 @@ function BaresPage() {
           overline="Gente e bares"
           title="Bares"
           titleId="bares-h"
+          actions={<ExportContacts />}
           summary={
             <>
               “Plano” é o que o app aplica agora. “Busca” é a cópia em{' '}
@@ -241,6 +245,65 @@ function BaresPage() {
         </div>
       </div>
     </HoudiniShell>
+  )
+}
+
+/** Planilha com o contato de todos os bares; o download vai ao Grimório. */
+function ExportContacts() {
+  const trpc = useTRPC()
+  const exportContacts = useMutation(
+    trpc.adminBars.exportContacts.mutationOptions({
+      onSuccess: (rows) => {
+        const csv = toCsv([
+          [
+            'Bar',
+            'Razão social',
+            'CNPJ',
+            'E-mail',
+            'E-mail da nota',
+            'Contato',
+            'Telefone',
+            'WhatsApp',
+            'Cidade',
+            'UF',
+            'No ar',
+            'Plano',
+            'Cadastro'
+          ],
+          ...rows.map((row) => [
+            row.name,
+            row.legalName,
+            row.cnpj,
+            row.email,
+            row.invoiceEmail,
+            row.contactName,
+            row.phone,
+            row.phone ? (row.phoneAcceptsWhatsapp ? 'sim' : 'não') : '',
+            row.city,
+            row.uf,
+            row.isActive ? 'sim' : 'não',
+            PLAN_NAMES[row.plan],
+            formatDate(row.createdAt)
+          ])
+        ])
+        downloadCsv(`bares-onside-${brasiliaDay(new Date())}.csv`, csv)
+      },
+      onError: (error) =>
+        toast.error(
+          getUserFacingMessage(error, 'Não foi possível gerar a planilha.')
+        )
+    })
+  )
+  return (
+    <button
+      type="button"
+      className="hd-btn"
+      disabled={exportContacts.isPending}
+      onClick={() => exportContacts.mutate()}
+    >
+      <Icon name="doc" size={16} />
+      {exportContacts.isPending ? 'Gerando…' : 'Baixar planilha'}
+    </button>
   )
 }
 
