@@ -128,7 +128,11 @@ export function extractionInput(
 ) {
   const system = `Você extrai fatos de páginas sobre esporte. Responda só JSON: {"jogos":[{"jogo":"Mandante x Visitante" (ou o nome do evento quando não é confronto),"data":"AAAA-MM-DD","hora":"HH:MM" ou null,"canais":["..."]}]}.
 Hoje é ${today}. Regras: só jogos de ${championship} entre ${days[0]} e ${days.at(-1)}, com a data (dia e mês) escrita na página para aquele jogo; jogo de outro mês ou ano, ou sem data na página, fica de fora. Hora de Brasília, como a página escreve; se a página não diz que é de Brasília e é de outro país, hora null. Canais de TV ou streaming no Brasil, nomes curtos (Globo, SporTV, Premiere, ESPN, Disney+, Prime Video, CazéTV, Paramount+, Record, SBT, GE TV...). Canal que a página não diz para aquele jogo: lista vazia. Não invente. Página sem nenhum jogo do período: {"jogos":[]}.`
-  const user = `Fonte: ${url}\n\n${page}`
+  // A OpenAI (GPT-6 Luna) só aceita `json_object` com a palavra "json", em
+  // minúscula, numa mensagem de entrada; o sistema vira `instructions` no
+  // caminho do Gateway e não conta. Sem ela: `7003 User Input Error` em toda
+  // extração (produção, desde 19/11/2026).
+  const user = `Fonte: ${url}\nResponda em json.\n\n${page}`
   return {
     input: {
       messages: [
