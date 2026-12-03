@@ -38,6 +38,7 @@ import { expectedSearchPlan } from './admin-bars'
 import { listedGames } from './admin-events'
 import { houdiniAdsRouter } from './houdini-ads'
 import { houdiniIaRouter } from './houdini-ia'
+import { houdiniNumbersRouter } from './houdini-numbers'
 import { houdiniWeeklyGamesRouter } from './houdini-weekly-games'
 
 const DAY = 24 * 3_600_000
@@ -135,6 +136,7 @@ export const houdiniRouter = router({
   ads: houdiniAdsRouter,
   ia: houdiniIaRouter,
   jogosDaSemana: houdiniWeeklyGamesRouter,
+  numeros: houdiniNumbersRouter,
 
   overview: adminProcedure.query(async () => {
     const now = new Date()
