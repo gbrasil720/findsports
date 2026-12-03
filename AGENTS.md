@@ -567,6 +567,20 @@ dia de folga (o painel calcula o período uma vez, e a aba aberta desde antes da
 meia-noite pede o início de ontem). O período personalizado do Desempenho para nos N
 dias exatos.
 
+### Origem do cadastro e Anúncios do Houdini
+
+Link de anúncio com `utm_source`/`utm_medium`/`utm_campaign`: o middleware de
+`apps/web/src/start.ts` (`applySignupOrigin`) guarda as etiquetas no cookie
+`onside_origem` (30 dias, só as etiquetas, o último link ganha), e o
+`databaseHooks.user.create.after` do auth grava `signup_origin` no cadastro pelo web
+(`packages/auth/src/signup-origin-record.ts`; regra pura em
+`packages/db/src/signup-origin.ts`). Não depende do aceite de cookies de análise
+(política de privacidade, seção de cookies, "De origem do cadastro"); cadastro pelo
+app não entra. `/houdini/anuncios` (`houdini.ads`) soma por campanha cadastros,
+e-mail confirmado, onboarding e bares no ar, ao lado de gasto, impressões e cliques
+que o admin copia da Meta (`ad_campaign`, `houdini.ads.setNumbers`, Grimório
+`ad.set_numbers`): a Onside não lê a API de anúncios.
+
 ### Baixar meus dados (WEB-418)
 
 `account.requestExport` monta o JSON no servidor e o manda de anexo para o e-mail da
