@@ -38,6 +38,18 @@ export function when(value: Date | string, now = new Date()) {
   return `${day(date).slice(0, 5)} ${time}`
 }
 
+/** "agora", "14 min", "3 h", "2 d": há quanto tempo, sem a palavra "há". */
+export function ago(value: Date | string, now = new Date()) {
+  const minutes = Math.floor(
+    (now.getTime() - new Date(value).getTime()) / 60_000
+  )
+  if (minutes < 1) return 'agora'
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours} h`
+  return `${Math.floor(hours / 24)} d`
+}
+
 /** "Qui, 22 out · 21:47 em Brasília". */
 export function nowLine(now = new Date()) {
   const part = (options: Intl.DateTimeFormatOptions) =>
