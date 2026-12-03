@@ -51,4 +51,23 @@ describe('jogos da semana', () => {
     )
     expect(calls).toEqual([400])
   })
+
+  test('Cloudflare: 200 com corpo quebrado tenta de novo, não vira busca vazia', async () => {
+    let n = 0
+    globalThis.fetch = mock(async () => {
+      n++
+      return n === 1
+        ? new Response('{"success": tr', { status: 200 })
+        : new Response(
+            JSON.stringify({
+              success: true,
+              result: { items: [{ url: 'u' }] }
+            }),
+            { status: 200 }
+          )
+    }) as unknown as typeof fetch
+    const { json } = await cfPost(cf, '/ai/websearch/', {}, [0])
+    expect(n).toBe(2)
+    expect(json.result).toEqual({ items: [{ url: 'u' }] })
+  })
 })
