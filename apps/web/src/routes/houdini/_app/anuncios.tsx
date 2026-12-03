@@ -108,6 +108,7 @@ function NumbersForm({
           Campanha (utm_campaign)
           <input
             className="hd-input hd-mono"
+            disabled={save.isPending}
             required
             pattern="[a-z0-9._\(\)\-]+"
             value={name}
@@ -119,6 +120,7 @@ function NumbersForm({
           Gasto (R$)
           <input
             className="hd-input"
+            disabled={save.isPending}
             inputMode="decimal"
             required
             value={spend}
@@ -129,6 +131,7 @@ function NumbersForm({
           Impressões
           <input
             className="hd-input"
+            disabled={save.isPending}
             type="number"
             min={0}
             required
@@ -140,6 +143,7 @@ function NumbersForm({
           Cliques no link
           <input
             className="hd-input"
+            disabled={save.isPending}
             type="number"
             min={0}
             required
