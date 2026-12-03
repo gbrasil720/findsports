@@ -208,6 +208,7 @@ Todo ticket entra em um project. Nenhum órfão.
 | `Monetização` | Planos, cobrança, funil de preço para bares |
 | `Migração para Cloudflare` | Hospedagem no Worker, DNS, R2, Hyperdrive e a saída da Vercel |
 | `QA pré-lançamento — 08/10/2026` | Achados do QA de produção de 08/10/2026 e os tickets retroativos das correções dele |
+| `Rotinas de segurança` | Tarefas que se repetem (troca de chaves, conferências periódicas), fora do backlog de produto. Um ticket por rotina, recorrente pelo Linear (cada ciclo gera o seu) |
 
 Todos pertencem ao time `WEB`. O time `PRO` não tem project — ticket de `PRO` fica órfão
 mesmo.
