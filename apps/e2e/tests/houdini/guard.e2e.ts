@@ -9,6 +9,7 @@ import { createUser } from '../../fixtures/users'
 
 const HOUDINI_ROUTES = [
   '/houdini',
+  '/houdini/numeros',
   '/houdini/pessoas',
   '/houdini/feiticos',
   '/houdini/fantasmas',
@@ -77,6 +78,7 @@ test.describe('admin com 2FA', () => {
 
   test('o trilho leva a cada seção', async ({ page }) => {
     const sections = [
+      ['Números', '/houdini/numeros'],
       ['Pessoas', '/houdini/pessoas'],
       ['Feitiços', '/houdini/feiticos'],
       ['Fantasmas', '/houdini/fantasmas'],
