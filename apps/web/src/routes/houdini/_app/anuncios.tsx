@@ -48,9 +48,21 @@ function NumbersForm({
   const [clicks, setClicks] = useState(
     campaign?.clicks != null ? String(campaign.clicks) : ''
   )
-  // Callbacks no `mutate`, não no hook: se o formulário trocar de campanha
-  // antes da resposta, o salvamento anterior não fecha o editor novo.
-  const save = useMutation(trpc.houdini.ads.setNumbers.mutationOptions())
+  const queryClient = useQueryClient()
+  // Aviso e lista no hook (saem mesmo com o formulário já fechado); fechar o
+  // editor no `mutate`, para um salvamento antigo não fechar outro editor.
+  const save = useMutation(
+    trpc.houdini.ads.setNumbers.mutationOptions({
+      onSuccess: () => {
+        toast.success('Números anotados.')
+        void queryClient.invalidateQueries({
+          queryKey: trpc.houdini.ads.overview.queryKey()
+        })
+      },
+      onError: (error) =>
+        toast.error(getUserFacingMessage(error, 'Não deu para anotar.'))
+    })
+  )
 
   return (
     <form
@@ -72,14 +84,7 @@ function NumbersForm({
             impressions: Number(impressions) || 0,
             clicks: Number(clicks) || 0
           },
-          {
-            onSuccess: () => {
-              toast.success('Números anotados.')
-              onDone()
-            },
-            onError: (error) =>
-              toast.error(getUserFacingMessage(error, 'Não deu para anotar.'))
-          }
+          { onSuccess: onDone }
         )
       }}
     >
@@ -249,19 +254,13 @@ function CampaignCard({
 function AnunciosPage() {
   const { env, admin } = Route.useRouteContext()
   const trpc = useTRPC()
-  const queryClient = useQueryClient()
   const overview = useQuery({
     ...trpc.houdini.ads.overview.queryOptions(),
     meta: { errorToast: false }
   })
   // `undefined`: formulário fechado; `null`: campanha nova.
   const [editing, setEditing] = useState<Campaign | null | undefined>()
-  const closeForm = () => {
-    setEditing(undefined)
-    void queryClient.invalidateQueries({
-      queryKey: trpc.houdini.ads.overview.queryKey()
-    })
-  }
+  const closeForm = () => setEditing(undefined)
 
   const campaigns = overview.data?.campaigns ?? []
 
@@ -285,7 +284,8 @@ function AnunciosPage() {
 
         {editing !== undefined ? (
           <NumbersForm
-            key={editing?.campaign ?? 'nova'}
+            // Prefixo: uma campanha chamada "nova" não divide a chave do formulário novo.
+            key={editing ? `c:${editing.campaign}` : 'nova'}
             campaign={editing}
             onDone={closeForm}
           />
