@@ -1,4 +1,10 @@
 import {
+  encodeSignupOrigin,
+  originFromUrl,
+  SIGNUP_ORIGIN_COOKIE,
+  SIGNUP_ORIGIN_MAX_AGE
+} from '@findsports_oficial/db/signup-origin'
+import {
   createCsrfMiddleware,
   createMiddleware,
   createStart
@@ -75,6 +81,23 @@ export function applyContentSecurityPolicy(headers: Headers, nonce: string) {
   )
 }
 
+/**
+ * Link de anúncio (`utm_*`): guarda as etiquetas num cookie para o cadastro
+ * gravar de onde a pessoa veio (`signup_origin`, tela Anúncios do Houdini).
+ * Só as etiquetas do link, sem nada da pessoa.
+ */
+export function applySignupOrigin(request: Request, headers: Headers) {
+  if (request.method !== 'GET') return
+  const url = new URL(request.url)
+  const origin = originFromUrl(url)
+  if (!origin) return
+  const secure = url.protocol === 'https:' ? '; Secure' : ''
+  headers.append(
+    'Set-Cookie',
+    `${SIGNUP_ORIGIN_COOKIE}=${encodeSignupOrigin(origin)}; Path=/; Max-Age=${SIGNUP_ORIGIN_MAX_AGE}; SameSite=Lax; HttpOnly${secure}`
+  )
+}
+
 export const startInstance = createStart(() => ({
   requestMiddleware: [
     // O padrão do Start quando não há `start.ts`; declará-lo aqui o mantém.
@@ -89,6 +112,7 @@ export const startInstance = createStart(() => ({
       applyHostIndexing(request, result.response.headers)
       applyHoudiniHeaders(request, result.response.headers)
       applyPrivateCache(request, result.response.headers)
+      applySignupOrigin(request, result.response.headers)
       return result
     })
   ]

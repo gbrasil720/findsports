@@ -52,6 +52,7 @@ import { isCloudflareWorkers } from './runtime'
 import { assertNoSelfRoleChange } from './self-role-change'
 import { avatarPathname, isSafeUserImage } from './session-image'
 import { sessionTokenGuard } from './session-token'
+import { recordSignupOrigin } from './signup-origin-record'
 import { startCookies } from './start-cookies'
 import { checkoutParamsFor } from './stripe-checkout'
 import { stripeClient } from './stripe-client'
@@ -177,6 +178,19 @@ export function createAuth() {
             }
           }
         : {})
+    },
+    databaseHooks: {
+      user: {
+        create: {
+          // Depois do commit do cadastro (better-auth enfileira o `after`).
+          after: async (created, context) => {
+            await recordSignupOrigin(
+              created.id,
+              context?.headers ?? context?.request?.headers
+            )
+          }
+        }
+      }
     },
     hooks: {
       before: createAuthMiddleware(async (ctx) => {
