@@ -1,3 +1,4 @@
+import type { Locator } from '@playwright/test'
 import { signIn, storageState } from '../../fixtures/auth'
 import { expect, test } from '../../fixtures/test'
 import { createUser } from '../../fixtures/users'
@@ -89,10 +90,15 @@ test.describe('admin com 2FA', () => {
     // fica no "Mais", a folha com o trilho inteiro.
     // O nome do link leva a contagem ao lado ("Pessoas 16").
     const named = (name: string) => new RegExp(`^${name}( |$)`)
+    // Pelo teclado: em `vite dev` o botão das devtools fica sobre as abas.
+    async function press(target: Locator) {
+      await target.focus()
+      await page.keyboard.press('Enter')
+    }
     async function open(name: string) {
       const link = rail.getByRole('link', { name: named(name) })
-      if (await link.isVisible()) return link.click()
-      await rail.getByRole('button', { name: 'Mais' }).click()
+      if (await link.isVisible()) return press(link)
+      await press(rail.getByRole('button', { name: 'Mais' }))
       await page
         .getByRole('navigation', { name: 'Todas as seções' })
         .getByRole('link', { name: named(name) })
