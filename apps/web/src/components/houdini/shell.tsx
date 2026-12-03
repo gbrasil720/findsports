@@ -23,6 +23,17 @@ export const HOUDINI_NAV_GROUPS = [
     ]
   },
   {
+    label: 'Crescimento',
+    items: [
+      {
+        to: '/houdini/anuncios',
+        label: 'Anúncios',
+        icon: 'pulse',
+        hint: 'cadastros por campanha'
+      }
+    ]
+  },
+  {
     label: 'Pede atenção',
     items: [
       {

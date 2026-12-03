@@ -313,6 +313,13 @@ export function describe(entry: GrimorioEntry): {
         text: `recusou um comentário sobre ${label}`,
         detail: typeof detail.reason === 'string' ? detail.reason : null
       }
+    case 'ad.set_numbers':
+      return {
+        icon: 'pulse',
+        tone: 'stone',
+        text: `anotou os números da campanha ${label}`,
+        detail: `${show(entry.before)} → ${show(entry.after)}`
+      }
     default:
       return {
         icon: 'book',
