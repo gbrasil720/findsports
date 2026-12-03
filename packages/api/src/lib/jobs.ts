@@ -1,4 +1,4 @@
-import { db, eq, sql } from '@findsports_oficial/db'
+import { and, db, eq, sql } from '@findsports_oficial/db'
 import { jobRun } from '@findsports_oficial/db/schema/houdini'
 
 import { closeStaleRuns } from './ai/stale-runs'
@@ -154,20 +154,52 @@ export async function lastJobRun(job: JobName) {
   return row ?? null
 }
 
+/**
+ * A última execução que trabalhou: sem as do cron diário que só dizem
+ * `skipped` (fora do dia, chave desligada). Sem isso, a falha de segunda some
+ * atrás do "fora do dia" de terça.
+ */
+export async function lastJobWork(job: JobName) {
+  const [row] = await db
+    .select()
+    .from(jobRun)
+    .where(
+      and(
+        eq(jobRun.job, job),
+        sql`(${jobRun.result} IS NULL OR NOT (${jobRun.result} ? 'skipped'))`
+      )
+    )
+    .orderBy(sql`${jobRun.startedAt} DESC`)
+    .limit(1)
+  return row ?? null
+}
+
 /** Um dia e duas horas de folga: o cron atrasado não acende o alerta. */
 const STALE_AFTER_MS = 26 * 60 * 60 * 1000
 
+type RunLike = { ok: boolean; startedAt: Date; result?: unknown }
+
+/** Rodou sem lançar erro, mas anotou erros no caminho (`result.errors`). */
+export function ranWithErrors(run: RunLike | null) {
+  const errors = (run?.result as { errors?: unknown } | null | undefined)
+    ?.errors
+  return Boolean(run?.ok && Array.isArray(errors) && errors.length)
+}
+
 /**
- * Situação de uma rotina no Bastidores: última execução com erro = falhou;
- * nenhuma execução nas últimas 26 h (ou nunca) = atenção; senão, em ordem.
+ * Situação de uma rotina no Bastidores: a última execução que trabalhou com
+ * erro = falhou; rodou com erros anotados = atenção; nenhuma execução nas
+ * últimas 26 h (ou nunca) = atenção; senão, em ordem.
  */
 export function jobHealth(
-  lastRun: { ok: boolean; startedAt: Date } | null,
-  now = new Date()
+  lastRun: RunLike | null,
+  now = new Date(),
+  lastWork: RunLike | null = lastRun
 ): Health {
-  if (lastRun && !lastRun.ok) return 'bad'
+  if ((lastRun && !lastRun.ok) || (lastWork && !lastWork.ok)) return 'bad'
   if (!lastRun || now.getTime() - lastRun.startedAt.getTime() > STALE_AFTER_MS)
     return 'warn'
+  if (ranWithErrors(lastWork)) return 'warn'
   return 'ok'
 }
 

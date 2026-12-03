@@ -11,6 +11,7 @@ import {
   JOB_NAMES,
   jobHealth,
   lastJobRun,
+  lastJobWork,
   nextScheduledRun,
   runJob
 } from '../lib/jobs'
@@ -94,8 +95,17 @@ export const bastidoresRouter = router({
       await Promise.all([
         Promise.all(
           JOB_NAMES.map(async (job) => {
-            const run = await lastJobRun(job)
-            return { job, lastRun: run, nextRunAt, state: jobHealth(run, now) }
+            const [run, work] = await Promise.all([
+              lastJobRun(job),
+              lastJobWork(job)
+            ])
+            return {
+              job,
+              lastRun: run,
+              lastWork: work,
+              nextRunAt,
+              state: jobHealth(run, now, work)
+            }
           })
         ),
         check(migrations),
