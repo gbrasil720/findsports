@@ -58,3 +58,17 @@ export function initials(name: string) {
       .join('') || '?'
   )
 }
+
+/** "27,31", "27.31", "1.234,56" ou "27" em centavos; o resto é nulo. */
+export function parseReais(text: string): number | null {
+  const t = text.trim()
+  let normalized: string
+  if (/^\d{1,3}(\.\d{3})+(,\d{1,2})?$/.test(t)) {
+    normalized = t.replace(/\./g, '').replace(',', '.')
+  } else if (/^\d+([.,]\d{1,2})?$/.test(t)) {
+    normalized = t.replace(',', '.')
+  } else {
+    return null
+  }
+  return Math.round(Number(normalized) * 100)
+}
