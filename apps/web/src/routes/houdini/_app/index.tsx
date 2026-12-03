@@ -7,17 +7,20 @@ import type { inferRouterOutputs } from '@trpc/server'
 import { type ReactNode, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
+import { BarChart, Spark } from '@/components/houdini/charts'
 import {
+  ago,
   formatDate,
   formatDateTime,
   formatTime,
-  nowLine,
   when
 } from '@/components/houdini/format'
-import { GrimorioRow } from '@/components/houdini/grimorio'
+import {
+  describe as describeGrimorio,
+  type GrimorioEntry
+} from '@/components/houdini/grimorio'
 import { Icon, type IconName } from '@/components/houdini/icons'
 import { HoudiniShell, PageHead } from '@/components/houdini/shell'
-import { appHref } from '@/lib/houdini-host'
 import { countLabel } from '@/lib/plural'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
@@ -58,7 +61,6 @@ function useClock() {
 
 type Coelho = inferRouterOutputs<AppRouter>['houdini']['coelhos'][number]
 type Pede = inferRouterOutputs<AppRouter>['houdini']['pedeAMao']
-type Tone = 'live' | 'acid' | 'ink' | 'stone' | 'draft' | undefined
 
 const NEW_ACCOUNT: Record<string, string> = {
   fan: 'torcedor novo',
@@ -92,80 +94,39 @@ function reviewLabel({
     .join(' e ')
 }
 
-/**
- * Como cada coelho aparece. A assinatura diz em que pé está, não o que mudou:
- * o `updated_at` dela anda a cada evento do Stripe (ver `houdini.coelhos`).
- */
-function describeCoelho(c: Coelho): {
-  kind: string
-  what: string
-  tone: Tone
-  /** A ficha que a linha abre. */
-  opens: { pessoa: string } | { bar: string }
-} {
-  if (c.type === 'person') {
-    const city = c.cityName
-      ? `${c.cityName}${c.cityUf ? `/${c.cityUf}` : ''}`
-      : 'sem cidade'
-    return {
-      kind: NEW_ACCOUNT[c.role] ?? 'conta nova',
-      what: c.role === 'fan' ? `${city} · raio de ${c.radiusKm} km` : c.name,
-      tone: c.role === 'fan' ? undefined : 'stone',
-      opens: { pessoa: c.id }
-    }
-  }
-  if (c.type === 'bar') {
-    return {
-      kind: 'bar novo',
-      what: `${c.name} · ${c.neighborhood}, ${c.city}`,
-      tone: 'ink',
-      opens: { bar: c.id }
-    }
-  }
-  const opens = { bar: c.barId }
-  const plan = PLAN_NAMES[c.plan]
-  const until = c.currentPeriodEnd ? formatDate(c.currentPeriodEnd) : null
-  switch (c.status) {
-    case 'past_due':
-      return {
-        kind: 'past_due',
-        what: `${c.barName} não pagou a fatura`,
-        tone: 'live',
-        opens
-      }
-    case 'active':
-      return {
-        kind: 'assinatura',
-        what: `${c.barName} assina o ${plan}`,
-        tone: 'acid',
-        opens
-      }
-    case 'trialing':
-      return c.stripe
-        ? {
-            kind: 'checkout',
-            what: `${c.barName} contratou o ${plan}${until ? `, cobra em ${until}` : ''}`,
-            tone: 'acid',
-            opens
-          }
-        : {
-            kind: 'teste mexido',
-            what: `${c.barName} testa o ${plan}${until ? ` até ${until}` : ''}`,
-            tone: 'draft',
-            opens
-          }
-    default:
-      return {
-        kind: 'encerrada',
-        what: `${c.barName} · assinatura encerrada`,
-        tone: 'draft',
-        opens
-      }
-  }
+const num = new Intl.NumberFormat('pt-BR')
+
+/** "Quarta, 3 de dezembro", no calendário de Brasília. */
+function longToday(now: Date) {
+  const text = now.toLocaleDateString('pt-BR', {
+    weekday: 'long',
+    day: 'numeric',
+    month: 'long',
+    timeZone: TZ
+  })
+  const [weekday, ...rest] = text.split(', ')
+  const day = (weekday ?? '').replace('-feira', '')
+  return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${rest.join(', ')}`
 }
 
+const CHARTS = [
+  {
+    key: 'fans',
+    label: 'Torcedores',
+    unit: 'torcedores',
+    title: 'Torcedores novos por dia'
+  },
+  { key: 'bars', label: 'Bares', unit: 'bares', title: 'Bares novos por dia' },
+  {
+    key: 'attendances',
+    label: 'Presenças',
+    unit: 'presenças',
+    title: 'Presenças marcadas por dia'
+  }
+] as const
+
 function InicioPage() {
-  const { env, admin } = Route.useRouteContext()
+  const { admin } = Route.useRouteContext()
   const trpc = useTRPC()
   const quiet = { meta: { errorToast: false } } as const
   const now = useClock()
@@ -174,9 +135,14 @@ function InicioPage() {
     staleTime: 30_000,
     ...quiet
   })
+  const numbers = useQuery({
+    ...trpc.houdini.numeros.overview.queryOptions({ days: 30 }),
+    staleTime: 30_000,
+    ...quiet
+  })
   const pede = useQuery({ ...trpc.houdini.pedeAMao.queryOptions(), ...quiet })
   const coelhos = useQuery({
-    ...trpc.houdini.coelhos.queryOptions({ limit: 12 }),
+    ...trpc.houdini.coelhos.queryOptions({ limit: 8 }),
     refetchInterval: 60_000,
     ...quiet
   })
@@ -184,188 +150,196 @@ function InicioPage() {
     ...trpc.grimorio.list.queryOptions({ limit: 6 }),
     ...quiet
   })
+  const [chart, setChart] = useState<(typeof CHARTS)[number]['key']>('fans')
   const o = overview.data
-  const [hello, part] = greeting(now)
-  const endingToday = pede.data?.endingToday.length ?? 0
-  const siteHref =
-    typeof window === 'undefined'
-      ? '/'
-      : appHref('/', new URL(window.location.href))
+  const n = numbers.data
+  const [hello] = greeting(now)
+  const first = admin.name.split(' ')[0]
 
-  const tiles: Array<{
-    to:
-      | '/houdini/pessoas'
-      | '/houdini/bares'
-      | '/houdini/ampulheta'
-      | '/houdini/fantasmas'
-    label: string
-    icon: IconName
-    value: number | undefined
-    sub: ReactNode
-    tone?: 'hero' | 'live'
-  }> = [
-    {
-      to: '/houdini/pessoas',
-      label: 'Pessoas',
-      icon: 'users',
-      value: o?.people.total,
-      sub: o ? (
-        <>
-          <b>+{o.people.novas}</b> desde ontem
-        </>
-      ) : null
-    },
-    {
-      to: '/houdini/bares',
-      label: 'Bares no ar',
-      icon: 'store',
-      value: o?.bars.noAr,
-      sub: o ? (
-        <>
-          <b>{o.bars.emTeste}</b> em teste · <b>{o.bars.pagando}</b> pagando
-        </>
-      ) : null
-    },
-    {
-      to: '/houdini/ampulheta',
-      label: 'Testes acabando',
-      icon: 'hourglass',
-      value: o?.testesAcabando,
-      sub: (
-        <>
-          {endingToday ? <b>{endingToday} hoje · </b> : null}nos próximos 7 dias
-        </>
-      ),
-      tone: 'hero'
-    },
-    {
-      to: '/houdini/fantasmas',
-      label: 'Fantasmas',
-      icon: 'ghost',
-      value: o?.fantasmas,
-      sub: 'bares sem registrar código',
-      tone: 'live'
-    }
-  ]
+  const attendances = n?.series.attendances.map((d) => d.n) ?? []
+  const week = attendances.slice(-7).reduce((a, b) => a + b, 0)
+  const lastWeek = attendances.slice(-14, -7).reduce((a, b) => a + b, 0)
+  const change = lastWeek
+    ? Math.round(((week - lastWeek) / lastWeek) * 100)
+    : null
+  // Total de torcedores dia a dia: o de hoje menos os que entraram depois.
+  const fanTotals = (() => {
+    if (!n) return []
+    let total = n.fans.total
+    return n.series.fans
+      .map((d) => d.n)
+      .reverse()
+      .map((added) => {
+        const value = total
+        total -= added
+        return value
+      })
+      .reverse()
+  })()
+  const current = CHARTS.find((c) => c.key === chart) ?? CHARTS[0]
+  const points = n?.series[current.key] ?? []
+  const sum = points.reduce((a, p) => a + p.n, 0)
 
   return (
-    <HoudiniShell env={env} user={admin}>
+    <HoudiniShell>
       <div className="hd-page">
         <PageHead
-          overline={<span suppressHydrationWarning>{nowLine(now)}</span>}
           title={
             <span suppressHydrationWarning>
-              {hello} <em>{part}</em>.
+              {hello} {greeting(now)[1]}
+              {first ? `, ${first}` : ''}
             </span>
           }
           summary={
-            o ? (
-              <>
-                Desde ontem:{' '}
-                <b>
-                  {countLabel(o.people.novas, 'conta nova', 'contas novas')}
-                </b>{' '}
-                e <b>{countLabel(o.bars.novos, 'bar', 'bares')}</b>{' '}
-                {o.people.novas + o.bars.novos === 1 ? 'entrou' : 'entraram'}.
-              </>
-            ) : (
-              'Tudo que entrou e saiu da cartola desde ontem.'
-            )
-          }
-          actions={
-            <>
-              <Link to="/houdini/grimorio" className="hd-btn">
-                <Icon name="book" size={18} />
-                Abrir o Grimório
-              </Link>
-              <a className="hd-btn" href={siteHref}>
-                <Icon name="external" size={18} />
-                Ver onside.sh
-              </a>
-            </>
+            <span suppressHydrationWarning>
+              {longToday(now)}.
+              {o ? (
+                <>
+                  {' '}
+                  Desde ontem{' '}
+                  {o.people.novas + o.bars.novos === 1 ? 'entrou' : 'entraram'}{' '}
+                  {countLabel(o.people.novas, 'conta', 'contas')} e{' '}
+                  {countLabel(o.bars.novos, 'bar', 'bares')}.
+                </>
+              ) : null}
+            </span>
           }
         />
 
-        <section className="hd-grid is-kpis" aria-label="Números de hoje">
-          {tiles.map((tile) => (
-            <Link
-              key={tile.label}
-              to={tile.to}
-              className={`hd-card hd-kpi${tile.tone ? ` is-${tile.tone}` : ''}`}
-            >
-              <span className="lbl">
-                <Icon name={tile.icon} size={16} />
-                {tile.label}
+        <section className="hd-stats" aria-label="Números de hoje">
+          <Link to="/houdini/numeros" className="hd-stat">
+            <span className="lbl">Torcedores</span>
+            <span className="num">{n ? num.format(n.fans.total) : '—'}</span>
+            <span className="foot">
+              <span>{n ? `+${num.format(n.fans.novos)} em 30 dias` : ' '}</span>
+              <Spark values={fanTotals} />
+            </span>
+          </Link>
+          <Link to="/houdini/bares" className="hd-stat">
+            <span className="lbl">Bares no ar</span>
+            <span className="num">{o ? num.format(o.bars.noAr) : '—'}</span>
+            <span className="foot">
+              {o ? `${num.format(o.bars.emTeste)} em teste` : ' '}
+            </span>
+          </Link>
+          <Link to="/houdini/numeros" className="hd-stat">
+            <span className="lbl">Pagando</span>
+            <span className="num">{o ? num.format(o.bars.pagando) : '—'}</span>
+            <span className="foot">
+              {n ? `${n.revenue.card} cartão · ${n.revenue.pix} Pix` : ' '}
+            </span>
+          </Link>
+          <Link to="/houdini/numeros" className="hd-stat">
+            <span className="lbl">Presenças na semana</span>
+            <span className="num">{n ? num.format(week) : '—'}</span>
+            <span className="foot">
+              <span>
+                {change === null
+                  ? 'sem a semana anterior'
+                  : `${change >= 0 ? '+' : ''}${change}% sobre a anterior`}
               </span>
-              <span className="num">{tile.value ?? '—'}</span>
-              <span className="sub">{tile.sub}</span>
-            </Link>
-          ))}
+              <Spark values={attendances} />
+            </span>
+          </Link>
         </section>
 
-        <PedeAMao data={pede.data} loading={pede.isLoading} />
-
-        <div className="hd-cols">
-          <section
-            className="hd-card grow"
-            aria-labelledby="coelhos-h"
-            style={{ gap: 6 }}
-          >
-            <div className="hd-card-hd">
-              <h2 id="coelhos-h" className="hd-h2">
-                Coelhos
+        <section
+          aria-labelledby="chart-h"
+          style={{ display: 'flex', flexDirection: 'column', gap: 14 }}
+        >
+          <div className="hd-head" style={{ alignItems: 'center' }}>
+            <div className="hd-head-text" style={{ gap: 4 }}>
+              <h2 id="chart-h" className="hd-h2">
+                {current.title}
               </h2>
-              <span
-                className="meta"
-                style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}
-              >
-                <span className="hd-dot" />
-                ao vivo · atualiza a cada minuto
+              <span className="hd-small" style={{ fontSize: 13 }}>
+                <b className="hd-mono">{num.format(sum)}</b> nos últimos 30
+                dias, média de{' '}
+                <b className="hd-mono">
+                  {(sum / 30).toLocaleString('pt-BR', {
+                    maximumFractionDigits: 1
+                  })}
+                </b>{' '}
+                por dia
               </span>
             </div>
-            {coelhos.data?.length ? (
-              <div>
-                {coelhos.data.map((c) => (
-                  <CoelhoRow key={`${c.type}:${c.id}`} coelho={c} />
+            <div className="hd-actions" style={{ gap: 16 }}>
+              <fieldset className="hd-seg" aria-label="O que o gráfico mostra">
+                {CHARTS.map((c) => (
+                  <button
+                    key={c.key}
+                    type="button"
+                    aria-pressed={chart === c.key}
+                    onClick={() => setChart(c.key)}
+                  >
+                    {c.label}
+                  </button>
                 ))}
-              </div>
-            ) : (
-              <p className="hd-small" style={{ margin: 0 }}>
-                {coelhos.isLoading
-                  ? 'Contando coelhos…'
-                  : 'Nenhum coelho ainda.'}
-              </p>
-            )}
-          </section>
-
-          <section
-            className="hd-card side"
-            aria-labelledby="grim-h"
-            style={{ gap: 6 }}
-          >
-            <div className="hd-card-hd">
-              <h2 id="grim-h" className="hd-h2">
-                Grimório
-              </h2>
-              <Link to="/houdini/grimorio" className="meta">
-                ver tudo
+              </fieldset>
+              <Link to="/houdini/numeros" className="hd-link-quiet">
+                Ver todos os números
               </Link>
             </div>
-            {grimorio.data?.entries.length ? (
-              <div>
-                {grimorio.data.entries.map((entry) => (
-                  <GrimorioRow key={entry.id} entry={entry} compact />
-                ))}
-              </div>
-            ) : (
-              <p className="hd-small" style={{ margin: 0 }}>
-                {grimorio.isLoading ? 'Lendo…' : 'Nenhum truque escrito ainda.'}
-              </p>
-            )}
-          </section>
+          </div>
+          {numbers.isError ? (
+            <ErroBloco
+              message="Não foi possível ler os números."
+              onRetry={() => void numbers.refetch()}
+            />
+          ) : n ? (
+            <BarChart
+              points={points}
+              unit={current.unit}
+              label={current.title}
+              height={150}
+            />
+          ) : (
+            <div className="hd-skeleton" style={{ height: 172 }} />
+          )}
+        </section>
+
+        <div className="hd-cols" style={{ gap: 48 }}>
+          <PedeAMao
+            data={pede.data}
+            loading={pede.isLoading}
+            fantasmas={o?.fantasmas ?? 0}
+            weekTrials={o?.testesAcabando ?? 0}
+          />
+          <Acontecendo
+            coelhos={coelhos.data}
+            grimorio={grimorio.data?.entries}
+            adminId={admin.id}
+            loading={coelhos.isLoading}
+            now={now}
+          />
         </div>
       </div>
     </HoudiniShell>
+  )
+}
+
+function ErroBloco({
+  message,
+  onRetry
+}: {
+  message: string
+  onRetry: () => void
+}) {
+  return (
+    <div
+      className="hd-card"
+      role="alert"
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'space-between'
+      }}
+    >
+      <span>{message}</span>
+      <button type="button" className="hd-btn is-sm" onClick={onRetry}>
+        Tentar de novo
+      </button>
+    </div>
   )
 }
 
@@ -373,7 +347,17 @@ function InicioPage() {
  * "Pede a sua mão": o que só sai com alguém agindo. Cada linha some quando
  * o problema deixa de existir (a consulta é refeita depois de cada truque).
  */
-function PedeAMao({ data, loading }: { data?: Pede; loading: boolean }) {
+function PedeAMao({
+  data,
+  loading,
+  fantasmas,
+  weekTrials
+}: {
+  data?: Pede
+  loading: boolean
+  fantasmas: number
+  weekTrials: number
+}) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const refresh = () =>
@@ -415,127 +399,36 @@ function PedeAMao({ data, loading }: { data?: Pede; loading: boolean }) {
     (sync.isPending && sync.variables?.barId === barId) ||
     (extend.isPending && extend.variables?.barId === barId)
 
-  const rows: Array<{
+  type Row = {
     key: string
-    tone?: 'acid' | 'sand'
-    what: ReactNode
-    action: ReactNode
-  }> = data
+    icon: IconName
+    title: ReactNode
+    sub: ReactNode
+    end?: ReactNode
+    /** Botão que resolve ali mesmo; sem ele, a linha leva à tela. */
+    action?: ReactNode
+    to?: ToSection
+  }
+  const rows: Row[] = data
     ? [
-        ...data.pastDue.map((b) => ({
-          key: `due:${b.id}`,
-          what: (
-            <>
-              <b>{b.name}</b> não pagou a fatura do {PLAN_NAMES[b.plan]}
-            </>
-          ),
-          action: (
-            <Link
-              to="/houdini/bares/$barId"
-              params={{ barId: b.id }}
-              className="hd-btn is-sm"
-            >
-              Abrir o bar
-            </Link>
-          )
-        })),
-        ...data.jobs.map((j) => ({
-          key: `job:${j.job}`,
-          what: (
-            <>
-              <b>{JOB_TITLES[j.job] ?? j.job}</b> falhou {when(j.startedAt)}
-              {j.error ? ` · ${j.error}` : ''}
-            </>
-          ),
-          action: (
-            <Link to="/houdini/bastidores" className="hd-btn is-sm">
-              Ver bastidores
-            </Link>
-          )
-        })),
-        ...(data.stuckAi
-          ? [
-              {
-                key: 'ai:stuck',
-                what: (
-                  <>
-                    <b>
-                      {countLabel(
-                        data.stuckAi,
-                        'execução da IA',
-                        'execuções da IA'
-                      )}
-                    </b>{' '}
-                    {data.stuckAi === 1 ? 'presa' : 'presas'} há mais de 1 h
-                  </>
-                ),
-                action: (
-                  <Link to="/houdini/bastidores" className="hd-btn is-sm">
-                    Ver bastidores
-                  </Link>
-                )
-              }
-            ]
-          : []),
-        ...(data.review.photos + data.review.descriptions
-          ? [
-              {
-                key: 'review',
-                tone: 'sand' as const,
-                what: (
-                  <>
-                    <b>{reviewLabel(data.review)}</b> esperando revisão
-                  </>
-                ),
-                action: (
-                  <Link to="/houdini/revisao" className="hd-btn is-sm">
-                    Abrir a Revisão
-                  </Link>
-                )
-              }
-            ]
-          : []),
-        ...data.drift.map((b) => ({
-          key: `drift:${b.id}`,
-          tone: 'sand' as const,
-          what: (
-            <>
-              <b>Busca desatualizada</b> em{' '}
-              <Link to="/houdini/bares/$barId" params={{ barId: b.id }}>
-                {b.name}
-              </Link>{' '}
-              · plano {PLAN_NAMES[b.expectedSearchPlan]}, busca em{' '}
-              {PLAN_NAMES[b.barPlan]}
-            </>
-          ),
-          action: (
-            <button
-              type="button"
-              className="hd-btn is-sm"
-              disabled={sync.isPending || extend.isPending}
-              onClick={() => sync.mutate({ barId: b.id })}
-            >
-              {busy(b.id) ? 'Arrumando…' : 'Arrumar agora'}
-            </button>
-          )
-        })),
-        ...data.endingToday.map((b) => {
+        ...data.endingToday.map((b): Row => {
           const end = b.currentPeriodEnd ? new Date(b.currentPeriodEnd) : null
           return {
             key: `trial:${b.id}`,
-            tone: 'acid' as const,
-            what: (
+            icon: 'hourglass',
+            title: (
               <>
-                Teste do{' '}
-                <Link to="/houdini/bares/$barId" params={{ barId: b.id }}>
-                  <b>{b.name}</b>
-                </Link>{' '}
+                {b.name}:{' '}
                 {end && end > new Date()
-                  ? `acaba hoje às ${formatTime(end)}`
-                  : `venceu${end ? ` às ${formatTime(end)}` : ''}`}{' '}
-                ·{' '}
-                {countLabel(b.upcomingGames, 'jogo marcado', 'jogos marcados')}
+                  ? `o teste acaba hoje às ${formatTime(end)}`
+                  : 'o teste venceu'}
               </>
+            ),
+            sub: countLabel(b.upcomingGames, 'jogo marcado', 'jogos marcados'),
+            end: (
+              <span className="hd-pill" data-tone="acid">
+                hoje
+              </span>
             ),
             action: (
               <button
@@ -548,32 +441,127 @@ function PedeAMao({ data, loading }: { data?: Pede; loading: boolean }) {
               </button>
             )
           }
-        })
+        }),
+        ...data.pastDue.map(
+          (b): Row => ({
+            key: `due:${b.id}`,
+            icon: 'warn',
+            title: <>{b.name} não pagou a fatura</>,
+            sub: `Plano ${PLAN_NAMES[b.plan]}`,
+            end: <span data-tone="live">atrasada</span>,
+            to: { to: '/houdini/bares/$barId', params: { barId: b.id } }
+          })
+        ),
+        ...(data.review.photos + data.review.descriptions
+          ? [
+              {
+                key: 'review',
+                icon: 'eye',
+                title: `${data.review.photos + data.review.descriptions} na revisão`,
+                sub: reviewLabel(data.review),
+                to: { to: '/houdini/revisao' }
+              } satisfies Row
+            ]
+          : []),
+        ...data.jobs.map(
+          (j): Row => ({
+            key: `job:${j.job}`,
+            icon: 'history',
+            title: `${JOB_TITLES[j.job] ?? j.job} falhou`,
+            sub: `Rodou ${when(j.startedAt)}${j.error ? ` · ${j.error}` : ''}`,
+            end: <span data-tone="live">falhou</span>,
+            to: { to: '/houdini/bastidores' }
+          })
+        ),
+        ...(data.stuckAi
+          ? [
+              {
+                key: 'ai:stuck',
+                icon: 'spark',
+                title: `${countLabel(data.stuckAi, 'execução da IA', 'execuções da IA')} ${data.stuckAi === 1 ? 'presa' : 'presas'}`,
+                sub: 'Rodando há mais de 1 h',
+                to: { to: '/houdini/bastidores' }
+              } satisfies Row
+            ]
+          : []),
+        ...data.drift.map(
+          (b): Row => ({
+            key: `drift:${b.id}`,
+            icon: 'search',
+            title: <>Busca desatualizada em {b.name}</>,
+            sub: `Plano ${PLAN_NAMES[b.expectedSearchPlan]}, busca em ${PLAN_NAMES[b.barPlan]}`,
+            action: (
+              <button
+                type="button"
+                className="hd-btn is-sm"
+                disabled={sync.isPending || extend.isPending}
+                onClick={() => sync.mutate({ barId: b.id })}
+              >
+                {busy(b.id) ? 'Arrumando…' : 'Arrumar agora'}
+              </button>
+            )
+          })
+        ),
+        ...(fantasmas
+          ? [
+              {
+                key: 'ghosts',
+                icon: 'ghost',
+                title: countLabel(fantasmas, 'fantasma', 'fantasmas'),
+                sub: 'Bares no ar sem registrar código',
+                to: { to: '/houdini/fantasmas' }
+              } satisfies Row
+            ]
+          : []),
+        ...(weekTrials > data.endingToday.length
+          ? [
+              {
+                key: 'week-trials',
+                icon: 'hourglass',
+                title: `${weekTrials - data.endingToday.length} ${weekTrials - data.endingToday.length === 1 ? 'teste acaba' : 'testes acabam'} na semana`,
+                sub: 'Na Ampulheta, dia a dia',
+                to: { to: '/houdini/ampulheta' }
+              } satisfies Row
+            ]
+          : [])
       ]
     : []
 
   return (
-    <section className="hd-card" aria-labelledby="pede-h" style={{ gap: 6 }}>
-      <div className="hd-card-hd">
-        <h2 id="pede-h" className="hd-h2">
-          Pede a sua mão
-        </h2>
-        {rows.length ? (
-          <span className="meta">
-            {countLabel(rows.length, 'coisa', 'coisas')} · some daqui quando
-            resolve
-          </span>
-        ) : null}
+    <section className="grow" aria-labelledby="pede-h">
+      <div className="hd-section-hd">
+        <h2 id="pede-h">Pede a sua mão</h2>
+        {rows.length ? <span className="meta">{rows.length}</span> : null}
       </div>
       {rows.length ? (
-        <div>
-          {rows.map((row) => (
-            <div key={row.key} className="hd-row" style={{ flexWrap: 'wrap' }}>
-              <span className="hd-dot" data-tone={row.tone} />
-              <span className="what">{row.what}</span>
-              {row.action}
-            </div>
-          ))}
+        <div className="hd-feed">
+          {rows.map((row) => {
+            const body = (
+              <>
+                <span className="ic">
+                  <Icon name={row.icon} size={18} strokeWidth={1.75} />
+                </span>
+                <span className="txt">
+                  <b>{row.title}</b>
+                  <small>{row.sub}</small>
+                </span>
+                {row.end || row.action || row.to ? (
+                  <span className="end">
+                    {row.end}
+                    {row.action}
+                    {row.to ? <Icon name="next" size={16} /> : null}
+                  </span>
+                ) : null}
+              </>
+            )
+            return row.to ? (
+              <Link key={row.key} {...row.to}>
+                {body}
+              </Link>
+            ) : (
+              <div key={row.key}>{body}</div>
+            )
+          })}
         </div>
       ) : (
         <p className="hd-small" style={{ margin: 0 }}>
@@ -584,35 +572,192 @@ function PedeAMao({ data, loading }: { data?: Pede; loading: boolean }) {
   )
 }
 
-function CoelhoRow({ coelho: c }: { coelho: Coelho }) {
-  const d = describeCoelho(c)
-  const body = (
-    <>
-      <time
-        className="when"
-        dateTime={new Date(c.at).toISOString()}
-        suppressHydrationWarning
-      >
-        {when(c.at)}
-      </time>
-      <span className="kind">
-        <span className="hd-pill" data-tone={d.tone}>
-          {d.kind}
+type ToSection =
+  | { to: '/houdini/bares/$barId'; params: { barId: string } }
+  | {
+      to:
+        | '/houdini/revisao'
+        | '/houdini/bastidores'
+        | '/houdini/fantasmas'
+        | '/houdini/ampulheta'
+    }
+
+/** Uma frase por coisa: quem, o que fez, e a linha de baixo. */
+function describeCoelho(c: Coelho): {
+  who: string
+  did: string
+  sub: string
+  opens: { pessoa: string } | { bar: string }
+} {
+  if (c.type === 'person') {
+    const city = c.cityName
+      ? `${c.cityName}${c.cityUf ? `/${c.cityUf}` : ''}`
+      : null
+    return {
+      who: c.name,
+      did: 'criou conta',
+      sub: [NEW_ACCOUNT[c.role] ?? 'conta', c.role === 'fan' ? city : null]
+        .filter(Boolean)
+        .join(' · '),
+      opens: { pessoa: c.id }
+    }
+  }
+  if (c.type === 'bar') {
+    return {
+      who: c.name,
+      did: 'cadastrou o bar',
+      sub: `${c.neighborhood}, ${c.city}`,
+      opens: { bar: c.id }
+    }
+  }
+  const opens = { bar: c.barId }
+  const plan = PLAN_NAMES[c.plan]
+  const until = c.currentPeriodEnd ? formatDate(c.currentPeriodEnd) : null
+  switch (c.status) {
+    case 'past_due':
+      return {
+        who: c.barName,
+        did: 'não pagou a fatura',
+        sub: `Plano ${plan}`,
+        opens
+      }
+    case 'active':
+      return {
+        who: c.barName,
+        did: `assina o ${plan}`,
+        sub: 'assinatura em dia',
+        opens
+      }
+    case 'trialing':
+      return c.stripe
+        ? {
+            who: c.barName,
+            did: `contratou o ${plan}`,
+            sub: until ? `cobra em ${until}` : 'no cartão',
+            opens
+          }
+        : {
+            who: c.barName,
+            did: `testa o ${plan}`,
+            sub: until ? `até ${until}` : 'teste do cadastro',
+            opens
+          }
+    default:
+      return {
+        who: c.barName,
+        did: 'encerrou a assinatura',
+        sub: `Plano ${plan}`,
+        opens
+      }
+  }
+}
+
+/**
+ * "Acabou de acontecer": contas, bares e assinaturas novas, e o que o
+ * Houdini fez, numa linha do tempo só.
+ */
+function Acontecendo({
+  coelhos,
+  grimorio,
+  adminId,
+  loading,
+  now
+}: {
+  coelhos?: Coelho[]
+  grimorio?: GrimorioEntry[]
+  adminId: string
+  loading: boolean
+  now: Date
+}) {
+  const items = [
+    ...(coelhos ?? []).map((c) => {
+      const d = describeCoelho(c)
+      return {
+        key: `${c.type}:${c.id}`,
+        at: new Date(c.at),
+        body: (
+          <>
+            <b>{d.who}</b> {d.did}
+          </>
+        ),
+        sub: d.sub,
+        opens: d.opens as { pessoa: string } | { bar: string } | null
+      }
+    }),
+    ...(grimorio ?? []).map((g) => ({
+      key: `grim:${g.id}`,
+      at: new Date(g.createdAt),
+      body: (
+        <>
+          <b>{g.actorId === adminId ? 'Você' : g.actorName}</b>{' '}
+          {describeGrimorio(g).text}
+        </>
+      ),
+      sub: 'Grimório',
+      opens: null
+    }))
+  ]
+    .sort((a, b) => b.at.getTime() - a.at.getTime())
+    .slice(0, 8)
+
+  return (
+    <section className="side" aria-labelledby="agora-h">
+      <div className="hd-section-hd">
+        <h2 id="agora-h">Acabou de acontecer</h2>
+        <span
+          className="meta"
+          style={{
+            display: 'inline-flex',
+            alignItems: 'center',
+            gap: 6,
+            fontFamily: 'var(--hd-sans)'
+          }}
+        >
+          <span className="hd-dot" data-tone="live" />
+          ao vivo
         </span>
-      </span>
-      <span className="what">{d.what}</span>
-      <span className="end">
-        <Icon name="next" size={16} />
-      </span>
-    </>
-  )
-  return 'pessoa' in d.opens ? (
-    <Link to="/houdini/pessoas" search={d.opens} className="hd-row">
-      {body}
-    </Link>
-  ) : (
-    <Link to="/houdini/bares" search={d.opens} className="hd-row">
-      {body}
-    </Link>
+      </div>
+      {items.length ? (
+        <div className="hd-feed">
+          {items.map((item) => {
+            const body = (
+              <>
+                <span className="txt">
+                  <span>{item.body}</span>
+                  <small>{item.sub}</small>
+                </span>
+                <span className="end">
+                  <time
+                    dateTime={item.at.toISOString()}
+                    suppressHydrationWarning
+                  >
+                    {ago(item.at, now)}
+                  </time>
+                </span>
+              </>
+            )
+            if (!item.opens)
+              return (
+                <Link key={item.key} to="/houdini/grimorio">
+                  {body}
+                </Link>
+              )
+            return 'pessoa' in item.opens ? (
+              <Link key={item.key} to="/houdini/pessoas" search={item.opens}>
+                {body}
+              </Link>
+            ) : (
+              <Link key={item.key} to="/houdini/bares" search={item.opens}>
+                {body}
+              </Link>
+            )
+          })}
+        </div>
+      ) : (
+        <p className="hd-small" style={{ margin: 0 }}>
+          {loading ? 'Contando coelhos…' : 'Nada aconteceu ainda.'}
+        </p>
+      )}
+    </section>
   )
 }
