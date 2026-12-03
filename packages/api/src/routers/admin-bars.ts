@@ -210,6 +210,42 @@ export const adminBarsRouter = router({
     }),
 
   /**
+   * Contatos de todos os bares para a planilha do Houdini: e-mail e nome do
+   * dono, nome e razão social, telefone. Dado pessoal saindo em lote, então é
+   * mutation e fica no Grimório (quem baixou, quando, quantas linhas).
+   */
+  exportContacts: adminProcedure.mutation(async ({ ctx }) => {
+    const rows = await db
+      .select({
+        name: bar.name,
+        legalName: bar.legalName,
+        cnpj: bar.cnpj,
+        email: user.email,
+        invoiceEmail: bar.invoiceEmail,
+        contactName: user.name,
+        phone: bar.phone,
+        phoneAcceptsWhatsapp: bar.phoneAcceptsWhatsapp,
+        city: bar.city,
+        uf: bar.uf,
+        isActive: bar.isActive,
+        plan: bar.plan,
+        createdAt: bar.createdAt
+      })
+      .from(bar)
+      .innerJoin(user, eq(user.id, bar.userId))
+      .orderBy(bar.name, bar.id)
+    await recordAdminAction({
+      kind: 'bar.export_contacts',
+      ...actor(ctx),
+      targetType: 'bar',
+      targetId: '*',
+      targetLabel: 'todos os bares',
+      detail: { rows: rows.length }
+    })
+    return rows
+  }),
+
+  /**
    * "Arrumar agora": a regra da reconciliação diária (`reconcileBarPlans`),
    * só neste bar. Sem diferença, nada é gravado.
    */

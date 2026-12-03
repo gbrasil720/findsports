@@ -29,6 +29,7 @@ export const ADMIN_ACTION_KINDS = [
   'bar.description_reject',
   'bar.rating_comment_approve',
   'bar.rating_comment_reject',
+  'bar.export_contacts',
   'ad.set_numbers'
 ] as const
 

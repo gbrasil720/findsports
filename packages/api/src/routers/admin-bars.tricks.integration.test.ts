@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { and, eq } from '@findsports_oficial/db'
+import { and, desc, eq } from '@findsports_oficial/db'
 import { adminAction } from '@findsports_oficial/db/schema/houdini'
 import {
   bar,
@@ -423,3 +423,40 @@ integrationTest('admin sem 2FA não age pelo servidor', async () => {
   const caller = appRouter.createCaller(ctx)
   expect((await refusal(caller.adminBars.list({}))).code).toBe('FORBIDDEN')
 })
+
+integrationTest(
+  'exportContacts: traz o contato do bar e grava o download no Grimório',
+  async () => {
+    const seeded = await seedBar('pro', 'active', new Date(Date.now() + DAY))
+    try {
+      await seeded.db
+        .update(bar)
+        .set({ phone: '11999990000', legalName: 'Integração Ltda' })
+        .where(eq(bar.id, seeded.barId))
+      const rows = await (await admin()).adminBars.exportContacts()
+      expect(
+        rows.find((row) => row.legalName === 'Integração Ltda')
+      ).toMatchObject({
+        name: 'Bar de integração',
+        contactName: 'Dono de integração',
+        phone: '11999990000'
+      })
+
+      const { db } = await load()
+      const [entry] = await db
+        .select()
+        .from(adminAction)
+        .where(
+          and(
+            eq(adminAction.kind, 'bar.export_contacts'),
+            eq(adminAction.actorName, 'Conta admin')
+          )
+        )
+        .orderBy(desc(adminAction.createdAt))
+        .limit(1)
+      expect(entry?.detail).toEqual({ rows: rows.length })
+    } finally {
+      await seeded.cleanup()
+    }
+  }
+)
