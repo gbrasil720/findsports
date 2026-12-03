@@ -28,7 +28,40 @@ export const MAX_OUT_TOKENS = 3000
 export type Cloudflare = { accountId: string; token: string; gatewayId: string }
 export type Hit = { url: string; title?: string; description?: string }
 
-async function cfPost(cf: Cloudflare, path: string, body: unknown) {
+/** Esperas antes de cada nova tentativa da API da Cloudflare (5xx, rede). */
+export const CF_RETRY_DELAYS_MS = [2000, 6000]
+
+export async function cfPost(
+  cf: Cloudflare,
+  path: string,
+  body: unknown,
+  delays: readonly number[] = CF_RETRY_DELAYS_MS
+) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await cfPostOnce(cf, path, body)
+    } catch (error) {
+      // 5xx e falha de rede passam (o /ai/websearch/ deu 500 em 23/11/2026 e
+      // a semana ficou vazia); recusa (4xx) não muda tentando de novo.
+      const transient =
+        !(error instanceof CfError) || (error.status ?? 0) >= 500
+      const wait = delays[attempt]
+      if (!transient || wait === undefined) throw error
+      await new Promise((resolve) => setTimeout(resolve, wait))
+    }
+  }
+}
+
+class CfError extends Error {
+  constructor(
+    message: string,
+    readonly status: number
+  ) {
+    super(message)
+  }
+}
+
+async function cfPostOnce(cf: Cloudflare, path: string, body: unknown) {
   const res = await fetch(
     `https://api.cloudflare.com/client/v4/accounts/${cf.accountId}${path}`,
     {
@@ -43,8 +76,9 @@ async function cfPost(cf: Cloudflare, path: string, body: unknown) {
   )
   const json = (await res.json().catch(() => ({}))) as Record<string, unknown>
   if (!res.ok || json.success === false)
-    throw new Error(
-      `${path} ${res.status}: ${JSON.stringify(json.errors ?? json).slice(0, 200)}`
+    throw new CfError(
+      `${path} ${res.status}: ${JSON.stringify(json.errors ?? json).slice(0, 200)}`,
+      res.status
     )
   return { json, headers: res.headers }
 }
@@ -96,11 +130,17 @@ export async function readPage(cf: Cloudflare, url: string): Promise<PageRead> {
   if (/\.pdf($|\?)/i.test(parsed.pathname)) return { ok: false, why: 'pdf' }
   if (!(await allowedByRobots(parsed))) return { ok: false, why: 'robots.txt' }
   try {
-    const { json, headers } = await cfPost(cf, '/browser-rendering/markdown', {
-      url,
-      gotoOptions: { waitUntil: 'networkidle2', timeout: 30_000 },
-      rejectResourceTypes: ['image', 'media', 'font']
-    })
+    // Sem nova tentativa: página que falha é pulada e a busca usa a próxima.
+    const { json, headers } = await cfPost(
+      cf,
+      '/browser-rendering/markdown',
+      {
+        url,
+        gotoOptions: { waitUntil: 'networkidle2', timeout: 30_000 },
+        rejectResourceTypes: ['image', 'media', 'font']
+      },
+      []
+    )
     const markdown = String(json.result ?? '').slice(0, MAX_PAGE_CHARS)
     const browserMs = Number(headers.get('x-browser-ms-used') ?? 0)
     return markdown
