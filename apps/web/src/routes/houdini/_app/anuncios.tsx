@@ -4,7 +4,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { inferRouterOutputs } from '@trpc/server'
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { formatDateTime } from '@/components/houdini/format'
+import { formatDateTime, parseReais } from '@/components/houdini/format'
 import { HoudiniShell, PageHead } from '@/components/houdini/shell'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
@@ -48,16 +48,9 @@ function NumbersForm({
   const [clicks, setClicks] = useState(
     campaign?.clicks != null ? String(campaign.clicks) : ''
   )
-  const save = useMutation(
-    trpc.houdini.ads.setNumbers.mutationOptions({
-      onSuccess: () => {
-        toast.success('Números anotados.')
-        onDone()
-      },
-      onError: (error) =>
-        toast.error(getUserFacingMessage(error, 'Não deu para anotar.'))
-    })
-  )
+  // Callbacks no `mutate`, não no hook: se o formulário trocar de campanha
+  // antes da resposta, o salvamento anterior não fecha o editor novo.
+  const save = useMutation(trpc.houdini.ads.setNumbers.mutationOptions())
 
   return (
     <form
@@ -67,12 +60,27 @@ function NumbersForm({
       aria-labelledby="ad-form"
       onSubmit={(event) => {
         event.preventDefault()
-        save.mutate({
-          campaign: name.trim().toLowerCase(),
-          spendCents: Math.round(Number(spend.replace(',', '.')) * 100) || 0,
-          impressions: Number(impressions) || 0,
-          clicks: Number(clicks) || 0
-        })
+        const spendCents = parseReais(spend)
+        if (spendCents === null) {
+          toast.error('Gasto em reais, como 27,31.')
+          return
+        }
+        save.mutate(
+          {
+            campaign: name.trim().toLowerCase(),
+            spendCents,
+            impressions: Number(impressions) || 0,
+            clicks: Number(clicks) || 0
+          },
+          {
+            onSuccess: () => {
+              toast.success('Números anotados.')
+              onDone()
+            },
+            onError: (error) =>
+              toast.error(getUserFacingMessage(error, 'Não deu para anotar.'))
+          }
+        )
       }}
     >
       <div className="hd-card-hd">
@@ -96,7 +104,7 @@ function NumbersForm({
           <input
             className="hd-input hd-mono"
             required
-            pattern="[a-z0-9._()\-]+"
+            pattern="[a-z0-9._\(\)\-]+"
             value={name}
             readOnly={Boolean(campaign)}
             onChange={(event) => setName(event.target.value)}
