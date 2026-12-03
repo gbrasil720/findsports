@@ -5,7 +5,7 @@ import type { LegalDocument } from './legal-types'
 export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
   kicker: 'Legal · Política de Privacidade',
   title: 'Política de privacidade',
-  updated: '16 de novembro de 2026',
+  updated: '3 de dezembro de 2026',
   reading: '17 seções · ~18 min',
   intro: [
     'Privacidade não é página de rodapé para a gente. Esta Política explica, em português claro, quais dados a plataforma Onside coleta, por que coleta, com quem compartilha, por quanto tempo guarda e o que você pode exigir de nós a qualquer momento. Ela integra os nossos Termos de Uso e segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).',
@@ -486,6 +486,15 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
               b: 'De análise:'
             },
             ' identificam o seu navegador de forma pseudonimizada para que as métricas da seção 5 não contem a mesma pessoa várias vezes. Dependem do seu consentimento e podem ser recusados.'
+          ]
+        },
+        {
+          type: 'p',
+          content: [
+            {
+              b: 'De origem do cadastro:'
+            },
+            ' quando você chega por um link de divulgação da Onside (um anúncio ou post nosso), guardamos por até 30 dias só as etiquetas desse link, como "instagram" e o nome da campanha, sem nada que identifique você. Se você criar a conta nesse período, essas etiquetas ficam registradas junto dela, para sabermos quais divulgações trazem pessoas, e são apagadas com a conta. Esse uso tem como base o legítimo interesse (art. 7º, IX, da LGPD).'
           ]
         },
         {
