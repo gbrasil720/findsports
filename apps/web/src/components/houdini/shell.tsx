@@ -18,6 +18,7 @@ export const HOUDINI_NAV_GROUPS = [
     label: null,
     items: [
       { to: '/houdini', label: 'Início', icon: 'home', exact: true },
+      { to: '/houdini/numeros', label: 'Números', icon: 'chart' },
       {
         to: '/houdini/revisao',
         label: 'Revisão',
