@@ -223,29 +223,36 @@ export type WeeklyGamesResult =
     }
 
 /**
- * O que a rotina faz hoje. Cron: segunda monta, quinta procura canal, os
- * outros dias nada (e nada com a chave desligada). Houdini ("Rodar agora"):
- * monta se a semana ainda não tem catálogo, senão procura canal, ligada ou não.
+ * O que a rotina faz hoje. Cron (com a chave ligada): semana ainda sem
+ * catálogo monta, qualquer dia (a segunda que falhou tenta de novo na terça);
+ * com catálogo, quinta procura canal e os outros dias nada. Houdini ("Rodar
+ * agora"): monta se a semana não tem catálogo, senão procura canal, ligada ou
+ * não.
  */
+/** A passada de hoje, ou `null` para não fazer nada (`runWeeklyGames`). */
+export function weeklyGamesMode(
+  trigger: 'cron' | 'houdini',
+  weekday: number,
+  hasCatalog: boolean
+): 'catalog' | 'channels' | null {
+  if (!hasCatalog) return 'catalog'
+  if (trigger === 'houdini' || weekday === 4) return 'channels'
+  return null
+}
+
 export async function runWeeklyGames(
   trigger: 'cron' | 'houdini',
   now = new Date()
 ): Promise<WeeklyGamesResult> {
   const config = await getAppConfig('weekly_games.config')
   const week = brasiliaWeekOf(now)
-  let mode: 'catalog' | 'channels' | null = null
-  if (trigger === 'cron') {
-    if (!config.enabled) return { skipped: 'desligada' }
-    mode =
-      week.weekday === 1 ? 'catalog' : week.weekday === 4 ? 'channels' : null
-  } else {
-    const [row] = await db
-      .select({ id: weeklyGame.id })
-      .from(weeklyGame)
-      .where(eq(weeklyGame.weekStart, week.monday))
-      .limit(1)
-    mode = row ? 'channels' : 'catalog'
-  }
+  if (trigger === 'cron' && !config.enabled) return { skipped: 'desligada' }
+  const [row] = await db
+    .select({ id: weeklyGame.id })
+    .from(weeklyGame)
+    .where(eq(weeklyGame.weekStart, week.monday))
+    .limit(1)
+  const mode = weeklyGamesMode(trigger, week.weekday, Boolean(row))
   if (!mode) return { skipped: 'fora do dia' }
 
   const binding = await getAiBinding().catch(() => null)
