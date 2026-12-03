@@ -44,7 +44,7 @@ integrationTest(
     const withAd = `ad-${id}@integration.invalid`
     const without = `org-${id}@integration.invalid`
     try {
-      const cookie = `${SIGNUP_ORIGIN_COOKIE}=${encodeURIComponent('instagram|paid|final-copa|/dashboard')}`
+      const cookie = `${SIGNUP_ORIGIN_COOKIE}=${['instagram', 'paid', 'final-copa', '/dashboard'].map(encodeURIComponent).join('|')}`
       expect((await signUp(withAd, cookie)).status).toBe(200)
       expect((await signUp(without, '')).status).toBe(200)
 
