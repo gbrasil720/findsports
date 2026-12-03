@@ -74,7 +74,11 @@ async function cfPostOnce(cf: Cloudflare, path: string, body: unknown) {
       signal: AbortSignal.timeout(90_000)
     }
   )
-  const json = (await res.json().catch(() => ({}))) as Record<string, unknown>
+  // Corpo que não chega inteiro num 200 sobe como falha de rede (nova
+  // tentativa), e não como busca vazia. Na recusa, o status já basta.
+  const json = (
+    res.ok ? await res.json() : await res.json().catch(() => ({}))
+  ) as Record<string, unknown>
   if (!res.ok || json.success === false)
     throw new CfError(
       `${path} ${res.status}: ${JSON.stringify(json.errors ?? json).slice(0, 200)}`,
