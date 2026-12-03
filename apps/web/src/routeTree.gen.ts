@@ -61,6 +61,7 @@ import { Route as ApiTrpcSplatRouteImport } from './routes/api/trpc/$'
 import { Route as ApiUserAvatarRouteImport } from './routes/api/user/avatar'
 import { Route as HoudiniAppIndexRouteImport } from './routes/houdini/_app/index'
 import { Route as HoudiniAppAmpulhetaRouteImport } from './routes/houdini/_app/ampulheta'
+import { Route as HoudiniAppAnunciosRouteImport } from './routes/houdini/_app/anuncios'
 import { Route as HoudiniAppBaresRouteImport } from './routes/houdini/_app/bares'
 import { Route as HoudiniAppBastidoresRouteImport } from './routes/houdini/_app/bastidores'
 import { Route as HoudiniAppFantasmasRouteImport } from './routes/houdini/_app/fantasmas'
@@ -341,6 +342,11 @@ const HoudiniAppAmpulhetaRoute = HoudiniAppAmpulhetaRouteImport.update({
   path: '/ampulheta',
   getParentRoute: () => HoudiniAppRoute,
 } as any)
+const HoudiniAppAnunciosRoute = HoudiniAppAnunciosRouteImport.update({
+  id: '/anuncios',
+  path: '/anuncios',
+  getParentRoute: () => HoudiniAppRoute,
+} as any)
 const HoudiniAppBaresRoute = HoudiniAppBaresRouteImport.update({
   id: '/bares',
   path: '/bares',
@@ -471,6 +477,7 @@ export interface FileRoutesByFullPath {
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/ampulheta': typeof HoudiniAppAmpulhetaRoute
+  '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
   '/houdini/bastidores': typeof HoudiniAppBastidoresRoute
   '/houdini/fantasmas': typeof HoudiniAppFantasmasRoute
@@ -538,6 +545,7 @@ export interface FileRoutesByTo {
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/ampulheta': typeof HoudiniAppAmpulhetaRoute
+  '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
   '/houdini/bastidores': typeof HoudiniAppBastidoresRoute
   '/houdini/fantasmas': typeof HoudiniAppFantasmasRoute
@@ -607,6 +615,7 @@ export interface FileRoutesById {
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/_app/ampulheta': typeof HoudiniAppAmpulhetaRoute
+  '/houdini/_app/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/_app/bares': typeof HoudiniAppBaresRoute
   '/houdini/_app/bastidores': typeof HoudiniAppBastidoresRoute
   '/houdini/_app/fantasmas': typeof HoudiniAppFantasmasRoute
@@ -677,6 +686,7 @@ export interface FileRouteTypes {
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/ampulheta'
+    | '/houdini/anuncios'
     | '/houdini/bares'
     | '/houdini/bastidores'
     | '/houdini/fantasmas'
@@ -744,6 +754,7 @@ export interface FileRouteTypes {
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/ampulheta'
+    | '/houdini/anuncios'
     | '/houdini/bares'
     | '/houdini/bastidores'
     | '/houdini/fantasmas'
@@ -812,6 +823,7 @@ export interface FileRouteTypes {
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/_app/ampulheta'
+    | '/houdini/_app/anuncios'
     | '/houdini/_app/bares'
     | '/houdini/_app/bastidores'
     | '/houdini/_app/fantasmas'
@@ -1241,6 +1253,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HoudiniAppAmpulhetaRouteImport
       parentRoute: typeof HoudiniAppRoute
     }
+    '/houdini/_app/anuncios': {
+      id: '/houdini/_app/anuncios'
+      path: '/anuncios'
+      fullPath: '/houdini/anuncios'
+      preLoaderRoute: typeof HoudiniAppAnunciosRouteImport
+      parentRoute: typeof HoudiniAppRoute
+    }
     '/houdini/_app/bares': {
       id: '/houdini/_app/bares'
       path: '/bares'
@@ -1377,6 +1396,7 @@ const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface HoudiniAppRouteChildren {
   HoudiniAppAmpulhetaRoute: typeof HoudiniAppAmpulhetaRoute
+  HoudiniAppAnunciosRoute: typeof HoudiniAppAnunciosRoute
   HoudiniAppBaresRoute: typeof HoudiniAppBaresRoute
   HoudiniAppBastidoresRoute: typeof HoudiniAppBastidoresRoute
   HoudiniAppFantasmasRoute: typeof HoudiniAppFantasmasRoute
@@ -1394,6 +1414,7 @@ interface HoudiniAppRouteChildren {
 
 const HoudiniAppRouteChildren: HoudiniAppRouteChildren = {
   HoudiniAppAmpulhetaRoute: HoudiniAppAmpulhetaRoute,
+  HoudiniAppAnunciosRoute: HoudiniAppAnunciosRoute,
   HoudiniAppBaresRoute: HoudiniAppBaresRoute,
   HoudiniAppBastidoresRoute: HoudiniAppBastidoresRoute,
   HoudiniAppFantasmasRoute: HoudiniAppFantasmasRoute,
