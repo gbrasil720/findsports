@@ -10,57 +10,59 @@
  */
 
 .houdini {
-  --hd-bg: #12120f;
-  --hd-card: #1c1c18;
-  --hd-card-2: #171713;
-  --hd-sub: #262621;
-  --hd-field: #22221e;
-  --hd-line: rgb(241 238 230 / 0.1);
-  --hd-line2: rgb(241 238 230 / 0.16);
-  --hd-fg: #f1eee6;
-  --hd-body: #d6d3cb;
-  --hd-muted: #aaa9a4;
+  /* Claro é a base (redesign calmo, 03/12/2026): papel, trilho areia-claro,
+     cartão branco, linhas finas no lugar de sombra. */
+  --hd-bg: #faf8f3;
+  --hd-rail: #f1eee6;
+  --hd-card: #fff;
+  --hd-card-2: #f5f3ec;
+  --hd-sub: #f1eee6;
+  --hd-avatar: #e7e3db;
+  --hd-field: #fff;
+  --hd-line: rgb(18 18 15 / 0.08);
+  --hd-line2: rgb(18 18 15 / 0.14);
+  --hd-fg: #12120f;
+  --hd-body: #3a3a35;
+  --hd-muted: #55554f;
   --hd-acid: #c9f135;
   --hd-acid-hover: #d4f752;
   --hd-on-acid: #12120f;
-  --hd-tint: #c9f135;
-  --hd-live: #f3421d;
-  --hd-live-text: #ff6a47;
-  --hd-live-tint: rgb(243 66 29 / 0.12);
-  --hd-live-ring: rgb(243 66 29 / 0.55);
+  --hd-tint: #c92b0c;
+  --hd-live: #c92b0c;
+  --hd-live-text: #c92b0c;
+  --hd-live-tint: #fbe3dc;
+  --hd-live-ring: rgb(201 43 12 / 0.45);
   --hd-sand: #f5e6c8;
-  --hd-sand-text: #f0d9a8;
-  --hd-hover: rgb(241 238 230 / 0.06);
-  --hd-active: rgb(241 238 230 / 0.08);
-  --hd-hard: #000;
-  --hd-spark: var(--hd-acid);
-  --hd-stone: #2e2e29;
-  --hd-kpi-hero: var(--hd-acid);
-  --hd-mark: var(--hd-acid);
-  --hd-sel: rgb(201 241 53 / 0.06);
-  --hd-nav-current: inset 0 0 0 1px var(--hd-line);
-  --hd-toggle-off: #3a3a34;
-  --hd-toggle-knob: var(--hd-muted);
-  --hd-toggle-on: var(--hd-acid);
-  --hd-toggle-on-knob: #12120f;
-  --hd-alert-bg: rgb(245 230 200 / 0.07);
-  --hd-alert-ring: inset 0 0 0 1px rgb(245 230 200 / 0.45);
-  --hd-scrim: rgb(8 8 6 / 0.72);
-  --hd-glass: rgb(28 28 24 / 0.72);
-  --hd-shadow:
-    4px 4px 0 rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(241 238 230 / 0.09),
-    0 20px 34px -22px rgb(0 0 0 / 0.9);
-  --hd-shadow-hero:
-    5px 5px 0 rgb(201 241 53 / 0.22), inset 0 0 0 1px rgb(241 238 230 / 0.09),
-    0 20px 34px -22px rgb(0 0 0 / 0.9);
-  --hd-shadow-live:
-    5px 5px 0 rgb(243 66 29 / 0.35), inset 0 0 0 1px rgb(243 66 29 / 0.5),
-    0 20px 34px -22px rgb(0 0 0 / 0.9);
+  --hd-sand-text: #7a5200;
+  --hd-ok-text: #5d7310;
+  --hd-hover: rgb(18 18 15 / 0.04);
+  --hd-active: #ebe7dd;
+  --hd-selected: #ebe7dd;
+  --hd-hard: #12120f;
+  --hd-spark: var(--hd-live);
+  --hd-stone: #f1eee6;
+  --hd-kpi-hero: var(--hd-fg);
+  --hd-mark: #12120f;
+  --hd-sel: #ebe7dd;
+  --hd-nav-current: 0 0 0 1px rgb(18 18 15 / 0.08);
+  --hd-toggle-off: #d9d5ca;
+  --hd-toggle-knob: #fff;
+  --hd-toggle-on: #12120f;
+  --hd-toggle-on-knob: var(--hd-acid);
+  --hd-alert-bg: #f5e6c8;
+  --hd-alert-ring: none;
+  --hd-scrim: rgb(18 18 15 / 0.32);
+  --hd-glass: rgb(250 248 243 / 0.86);
+  --hd-shadow: none;
+  --hd-shadow-hero: none;
+  --hd-shadow-live: inset 0 0 0 1px rgb(201 43 12 / 0.35);
+  --hd-pop:
+    0 1px 2px rgb(18 18 15 / 0.08), 0 12px 32px -12px rgb(18 18 15 / 0.28);
   --hd-display: "Anton", "Arial Narrow", Impact, sans-serif;
   --hd-sans: "Archivo", Arial, sans-serif;
   --hd-mono: "Geist Mono", ui-monospace, Consolas, monospace;
   --hd-ease: cubic-bezier(0.23, 1, 0.32, 1);
-  --hd-env-h: 30px;
+  --hd-env-h: 0px;
 
   min-height: 100dvh;
   background: var(--hd-bg);
@@ -69,7 +71,7 @@
   font-size: 14px;
   line-height: 1.45;
   font-variant-numeric: tabular-nums;
-  color-scheme: dark;
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
   /* O flash cinza do toque é o "isto é um site" mais alto; o retorno vem do
      :active de cada controle. */
@@ -77,71 +79,68 @@
   -webkit-text-size-adjust: 100%;
 }
 
-@media (prefers-color-scheme: light) {
+/* Escuro é a variante: as mesmas formas com tinta e papel trocados. */
+@media (prefers-color-scheme: dark) {
   .houdini {
-    --hd-bg: #f1eee6;
-    --hd-card: #faf8f3;
-    --hd-card-2: #ebe7df;
-    --hd-sub: #e7e3db;
-    --hd-field: #fff;
-    --hd-line: rgb(18 18 15 / 0.1);
-    --hd-line2: rgb(18 18 15 / 0.16);
-    --hd-fg: #12120f;
-    --hd-body: #3a3a35;
-    --hd-muted: #55554f;
-    --hd-tint: #c92b0c;
-    --hd-live: #e8320c;
-    --hd-live-text: #c92b0c;
-    --hd-live-tint: rgb(232 50 12 / 0.08);
-    --hd-live-ring: rgb(232 50 12 / 0.5);
-    --hd-sand-text: #6b5317;
-    --hd-hover: rgb(18 18 15 / 0.04);
-    --hd-active: #faf8f3;
-    --hd-hard: #12120f;
-    --hd-spark: var(--hd-live);
-    --hd-stone: var(--hd-sub);
-    --hd-kpi-hero: var(--hd-fg);
-    --hd-mark: #12120f;
-    --hd-sel: rgb(201 241 53 / 0.22);
-    --hd-nav-current: var(--hd-shadow);
-    --hd-toggle-off: #cfcbc2;
-    --hd-toggle-knob: #fff;
-    --hd-toggle-on: #12120f;
-    --hd-toggle-on-knob: var(--hd-acid);
-    --hd-alert-bg: #f5e6c8;
-    --hd-alert-ring: inset 0 0 0 1.5px #12120f;
-    --hd-scrim: rgb(18 18 15 / 0.45);
-    --hd-glass: rgb(250 248 243 / 0.78);
-    --hd-shadow:
-      4px 4px 0 rgb(18 18 15 / 0.09), inset 0 0 0 1px rgb(18 18 15 / 0.08),
-      0 20px 34px -22px rgb(18 18 15 / 0.45);
-    --hd-shadow-hero:
-      5px 5px 0 rgb(201 241 53 / 0.85), inset 0 0 0 1px rgb(18 18 15 / 0.08),
-      0 20px 34px -22px rgb(18 18 15 / 0.45);
-    --hd-shadow-live:
-      5px 5px 0 rgb(232 50 12 / 0.28), inset 0 0 0 1px rgb(232 50 12 / 0.45),
-      0 20px 34px -22px rgb(18 18 15 / 0.45);
+    --hd-bg: #12120f;
+    --hd-rail: #171713;
+    --hd-card: #1c1c18;
+    --hd-card-2: #171713;
+    --hd-sub: #262621;
+    --hd-avatar: #2e2e29;
+    --hd-field: #22221e;
+    --hd-line: rgb(241 238 230 / 0.09);
+    --hd-line2: rgb(241 238 230 / 0.16);
+    --hd-fg: #f1eee6;
+    --hd-body: #d6d3cb;
+    --hd-muted: #aaa9a4;
+    --hd-tint: #c9f135;
+    --hd-live: #f3421d;
+    --hd-live-text: #ff6a47;
+    --hd-live-tint: rgb(243 66 29 / 0.14);
+    --hd-live-ring: rgb(243 66 29 / 0.55);
+    --hd-sand: rgb(245 230 200 / 0.12);
+    --hd-sand-text: #f0d9a8;
+    --hd-ok-text: #c9f135;
+    --hd-hover: rgb(241 238 230 / 0.05);
+    --hd-active: #2a2a25;
+    --hd-selected: #2a2a25;
+    --hd-hard: #000;
+    --hd-spark: var(--hd-acid);
+    --hd-stone: #2e2e29;
+    --hd-mark: var(--hd-acid);
+    --hd-sel: #2a2a25;
+    --hd-nav-current: 0 0 0 1px rgb(241 238 230 / 0.1);
+    --hd-toggle-off: #3a3a34;
+    --hd-toggle-knob: var(--hd-muted);
+    --hd-toggle-on: var(--hd-acid);
+    --hd-toggle-on-knob: #12120f;
+    --hd-alert-bg: rgb(245 230 200 / 0.1);
+    --hd-scrim: rgb(8 8 6 / 0.6);
+    --hd-glass: rgb(28 28 24 / 0.86);
+    --hd-shadow-live: inset 0 0 0 1px rgb(243 66 29 / 0.5);
+    --hd-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7);
 
-    color-scheme: light;
+    color-scheme: dark;
   }
 }
 
 /* O `overflow-x: hidden` de html e body (globals.css) faz do body um contêiner
-   de rolagem que nunca rola: a faixa do ambiente e o trilho grudavam nele e
-   subiam com a página. `clip` corta igual sem criar contêiner, e o sticky
-   volta a valer contra a janela. */
+   de rolagem que nunca rola: o trilho grudava nele e subia com a página.
+   `clip` corta igual sem criar contêiner, e o sticky volta a valer contra a
+   janela. */
 :is(html, body):has(.houdini),
 html[data-consent]:has(.houdini) body {
   overflow-x: clip;
   /* O fundo de html e body é o papel do site: no fim de página curta e no
-     "elástico" da rolagem aparecia uma faixa clara embaixo do Houdini. */
-  background: #12120f;
+     "elástico" da rolagem aparecia uma faixa de outra cor embaixo. */
+  background: #faf8f3;
 }
 
-@media (prefers-color-scheme: light) {
+@media (prefers-color-scheme: dark) {
   :is(html, body):has(.houdini),
   html[data-consent]:has(.houdini) body {
-    background: #f1eee6;
+    background: #12120f;
   }
 }
 
@@ -173,7 +172,7 @@ html[data-consent]:has(.houdini) body {
 }
 
 .houdini :focus-visible {
-  outline: 3px solid var(--hd-live);
+  outline: 3px solid var(--hd-acid);
   outline-offset: 3px;
 }
 
@@ -206,80 +205,27 @@ html[data-consent]:has(.houdini) body {
   white-space: nowrap;
 }
 
-/* ---------- faixa do ambiente ---------- */
-
-.hd-env {
-  /* Fica à vista o tempo todo: em produção, o vermelho lembra que vale. */
-  position: sticky;
-  top: 0;
-  z-index: 20;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: nowrap;
-  /* Altura fixa: o trilho gruda logo abaixo (`top: var(--hd-env-h)`), e uma
-     faixa mais alta que a conta cobria o topo do trilho (a marca cortada). */
-  height: calc(var(--hd-env-h) + env(safe-area-inset-top, 0px));
-  overflow: hidden;
-  padding: env(safe-area-inset-top, 0px)
-    calc(20px + env(safe-area-inset-right, 0px)) 0
-    calc(20px + env(safe-area-inset-left, 0px));
-  font: 600 11px / 1.2 var(--hd-mono);
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.hd-env[data-env="produção"] {
-  background: var(--hd-live);
-  color: #fff;
-}
-
-.hd-env[data-env="preview"] {
-  background: var(--hd-sand);
-  color: #12120f;
-}
-
-.hd-env[data-env="local"] {
-  background: var(--hd-sub);
-  color: var(--hd-muted);
-}
-
-.hd-env-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: currentColor;
-}
-
-.hd-env-host {
-  opacity: 0.8;
-}
-
-.hd-env-note {
-  margin-left: auto;
-  opacity: 0.85;
-}
-
 /* ---------- casca ---------- */
 
 .hd-app {
   display: flex;
   align-items: flex-start;
-  min-height: calc(100dvh - var(--hd-env-h));
+  min-height: 100dvh;
 }
 
 .hd-side {
-  flex: 0 0 252px;
+  flex: 0 0 240px;
   position: sticky;
-  top: calc(var(--hd-env-h) + env(safe-area-inset-top, 0px));
-  height: calc(100dvh - var(--hd-env-h) - env(safe-area-inset-top, 0px));
+  top: 0;
+  height: 100dvh;
   overflow-y: auto;
   overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
-  gap: 22px;
-  padding: 22px 16px calc(22px + env(safe-area-inset-bottom, 0px))
-    calc(16px + env(safe-area-inset-left, 0px));
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 12px
+    calc(16px + env(safe-area-inset-bottom, 0px))
+    calc(12px + env(safe-area-inset-left, 0px));
+  background: var(--hd-rail);
   border-right: 1px solid var(--hd-line);
 }
 
@@ -287,117 +233,155 @@ html[data-consent]:has(.houdini) body {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 0 8px;
+  height: 32px;
+  padding: 0 10px;
+}
+
+.hd-brand-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
 }
 
 .hd-brand-word {
-  display: block;
-  font: 400 26px / 1 var(--hd-display);
-  text-transform: uppercase;
-  letter-spacing: 0.01em;
+  font: 700 15px / 1 var(--hd-sans);
 }
 
-.hd-brand-sub {
-  display: block;
-  margin-top: 5px;
-  font: 600 11px / 1 var(--hd-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+/* Sem faixa: o ambiente é uma palavra miúda ao lado do nome. Preview leva a
+   etiqueta areia, para não confundir com produção. */
+.hd-env-word {
+  margin-left: auto;
+  font: 400 11.5px / 1 var(--hd-mono);
   color: var(--hd-muted);
+}
+
+.hd-env-word[data-env="preview"] {
+  padding: 3px 7px;
+  border-radius: 999px;
+  background: var(--hd-sand);
+  color: var(--hd-sand-text);
+  font-weight: 500;
 }
 
 .hd-spark {
   color: var(--hd-spark);
 }
 
+.hd-find {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  height: 36px;
+  margin: 14px 0 6px;
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--hd-bg);
+  box-shadow: 0 0 0 1px var(--hd-line2);
+  color: var(--hd-muted);
+  font: 400 14px var(--hd-sans);
+  text-align: left;
+  cursor: text;
+}
+
+.hd-find kbd {
+  margin-left: auto;
+  font: 400 11px var(--hd-mono);
+}
+
 .hd-nav {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 1px;
 }
 
 .hd-nav-label {
-  padding: 14px 12px 6px;
-  font: 600 11px / 1 var(--hd-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  padding: 14px 10px 4px;
+  font: 600 12px / 1.2 var(--hd-sans);
   color: var(--hd-muted);
 }
 
 .hd-nav a {
   display: flex;
   align-items: center;
-  gap: 12px;
-  min-height: 40px;
-  padding: 0 12px;
-  border-radius: 7px;
-  font-size: 14.5px;
-  font-weight: 500;
-  color: var(--hd-muted);
+  gap: 10px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 10px;
+  font: 500 14px / 1 var(--hd-sans);
+  color: var(--hd-body);
   transition:
     background-color 150ms ease,
     color 150ms ease;
 }
 
+.hd-nav a svg {
+  flex: none;
+  color: var(--hd-muted);
+}
+
 .hd-nav a:active {
-  background: var(--hd-active);
+  background: var(--hd-hover);
 }
 
 .hd-nav a[data-status="active"] {
-  background: var(--hd-active);
+  background: var(--hd-bg);
   color: var(--hd-fg);
-  font-weight: 700;
+  font-weight: 600;
   box-shadow: var(--hd-nav-current);
+}
+
+.hd-nav a[data-status="active"] svg {
+  color: var(--hd-fg);
 }
 
 .hd-count {
   margin-left: auto;
-  font: 600 11.5px / 1 var(--hd-mono);
+  font: 500 12px / 1 var(--hd-mono);
   color: var(--hd-muted);
 }
 
 .hd-count[data-tone="live"] {
-  padding: 3px 6px;
-  border-radius: 3px;
-  background: var(--hd-live);
-  color: #fff;
+  color: var(--hd-live-text);
 }
 
+/* O que pede você: o número no acid. */
 .hd-count[data-tone="acid"] {
-  padding: 3px 6px;
-  border-radius: 3px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
   background: var(--hd-acid);
   color: var(--hd-on-acid);
+  font: 600 11.5px / 20px var(--hd-mono);
+  text-align: center;
 }
 
 .hd-side-foot {
   margin-top: auto;
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
+  padding-top: 16px;
 }
 
 .hd-me {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 14px 8px 0;
+  padding: 12px 10px 0;
   border-top: 1px solid var(--hd-line);
   min-width: 0;
+  font-size: 13px;
+  color: var(--hd-muted);
 }
 
 .hd-me b {
   display: block;
-  font-size: 13.5px;
+  color: var(--hd-fg);
+  font-weight: 600;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.hd-me span span {
-  display: block;
-  font-size: 12px;
-  color: var(--hd-muted);
 }
 
 .hd-avatar {
@@ -405,25 +389,24 @@ html[data-consent]:has(.houdini) body {
   align-items: center;
   justify-content: center;
   flex: 0 0 auto;
-  width: 34px;
-  height: 34px;
-  border-radius: 6px;
-  background: var(--hd-sub);
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--hd-avatar);
   color: var(--hd-fg);
-  font: 700 12px / 1 var(--hd-sans);
+  font: 600 11px / 1 var(--hd-sans);
 }
 
 .hd-avatar.is-lg {
-  width: 56px;
-  height: 56px;
-  border-radius: 7px;
-  font-size: 18px;
+  width: 48px;
+  height: 48px;
+  font-size: 16px;
 }
 
 .hd-avatar.is-sm {
-  width: 28px;
-  height: 28px;
-  font-size: 11px;
+  width: 24px;
+  height: 24px;
+  font-size: 10px;
 }
 
 .hd-main {
@@ -434,7 +417,7 @@ html[data-consent]:has(.houdini) body {
   flex-direction: column;
 }
 
-/* Só no celular: a marca e o avatar no topo, e a barra de baixo. */
+/* Só no celular: o topo e a barra de baixo. */
 .hd-mtop,
 .hd-dock {
   display: none;
@@ -443,10 +426,10 @@ html[data-consent]:has(.houdini) body {
 .hd-page {
   width: 100%;
   max-width: 1252px;
-  padding: 32px 36px 48px;
+  padding: 36px 48px 48px;
   display: flex;
   flex-direction: column;
-  gap: 22px;
+  gap: 24px;
 }
 
 /* ---------- cabeçalho da página ---------- */
@@ -462,13 +445,13 @@ html[data-consent]:has(.houdini) body {
 .hd-head-text {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 10px;
   min-width: 0;
 }
 
+/* A linha de cima (o grupo do trilho) saiu: o trilho já diz onde se está. */
 .hd-overline {
-  font-size: 14px;
-  color: var(--hd-muted);
+  display: none;
 }
 
 .hd-crumbs {
@@ -484,11 +467,10 @@ html[data-consent]:has(.houdini) body {
   opacity: 0.5;
 }
 
+/* Anton só aqui, no título da tela. */
 .hd-h1 {
-  font: 400 56px / 1.02 var(--hd-display);
+  font: 400 34px / 1 var(--hd-display);
   text-transform: uppercase;
-  letter-spacing: -0.01em;
-  word-spacing: 0.08em;
   color: var(--hd-fg);
   overflow-wrap: anywhere;
 }
@@ -499,37 +481,34 @@ html[data-consent]:has(.houdini) body {
 }
 
 .hd-h1.is-md {
-  font-size: 44px;
+  font-size: 30px;
 }
 
 .hd-h1.is-sm {
-  font-size: 30px;
-  line-height: 1;
+  font-size: 26px;
 }
 
 .hd-lead {
   margin: 0;
   max-width: 720px;
-  font-size: 15px;
+  font-size: 14.5px;
   color: var(--hd-muted);
 }
 
 .hd-lead b {
   color: var(--hd-fg);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .hd-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
 }
 
 .hd-eyebrow {
-  font: 600 11px / 1 var(--hd-mono);
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+  font: 600 12px / 1.2 var(--hd-sans);
   color: var(--hd-muted);
 }
 
@@ -540,8 +519,8 @@ html[data-consent]:has(.houdini) body {
 }
 
 .hd-h2 {
-  font-size: 16px;
-  font-weight: 700;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 .hd-help {
@@ -561,7 +540,7 @@ html[data-consent]:has(.houdini) body {
   gap: 12px;
   min-width: 0;
   padding: 18px 20px;
-  border-radius: 7px;
+  border-radius: 14px;
   background: var(--hd-card);
   box-shadow: var(--hd-shadow);
 }
@@ -583,19 +562,13 @@ html[data-consent]:has(.houdini) body {
 }
 
 .hd-card-hd .meta {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--hd-muted);
-}
-
-/* Fila da Revisão: o cartão com o recusar aberto cresce sozinho; o vizinho
- * da mesma linha fica na altura dele. */
-.hd-grid.is-fila {
-  align-items: start;
 }
 
 .hd-grid {
   display: grid;
-  gap: 14px;
+  gap: 12px;
   grid-template-columns: repeat(auto-fit, minmax(var(--hd-min, 210px), 1fr));
 }
 
@@ -609,7 +582,7 @@ html[data-consent]:has(.houdini) body {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 20px;
+  gap: 36px;
 }
 
 .hd-cols > .grow {
@@ -628,18 +601,46 @@ html[data-consent]:has(.houdini) body {
   gap: 20px;
 }
 
-/* Painel ao lado da lista (Dossiê, bar e jogo escolhidos). */
+/* Ficha ao lado da lista (pessoa, bar, jogo escolhidos). */
 .hd-aside {
   position: sticky;
-  /* Abaixo da faixa do ambiente, que também gruda no topo. */
-  top: calc(var(--hd-env-h) + env(safe-area-inset-top, 0px) + 20px);
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
   gap: 16px;
   padding: 20px 22px;
 }
 
+/* Grupo de linhas com 2 px entre elas: o padrão de lista do redesign. */
+.hd-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hd-list > * {
+  border-radius: 0;
+  background: var(--hd-card);
+}
+
+.hd-list > :first-child {
+  border-radius: 14px 14px 0 0;
+}
+
+.hd-list > :last-child {
+  border-radius: 0 0 14px 14px;
+}
+
+.hd-list > :only-child {
+  border-radius: 14px;
+}
+
+.hd-list > [aria-selected="true"],
+.hd-list > [aria-current="true"] {
+  background: var(--hd-selected);
+}
+
 .hd-kpi {
-  gap: 6px;
-  padding: 16px 18px;
+  gap: 2px;
+  padding: 14px 18px;
   transition: transform 150ms var(--hd-ease);
 }
 
@@ -647,13 +648,12 @@ html[data-consent]:has(.houdini) body {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--hd-muted);
 }
 
 .hd-kpi .num {
-  font: 400 42px / 1 var(--hd-display);
-  letter-spacing: -0.005em;
+  font: 500 24px / 1.2 var(--hd-mono);
 }
 
 .hd-kpi.is-hero .num {
@@ -661,7 +661,7 @@ html[data-consent]:has(.houdini) body {
 }
 
 .hd-kpi .sub {
-  font-size: 13px;
+  font-size: 12.5px;
   color: var(--hd-muted);
 }
 
@@ -1561,14 +1561,6 @@ a.hd-row + a.hd-row {
 /* ---------- celular ---------- */
 
 @media (max-width: 760px) {
-  .hd-env {
-    justify-content: center;
-  }
-
-  .hd-env-note {
-    display: none;
-  }
-
   .hd-side {
     display: none;
   }
@@ -1577,12 +1569,30 @@ a.hd-row + a.hd-row {
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 18px calc(20px + env(safe-area-inset-right, 0px)) 0
-      calc(20px + env(safe-area-inset-left, 0px));
+    min-height: 52px;
+    padding: calc(10px + env(safe-area-inset-top, 0px))
+      calc(16px + env(safe-area-inset-right, 0px)) 10px
+      calc(16px + env(safe-area-inset-left, 0px));
+    background: var(--hd-rail);
+    border-bottom: 1px solid var(--hd-line);
   }
 
-  .hd-mtop .hd-brand-word {
-    font-size: 24px;
+  /* Tela de dentro do "Mais": o topo volta para ele. */
+  .hd-mtop .hd-back {
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    font: 600 15px var(--hd-sans);
+    color: var(--hd-fg);
+  }
+
+  .hd-mtop .hd-env-word {
+    margin-left: 0;
   }
 
   .hd-mtop .hd-avatar {
@@ -1590,16 +1600,16 @@ a.hd-row + a.hd-row {
   }
 
   .hd-page {
-    padding: 18px 16px calc(130px + env(safe-area-inset-bottom, 0px));
+    padding: 20px 16px calc(96px + env(safe-area-inset-bottom, 0px));
     gap: 18px;
   }
 
   .hd-h1 {
-    font-size: 40px;
+    font-size: 30px;
   }
 
   .hd-h1.is-md {
-    font-size: 34px;
+    font-size: 28px;
   }
 
   .hd-grid.is-kpis {
@@ -1612,7 +1622,7 @@ a.hd-row + a.hd-row {
   }
 
   .hd-grid.is-kpis .num {
-    font-size: 34px;
+    font-size: 22px;
   }
 
   .hd-row .what {
@@ -1634,39 +1644,37 @@ a.hd-row + a.hd-row {
     position: static;
   }
 
+  /* Abas de baixo: Início, Pessoas, Buscar, Bares, Mais. */
   .hd-dock {
     position: fixed;
     z-index: 30;
-    left: calc(14px + env(safe-area-inset-left, 0px));
-    right: calc(14px + env(safe-area-inset-right, 0px));
-    bottom: calc(14px + env(safe-area-inset-bottom, 0px));
-    height: 68px;
-    padding: 0 8px;
+    left: 0;
+    right: 0;
+    bottom: 0;
     display: flex;
-    align-items: center;
-    justify-content: space-around;
-    border-radius: 34px;
+    padding: 6px env(safe-area-inset-right, 0px)
+      calc(6px + env(safe-area-inset-bottom, 0px))
+      env(safe-area-inset-left, 0px);
     background: var(--hd-glass);
-    backdrop-filter: blur(22px) saturate(1.4);
-    -webkit-backdrop-filter: blur(22px) saturate(1.4);
-    box-shadow:
-      inset 0 0 0 1px var(--hd-line2),
-      0 18px 40px rgb(0 0 0 / 0.35);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    border-top: 1px solid var(--hd-line);
   }
 
   .hd-dock :is(a, button) {
+    position: relative;
+    flex: 1 1 0;
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 3px;
-    min-width: 52px;
-    min-height: 48px;
     justify-content: center;
+    gap: 3px;
+    min-height: 48px;
     padding: 0;
     border: 0;
     background: transparent;
     color: var(--hd-muted);
-    font: 600 11px var(--hd-sans);
+    font: 500 11px var(--hd-sans);
     cursor: pointer;
     transition:
       color 150ms ease,
@@ -1677,21 +1685,21 @@ a.hd-row + a.hd-row {
     transform: scale(0.94);
   }
 
-  .hd-dock a[data-status="active"] {
+  .hd-dock :is(a[data-status="active"], button[aria-current="page"]) {
     color: var(--hd-fg);
-    font-weight: 700;
+    font-weight: 600;
   }
 
-  .hd-dock .hd-dock-abra {
-    width: 56px;
-    height: 56px;
-    min-width: 56px;
+  /* Alguma rotina falhou: o ponto vermelho no "Mais". */
+  .hd-dock .hd-dot-alert {
+    position: absolute;
+    top: 6px;
+    left: calc(50% + 7px);
+    width: 8px;
+    height: 8px;
     border-radius: 50%;
-    background: var(--hd-acid);
-    color: #12120f;
-    box-shadow:
-      inset 0 0 0 1.5px #12120f,
-      0 0 26px rgb(201 241 53 / 0.45);
+    background: var(--hd-live);
+    box-shadow: 0 0 0 2px var(--hd-bg);
   }
 
   .hd-palette {
