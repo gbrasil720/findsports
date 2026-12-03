@@ -36,6 +36,7 @@ import { escapeLike } from '../lib/escape-like'
 import { JOB_NAMES, lastJobRun } from '../lib/jobs'
 import { expectedSearchPlan } from './admin-bars'
 import { listedGames } from './admin-events'
+import { houdiniAdsRouter } from './houdini-ads'
 import { houdiniIaRouter } from './houdini-ia'
 import { houdiniWeeklyGamesRouter } from './houdini-weekly-games'
 
@@ -131,6 +132,7 @@ async function stuckAiRuns() {
  */
 export const houdiniRouter = router({
   /** A tela "IA": testes, gasto e limites da IA. */
+  ads: houdiniAdsRouter,
   ia: houdiniIaRouter,
   jogosDaSemana: houdiniWeeklyGamesRouter,
 

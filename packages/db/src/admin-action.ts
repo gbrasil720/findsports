@@ -28,7 +28,8 @@ export const ADMIN_ACTION_KINDS = [
   'bar.description_approve',
   'bar.description_reject',
   'bar.rating_comment_approve',
-  'bar.rating_comment_reject'
+  'bar.rating_comment_reject',
+  'ad.set_numbers'
 ] as const
 
 export type AdminActionKind = (typeof ADMIN_ACTION_KINDS)[number]
