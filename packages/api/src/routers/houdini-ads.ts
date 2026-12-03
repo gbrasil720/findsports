@@ -1,5 +1,5 @@
 import { db, eq, sql } from '@findsports_oficial/db'
-import { recordAdminActionSafely } from '@findsports_oficial/db/admin-action'
+import { recordAdminAction } from '@findsports_oficial/db/admin-action'
 import { user } from '@findsports_oficial/db/schema/auth'
 import {
   adCampaign,
@@ -94,10 +94,6 @@ export const houdiniAdsRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const [before] = await db
-        .select()
-        .from(adCampaign)
-        .where(eq(adCampaign.campaign, input.campaign))
       const values = {
         spendCents: input.spendCents,
         impressions: input.impressions,
@@ -105,29 +101,41 @@ export const houdiniAdsRouter = router({
         updatedAt: new Date(),
         updatedBy: ctx.session.user.id
       }
-      await db
-        .insert(adCampaign)
-        .values({ campaign: input.campaign, ...values })
-        .onConflictDoUpdate({ target: adCampaign.campaign, set: values })
-      await recordAdminActionSafely({
-        kind: 'ad.set_numbers',
-        actorId: ctx.session.user.id,
-        actorName: ctx.session.user.name,
-        targetType: 'campaign',
-        targetId: input.campaign,
-        targetLabel: input.campaign,
-        before: before
-          ? {
-              spendCents: before.spendCents,
-              impressions: before.impressions,
-              clicks: before.clicks
+      // Leitura travada, gravação e Grimório juntos: dois admins ao mesmo
+      // tempo não registram o mesmo "antes", e sem registro nada muda.
+      await db.transaction(async (tx) => {
+        const [before] = await tx
+          .select()
+          .from(adCampaign)
+          .where(eq(adCampaign.campaign, input.campaign))
+          .for('update')
+        await tx
+          .insert(adCampaign)
+          .values({ campaign: input.campaign, ...values })
+          .onConflictDoUpdate({ target: adCampaign.campaign, set: values })
+        await recordAdminAction(
+          {
+            kind: 'ad.set_numbers',
+            actorId: ctx.session.user.id,
+            actorName: ctx.session.user.name,
+            targetType: 'campaign',
+            targetId: input.campaign,
+            targetLabel: input.campaign,
+            before: before
+              ? {
+                  spendCents: before.spendCents,
+                  impressions: before.impressions,
+                  clicks: before.clicks
+                }
+              : null,
+            after: {
+              spendCents: input.spendCents,
+              impressions: input.impressions,
+              clicks: input.clicks
             }
-          : null,
-        after: {
-          spendCents: input.spendCents,
-          impressions: input.impressions,
-          clicks: input.clicks
-        }
+          },
+          tx
+        )
       })
       return { ok: true }
     })
