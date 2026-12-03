@@ -313,6 +313,13 @@ export function describe(entry: GrimorioEntry): {
         text: `recusou um comentário sobre ${label}`,
         detail: typeof detail.reason === 'string' ? detail.reason : null
       }
+    case 'bar.export_contacts':
+      return {
+        icon: 'store',
+        tone: 'stone',
+        text: 'baixou a planilha de contatos dos bares',
+        detail: `${detail.rows ?? '?'} bares`
+      }
     case 'ad.set_numbers':
       return {
         icon: 'pulse',
