@@ -112,9 +112,26 @@ function lastRunFacts(job: Job | undefined): Fact[] {
   ]
 }
 
+/** A última execução que trabalhou (a do dia "pulado" não diz nada). */
+function work(job: Job | undefined) {
+  return job?.lastWork ?? job?.lastRun ?? null
+}
+
 function counts(job: Job | undefined) {
-  const result = job?.lastRun?.ok ? job.lastRun.result : null
+  const run = work(job)
+  const result = run?.ok ? run.result : null
   return (result ?? {}) as Record<string, number | undefined>
+}
+
+/** Erro da última passada: a exceção, ou os erros que ela anotou e seguiu. */
+function jobError(job: Job | undefined) {
+  const run = work(job)
+  if (!run) return null
+  if (!run.ok) return run.error
+  const errors = (run.result as { errors?: unknown } | null)?.errors
+  return Array.isArray(errors) && errors.length
+    ? `Rodou com erros: ${errors.join(' · ')}`
+    : null
 }
 
 function buildChecks(status: Status): Check[] {
@@ -138,7 +155,7 @@ function buildChecks(status: Status): Check[] {
       where: 'cron do Worker · reconcileBarPlans',
       state: plans?.state ?? 'warn',
       job: 'bar_plans',
-      error: plans?.lastRun?.ok === false ? plans.lastRun.error : null,
+      error: jobError(plans),
       facts: [
         ...lastRunFacts(plans),
         { k: 'Próxima', v: next },
@@ -242,7 +259,7 @@ function buildChecks(status: Status): Check[] {
       where: 'mesmo cron · analytics_retention_run',
       state: retention?.state ?? 'warn',
       job: 'analytics_retention',
-      error: retention?.lastRun?.ok === false ? retention.lastRun.error : null,
+      error: jobError(retention),
       facts: [
         ...lastRunFacts(retention),
         { k: 'Esperado', v: 'todo dia 01:00' },
@@ -256,7 +273,7 @@ function buildChecks(status: Status): Check[] {
       where: 'mesmo cron · closeStaleRuns',
       state: aiRuns?.state ?? 'warn',
       job: 'ai_stale_runs',
-      error: aiRuns?.lastRun?.ok === false ? aiRuns.lastRun.error : null,
+      error: jobError(aiRuns),
       facts: [
         ...lastRunFacts(aiRuns),
         { k: 'Esperado', v: 'todo dia 01:00' },
@@ -269,7 +286,7 @@ function buildChecks(status: Status): Check[] {
       where: 'mesmo cron · sendWeeklyBarNotices',
       state: notices?.state ?? 'warn',
       job: 'bar_notices',
-      error: notices?.lastRun?.ok === false ? notices.lastRun.error : null,
+      error: jobError(notices),
       facts: [
         ...lastRunFacts(notices),
         { k: 'Esperado', v: 'todo dia 01:00, envia às segundas' },
@@ -286,7 +303,7 @@ function buildChecks(status: Status): Check[] {
       where: 'mesmo cron · runWeeklyGames',
       state: weekly?.state ?? 'warn',
       job: 'weekly_games',
-      error: weekly?.lastRun?.ok === false ? weekly.lastRun.error : null,
+      error: jobError(weekly),
       facts: [
         ...lastRunFacts(weekly),
         { k: 'Esperado', v: 'monta às segundas, canal às quintas' },
