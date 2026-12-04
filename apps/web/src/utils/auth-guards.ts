@@ -178,6 +178,38 @@ export function isHashOnlyChange(
   )
 }
 
+/** Quanto a sessão de admin conferida vale entre as telas do Houdini. */
+export const HOUDINI_SESSION_REUSE_MS = 60_000
+
+/**
+ * Troca de tela dentro do Houdini sem ir ao servidor pela sessão: só a de
+ * admin com 2FA, fora da pele de alguém, conferida há menos de 60 s, o mesmo
+ * prazo do cache do cookie no servidor. A mesma URL de novo
+ * (`router.invalidate` depois de ligar o 2FA) confere outra vez. Ela só
+ * decide a casca: todo dado passa pelo `adminProcedure`.
+ */
+export function reusesHoudiniSession(
+  last:
+    | { location: SessionLocation; session: AuthSession; at?: number }
+    | undefined,
+  next: SessionLocation,
+  now = Date.now()
+) {
+  const session = last?.session
+  if (!last?.at || !session) return false
+  if (now - last.at >= HOUDINI_SESSION_REUSE_MS) return false
+  if (session.user.role !== 'admin' || session.user.twoFactorEnabled !== true)
+    return false
+  if (session.session.impersonatedBy) return false
+  const inside = (path: string) =>
+    path === '/houdini' || path.startsWith('/houdini/')
+  if (!inside(last.location.pathname) || !inside(next.pathname)) return false
+  return (
+    last.location.pathname !== next.pathname ||
+    last.location.searchStr !== next.searchStr
+  )
+}
+
 /**
  * A sessão da navegação quando `getSession` falhou (WEB-470). Falha
  * passageira (sem rede, 5xx) fica com a última sessão conferida nesta aba,

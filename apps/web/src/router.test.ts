@@ -128,7 +128,8 @@ describe('router SSR', () => {
     if (dehydrated) await client.options.hydrate?.(dehydrated)
     expect(client.options.context.lastSessionCheck.current).toEqual({
       location,
-      session: null
+      session: null,
+      at: expect.any(Number)
     })
   })
 
