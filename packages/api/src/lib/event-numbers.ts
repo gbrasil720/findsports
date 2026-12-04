@@ -29,7 +29,7 @@ import { visit } from './visits'
 /** Jogos de até 60 dias atrás: Próximos e o começo de Passados. */
 const WINDOW_DAYS = 60
 
-const HIGH_INTENT = sql`('directions_opened', 'phone_clicked', 'whatsapp_opened')`
+export const HIGH_INTENT = sql`('directions_opened', 'phone_clicked', 'whatsapp_opened')`
 
 export type EventNumbers = {
   eventId: string

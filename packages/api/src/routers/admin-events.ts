@@ -34,6 +34,7 @@ import {
   getEventDeletionBlock,
   readEventDeletionImpact
 } from '../lib/event-deletion'
+import { HIGH_INTENT } from '../lib/event-numbers'
 import { gameTitle, participantNames } from '../lib/game-participants'
 import { assertEventIntervalValid, assertEventStartInRange } from './pub'
 
@@ -210,14 +211,14 @@ export const adminEventsRouter = router({
         period: z.enum(['today', 'week', 'all']).default('week'),
         onlyWarnings: z.boolean().default(false),
         search: z.string().trim().max(255).optional(),
-        page: z.number().int().min(1).max(10_000).default(1)
+        // A página, contada de 1; `cursor` porque a tela carrega mais ao rolar.
+        cursor: z.number().int().min(1).max(10_000).default(1)
       })
     )
     .query(async ({ input }) => {
       const pattern = input.search ? `%${escapeLike(input.search)}%` : null
-      const base = and(
+      const searched = and(
         listedGames,
-        PERIOD[input.period],
         pattern
           ? sql`(
               ${event.championship} ILIKE ${pattern} ESCAPE '\\'
@@ -230,6 +231,7 @@ export const adminEventsRouter = router({
             )`
           : undefined
       )
+      const base = and(searched, PERIOD[input.period])
       const where = input.onlyWarnings ? and(base, hasWarning) : base
 
       const [rows, [totals]] = await Promise.all([
@@ -255,6 +257,17 @@ export const adminEventsRouter = router({
             anyReservations: sql<number>`(
               SELECT count(*)::int FROM reservation r WHERE r.event_id = ${event.id}
             )`,
+            // "Vou assistir aqui", em todo plano.
+            going: sql<number>`(
+              SELECT count(*)::int FROM attendance a WHERE a.event_id = ${event.id}
+            )`,
+            // WhatsApp, rota ou telefone por este jogo: o "se interessaram"
+            // do painel do bar (`event-numbers.ts`).
+            interested: sql<number>`(
+              SELECT count(DISTINCT c.actor_user_id)::int FROM bar_commercial_event c
+              WHERE c.bar_id = ${event.barId} AND c.source_event_id = ${event.id}
+                AND c.type IN ${HIGH_INTENT}
+            )`,
             duplicate: isDuplicate,
             freeText: isFreeText
           })
@@ -263,15 +276,20 @@ export const adminEventsRouter = router({
           .where(where)
           .orderBy(sql`${event.startsAt}, ${event.id}`)
           .limit(PAGE_SIZE)
-          .offset((input.page - 1) * PAGE_SIZE),
+          .offset((input.cursor - 1) * PAGE_SIZE),
+        // O número de cada filtro, com a mesma busca. "Com aviso" olha todos.
         db
           .select({
-            total: count(),
-            warned: sql<number>`count(*) FILTER (WHERE ${hasWarning})::int`
+            total: sql<number>`count(*) FILTER (WHERE ${PERIOD[input.period] ?? sql`true`})::int`,
+            warned: sql<number>`count(*) FILTER (WHERE ${PERIOD[input.period] ?? sql`true`} AND ${hasWarning})::int`,
+            today: sql<number>`count(*) FILTER (WHERE ${PERIOD.today})::int`,
+            week: sql<number>`count(*) FILTER (WHERE ${PERIOD.week})::int`,
+            all: count(),
+            allWarned: sql<number>`count(*) FILTER (WHERE ${hasWarning})::int`
           })
           .from(event)
           .innerJoin(bar, eq(bar.id, event.barId))
-          .where(base)
+          .where(searched)
       ])
 
       const catalog = await catalogFor(
@@ -279,6 +297,9 @@ export const adminEventsRouter = router({
         rows.filter((r) => r.freeText).map((r) => r.sportId)
       )
 
+      const matched = input.onlyWarnings
+        ? (totals?.warned ?? 0)
+        : (totals?.total ?? 0)
       return {
         games: rows.map(({ duplicate, freeText, ...row }) => {
           const warnings = []
@@ -303,10 +324,14 @@ export const adminEventsRouter = router({
         }),
         total: totals?.total ?? 0,
         warned: totals?.warned ?? 0,
-        matched: input.onlyWarnings
-          ? (totals?.warned ?? 0)
-          : (totals?.total ?? 0),
-        pageSize: PAGE_SIZE
+        matched,
+        counts: {
+          today: totals?.today ?? 0,
+          week: totals?.week ?? 0,
+          all: totals?.all ?? 0,
+          warned: totals?.allWarned ?? 0
+        },
+        nextCursor: input.cursor * PAGE_SIZE < matched ? input.cursor + 1 : null
       }
     }),
 
