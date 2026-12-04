@@ -1,24 +1,41 @@
+import type { AdminActionKind } from '@findsports_oficial/db/admin-action'
 import {
   BRASILIA_TIME_ZONE,
   brasiliaDay
 } from '@findsports_oficial/db/event-window'
-import { useInfiniteQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 
 import { type GrimorioEntry, GrimorioRow } from '@/components/houdini/grimorio'
 import { Icon } from '@/components/houdini/icons'
-import { HoudiniShell, PageHead } from '@/components/houdini/shell'
+import { PageHead } from '@/components/houdini/shell'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
 export const Route = createFileRoute('/houdini/_app/grimorio')({
-  head: () => ({ meta: [{ title: 'Grimório — Houdini' }] }),
+  head: () => ({ meta: [{ title: 'Grimório · Houdini' }] }),
   component: GrimorioPage
 })
 
-const FILTERS = [
-  { label: 'Tudo', kinds: undefined },
+type Filter = {
+  label: string
+  kinds?: readonly AdminActionKind[]
+  targetIds?: readonly string[]
+}
+
+const FILTERS: readonly Filter[] = [
+  { label: 'Tudo' },
+  {
+    label: 'Contas',
+    kinds: [
+      'user.set_role',
+      'user.ban',
+      'user.unban',
+      'user.resend_verification',
+      'user.send_password_reset'
+    ]
+  },
   {
     label: 'Na pele',
     kinds: [
@@ -27,9 +44,7 @@ const FILTERS = [
       'user.impersonation_mode'
     ]
   },
-  { label: 'Sumiços', kinds: ['user.ban', 'user.unban'] },
-  { label: 'Roles', kinds: ['user.set_role'] },
-  { label: 'Feitiços', kinds: ['config.set', 'config.reset'] },
+  { label: 'Feitiços', kinds: ['config.set', 'config.reset', 'config.expire'] },
   {
     label: 'Bares',
     kinds: [
@@ -38,6 +53,12 @@ const FILTERS = [
       'bar.start_trial',
       'bar.take_off_air',
       'bar.put_on_air',
+      'bar.export_contacts'
+    ]
+  },
+  {
+    label: 'Revisão',
+    kinds: [
       'bar.photo_approve',
       'bar.photo_reject',
       'bar.description_approve',
@@ -46,8 +67,20 @@ const FILTERS = [
       'bar.rating_comment_reject'
     ]
   },
-  { label: 'Jogos', kinds: ['event.update', 'event.delete', 'event.fix'] }
-] as const
+  { label: 'Jogos', kinds: ['event.update', 'event.delete', 'event.fix'] },
+  // As exceções por pessoa ainda não existem: por enquanto, os feitiços da IA.
+  {
+    label: 'IA',
+    kinds: ['config.set', 'config.reset', 'config.expire'],
+    targetIds: [
+      'ai.enabled',
+      'ai.recommender_enabled',
+      'ai.variant_weights',
+      'ai.limits'
+    ]
+  },
+  { label: 'Rotinas', kinds: ['system.run_job'] }
+]
 
 const TZ = BRASILIA_TIME_ZONE
 
@@ -86,84 +119,161 @@ function byDay(entries: GrimorioEntry[]) {
   return groups
 }
 
-function GrimorioPage() {
-  const { env, admin } = Route.useRouteContext()
-  const trpc = useTRPC()
-  const [filter, setFilter] = useState(0)
-  const kinds = FILTERS[filter]?.kinds
+/** O texto da busca só vai ao servidor depois de uma pausa na digitação. */
+function useDebounced(value: string, ms = 300) {
+  const [debounced, setDebounced] = useState(value)
+  useEffect(() => {
+    const timer = setTimeout(() => setDebounced(value), ms)
+    return () => clearTimeout(timer)
+  }, [value, ms])
+  return debounced
+}
 
+function GrimorioPage() {
+  const trpc = useTRPC()
+  const searchId = useId()
+  const [filter, setFilter] = useState(0)
+  const [text, setText] = useState('')
+  const [actorId, setActorId] = useState('')
+  const [openId, setOpenId] = useState<string | null>(null)
+  const q = useDebounced(text.trim())
+  const f = FILTERS[filter] ?? FILTERS[0]
+
+  const actors = useQuery({
+    ...trpc.grimorio.actors.queryOptions(),
+    meta: { errorToast: false }
+  })
   const query = useInfiniteQuery({
     ...trpc.grimorio.list.infiniteQueryOptions(
-      { kinds: kinds ? [...kinds] : undefined },
       {
-        getNextPageParam: (last) => last.nextCursor ?? undefined
-      }
+        kinds: f?.kinds ? [...f.kinds] : undefined,
+        targetIds: f?.targetIds ? [...f.targetIds] : undefined,
+        q: q || undefined,
+        actorId: actorId || undefined
+      },
+      { getNextPageParam: (last) => last.nextCursor ?? undefined }
     ),
+    placeholderData: (previous) => previous,
     meta: { errorToast: false }
   })
   const entries = query.data?.pages.flatMap((p) => p.entries) ?? []
+  const filtered = filter !== 0 || Boolean(q) || Boolean(actorId)
 
   return (
-    <HoudiniShell env={env} user={admin}>
-      <div className="hd-page" style={{ maxWidth: 1052 }}>
-        <PageHead
-          overline="Registro"
-          title="Grimório"
-          summary="Todo truque feito no Houdini fica escrito aqui: quem, quando, em quem e o que mudou."
-          actions={
-            <span className="hd-pill is-lg">
-              <Icon name="lock" size={16} />
-              só se escreve · nem admin apaga
+    <div className="hd-page hd-grim-page">
+      <PageHead
+        title="Grimório"
+        summary={
+          <>
+            <span className="hd-grim-wide">
+              Tudo que alguém fez no Houdini: quem, quando, em quem e o que
+              mudou.{' '}
             </span>
-          }
-        />
-        <fieldset className="hd-seg" aria-label="Filtrar por truque">
-          {FILTERS.map((f, index) => (
-            <button
-              key={f.label}
-              type="button"
-              aria-pressed={filter === index}
-              onClick={() => setFilter(index)}
-            >
-              {f.label}
-            </button>
-          ))}
-        </fieldset>
+            Só se escreve, ninguém apaga.
+          </>
+        }
+      />
 
-        {query.isError ? (
+      <div className="hd-grim-tools">
+        <div className="hd-grim-search">
+          <Icon name="search" size={16} />
+          <label htmlFor={searchId} className="hd-sr">
+            Buscar no Grimório
+          </label>
+          <input
+            id={searchId}
+            className="hd-input"
+            type="search"
+            placeholder="Pessoa, bar ou feitiço"
+            autoComplete="off"
+            enterKeyHint="search"
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+          />
+        </div>
+        <label className="hd-grim-who">
+          <span className="hd-sr">Quem fez</span>
+          <select
+            className="hd-input hd-select"
+            value={actorId}
+            onChange={(event) => setActorId(event.target.value)}
+          >
+            <option value="">Quem: todos</option>
+            {actors.data?.map((a) => (
+              <option key={a.id} value={a.id}>
+                {a.id === 'system' ? 'Houdini (sozinho)' : a.name}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+
+      <fieldset className="hd-grim-chips" aria-label="Filtrar por truque">
+        {FILTERS.map((item, index) => (
+          <button
+            key={item.label}
+            type="button"
+            aria-pressed={filter === index}
+            onClick={() => setFilter(index)}
+          >
+            {item.label}
+          </button>
+        ))}
+      </fieldset>
+
+      <div
+        className="hd-grim-days"
+        aria-busy={query.isFetching && !query.isFetchingNextPage}
+      >
+        {query.isError && !query.data ? (
           <div className="hd-card" role="alert">
-            {getUserFacingMessage(
-              query.error,
-              'Não foi possível abrir o Grimório.'
-            )}
+            <p style={{ margin: 0 }}>
+              {getUserFacingMessage(
+                query.error,
+                'Não foi possível abrir o Grimório.'
+              )}
+            </p>
+            <button
+              type="button"
+              className="hd-btn"
+              style={{ alignSelf: 'flex-start' }}
+              onClick={() => void query.refetch()}
+            >
+              Tentar de novo
+            </button>
           </div>
         ) : query.isLoading ? (
-          <div className="hd-skeleton" style={{ height: 200 }} />
+          <>
+            <div className="hd-skeleton" style={{ height: 24, width: 140 }} />
+            <div className="hd-skeleton" style={{ height: 260 }} />
+          </>
         ) : entries.length === 0 ? (
-          <p className="hd-empty is-dashed">Nenhum truque escrito ainda.</p>
+          <p className="hd-empty is-dashed">
+            {filtered
+              ? 'Nada escrito com esses filtros.'
+              : 'Nenhum truque escrito ainda.'}
+          </p>
         ) : (
           byDay(entries).map((group) => (
             <section
               key={group.label}
+              className="hd-grim-day"
               aria-label={group.label}
-              style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
             >
-              <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
-                <h2
-                  style={{
-                    font: '400 26px/1 var(--hd-display)',
-                    textTransform: 'uppercase'
-                  }}
-                >
-                  {group.label}
-                </h2>
-                {group.date ? (
-                  <span className="hd-mono hd-small">{group.date}</span>
-                ) : null}
-              </div>
-              <div className="hd-card" style={{ padding: '4px 20px', gap: 0 }}>
+              <h2 className="hd-grim-day-h">
+                {group.label}
+                {group.date ? <span>{group.date}</span> : null}
+              </h2>
+              <div className="hd-card hd-grim-card">
                 {group.entries.map((entry) => (
-                  <GrimorioRow key={entry.id} entry={entry} />
+                  <GrimorioRow
+                    key={entry.id}
+                    entry={entry}
+                    open={openId === entry.id}
+                    onToggle={() =>
+                      setOpenId((id) => (id === entry.id ? null : entry.id))
+                    }
+                  />
                 ))}
               </div>
             </section>
@@ -172,15 +282,14 @@ function GrimorioPage() {
         {query.hasNextPage ? (
           <button
             type="button"
-            className="hd-btn"
-            style={{ alignSelf: 'flex-start' }}
+            className="hd-btn hd-grim-more"
             disabled={query.isFetchingNextPage}
             onClick={() => void query.fetchNextPage()}
           >
-            {query.isFetchingNextPage ? 'Lendo…' : 'Páginas mais antigas'}
+            {query.isFetchingNextPage ? 'Lendo…' : 'Mais antigos'}
           </button>
         ) : null}
       </div>
-    </HoudiniShell>
+    </div>
   )
 }

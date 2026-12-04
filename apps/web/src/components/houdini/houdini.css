@@ -2140,11 +2140,6 @@ a.hd-row + a.hd-row {
   .hd-palette {
     margin-top: 72px;
   }
-
-  /* O alvo já está no texto; no celular a linha fica com hora, ladrilho e o quê. */
-  .hd-grim-target {
-    display: none;
-  }
 }
 
 /* ---------- Ampulheta (redesign) ---------- */
@@ -4128,6 +4123,309 @@ a.hd-row + a.hd-row {
 
   .hd-maint-btn {
     min-height: 48px;
+  }
+}
+
+/* ---------- Grimório (redesign) ---------- */
+
+.hd-grim-page {
+  max-width: 956px;
+}
+
+.hd-grim-tools {
+  display: flex;
+  gap: 12px;
+}
+
+.hd-grim-search {
+  position: relative;
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.hd-grim-search > svg {
+  position: absolute;
+  left: 16px;
+  color: var(--hd-muted);
+  pointer-events: none;
+}
+
+.hd-grim-search .hd-input {
+  min-height: 40px;
+  padding-left: 40px;
+  border-radius: 999px;
+}
+
+.hd-grim-who {
+  flex: 0 0 170px;
+}
+
+.hd-grim-who .hd-select {
+  min-height: 40px;
+  border-radius: 999px;
+}
+
+.hd-grim-chips {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  margin: -8px 0 0;
+  padding: 0;
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hd-grim-chips button {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hd-card);
+  color: var(--hd-fg);
+  box-shadow: inset 0 0 0 1px var(--hd-line2);
+  font: 500 14px / 1 var(--hd-sans);
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.hd-grim-chips button:active {
+  background: var(--hd-active);
+}
+
+.hd-grim-chips button[aria-pressed="true"] {
+  background: var(--hd-fg);
+  color: var(--hd-bg);
+  box-shadow: none;
+}
+
+.hd-grim-days {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  transition: opacity 150ms ease;
+}
+
+.hd-grim-days[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.hd-grim-day {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hd-grim-day-h {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 0 4px;
+  font: 600 14px / 1.2 var(--hd-sans);
+}
+
+.hd-grim-day-h span {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--hd-muted);
+}
+
+.hd-grim-card {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.hd-grim-item {
+  display: grid;
+  grid-template-columns: 52px 28px minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+  padding: 14px 16px;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.hd-grim-item + .hd-grim-item {
+  box-shadow: inset 0 1px 0 var(--hd-line);
+}
+
+.hd-grim-item[data-open] {
+  background: var(--hd-sel);
+}
+
+.hd-grim-when {
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-muted);
+  font: 500 13px / 1 var(--hd-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hd-grim-avatar {
+  width: 28px;
+  height: 28px;
+  font-size: 11px;
+}
+
+.hd-grim-body {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  flex-grow: 1;
+  min-width: 0;
+  padding-top: 4px;
+}
+
+.hd-grim-line {
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.hd-grim-line b {
+  font-weight: 600;
+}
+
+.hd-grim-target {
+  color: var(--hd-fg);
+  text-decoration: underline;
+  text-decoration-color: var(--hd-line2);
+  text-underline-offset: 3px;
+}
+
+.hd-grim-detail {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--hd-muted);
+  overflow-wrap: anywhere;
+}
+
+.hd-grim-detail[data-danger] {
+  color: var(--hd-live-text);
+}
+
+.hd-grim-meta {
+  display: none;
+  font: 400 12px / 1.4 var(--hd-mono);
+  color: var(--hd-muted);
+}
+
+.hd-grim-row .hd-grim-time {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--hd-muted);
+}
+
+.hd-grim-open {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+  cursor: auto;
+}
+
+.hd-grim-diff {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  border-radius: 10px;
+  background: var(--hd-card);
+  overflow: hidden;
+}
+
+.hd-grim-diff :is(th, td) {
+  padding: 10px 12px;
+  font-size: 13px;
+  font-weight: 400;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.hd-grim-diff :is(th, td) + :is(th, td) {
+  box-shadow: inset 1px 0 0 var(--hd-line);
+}
+
+.hd-grim-diff tbody tr {
+  box-shadow: inset 0 1px 0 var(--hd-line);
+}
+
+.hd-grim-diff thead th {
+  font-size: 12px;
+  color: var(--hd-muted);
+}
+
+.hd-grim-diff tr > :first-child {
+  width: 26%;
+}
+
+.hd-grim-foot {
+  margin: 0;
+  font-size: 12px;
+  color: var(--hd-muted);
+}
+
+.hd-grim-more {
+  align-self: flex-start;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-grim-item:hover {
+    background: var(--hd-hover);
+  }
+
+  .hd-grim-item[data-open]:hover {
+    background: var(--hd-sel);
+  }
+
+  .hd-grim-target:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .hd-grim-chips button:hover:not([aria-pressed="true"]) {
+    background: var(--hd-hover);
+  }
+}
+
+@media (max-width: 760px) {
+  .hd-grim-wide,
+  .hd-grim-who {
+    display: none;
+  }
+
+  .hd-grim-tools .hd-input {
+    min-height: 44px;
+  }
+
+  .hd-grim-chips {
+    margin-inline: -16px;
+    padding-inline: 16px;
+  }
+
+  .hd-grim-item {
+    grid-template-columns: 28px minmax(0, 1fr);
+    gap: 12px;
+  }
+
+  .hd-grim-when {
+    display: none;
+  }
+
+  .hd-grim-meta {
+    display: block;
+  }
+
+  .hd-grim-diff tr > :first-child {
+    width: 30%;
   }
 }
 
