@@ -769,6 +769,136 @@ a.hd-kpi:active {
   text-align: right;
 }
 
+/* Várias séries: azul, laranja, água, nesta ordem (validadas para
+   daltonismo com as três cruzando, nos dois temas). */
+.hd-lines {
+  --hd-s1: #257de0;
+  --hd-s2: #f47230;
+  --hd-s3: #00b894;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (prefers-color-scheme: dark) {
+  .hd-lines {
+    --hd-s1: #338ced;
+    --hd-s2: #e76624;
+    --hd-s3: #00a888;
+  }
+}
+
+.hd-lines [data-slot="1"] {
+  --hd-s: var(--hd-s1);
+}
+
+.hd-lines [data-slot="2"] {
+  --hd-s: var(--hd-s2);
+}
+
+.hd-lines [data-slot="3"] {
+  --hd-s: var(--hd-s3);
+}
+
+.hd-chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 18px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font: 500 13px / 1.3 var(--hd-sans);
+  color: var(--hd-body);
+}
+
+.hd-chart-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.hd-chart-legend i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--hd-s);
+}
+
+.hd-chart-legend b {
+  font-weight: 600;
+  color: var(--hd-fg);
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-chart-plot.is-lines {
+  gap: 0;
+  outline-offset: 3px;
+}
+
+.hd-chart-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.hd-chart-svg polyline {
+  fill: none;
+  stroke: var(--hd-s);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.hd-chart-cross {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--hd-line2);
+  pointer-events: none;
+}
+
+.hd-chart-dot {
+  position: absolute;
+  z-index: 1;
+  width: 9px;
+  height: 9px;
+  margin: 0 0 -4.5px -4.5px;
+  border-radius: 50%;
+  background: var(--hd-s);
+  box-shadow: 0 0 0 2px var(--hd-card);
+  pointer-events: none;
+}
+
+.hd-chart-tip.is-top {
+  top: 0;
+  bottom: auto;
+  gap: 4px;
+}
+
+.hd-chart-tip .row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.hd-chart-tip .row i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--hd-s);
+}
+
+.hd-chart-tip .row b {
+  margin-left: auto;
+  padding-left: 12px;
+}
+
 .hd-spark-line {
   flex: none;
   color: var(--hd-body);
@@ -980,7 +1110,8 @@ a.hd-kpi:active {
   color: var(--hd-fg);
 }
 
-.hd-num-fans {
+.hd-num-fans,
+.hd-num-mov {
   gap: 20px;
 }
 
@@ -1012,12 +1143,6 @@ a.hd-kpi:active {
   display: grid;
   grid-template-columns: minmax(0, 2fr) minmax(220px, 1fr);
   gap: 32px;
-}
-
-.hd-num-trio {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
 }
 
 .hd-num-pair {
@@ -1072,7 +1197,6 @@ a.hd-kpi:active {
 
 @media (max-width: 900px) {
   .hd-num-fans-body,
-  .hd-num-trio,
   .hd-num-pair {
     grid-template-columns: minmax(0, 1fr);
   }
