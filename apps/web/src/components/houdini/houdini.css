@@ -6355,7 +6355,7 @@ a.hd-bs-row:active {
   cursor: pointer;
 }
 
-.hd-palette-item > svg {
+.hd-palette .hd-palette-item > svg {
   flex-shrink: 0;
   color: var(--hd-muted);
 }
