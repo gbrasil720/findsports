@@ -5,7 +5,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { inferRouterOutputs } from '@trpc/server'
 import { useState } from 'react'
 
-import { BarChart, HBars } from '@/components/houdini/charts'
+import { BarChart, bucket, HBars } from '@/components/houdini/charts'
 import { downloadCsv, toCsv } from '@/components/houdini/csv'
 import { PageHead } from '@/components/houdini/shell'
 import { useTRPC } from '@/utils/trpc'
@@ -95,7 +95,10 @@ function NumerosPage() {
     placeholderData: (previous) => previous
   })
   const n = numbers.data
-  const period = PERIODS.find((p) => p.days === days)?.label ?? ''
+  // Enquanto o período novo carrega, os rótulos e a planilha são os da
+  // resposta à vista, não os do botão marcado.
+  const shown = n?.days ?? days
+  const period = PERIODS.find((p) => p.days === shown)?.label ?? ''
 
   return (
     <div className="hd-page">
@@ -118,9 +121,9 @@ function NumerosPage() {
             <button
               type="button"
               className="hd-btn"
-              disabled={!n}
+              disabled={!n || numbers.isPlaceholderData}
               onClick={() =>
-                n && downloadCsv(`onside-numeros-${days}d.csv`, planilha(n))
+                n && downloadCsv(`onside-numeros-${n.days}d.csv`, planilha(n))
               }
             >
               Baixar planilha
@@ -177,11 +180,13 @@ function NumerosPage() {
             </div>
             <div className="hd-num-fans-body">
               <div>
-                <p className="hd-num-label">Novos por dia</p>
+                <p className="hd-num-label">
+                  Novos por {bucket(n.series.fans).unit}
+                </p>
                 <BarChart
                   points={n.series.fans}
                   unit="torcedores"
-                  label="Torcedores novos por dia"
+                  label={`Torcedores novos por ${bucket(n.series.fans).unit}`}
                   height={170}
                 />
               </div>
@@ -325,7 +330,9 @@ function Funil({ funnel }: { funnel: Numeros['funnel'] }) {
         <li key={s.key}>
           <span>{s.label}</span>
           <span className="track" aria-hidden="true">
-            <span style={{ width: `${(s.n / top) * 100}%` }} />
+            {s.n > 0 ? (
+              <span style={{ width: `${(s.n / top) * 100}%` }} />
+            ) : null}
           </span>
           <span className="hd-mono">{num.format(s.n)}</span>
           <span className="hd-mono pct">
