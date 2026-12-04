@@ -82,6 +82,7 @@ export const ICON_PATHS = {
   search: 'M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14 M20 20l-4-4',
   menu: 'M4 6h16 M4 12h16 M4 18h16',
   text: 'M6 7h12 M6 12h12 M6 17h8',
+  more: 'M5 12h.01 M12 12h.01 M19 12h.01',
   chat: 'M4 5h16v11H9l-5 4Z M8 9h8 M8 12h5',
   next: 'M9 6l6 6-6 6',
   prev: 'M15 6l-6 6 6 6',
