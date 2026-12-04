@@ -32,7 +32,8 @@ export const ADMIN_ACTION_KINDS = [
   'bar.rating_comment_reject',
   'bar.export_contacts',
   'ad.set_numbers',
-  'weekly_game.confirm_channels'
+  'weekly_game.confirm_channels',
+  'ai.override'
 ] as const
 
 export type AdminActionKind = (typeof ADMIN_ACTION_KINDS)[number]

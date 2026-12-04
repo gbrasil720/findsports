@@ -29,7 +29,10 @@ export async function readOverride(
   now = new Date(),
   exec: Exec = db
 ): Promise<ActiveOverride | null> {
-  const result = await exec.execute<{ rule: 'off' | 'variant'; variant: string | null }>(sql`
+  const result = await exec.execute<{
+    rule: 'off' | 'variant'
+    variant: string | null
+  }>(sql`
     SELECT rule, variant FROM ai_override
     WHERE user_id = ${userId} AND feature = ${feature} AND revoked_at IS NULL
       AND (expires_at IS NULL OR expires_at > ${now})

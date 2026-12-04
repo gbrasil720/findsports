@@ -31,12 +31,12 @@ import {
   type Proposal
 } from '../lib/ai/events'
 import { assignVariant, chatAllowance } from '../lib/ai/limits'
+import { CHAT_MODELS, type ChatVariant } from '../lib/ai/models'
 import {
   applyOverride,
   OVERRIDE_VARIANTS,
   readOverride
 } from '../lib/ai/overrides'
-import { CHAT_MODELS, type ChatVariant } from '../lib/ai/models'
 import {
   AiBlockedError,
   type AiCall,
