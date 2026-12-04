@@ -11,13 +11,19 @@ import {
 } from 'drizzle-orm/pg-core'
 import { bar, sport, team } from './platform'
 
-/** De onde saiu um jogo do catálogo: a página lida ou o calendário. */
+/** De onde saiu um jogo do catálogo: a página lida, o calendário ou o Houdini. */
 export type WeeklyGameSource = {
-  /** `football-data` (calendário) ou `search` (busca + leitura + IA). */
-  kind: 'football-data' | 'search'
+  /**
+   * `football-data` (calendário), `search` (busca + leitura + IA) ou
+   * `houdini` (canal conferido à mão; a rotina não regrava o jogo).
+   */
+  kind: 'football-data' | 'search' | 'houdini'
   url: string | null
   /** Canais que essa fonte deu para o jogo, como ela escreveu. */
   channels: string[]
+  /** Só na `houdini`: quem conferiu e quando (ISO). */
+  by?: string
+  at?: string
 }
 
 /**
