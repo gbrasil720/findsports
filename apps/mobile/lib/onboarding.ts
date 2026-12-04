@@ -69,6 +69,18 @@ export const FLOW: Step[] = [
   }
 ]
 
+/**
+ * O passo de cada rota em `user.onboarding_progress` (Houdini, Pessoas). As
+ * boas-vindas não contam.
+ */
+export const PROGRESS_KEYS = {
+  sports: 'esportes',
+  teams: 'times',
+  location: 'onde',
+  distance: 'raio',
+  review: 'confere'
+} as const
+
 /** O passo pelo caminho (`/onboarding/teams` → 2). */
 export function stepOf(pathname: string) {
   const route = pathname.replace(/^\/onboarding\/?/, '').split('/')[0]
