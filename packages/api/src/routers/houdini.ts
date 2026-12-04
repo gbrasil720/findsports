@@ -298,7 +298,7 @@ export const houdiniRouter = router({
    * fila da Revisão e a execução da IA presa.
    */
   pedeAMao: adminProcedure.query(async () => {
-    const [pastDue, drift, endingToday, jobs, review, stuckAi] =
+    const [pastDue, drift, endingToday, [later], jobs, review, stuckAi] =
       await Promise.all([
         db
           .select({ id: bar.id, name: bar.name, plan: subscription.plan })
@@ -337,11 +337,32 @@ export const houdiniRouter = router({
           )
           .orderBy(sql`${subscription.currentPeriodEnd} ASC NULLS FIRST`)
           .limit(PEDE_LIMIT),
+        // Os que acabam depois de hoje, ainda nesta semana: contados aqui, e
+        // não pela diferença com o card do topo (a lista de hoje tem teto).
+        db
+          .select({ n: sql<number>`count(*)::int` })
+          .from(bar)
+          .innerJoin(subscription, eq(subscription.barId, bar.id))
+          .where(
+            and(
+              eq(bar.isActive, true),
+              trialEndingThisWeek,
+              sql`COALESCE(${spDaysUntilEnd}, 0) > 0`
+            )
+          ),
         failedJobs(),
         reviewQueue(),
         stuckAiRuns()
       ])
-    return { pastDue, drift, endingToday, jobs, review, stuckAi }
+    return {
+      pastDue,
+      drift,
+      endingToday,
+      endingLater: later?.n ?? 0,
+      jobs,
+      review,
+      stuckAi
+    }
   }),
 
   /**

@@ -300,7 +300,7 @@ integrationTest(
         commentReview: 'pending'
       })
 
-      const { pastDue, drift, endingToday, review, stuckAi } =
+      const { pastDue, drift, endingToday, endingLater, review, stuckAi } =
         await caller.houdini.pedeAMao()
       expect(review.descriptions).toBeGreaterThanOrEqual(1)
       expect(review.comments).toBeGreaterThanOrEqual(1)
@@ -316,6 +316,10 @@ integrationTest(
       expect(endingToday.some((b) => b.id === later.barId)).toBe(false)
 
       const overview = await caller.houdini.overview()
+      expect(endingLater).toBeGreaterThanOrEqual(1)
+      // Os de hoje e os de depois somam a semana (a lista de hoje tem teto).
+      if (endingToday.length < 20)
+        expect(endingToday.length + endingLater).toBe(overview.testesAcabando)
       expect(overview.bars.novos).toBeGreaterThanOrEqual(seeds.length)
       expect(overview.revisao).toBe(
         review.photos + review.descriptions + review.comments
