@@ -135,6 +135,7 @@ export default function CadastroBar() {
     if (step === 'receipt' || preview) return
     progress.mutate({
       flow: 'pub',
+      sentAt: Date.now(),
       step: PROGRESS_KEYS[step],
       skipped: [
         ...(index > 2 && amenities.length === 0

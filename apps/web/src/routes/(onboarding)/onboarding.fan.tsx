@@ -160,6 +160,7 @@ function FanOnboarding() {
     if (!key) return
     progress.mutate({
       flow: 'fan',
+      sentAt: Date.now(),
       step: key,
       skipped: step > 2 && selectedTeams.length === 0 ? ['times'] : []
     })

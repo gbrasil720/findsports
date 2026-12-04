@@ -137,6 +137,7 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     const passedTeams = stepOf(pathname) > stepOf('/onboarding/teams')
     progress.mutate({
       flow: 'fan',
+      sentAt: Date.now(),
       step: PROGRESS_KEYS[route],
       skipped: passedTeams && choices.teams.length === 0 ? ['times'] : []
     })
