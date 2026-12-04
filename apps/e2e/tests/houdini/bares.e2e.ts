@@ -37,13 +37,18 @@ test('admin busca um bar e vê plano, situação e o link do Stripe', async ({
   const row = rows.filter({ hasText: nameOf(active.barId) })
   await expect(row).toContainText('Pro')
   await expect(row).toContainText('cartão')
-  // A ficha abre ao lado, sem trocar de página.
+  // A ficha abre ao lado, sem trocar de página (no celular, por cima da lista).
+  await row.click()
+  await expect(page).toHaveURL(/\/houdini\/bares/)
   await expect(panel).toContainText(nameOf(active.barId))
   await expect(panel).toContainText('No ar · Pro')
   await expect(panel.getByRole('link', { name: 'Stripe' })).toHaveAttribute(
     'href',
     `https://dashboard.stripe.com/test/subscriptions/${stripeId}`
   )
+  // No celular a ficha cobre a lista e volta pelo "Bares" do topo.
+  const back = panel.getByRole('button', { name: 'Bares' })
+  if (await back.isVisible()) await back.click()
 
   // Pelo id: teste vencido não dá plano, por mais que a linha diga Elite.
   await search.fill(expired.barId)
@@ -52,8 +57,10 @@ test('admin busca um bar e vê plano, situação e o link do Stripe', async ({
   await expect(row).toHaveCount(0)
   await expect(expiredRow).toContainText('Sem plano')
   await expect(expiredRow).toContainText('teste acabou')
+  await expiredRow.click()
   await expect(panel).toContainText(nameOf(expired.barId))
   await expect(panel.getByRole('link', { name: 'Stripe' })).toHaveCount(0)
+  if (await back.isVisible()) await back.click()
 
   // Os filtros contam a mesma busca: o vencido está em teste e no ar.
   await expect(page.getByRole('button', { name: /^Em teste/ })).toContainText(
