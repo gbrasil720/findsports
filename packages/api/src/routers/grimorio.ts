@@ -1,9 +1,10 @@
-import { and, db, eq, inArray, sql } from '@findsports_oficial/db'
+import { and, db, eq, inArray, or, sql } from '@findsports_oficial/db'
 import { ADMIN_ACTION_KINDS } from '@findsports_oficial/db/admin-action'
 import { adminAction } from '@findsports_oficial/db/schema/houdini'
 import { z } from 'zod'
 
 import { adminProcedure, router } from '../index'
+import { escapeLike } from '../lib/escape-like'
 
 const PAGE = 100
 
@@ -36,6 +37,12 @@ export const grimorioRouter = router({
           .enum(['user', 'bar', 'event', 'config', 'job'])
           .optional(),
         targetId: z.string().max(255).optional(),
+        /** Mais de um alvo: o filtro IA são as chaves `ai.*` dos feitiços. */
+        targetIds: z.array(z.string().max(255)).max(20).optional(),
+        /** Busca no alvo (e-mail, bar, chave) e em quem fez. */
+        q: z.string().trim().max(120).optional(),
+        /** Só o que este admin fez. */
+        actorId: z.string().max(255).optional(),
         /** Cursor `nextCursor` da página anterior: `<instante ISO>|<id>`. */
         cursor: z.string().max(120).nullish(),
         limit: z.number().int().min(1).max(PAGE).default(PAGE)
@@ -56,6 +63,16 @@ export const grimorioRouter = router({
             input.targetId
               ? eq(adminAction.targetId, input.targetId)
               : undefined,
+            input.targetIds?.length
+              ? inArray(adminAction.targetId, input.targetIds)
+              : undefined,
+            input.q
+              ? or(
+                  sql`${adminAction.targetLabel} ILIKE ${`%${escapeLike(input.q)}%`} ESCAPE '\\'`,
+                  sql`${adminAction.actorName} ILIKE ${`%${escapeLike(input.q)}%`} ESCAPE '\\'`
+                )
+              : undefined,
+            input.actorId ? eq(adminAction.actorId, input.actorId) : undefined,
             cursorBefore(input.cursor)
           )
         )
@@ -70,5 +87,17 @@ export const grimorioRouter = router({
         nextCursor:
           hasMore && last ? `${last.createdAt.toISOString()}|${last.id}` : null
       }
-    })
+    }),
+
+  /** Quem já fez algo no Houdini, para o filtro "Quem": o nome mais recente. */
+  actors: adminProcedure.query(async () => {
+    const rows = await db
+      .selectDistinctOn([adminAction.actorId], {
+        id: adminAction.actorId,
+        name: adminAction.actorName
+      })
+      .from(adminAction)
+      .orderBy(adminAction.actorId, sql`${adminAction.createdAt} DESC`)
+    return rows.sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+  })
 })
