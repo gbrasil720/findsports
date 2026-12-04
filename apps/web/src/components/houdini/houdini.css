@@ -745,6 +745,17 @@ a.hd-kpi:active {
   background: var(--hd-fg);
 }
 
+/* Hoje ainda não acabou: a barra é o contorno tracejado. */
+.hd-chart-col[data-partial] .hd-chart-bar {
+  border: 1.5px dashed var(--hd-bar);
+  border-bottom: 0;
+  background: transparent;
+}
+
+.hd-chart-col[data-partial][data-on] .hd-chart-bar {
+  border-color: var(--hd-fg);
+}
+
 .hd-chart-tip {
   position: absolute;
   z-index: 2;
@@ -867,6 +878,10 @@ a.hd-kpi:active {
   stroke-linejoin: round;
   stroke-linecap: round;
   vector-effect: non-scaling-stroke;
+}
+
+.hd-chart-svg polyline.is-partial {
+  stroke-dasharray: 4 4;
 }
 
 .hd-chart-cross {

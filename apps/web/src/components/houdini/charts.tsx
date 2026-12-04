@@ -67,6 +67,22 @@ function usePlotHover(length: number) {
   }
 }
 
+/**
+ * O último ponto é hoje (ou a semana de hoje), que ainda não acabou: a dica
+ * diz "até agora", e o gráfico o desenha tracejado.
+ */
+export function whenLabel(
+  day: string,
+  index: number,
+  length: number,
+  unit: 'dia' | 'semana'
+) {
+  const last = index === length - 1
+  if (unit === 'semana')
+    return `semana de ${short(day)}${last ? ', até agora' : ''}`
+  return last ? 'hoje, até agora' : longDay(day)
+}
+
 /** Rótulos do eixo de baixo: uns cinco, e o último diz até hoje. */
 function XLabels({
   points,
@@ -180,6 +196,7 @@ export function BarChart({
             key={p.day}
             className="hd-chart-col"
             data-on={hover === i || undefined}
+            data-partial={i === points.length - 1 || undefined}
             onPointerEnter={() => setHover(i)}
           >
             {p.n > 0 ? (
@@ -200,11 +217,7 @@ export function BarChart({
               transform: `translateX(${tipShift(hover, points.length)})`
             }}
           >
-            <span>
-              {unit === 'semana'
-                ? `semana de ${short(current.day)}`
-                : longDay(current.day)}
-            </span>
+            <span>{whenLabel(current.day, hover, points.length, unit)}</span>
             <b>{tip ? tip(current.n) : `${format(current.n)} ${noun}`}</b>
           </span>
         ) : null}
@@ -318,15 +331,21 @@ export function LineChart({
             preserveAspectRatio="none"
             aria-hidden="true"
           >
-            {series.map((s, i) => (
-              <polyline
-                key={s.key}
-                data-slot={i + 1}
-                points={s.points
-                  .map((p, j) => `${x(j).toFixed(2)},${y(p.n).toFixed(2)}`)
-                  .join(' ')}
-              />
-            ))}
+            {series.map((s, i) => {
+              const xy = s.points.map(
+                (p, j) => `${x(j).toFixed(2)},${y(p.n).toFixed(2)}`
+              )
+              // O último trecho chega a hoje, que ainda não acabou: tracejado.
+              return (
+                <g key={s.key} data-slot={i + 1}>
+                  <polyline points={xy.slice(0, -1).join(' ')} />
+                  <polyline
+                    className="is-partial"
+                    points={xy.slice(-2).join(' ')}
+                  />
+                </g>
+              )
+            })}
           </svg>
           {hover !== null
             ? series.map((s, i) => (
@@ -357,11 +376,7 @@ export function LineChart({
                 transform: `translateX(${tipShift(hover, days.length)})`
               }}
             >
-              <span>
-                {unit === 'semana'
-                  ? `semana de ${short(current.day)}`
-                  : longDay(current.day)}
-              </span>
+              <span>{whenLabel(current.day, hover, days.length, unit)}</span>
               {series.map((s, i) => (
                 <span key={s.key} className="row" data-slot={i + 1}>
                   <i aria-hidden="true" />

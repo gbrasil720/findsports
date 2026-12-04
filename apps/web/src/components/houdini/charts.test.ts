@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { bucket, niceMax, tipShift } from './charts'
+import { bucket, niceMax, tipShift, whenLabel } from './charts'
 
 const days = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
@@ -31,4 +31,13 @@ test('dica encosta na borda perto das pontas', () => {
   expect(tipShift(0, 30)).toBe('0')
   expect(tipShift(15, 30)).toBe('-50%')
   expect(tipShift(29, 30)).toBe('-100%')
+})
+
+test('o último ponto é hoje e diz até agora', () => {
+  expect(whenLabel('2026-12-03', 28, 30, 'dia')).toBe('qui, 03/12')
+  expect(whenLabel('2026-12-04', 29, 30, 'dia')).toBe('hoje, até agora')
+  expect(whenLabel('2026-11-30', 52, 53, 'semana')).toBe(
+    'semana de 30/11, até agora'
+  )
+  expect(whenLabel('2026-11-23', 51, 53, 'semana')).toBe('semana de 23/11')
 })
