@@ -252,6 +252,7 @@ export const houdiniRouter = router({
     const columns = {
       id: bar.id,
       name: bar.name,
+      neighborhood: bar.neighborhood,
       plan: subscription.plan,
       currentPeriodEnd: subscription.currentPeriodEnd,
       // Pix escolhido no teste, à espera do fim dele para autorizar: o bar
