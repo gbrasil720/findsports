@@ -377,7 +377,21 @@ integrationTest(
         weekStart: '2027-03-01',
         games: 1,
         withChannel: 1,
-        stoppedByBudget: false
+        stoppedByBudget: false,
+        errorCount: 0
+      })
+      // O resultado por campeonato, para a tela do Houdini.
+      expect(
+        'byChampionship' in result &&
+          result.byChampionship.find((c) => c.championship === championship)
+      ).toMatchObject({
+        bars: 1,
+        always: false,
+        footballData: false,
+        games: 1,
+        searchGames: 1,
+        pages: 1,
+        error: null
       })
       expect(calls).toContain('página')
       const rows = await db
