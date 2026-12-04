@@ -97,3 +97,61 @@ integrationTest('bastidores é só de admin', async () => {
   await expect(caller.bastidores.status()).rejects.toThrow()
   await expect(caller.bastidores.run({ job: 'bar_plans' })).rejects.toThrow()
 })
+
+integrationTest(
+  'status traz as 14 últimas execuções e "rodou com erros" pede atenção',
+  async () => {
+    const { db, appRouter } = await load()
+    const caller = appRouter.createCaller(
+      contextFor(crypto.randomUUID(), 'admin')
+    )
+    const desde = new Date()
+    const at = (minutesAgo: number) =>
+      new Date(desde.getTime() - minutesAgo * 60_000)
+    try {
+      await db.insert(jobRun).values([
+        // 15 em ordem antes: só as 14 mais novas voltam.
+        ...Array.from({ length: 15 }, (_, i) => ({
+          job: 'weekly_games',
+          trigger: 'cron' as const,
+          startedAt: at(100 + i),
+          ok: true,
+          result: { skipped: 'fora do dia' }
+        })),
+        {
+          job: 'weekly_games',
+          trigger: 'cron' as const,
+          startedAt: at(10),
+          ok: false,
+          error: '/ai/websearch/ 500'
+        },
+        // Buscou 30 vezes e o modelo não leu nada: rodou com erros.
+        {
+          job: 'weekly_games',
+          trigger: 'houdini' as const,
+          startedAt: at(1),
+          ok: true,
+          result: { mode: 'catalog', searches: 30, pages: 30, extractions: 0 }
+        }
+      ])
+      const status = await caller.bastidores.status()
+      const weekly = status.jobs.find((j) => j.job === 'weekly_games')
+      expect(weekly?.recent).toHaveLength(14)
+      expect(weekly?.recent.slice(0, 3).map((r) => r.outcome)).toEqual([
+        'errors',
+        'failed',
+        'skipped'
+      ])
+      expect(weekly?.lastWork).toMatchObject({ trigger: 'houdini' })
+      // A última que trabalhou não lançou erro, mas não leu nada.
+      expect(weekly?.state).toBe('warn')
+      expect(status.jobs.find((j) => j.job === 'media_cleanup')).toBeDefined()
+    } finally {
+      await db
+        .delete(jobRun)
+        .where(
+          and(eq(jobRun.job, 'weekly_games'), gte(jobRun.startedAt, at(200)))
+        )
+    }
+  }
+)
