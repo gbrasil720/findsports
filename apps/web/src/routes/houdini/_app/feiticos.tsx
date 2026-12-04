@@ -65,6 +65,24 @@ function remaining(expiresAt: string, now = Date.now()) {
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
+/** O aviso depois de gravar: o que mudou e por quanto tempo. */
+function doneMessage(
+  key: string,
+  value: unknown,
+  minutes: number | null | undefined
+) {
+  if (key === 'app.maintenance') {
+    return (value as Maintenance).on
+      ? 'App em manutenção.'
+      : 'App de volta ao ar.'
+  }
+  const por = PRAZOS.find((p) => p.minutes === minutes && minutes)
+  const name = spellInfo(key).name
+  const state =
+    typeof value === 'boolean' ? (value ? 'ligado' : 'desligado') : 'lançado'
+  return `${name}: ${state}${por ? ` por ${por.label}` : ''}.`
+}
+
 function useSpellMutations(onDone: () => void) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
@@ -72,8 +90,8 @@ function useSpellMutations(onDone: () => void) {
     queryClient.invalidateQueries({ queryKey: trpc.appConfig.list.queryKey() })
   const set = useMutation(
     trpc.appConfig.set.mutationOptions({
-      onSuccess: async (r) => {
-        toast.success(`${spellInfo(r.key).name}: feito.`)
+      onSuccess: async (r, input) => {
+        toast.success(doneMessage(r.key, input.value, input.expiresInMinutes))
         onDone()
         await reload()
       },
@@ -277,8 +295,8 @@ function SpellRow({
   const isBool = typeof spell.valor === 'boolean'
   const text = (
     <span className="hd-spell-text">
-      <span className="hd-spell-name" id={nameId}>
-        {info.name} <SpellTag spell={spell} />
+      <span className="hd-spell-name">
+        <span id={nameId}>{info.name}</span> <SpellTag spell={spell} />
       </span>
       <span className="hd-spell-phrase">{info.phrase(spell.valor)}</span>
       <code className="hd-spell-key">{spell.key}</code>
