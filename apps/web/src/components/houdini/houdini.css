@@ -7969,7 +7969,10 @@ a.hd-bs-row:active {
   transform: scale(0.97);
 }
 
+/* Posicionado: o texto de leitor de tela (absoluto) das células fica dentro do
+   recorte, senão alarga a página no celular. */
 .hd-ia-scroll {
+  position: relative;
   overflow-x: auto;
   overscroll-behavior-x: contain;
 }
@@ -8375,6 +8378,11 @@ a.hd-bs-row:active {
 
   .hd-ia-legend dl {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Pares longos (tokens, tempos) quebram no ponto em vez de alargar a tela. */
+  .hd-ia-arms td {
+    white-space: normal;
   }
 
   .hd-ia-ov-hd {
