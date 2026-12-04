@@ -1,6 +1,11 @@
 import { auth } from '@findsports_oficial/auth'
 import { db, eq, sql } from '@findsports_oficial/db'
 import { HOUSE_OFFER_MAX_LENGTH } from '@findsports_oficial/db/house-offer'
+import {
+  ONBOARDING_STEP_KEYS,
+  type OnboardingStepKey,
+  onboardingSteps
+} from '@findsports_oficial/db/onboarding-steps'
 import { user } from '@findsports_oficial/db/schema/auth'
 import {
   bar,
@@ -12,7 +17,12 @@ import { env } from '@findsports_oficial/env/server'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
-import { fanProcedure, pubProcedure, router } from '../index'
+import {
+  fanProcedure,
+  protectedProcedure,
+  pubProcedure,
+  router
+} from '../index'
 import {
   MAX_AMENITY_IDS,
   MAX_SCREEN_COUNT,
@@ -23,6 +33,7 @@ import {
   motivoTelefoneInvalido,
   UF_SIGLAS
 } from '../lib/bar-profile-validation'
+import { fromApp } from '../lib/client-app'
 import {
   favoriteTeamIdsSchema,
   replaceFavoriteTeams
@@ -89,7 +100,59 @@ async function expireSessionCache(headers: Headers | undefined) {
   }
 }
 
+const stepKey = z.enum(
+  ONBOARDING_STEP_KEYS as [OnboardingStepKey, ...OnboardingStepKey[]]
+)
+
 export const onboardingRouter = router({
+  /**
+   * Onde o onboarding está (Houdini, Pessoas): web e app mandam a cada
+   * avanço o passo atual e os pulados, e só isso. Idempotente: o mesmo
+   * pedido grava o mesmo estado (com a hora nova). Conta que já concluiu,
+   * ou de outro papel, não grava nada e não recusa: a tela não espera
+   * resposta.
+   */
+  saveProgress: protectedProcedure
+    .input(
+      z.object({
+        flow: z.enum(['fan', 'pub']),
+        step: stepKey,
+        skipped: z.array(stepKey).max(6).default([])
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const via = fromApp(ctx.headers) ? 'app' : 'web'
+      const keys = onboardingSteps(input.flow, via).map((s) => s.key)
+      const at = keys.indexOf(input.step)
+      if (at < 0 || input.skipped.some((k) => keys.indexOf(k) < 0)) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Passo fora deste onboarding.'
+        })
+      }
+      if (ctx.session.user.role !== input.flow) return { saved: false }
+      // Só os pulados antes do atual: o resto ainda não aconteceu.
+      const skipped = [...new Set(input.skipped)].filter(
+        (k) => keys.indexOf(k) < at
+      )
+      const rows = await db
+        .update(user)
+        .set({
+          onboardingProgress: {
+            flow: input.flow,
+            via,
+            step: input.step,
+            skipped,
+            at: new Date().toISOString()
+          }
+        })
+        .where(
+          sql`${user.id} = ${ctx.session.user.id} AND NOT ${user.onboardingCompleted}`
+        )
+        .returning({ id: user.id })
+      return { saved: rows.length > 0 }
+    }),
+
   // A revisão do cadastro só promete o teste a quem vai ganhá-lo.
   trialAvailable: pubProcedure.query(async ({ ctx }) => ({
     trial: !(await trialAlreadyGranted(trialEmailHash(ctx.session.user.email)))
