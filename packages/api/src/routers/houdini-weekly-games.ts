@@ -1,5 +1,6 @@
 import { db, desc, eq, sql } from '@findsports_oficial/db'
 import { recordAdminAction } from '@findsports_oficial/db/admin-action'
+import { brasiliaDayStart } from '@findsports_oficial/db/event-window'
 import { aiRun } from '@findsports_oficial/db/schema/ai'
 import { jobRun } from '@findsports_oficial/db/schema/houdini'
 import {
@@ -67,13 +68,13 @@ export const houdiniWeeklyGamesRouter = router({
         .where(
           sql`${aiRun.feature} = 'weekly_games' AND ${aiRun.createdAt} >= ${window.monthStart} AND ${aiRun.createdAt} < ${window.nextMonth}`
         ),
-      // As execuções que trabalharam neste mês (o "fora do dia" do cron não
-      // diz nada).
+      // As execuções que trabalharam neste mês e nesta semana (o "fora do
+      // dia" do cron não diz nada).
       db
         .select()
         .from(jobRun)
         .where(
-          sql`${jobRun.job} = 'weekly_games' AND ${jobRun.startedAt} >= ${window.monthStart} AND (${jobRun.result} IS NULL OR NOT (${jobRun.result} ? 'skipped'))`
+          sql`${jobRun.job} = 'weekly_games' AND ${jobRun.startedAt} >= ${new Date(Math.min(window.monthStart.getTime(), brasiliaDayStart(week.monday).getTime()))} AND (${jobRun.result} IS NULL OR NOT (${jobRun.result} ? 'skipped'))`
         )
         .orderBy(desc(jobRun.startedAt))
         .limit(20)

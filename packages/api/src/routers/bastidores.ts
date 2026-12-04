@@ -13,7 +13,8 @@ import {
   lastJobWork,
   nextScheduledRun,
   recentJobRuns,
-  runJob
+  runJob,
+  runOutcome
 } from '../lib/jobs'
 
 /**
@@ -99,9 +100,11 @@ export const bastidoresRouter = router({
             const last = recent.get(job) ?? []
             const run = last[0] ?? null
             // A que trabalhou costuma estar entre as recentes; senão, o banco.
-            const work =
-              last.find((r) => r.outcome !== 'skipped') ??
-              (run ? await lastJobWork(job) : null)
+            let work = last.find((r) => r.outcome !== 'skipped') ?? null
+            if (!work && run) {
+              const older = await lastJobWork(job)
+              if (older) work = { ...older, outcome: runOutcome(older) }
+            }
             return {
               job,
               lastRun: run,
