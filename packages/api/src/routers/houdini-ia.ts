@@ -680,6 +680,7 @@ export const houdiniIaRouter = router({
         useful: boolean
         feedback: number | null
         actions: number
+        action_kinds: string[]
         user_id: string | null
         user_name: string | null
         user_email: string | null
@@ -688,6 +689,10 @@ export const houdiniIaRouter = router({
           r.served_model, r.status, r.latency_ms, r.tokens_in, r.tokens_out,
           r.cost_usd::float8 AS cost, r.useful, r.feedback,
           (SELECT count(*)::int FROM ai_action a WHERE a.run_id = r.run_id) AS actions,
+          (
+            SELECT coalesce(array_agg(DISTINCT a.kind), '{}')
+            FROM ai_action a WHERE a.run_id = r.run_id
+          ) AS action_kinds,
           r.user_id, u.name AS user_name, u.email AS user_email
         FROM ai_run r
         LEFT JOIN "user" u ON u.id = r.user_id
@@ -712,6 +717,7 @@ export const houdiniIaRouter = router({
           useful: r.useful,
           feedback: r.feedback,
           actions: r.actions,
+          actionKinds: r.action_kinds,
           userId: r.user_id,
           userName: r.user_name,
           userEmail: r.user_email
