@@ -196,3 +196,79 @@ integrationTest(
     }
   }
 )
+
+integrationTest(
+  'filtros da lista com os números, jogos em 30 dias e a ficha ao lado',
+  async () => {
+    const name = `Filtro ${crypto.randomUUID()}`
+    const trial = await seedBar(
+      'elite',
+      'trialing',
+      new Date(Date.now() + DAY),
+      {
+        name: `${name} teste`
+      }
+    )
+    const paying = await seedBar('pro', 'active', new Date(Date.now() + DAY), {
+      name: `${name} pagando`
+    })
+    const sportId = crypto.randomUUID()
+    try {
+      await paying.db
+        .update(bar)
+        .set({ isActive: false })
+        .where(eq(bar.id, paying.barId))
+      await trial.db.insert(sport).values({
+        id: sportId,
+        name: `Esporte ${sportId}`,
+        slug: `integration-${sportId}`
+      })
+      // Dois nos últimos 30 dias, um de 40 dias atrás e um por vir.
+      await trial.db.insert(event).values(
+        [-DAY, -2 * DAY, -40 * DAY, DAY].map((offset) => ({
+          barId: trial.barId,
+          sportId,
+          championship: `Campeonato ${offset}`,
+          startsAt: new Date(Date.now() + offset)
+        }))
+      )
+      const caller = await admin()
+
+      const all = await caller.adminBars.list({ search: name })
+      expect(all.counts).toEqual({
+        all: 2,
+        live: 1,
+        trial: 1,
+        paying: 1,
+        off: 1
+      })
+      expect(all.bars.find((b) => b.id === trial.barId)?.games30d).toBe(2)
+
+      for (const [status, id] of [
+        ['live', trial.barId],
+        ['trial', trial.barId],
+        ['paying', paying.barId],
+        ['off', paying.barId]
+      ] as const) {
+        const result = await caller.adminBars.list({ search: name, status })
+        expect(
+          result.bars.map((b) => b.id),
+          status
+        ).toEqual([id])
+        expect(result.matched).toBe(1)
+        // Os números não mudam com o filtro.
+        expect(result.counts.all).toBe(2)
+      }
+
+      const ficha = await caller.adminBars.ficha({ barId: trial.barId })
+      expect(ficha.games30d).toBe(2)
+      expect(ficha.billingInterval).toBe('month')
+      expect(ficha.lastGame?.title).toBe(`Campeonato ${-DAY}`)
+      expect(ficha.origin).toBeNull()
+    } finally {
+      await trial.cleanup()
+      await paying.cleanup()
+      await trial.db.delete(sport).where(eq(sport.id, sportId))
+    }
+  }
+)
