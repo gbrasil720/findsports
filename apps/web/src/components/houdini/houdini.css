@@ -1338,12 +1338,6 @@ a.hd-kpi:active {
   align-items: center;
 }
 
-/* Sozinha na coluna da página (Bares), a base de 280 px virava altura e abria
-   vãos acima e abaixo da busca. */
-.hd-page > .hd-search {
-  flex: none;
-}
-
 .hd-search > svg {
   position: absolute;
   left: 13px;
@@ -5925,6 +5919,418 @@ a.hd-bs-row:active {
   from {
     transform: translateX(24px);
     opacity: 0;
+  }
+}
+
+/* ---------- Bares (redesign) ---------- */
+
+/* Lista e ficha lado a lado: a ficha ocupa a altura da janela, à direita. */
+.hd-bares {
+  display: flex;
+  align-items: flex-start;
+  min-height: 100dvh;
+}
+
+.hd-bares > .hd-page {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 940px;
+}
+
+.hd-bares-ficha {
+  position: sticky;
+  top: 0;
+  flex: 0 0 360px;
+  height: 100dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 36px 32px 32px;
+  border-left: 1px solid var(--hd-line);
+}
+
+.hd-bares-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.hd-bares-search {
+  flex: 0 1 244px;
+}
+
+.hd-bares-search .hd-input {
+  height: 34px;
+  min-height: 34px;
+  border-radius: 999px;
+  padding-left: 36px;
+  font-size: 14px;
+}
+
+.hd-bares-filters .hd-bares-search > svg {
+  left: 12px;
+}
+
+.hd-bares-list {
+  border-radius: 14px;
+  background: var(--hd-card);
+  overflow: hidden;
+}
+
+.hd-bares-list ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-bares-list li + li {
+  border-top: 1px solid var(--hd-line);
+}
+
+.hd-bares-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) 88px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--hd-fg);
+  font: 400 14px / 1.3 var(--hd-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.hd-bares-row.is-head {
+  min-height: 36px;
+  font-size: 12.5px;
+  color: var(--hd-muted);
+  cursor: default;
+  background: var(--hd-bg);
+}
+
+.hd-bares-row.is-ghost {
+  cursor: default;
+  border-top: 1px solid var(--hd-line);
+}
+
+.hd-bares-row[aria-current="true"] {
+  background: var(--hd-selected);
+}
+
+.hd-bares-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-bares-name b {
+  font-weight: 600;
+}
+
+.hd-bares-name span,
+.hd-bares-plan span {
+  color: var(--hd-muted);
+}
+
+.hd-bares-plan {
+  font-weight: 500;
+}
+
+.hd-bares-games {
+  font-family: var(--hd-mono);
+}
+
+.hd-bares-sit {
+  color: var(--hd-muted);
+}
+
+.hd-bares-sit[data-tone="act"] {
+  color: var(--hd-ok-text);
+  font-weight: 600;
+}
+
+.hd-bares-sit[data-tone="bad"] {
+  color: var(--hd-live-text);
+}
+
+.hd-bares-pages {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.hd-bares-keys {
+  margin: 14px 4px 0;
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-bares-ficha .hd-rv-mtop {
+  display: none;
+}
+
+.hd-bares-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hd-bares-side-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hd-bares-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.hd-bares-status::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--hd-muted);
+}
+
+.hd-bares-status[data-live]::before {
+  background: var(--hd-ok-text);
+}
+
+.hd-bares-title {
+  margin: 0 0 4px;
+  font: 700 22px / 1.2 var(--hd-sans);
+  overflow-wrap: anywhere;
+}
+
+.hd-bares-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+
+.hd-bares-stats > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 4px;
+}
+
+.hd-bares-stats dd {
+  margin: 0;
+  font: 500 22px / 1.1 var(--hd-mono);
+}
+
+.hd-bares-stats dt {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-bares-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hd-bares-dl {
+  border-top: 1px solid var(--hd-line);
+}
+
+.hd-bares-dl dt {
+  flex-basis: 104px;
+}
+
+.hd-bares-grim {
+  color: var(--hd-fg);
+  font-size: 14px;
+  text-decoration-color: currentColor;
+}
+
+.hd-bares-more {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin-right: -10px;
+  color: var(--hd-fg);
+}
+
+/* Confirmação de truque que vale de verdade (tirar do ar). */
+.hd-confirm {
+  width: min(480px, calc(100vw - 32px));
+  margin: auto;
+  padding: 22px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--hd-card);
+  color: var(--hd-fg);
+  box-shadow: var(--hd-pop);
+}
+
+.hd-confirm[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  animation: hd-fade-in 180ms ease-out;
+}
+
+.hd-confirm::backdrop {
+  background: var(--hd-scrim);
+}
+
+.hd-confirm h2 {
+  margin: 0;
+  font: 700 18px / 1.25 var(--hd-sans);
+}
+
+.hd-confirm p {
+  margin: 0;
+  font-size: 14.5px;
+  color: var(--hd-body);
+}
+
+.hd-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-bares-row:not(.is-head, .is-ghost):hover:not([aria-current="true"]) {
+    background: var(--hd-hover);
+  }
+
+  .hd-bares-grim:hover {
+    color: var(--hd-muted);
+  }
+}
+
+/* Tela média: a ficha cede espaço antes de a lista apertar. */
+@media (max-width: 1100px) and (min-width: 761px) {
+  .hd-bares-ficha {
+    flex-basis: 320px;
+    padding-inline: 24px;
+  }
+
+  .hd-bares > .hd-page {
+    padding-inline: 32px;
+  }
+}
+
+/* Celular: a lista em duas linhas e a ficha em tela cheia. */
+@media (max-width: 760px) {
+  .hd-bares {
+    display: block;
+    min-height: 0;
+  }
+
+  .hd-bares-search {
+    flex: 1 1 100%;
+  }
+
+  .hd-bares-search .hd-input {
+    height: 44px;
+  }
+
+  .hd-bares-filters .hd-chips {
+    flex: 1 1 100%;
+  }
+
+  .hd-bares-row.is-head,
+  .hd-bares-keys {
+    display: none;
+  }
+
+  .hd-bares-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "name sit"
+      "plan sit";
+    row-gap: 2px;
+    min-height: 62px;
+  }
+
+  .hd-bares-name {
+    grid-area: name;
+  }
+
+  .hd-bares-plan {
+    grid-area: plan;
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--hd-muted);
+  }
+
+  .hd-bares-games {
+    display: none;
+  }
+
+  .hd-bares-sit {
+    grid-area: sit;
+    font-size: 13px;
+  }
+
+  .hd-bares-row[aria-current="true"] {
+    background: transparent;
+  }
+
+  .hd-bares-ficha {
+    display: none;
+  }
+
+  .hd-bares-ficha[data-open] {
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    height: auto;
+    padding: 0;
+    border: 0;
+    background: var(--hd-bg);
+    animation: hd-rv-in 220ms var(--hd-ease);
+  }
+
+  .hd-bares-ficha .hd-rv-mtop {
+    display: flex;
+  }
+
+  .hd-bares-ficha .hd-bares-side {
+    padding: 20px 16px calc(24px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hd-bares-side-top .hd-link-quiet {
+    display: none;
+  }
+
+  .hd-bares-actions .hd-btn {
+    flex: 1 1 0;
+    min-height: 48px;
+  }
+
+  .hd-bares-actions .hd-btn-primary {
+    flex-basis: 100%;
+    background: var(--hd-fg);
+    color: var(--hd-bg);
+  }
+
+  .hd-bares-dl dd {
+    margin-left: auto;
+    text-align: right;
   }
 }
 
