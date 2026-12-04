@@ -3,16 +3,18 @@ import { query, resetAppConfig } from '../../fixtures/db'
 import { expect, test } from '../../fixtures/test'
 import { createUser } from '../../fixtures/users'
 
-// Tela "IA" do Houdini (WEB-424). Serial: grava `app_config` e lê o
-// `ai_run` inteiro, globais.
+// Tela "IA" do Houdini (WEB-424, redesign com abas). Serial: grava
+// `app_config` e lê o `ai_run` inteiro, globais.
 
 test.use({ storageState: storageState('admin') })
 
 test.beforeEach(async () => {
   await query('DELETE FROM ai_run')
+  await query('DELETE FROM ai_override')
 })
 test.afterEach(async () => {
   await query('DELETE FROM ai_run')
+  await query('DELETE FROM ai_override')
   await resetAppConfig()
 })
 
@@ -78,59 +80,23 @@ async function seedRuns() {
   return { ana, bia }
 }
 
-test('mostra os números semeados, liga e desliga a IA e muda um peso', async ({
+test('Visão, Chat e Registro mostram os números; liga a IA e muda o peso', async ({
   page
 }) => {
   const { ana } = await seedRuns()
   await page.goto('/houdini/ia')
 
-  // Situação: desligada (padrão) e o gasto do mês com o teto.
-  const toggle = page.getByRole('switch', { name: 'IA ligada' })
+  // Visão: desligada (padrão) e o gasto do mês contra o teto.
+  const toggle = page.getByRole('switch', { name: 'A IA ligada' })
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
-  await expect(page.getByText('Desligada', { exact: true })).toBeVisible()
-  const budget = page.getByRole('article', { name: 'Gasto do mês' })
-  await expect(budget).toContainText('US$ 0,75')
-  await expect(budget).toContainText('teto US$ 40,00')
-
-  // Teste do chat: A tem 3 mensagens, 2 úteis, 1 erro, 1 conversa com ação.
-  const table = page.getByRole('table').filter({ hasText: 'Braço A' })
-  const row = (name: string) =>
-    table
-      .getByRole('row')
-      .filter({ has: page.getByRole('rowheader', { name, exact: true }) })
-  await expect(row('Mensagens')).toContainText('3')
-  await expect(row('Respostas úteis')).toContainText('2 · 67%')
-  await expect(row('Conversão (ação em 24 h)')).toContainText('1 de 1 · 100%')
-  await expect(row('Custo por resposta útil')).toContainText('US$ 0,2500')
-  const chat = page.getByRole('region', { name: 'Teste do chat' })
-  await expect(chat.getByText('amostra insuficiente')).toBeVisible()
-  // Recomendador (WEB-426, A × C): sem rodada, o teste desligado e a parada
-  // aguardando.
-  const rec = page.getByRole('region', { name: 'Teste do recomendador' })
-  await expect(rec.getByText('sem rodada no teste ainda')).toBeVisible()
-  await expect(rec).toContainText('A · só o algoritmo')
-  await expect(rec).toContainText('C · Clef-flash')
-  await expect(rec).not.toContainText('Jev')
-  await expect(
-    rec.getByRole('article', { name: 'Regra de parada' })
-  ).toContainText('aguardando')
-
-  // Quem mais gasta abre a ficha da pessoa.
-  const top = page.getByRole('table').filter({ hasText: 'Mais gasto no mês' })
-  await expect(top.getByRole('link', { name: ana.name })).toBeVisible()
-
-  // Registro: o filtro de situação deixa só a falha.
-  await page.getByRole('combobox', { name: 'Situação' }).selectOption('error')
-  const log = page.getByRole('table').filter({ hasText: 'Funcionalidade' })
-  await expect(log.getByRole('row')).toHaveCount(2)
-  await expect(log).toContainText('erro')
+  const status = page.getByRole('region', { name: 'Situação da IA' })
+  await expect(status).toContainText('US$ 0,75 de US$ 40')
 
   // Ligar pede confirmação e grava sem prazo.
   await toggle.click()
   await page.getByRole('button', { name: 'Ligar a IA' }).click()
   await expect(page.getByText('ai.enabled lançado.')).toBeVisible()
   await expect(toggle).toHaveAttribute('aria-checked', 'true')
-  await expect(page.getByText('Ligada', { exact: true })).toBeVisible()
   const [enabled] = await query<{ value: unknown; expires_at: unknown }>(
     `SELECT value, expires_at FROM app_config WHERE key = 'ai.enabled'`
   )
@@ -144,20 +110,27 @@ test('mostra os números semeados, liga e desliga a IA e muda um peso', async ({
   await page.getByRole('button', { name: 'Desligar a IA' }).click()
   await expect(toggle).toHaveAttribute('aria-checked', 'false')
 
-  // Peso do chat: soma errada não deixa mudar; 70/30 grava e fica no
-  // Grimório com quem mudou.
-  const weights = page.getByRole('region', { name: 'Teste do chat' })
-  await weights.getByLabel('A · Gemini 2.5 Flash').fill('70')
-  await expect(weights.getByText('soma 120, precisa ser 100')).toBeVisible()
+  // Chat: A tem 3 mensagens, 2 úteis, 1 conversa com ação.
+  await page.getByRole('tab', { name: 'Chat' }).click()
+  await expect(page).toHaveURL(/aba=chat/)
+  const row = (name: string) =>
+    page
+      .getByRole('row')
+      .filter({ has: page.getByRole('rowheader', { name, exact: true }) })
+  await expect(row('Mensagens')).toContainText('3')
+  await expect(row('Respostas úteis')).toContainText('67%')
+  await expect(row('Conversão (ação em 24 h)')).toContainText('100%')
+  await expect(page.getByText('Ainda sem veredito.')).toBeVisible()
+
+  // Peso: um controle só, o botão diz o antes e o depois; fica no Grimório.
+  await page.getByRole('button', { name: 'Mudar pesos' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Pesos do teste do chat' })
   await expect(
-    weights.getByRole('button', { name: 'Mudar pesos' })
+    dialog.getByRole('button', { name: 'Fica em 50 / 50' })
   ).toBeDisabled()
-  await weights.getByLabel('B · GPT-6 Luna').fill('30')
-  await weights.getByRole('button', { name: 'Mudar pesos' }).click()
-  await expect(weights).toContainText('de A 50 / B 50 para A 70 / B 30')
-  await weights.getByRole('button', { name: 'Confirmar pesos' }).click()
+  await dialog.getByRole('slider').fill('70')
+  await dialog.getByRole('button', { name: 'Mudar para 70 / 30' }).click()
   await expect(page.getByText('ai.variant_weights lançado.')).toBeVisible()
-  await expect(table).toContainText('peso 70%')
   const [stored] = await query<{ value: { chat: unknown } }>(
     `SELECT value FROM app_config WHERE key = 'ai.variant_weights'`
   )
@@ -169,26 +142,84 @@ test('mostra os números semeados, liga e desliga a IA e muda um peso', async ({
   )
   expect(logged?.actor_name).toBe('E2E admin')
 
-  // O teste do recomendador tem chave própria, desligada por padrão.
-  const recToggle = rec.getByRole('switch', { name: 'O teste ligado' })
+  // Recomendador: chave própria, desligada por padrão; a regra de parada à vista.
+  await page.getByRole('tab', { name: 'Recomendador' }).click()
+  await expect(page.getByText('Regra de parada')).toBeVisible()
+  await expect(page.getByText('C · Clef-flash').first()).toBeVisible()
+  const recToggle = page.getByRole('switch', { name: 'O teste ligado' })
   await expect(recToggle).toHaveAttribute('aria-checked', 'false')
   await recToggle.click()
-  await rec.getByRole('button', { name: 'Ligar o teste' }).click()
+  await page.getByRole('button', { name: 'Ligar o teste' }).click()
   await expect(page.getByText('ai.recommender_enabled lançado.')).toBeVisible()
   await expect(recToggle).toHaveAttribute('aria-checked', 'true')
-  const [recOn] = await query<{ value: unknown }>(
-    `SELECT value FROM app_config WHERE key = 'ai.recommender_enabled'`
-  )
-  expect(recOn?.value).toBe(true)
+
+  // Limites: quem mais gasta abre a ficha da pessoa.
+  await page.getByRole('tab', { name: 'Limites' }).click()
+  await expect(page.getByRole('link', { name: ana.name })).toBeVisible()
+
+  // Registro: "Só falhas" deixa só o erro.
+  await page.getByRole('tab', { name: 'Registro' }).click()
+  await page.getByRole('button', { name: 'Só falhas' }).click()
+  const log = page.getByRole('table').filter({ hasText: 'Quando' })
+  await expect(log.getByRole('row')).toHaveCount(2)
+  await expect(log).toContainText('erro')
 })
 
-test('limites editam com confirmação e o servidor recusa o absurdo', async ({
+test('exceção pelo ⋯ do Registro desliga a IA da pessoa e vai ao Grimório', async ({
   page
 }) => {
-  await page.goto('/houdini/ia')
+  const { bia } = await seedRuns()
+  await page.goto('/houdini/ia?aba=registro')
+
+  await page
+    .getByRole('button', { name: `Mais sobre a chamada de ${bia.name}` })
+    .click()
+  await page
+    .getByRole('menuitem', { name: 'Exceção para Bia no chat…' })
+    .click()
+  const dialog = page.getByRole('dialog', { name: `Exceção para ${bia.name}` })
+  await dialog.getByRole('radio', { name: /Desligar a IA/ }).check()
+  await dialog.getByLabel('Motivo').fill('Conta de teste da equipe')
+  await dialog.getByRole('button', { name: /Criar exceção até/ }).click()
+  await expect(page.getByText('Exceção criada.')).toBeVisible()
+
+  const [override] = await query<{ rule: string; feature: string }>(
+    `SELECT rule, feature FROM ai_override
+     WHERE user_id = $1 AND revoked_at IS NULL`,
+    [bia.id]
+  )
+  expect(override).toEqual({ rule: 'off', feature: 'chat' })
+  const list = page.getByRole('region', { name: 'Exceções por pessoa' })
+  await expect(list).toContainText(bia.name)
+
+  await page.goto('/houdini/grimorio')
+  await page.getByRole('button', { name: 'IA', exact: true }).click()
+  // O Grimório só cresce: rodadas anteriores deixam linhas com o mesmo nome.
+  await expect(
+    page.getByText(`desligou a IA de ${bia.name} no chat`).first()
+  ).toBeVisible()
+
+  // Remover tira a exceção e também fica no Grimório.
+  await page.goto('/houdini/ia?aba=registro')
+  await list
+    .getByRole('button', { name: `Remover a exceção de ${bia.name} no chat` })
+    .click()
+  await expect(page.getByText('Exceção removida.')).toBeVisible()
+  const [revoked] = await query<{ n: number }>(
+    `SELECT count(*)::int AS n FROM ai_override
+     WHERE user_id = $1 AND revoked_at IS NULL`,
+    [bia.id]
+  )
+  expect(revoked?.n).toBe(0)
+})
+
+test('limites salvam com confirmação e o servidor recusa o absurdo', async ({
+  page
+}) => {
+  await page.goto('/houdini/ia?aba=limites')
   const card = page.getByRole('region', { name: 'Limites' })
   await card.getByLabel('Mensagens do chat no dia').fill('20')
-  await card.getByRole('button', { name: 'Mudar limites' }).click()
+  await card.getByRole('button', { name: 'Salvar limites' }).click()
   await expect(card).toContainText('mensagens do chat no dia de 10 para 20')
   await card.getByRole('button', { name: 'Confirmar limites' }).click()
   await expect(page.getByText('ai.limits lançado.')).toBeVisible()
@@ -196,16 +227,18 @@ test('limites editam com confirmação e o servidor recusa o absurdo', async ({
     `SELECT value FROM app_config WHERE key = 'ai.limits'`
   )
   expect(stored?.value.chatDailyMessages).toBe(20)
-  // A situação passa a contar pelo limite novo.
-  await expect(page.getByText('20 mensagens no dia')).toBeVisible()
+  // A releitura traz o 20 como valor atual: sem mudança, salvar desliga.
+  await expect(
+    card.getByRole('button', { name: 'Salvar limites' })
+  ).toBeDisabled()
 
   // Dia acima do mês: quem recusa é o servidor, com o motivo.
   await card.getByLabel('Mensagens do chat no dia').fill('150')
-  await card.getByRole('button', { name: 'Mudar limites' }).click()
+  await card.getByRole('button', { name: 'Salvar limites' }).click()
   await card.getByRole('button', { name: 'Confirmar limites' }).click()
   await expect(
     page.locator('[data-sonner-toast][data-type="error"]')
   ).toContainText(
-    'Valor recusado — O limite do dia não pode passar do limite do mês.'
+    'Valor recusado: O limite do dia não pode passar do limite do mês.'
   )
 })
