@@ -31,6 +31,11 @@ import {
   type Proposal
 } from '../lib/ai/events'
 import { assignVariant, chatAllowance } from '../lib/ai/limits'
+import {
+  applyOverride,
+  OVERRIDE_VARIANTS,
+  readOverride
+} from '../lib/ai/overrides'
 import { CHAT_MODELS, type ChatVariant } from '../lib/ai/models'
 import {
   AiBlockedError,
@@ -71,6 +76,10 @@ type Limit = { kind: 'limit'; scope: 'day' | 'month'; resumesAt: string }
 type Unavailable = { kind: 'unavailable' }
 
 async function readGate(userId: string, now: Date) {
+  // Exceção do Houdini: IA desligada para a pessoa no chat, "indisponível".
+  const override = await readOverride(userId, 'chat', now)
+  if (override?.rule === 'off')
+    return { blocked: { kind: 'unavailable' } satisfies Unavailable }
   const gate = await aiGate(userId, now)
   if (!gate.ok) {
     // Trava da própria pessoa: a tela diz quando volta. O resto (chave
@@ -97,7 +106,7 @@ async function readGate(userId: string, now: Date) {
         resumesAt: allowance.resumesAt.toISOString()
       } satisfies Limit
     }
-  return { blocked: null, gate, allowance }
+  return { blocked: null, gate, allowance, override }
 }
 
 const originInput = z
@@ -213,7 +222,13 @@ async function talk(
   }
 
   const weights = await getAppConfig('ai.variant_weights')
-  const variant = assignVariant(userId, CHAT_EXPERIMENT, weights.chat)
+  // Braço fixo pelo Houdini ganha do sorteio (o `off` já saiu no `readGate`).
+  const variant =
+    applyOverride(
+      result.override,
+      assignVariant(userId, CHAT_EXPERIMENT, weights.chat),
+      OVERRIDE_VARIANTS.chat
+    ) ?? 'a'
   const models = chatModels(variant)
   const tastes = input.useTastes ? await readTastes(ctx) : null
   const radiusKm = input.radiusKm ?? tastes?.radiusKm ?? 3

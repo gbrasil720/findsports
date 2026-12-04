@@ -1,6 +1,11 @@
 import { db, sql } from '@findsports_oficial/db'
 import { aiRun } from '@findsports_oficial/db/schema/ai'
 import { assignVariant } from '../ai/limits'
+import {
+  applyOverride,
+  OVERRIDE_VARIANTS,
+  readOverride
+} from '../ai/overrides'
 import { RECOMMENDER_MODELS } from '../ai/models'
 import { AiBlockedError, aiGate, runAi } from '../ai/run'
 import { getAppConfig } from '../app-config'
@@ -58,17 +63,26 @@ export function recommenderVariant(
   })
 }
 
-/** O braço da pessoa, ou nulo com o teste desligado. */
+/**
+ * O braço da pessoa, ou nulo com o teste desligado ou a IA desligada para
+ * ela pelo Houdini (a rodada sai como sempre, fora do teste). Braço fixo pelo
+ * Houdini ganha do sorteio.
+ */
 export async function recommenderArm(
   userId: string
 ): Promise<RecommenderVariant | null> {
-  const [enabled, on, weights] = await Promise.all([
+  const [enabled, on, weights, override] = await Promise.all([
     getAppConfig('ai.enabled'),
     getAppConfig('ai.recommender_enabled'),
-    getAppConfig('ai.variant_weights')
+    getAppConfig('ai.variant_weights'),
+    readOverride(userId, 'recommender')
   ])
   if (!enabled || !on) return null
-  return recommenderVariant(userId, weights.recommender)
+  return applyOverride(
+    override,
+    recommenderVariant(userId, weights.recommender),
+    OVERRIDE_VARIANTS.recommender
+  )
 }
 
 /** Linha sem chamada ao modelo: o braço A, ou o C barrado pelos tetos. */
