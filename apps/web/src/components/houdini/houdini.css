@@ -685,14 +685,29 @@ a.hd-kpi:active {
   }
 }
 
+/* Cada rótulo na altura da sua linha: a área do eixo tem a altura do
+   gráfico, não a da linha do grid. */
 .hd-chart-axis {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  align-items: flex-end;
-  margin: -6px 0;
+  position: relative;
   font: 400 10.5px / 12px var(--hd-mono);
   color: var(--hd-muted);
+}
+
+.hd-chart-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  white-space: nowrap;
+}
+
+/* Só dá a largura da coluna: o maior rótulo, invisível. */
+.hd-chart-axis .sizer {
+  position: static;
+  display: block;
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  transform: none;
 }
 
 .hd-chart-plot {
