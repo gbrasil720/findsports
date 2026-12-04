@@ -24,6 +24,7 @@ import {
   event,
   subscription
 } from '@findsports_oficial/db/schema/platform'
+import { barRating } from '@findsports_oficial/db/schema/rating'
 import { z } from 'zod'
 
 import { adminProcedure, router } from '../index'
@@ -95,9 +96,12 @@ async function failedJobs() {
   )
 }
 
-/** Fila da Revisão (WEB-462, WEB-478): fotos e descrições à espera. */
+/**
+ * Fila da Revisão (WEB-462, WEB-478, WEB-451): fotos, descrições e
+ * comentários das avaliações à espera, a mesma fila de `adminReview.queue`.
+ */
 async function reviewQueue() {
-  const [[photos], [descriptions]] = await Promise.all([
+  const [[photos], [descriptions], [comments]] = await Promise.all([
     db
       .select({ n: count() })
       .from(barPhoto)
@@ -105,9 +109,17 @@ async function reviewQueue() {
     db
       .select({ n: count() })
       .from(bar)
-      .where(eq(bar.descriptionReview, 'pending'))
+      .where(eq(bar.descriptionReview, 'pending')),
+    db
+      .select({ n: count() })
+      .from(barRating)
+      .where(eq(barRating.commentReview, 'pending'))
   ])
-  return { photos: photos?.n ?? 0, descriptions: descriptions?.n ?? 0 }
+  return {
+    photos: photos?.n ?? 0,
+    descriptions: descriptions?.n ?? 0,
+    comments: comments?.n ?? 0
+  }
 }
 
 /**
@@ -207,7 +219,7 @@ export const houdiniRouter = router({
       jogosFuturos: games?.n ?? 0,
       feiticosLancados: spells?.n ?? 0,
       rotinasFalhando: failed.length,
-      revisao: review.photos + review.descriptions
+      revisao: review.photos + review.descriptions + review.comments
     }
   }),
 
