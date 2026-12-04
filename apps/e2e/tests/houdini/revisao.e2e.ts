@@ -99,6 +99,24 @@ test('aprova a capa, recusa uma foto e a descrição com motivo', async ({
   const photo = item(page, 'foto', bar.name)
   await expect(photo).toContainText('vira a capa do bar na hora')
   await expect(photo).toContainText('“O telão do salão”')
+  // No celular o item cobre tudo: Tab e Shift+Tab não saem dele para a fila,
+  // o cabeçalho ou as abas.
+  if ((page.viewportSize()?.width ?? 1280) <= 760) {
+    for (const key of ['Shift+Tab', 'Shift+Tab', 'Tab', 'Tab', 'Tab', 'Tab']) {
+      await page.keyboard.press(key)
+      expect(
+        await photo.evaluate((el) => {
+          const doc = el.ownerDocument
+          const a = doc.activeElement
+          const behind = '.hd-rv-list, .hd-chips, .hd-main > .hd-mtop, .hd-dock'
+          if (doc.querySelectorAll(behind).length < 4) return 'sem casca'
+          return el.contains(a) || !a?.closest(behind)
+            ? 'ok'
+            : (a?.outerHTML.slice(0, 160) ?? 'null')
+        })
+      ).toBe('ok')
+    }
+  }
 
   await photo.getByRole('button', { name: /^Aprovar/ }).press('Enter')
   await backToQueue(page)

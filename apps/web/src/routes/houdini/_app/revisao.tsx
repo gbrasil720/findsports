@@ -264,11 +264,16 @@ function RevisaoPage() {
     )?.focus()
   }, [open, mobile])
   useEffect(() => {
-    // As abas de baixo (`.hd-dock`) moram na casca, fora desta árvore.
-    const dock = document.querySelector('.hd-dock')
-    if (!covered || !dock) return
-    dock.setAttribute('inert', '')
-    return () => dock.removeAttribute('inert')
+    // O cabeçalho do celular e as abas de baixo moram na casca, fora desta
+    // árvore: saem do foco junto com a fila.
+    if (!covered) return
+    const shell = [
+      ...document.querySelectorAll('.hd-main > .hd-mtop, .hd-dock')
+    ]
+    for (const node of shell) node.setAttribute('inert', '')
+    return () => {
+      for (const node of shell) node.removeAttribute('inert')
+    }
   }, [covered])
 
   // Comentário editado ou descrição trocada durante a recusa: o motivo era do
