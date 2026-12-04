@@ -6,10 +6,12 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
   pgTable,
   text,
   timestamp
 } from 'drizzle-orm/pg-core'
+import type { OnboardingProgress } from '../onboarding-steps'
 
 export const user = pgTable(
   'user',
@@ -64,6 +66,12 @@ export const user = pgTable(
     // e-mail na agenda te acha em Contatos (`friends.matchContacts`). Nasce
     // ligado; vale junto com `friendRequestsFrom` = 'everyone'.
     findableByEmail: boolean('findable_by_email').default(true).notNull(),
+    // Onde o onboarding parou (Houdini, Pessoas): o passo atual e os pulados,
+    // gravados a cada avanço por `onboarding.saveProgress`. Sem o que foi
+    // digitado. Nula em quem nunca abriu o onboarding depois da coluna.
+    onboardingProgress: jsonb(
+      'onboarding_progress'
+    ).$type<OnboardingProgress>(),
     // better-auth admin plugin fields
     banned: boolean('banned').default(false),
     banReason: text('ban_reason'),
