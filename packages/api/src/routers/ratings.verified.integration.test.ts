@@ -167,11 +167,15 @@ integrationTest(
           eventId: past,
           rating: { reasons: [], ...rating }
         })
-      await answer(a, {
-        wouldReturn: true,
-        stars: 5,
-        comment: '  Som alto e telão enorme.  ',
-        identified: true
+      await fan(a).postGame.answer({
+        eventId: past,
+        rating: {
+          reasons: ['screen', 'sound'],
+          wouldReturn: true,
+          stars: 5,
+          comment: '  Som alto e telão enorme.  ',
+          identified: true
+        }
       })
       // B não fez check-in: gravada, fora da nota.
       await answer(b as string, {
@@ -243,6 +247,11 @@ integrationTest(
       const ofA = mine.find((item) => item.identified)
       const ofB = mine.find((item) => !item.identified)
       expect(ofB?.verified).toBe(false)
+      // O que pesou, em palavras e na ordem da tela, e o jogo avaliado.
+      expect(ofA?.reasons).toEqual(['Som do jogo', 'Telão'])
+      expect(ofB?.reasons).toEqual([])
+      expect(ofA?.gameTitle).toBeTruthy()
+      expect(ofA?.gameStartsAt).toBeInstanceOf(Date)
       await admin.adminReview.decideComment({
         ratingId: ofA?.ratingId as string,
         text: 'Som alto e telão enorme.',
