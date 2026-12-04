@@ -7722,6 +7722,10 @@ a.hd-bs-row:active {
 }
 
 .hd-ia-arms td > span {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 0.6ch;
   padding: 2px 6px;
   margin-right: -6px;
   border-radius: 6px;
@@ -8383,6 +8387,10 @@ a.hd-bs-row:active {
   /* Pares longos (tokens, tempos) quebram no ponto em vez de alargar a tela. */
   .hd-ia-arms td {
     white-space: normal;
+  }
+
+  .hd-ia-arms td > span > span {
+    white-space: nowrap;
   }
 
   .hd-ia-ov-hd {

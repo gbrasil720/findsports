@@ -182,6 +182,12 @@ const TZ = BRASILIA_TIME_ZONE
 
 /* ---------- números ---------- */
 
+/** "2,2 s · 3,5 s" em duas peças que não quebram por dentro: "2,2 s ·" e "3,5 s". */
+function pairParts(text: string) {
+  const parts = text.split(' · ')
+  return parts.map((part, i) => (i < parts.length - 1 ? `${part} ·` : part))
+}
+
 function usd(value: number | null) {
   if (value === null) return '—'
   if (value === 0) return 'US$ 0'
@@ -596,7 +602,11 @@ function ArmsTable<T>({
               <th scope="row">{row.label}</th>
               {arms.map((a, i) => (
                 <td key={heads[i]}>
-                  <span data-best={i === best || undefined}>{row.cell(a)}</span>
+                  <span data-best={i === best || undefined}>
+                    {pairParts(row.cell(a)).map((part) => (
+                      <span key={part}>{part}</span>
+                    ))}
+                  </span>
                 </td>
               ))}
             </tr>
