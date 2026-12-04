@@ -479,7 +479,12 @@ type PaletteItem = {
   group: 'Seções' | 'Pessoas' | 'Bares'
   icon: IconName
   label: string
-  hint?: string
+  /** Logo depois do nome, apagado: o bairro, o e-mail. */
+  detail?: string
+  /** O e-mail vai em mono. */
+  mono?: boolean
+  /** À direita: o papel da pessoa. */
+  aside?: string
   go: () => void
 }
 
@@ -487,8 +492,38 @@ type PaletteItem = {
 const SEARCH_DEBOUNCE_MS = 200
 
 /**
- * ⌘K: do servidor (`houdini.search`), pessoa por nome, e-mail, id ou `cus_…`
- * e bar por nome ou id; depois as seções pelo nome. O resultado abre a ficha.
+ * O pedaço do nome que bate com a busca, marcado. A comparação ignora acento
+ * e caixa, e a posição vale para o texto original: NFD de "Zé" tem o acento
+ * como caractere à parte, então a busca é feita letra a letra.
+ */
+function Highlight({ text, query }: { text: string; query: string }) {
+  const q = normalize(query.trim())
+  if (!q) return <>{text}</>
+  const letters = [...text].map((char) => normalize(char))
+  for (let i = 0; i < letters.length; i++) {
+    let j = i
+    let matched = ''
+    while (j < letters.length && matched.length < q.length) {
+      matched += letters[j]
+      j++
+    }
+    if (matched === q) {
+      const chars = [...text]
+      return (
+        <>
+          {chars.slice(0, i).join('')}
+          <mark>{chars.slice(i, j).join('')}</mark>
+          {chars.slice(j).join('')}
+        </>
+      )
+    }
+  }
+  return <>{text}</>
+}
+
+/**
+ * ⌘K: do servidor (`houdini.search`), bar por nome ou id e pessoa por nome,
+ * e-mail, id ou `cus_…`; depois as seções pelo nome. O resultado abre a ficha.
  */
 function Abracadabra({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate()
@@ -516,25 +551,27 @@ function Abracadabra({ onClose }: { onClose: () => void }) {
 
   const items = useMemo<PaletteItem[]>(() => {
     const q = normalize(query.trim())
-    const people = (found?.people ?? []).map((person) => ({
-      key: `p:${person.id}`,
-      group: 'Pessoas' as const,
-      icon: 'users' as const,
-      label: person.name || person.email,
-      hint: `${person.email} · ${roleLabel(person.role)}`,
-      go: () =>
-        void navigate({
-          to: '/houdini/pessoas',
-          search: { pessoa: person.id }
-        })
-    }))
     const bars = (found?.bars ?? []).map((bar) => ({
       key: `b:${bar.id}`,
       group: 'Bares' as const,
       icon: 'beer' as const,
       label: bar.name,
-      hint: `${bar.neighborhood}, ${bar.city}`,
+      detail: `· ${bar.neighborhood}${bar.isActive ? '' : ' · fora do ar'}`,
       go: () => void navigate({ to: '/houdini/bares', search: { bar: bar.id } })
+    }))
+    const people = (found?.people ?? []).map((person) => ({
+      key: `p:${person.id}`,
+      group: 'Pessoas' as const,
+      icon: 'users' as const,
+      label: person.name || person.email,
+      detail: person.name ? person.email : undefined,
+      mono: true,
+      aside: roleLabel(person.role).toLowerCase(),
+      go: () =>
+        void navigate({
+          to: '/houdini/pessoas',
+          search: { pessoa: person.id }
+        })
     }))
     const sections = HOUDINI_NAV.filter(
       (item) => !q || normalize(item.label).includes(q)
@@ -543,10 +580,9 @@ function Abracadabra({ onClose }: { onClose: () => void }) {
       group: 'Seções' as const,
       icon: item.icon,
       label: item.label,
-      hint: 'hint' in item ? item.hint : undefined,
       go: () => void navigate({ to: item.to })
     }))
-    return [...people, ...bars, ...sections]
+    return [...bars, ...people, ...sections]
   }, [query, found, navigate])
 
   useEffect(() => {
@@ -567,7 +603,7 @@ function Abracadabra({ onClose }: { onClose: () => void }) {
   return (
     <dialog
       ref={dialogRef}
-      aria-label="Abracadabra"
+      aria-label="Buscar"
       className="hd-palette"
       onClose={onClose}
       onClick={(event) => {
@@ -586,20 +622,10 @@ function Abracadabra({ onClose }: { onClose: () => void }) {
         }
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          padding: '16px 18px',
-          borderBottom: '1px solid var(--hd-line)'
-        }}
-      >
-        <span className="hd-spark" style={{ display: 'inline-flex' }}>
-          <Icon name="wand" />
-        </span>
+      <div className="hd-palette-hd">
+        <Icon name="search" size={18} />
         <label htmlFor="hd-abra" className="hd-sr">
-          Abracadabra
+          Buscar no Houdini
         </label>
         <input
           id="hd-abra"
@@ -616,25 +642,23 @@ function Abracadabra({ onClose }: { onClose: () => void }) {
             setActive(0)
           }}
         />
-        <kbd className="hd-kbd is-line">esc</kbd>
+        <button
+          type="button"
+          className="hd-palette-esc"
+          aria-label="Fechar a busca"
+          onClick={onClose}
+        >
+          esc
+        </button>
       </div>
-      <div
-        role="listbox"
-        aria-label="Resultados"
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: 'min(60dvh, 460px)',
-          overflowY: 'auto',
-          overscrollBehavior: 'contain',
-          padding: 6
-        }}
-      >
+      <div role="listbox" aria-label="Resultados" className="hd-palette-list">
         {items.length === 0 ? (
-          <p className="hd-empty" style={{ margin: 8 }}>
+          <p className="hd-palette-empty">
             {search.isFetching
-              ? 'Procurando na cartola…'
-              : 'Nada sai da cartola com esse nome.'}
+              ? 'Procurando…'
+              : search.isError
+                ? 'A busca não respondeu. Tente de novo.'
+                : 'Nada encontrado com esse nome.'}
           </p>
         ) : (
           items.map((item, index) => (
@@ -644,12 +668,7 @@ function Abracadabra({ onClose }: { onClose: () => void }) {
               style={{ display: 'contents' }}
             >
               {item.group !== items[index - 1]?.group ? (
-                <span
-                  className="hd-eyebrow"
-                  style={{ padding: '12px 12px 6px' }}
-                >
-                  {item.group}
-                </span>
+                <span className="hd-palette-group">{item.group}</span>
               ) : null}
               <button
                 type="button"
@@ -660,67 +679,34 @@ function Abracadabra({ onClose }: { onClose: () => void }) {
                   if (index === current)
                     node?.scrollIntoView({ block: 'nearest' })
                 }}
-                onMouseEnter={() => setActive(index)}
+                onMouseMove={() => setActive(index)}
                 onClick={() => go(index)}
               >
-                <span
-                  style={{
-                    display: 'inline-flex',
-                    flexShrink: 0,
-                    color: 'var(--hd-muted)'
-                  }}
-                >
-                  <Icon name={item.icon} size={18} />
+                <Icon name={item.icon} size={18} />
+                <span className="hd-palette-label">
+                  <Highlight text={item.label} query={query} />
+                  {item.detail ? (
+                    <span className={item.mono ? 'is-mono' : undefined}>
+                      {' '}
+                      {item.detail}
+                    </span>
+                  ) : null}
                 </span>
-                <span
-                  style={{
-                    flex: '1 0 auto',
-                    maxWidth: '60%',
-                    overflow: 'hidden',
-                    textOverflow: 'ellipsis',
-                    whiteSpace: 'nowrap'
-                  }}
-                >
-                  {item.label}
-                </span>
-                {item.hint ? (
-                  <span
-                    className="hd-mono"
-                    style={{
-                      flex: '0 1 auto',
-                      minWidth: 0,
-                      marginLeft: 'auto',
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                      fontSize: 12,
-                      fontWeight: 400,
-                      color: 'var(--hd-muted)'
-                    }}
-                  >
-                    {item.hint}
-                  </span>
+                {item.aside ? (
+                  <span className="hd-palette-aside">{item.aside}</span>
                 ) : null}
+                <span className="hd-palette-enter" aria-hidden="true">
+                  ↵
+                </span>
               </button>
             </div>
           ))
         )}
       </div>
-      <div
-        className="hd-mono"
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          gap: 18,
-          padding: '10px 18px',
-          borderTop: '1px solid var(--hd-line)',
-          fontSize: 11.5,
-          color: 'var(--hd-muted)'
-        }}
-      >
+      <div className="hd-palette-ft">
         <span>↑↓ escolher</span>
         <span>↵ abrir</span>
-        <span style={{ marginLeft: 'auto' }}>esc some</span>
+        <span className="hint">nome, e-mail, id ou cus_…</span>
       </div>
     </dialog>
   )
