@@ -78,21 +78,31 @@ const JOB_TITLES: Record<string, string> = {
   media_cleanup: 'Uploads abandonados'
 }
 
-/** "2 fotos e 1 descrição", só o que tem. */
+/** "2 fotos, 1 descrição e 3 comentários", só o que tem. */
 function reviewLabel({
   photos,
-  descriptions
+  descriptions,
+  comments
 }: {
   photos: number
   descriptions: number
+  comments: number
 }) {
-  return [
+  const parts = [
     photos ? countLabel(photos, 'foto', 'fotos') : null,
-    descriptions ? countLabel(descriptions, 'descrição', 'descrições') : null
-  ]
-    .filter(Boolean)
-    .join(' e ')
+    descriptions ? countLabel(descriptions, 'descrição', 'descrições') : null,
+    comments ? countLabel(comments, 'comentário', 'comentários') : null
+  ].filter((part): part is string => Boolean(part))
+  return parts.length > 1
+    ? `${parts.slice(0, -1).join(', ')} e ${parts.at(-1)}`
+    : (parts[0] ?? '')
 }
+
+const reviewTotal = (r: {
+  photos: number
+  descriptions: number
+  comments: number
+}) => r.photos + r.descriptions + r.comments
 
 const num = new Intl.NumberFormat('pt-BR')
 
@@ -452,12 +462,12 @@ function PedeAMao({
             to: { to: '/houdini/bares/$barId', params: { barId: b.id } }
           })
         ),
-        ...(data.review.photos + data.review.descriptions
+        ...(reviewTotal(data.review)
           ? [
               {
                 key: 'review',
                 icon: 'eye',
-                title: `${data.review.photos + data.review.descriptions} na revisão`,
+                title: `${reviewTotal(data.review)} na revisão`,
                 sub: reviewLabel(data.review),
                 to: { to: '/houdini/revisao' }
               } satisfies Row
