@@ -178,6 +178,15 @@ export function describe(entry: GrimorioEntry): Phrase {
       return phrase('pediu o reenvio da verificação de e-mail para', label)
     case 'user.send_password_reset':
       return phrase('pediu o link de troca de senha para', label)
+    case 'user.change_email':
+      return phrase(
+        'trocou o e-mail de',
+        label,
+        '',
+        `${typeof before.email === 'string' ? before.email : '?'} → ${label}${
+          detail.requireConfirmation ? ' · pediu confirmação' : ''
+        }`
+      )
     case 'config.set': {
       const name = spellName(label)
       const from = configValue(label, entry.before)
