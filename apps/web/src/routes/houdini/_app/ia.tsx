@@ -2309,7 +2309,11 @@ function OverrideDialog({
             />
             <span>
               <b>Usar sempre um modelo</b>
-              <span>Troca o braço sorteado só para esta pessoa.</span>
+              <span>
+                {feature === 'chat'
+                  ? 'Troca o braço sorteado só para esta pessoa.'
+                  : 'Troca o braço sorteado só para esta pessoa, a partir da próxima rodada.'}
+              </span>
             </span>
           </label>
           {rule === 'variant' ? (
@@ -2338,7 +2342,7 @@ function OverrideDialog({
               <span>
                 {feature === 'chat'
                   ? 'O chat diz "indisponível" para esta pessoa.'
-                  : 'A rodada sai só pelo algoritmo, fora do teste.'}
+                  : 'A partir da próxima rodada, só pelo algoritmo, fora do teste.'}
               </span>
             </span>
           </label>
