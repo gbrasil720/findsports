@@ -1,11 +1,20 @@
-import { db, type SQL, sql } from '@findsports_oficial/db'
-import { aiRun } from '@findsports_oficial/db/schema/ai'
+import { and, db, eq, isNull, type SQL, sql } from '@findsports_oficial/db'
+import { recordAdminAction } from '@findsports_oficial/db/admin-action'
+import { aiOverride, aiRun } from '@findsports_oficial/db/schema/ai'
+import { user } from '@findsports_oficial/db/schema/auth'
+import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
 import { adminProcedure, router } from '../index'
 import { aiGatewayId } from '../lib/ai/binding'
 import { type AiLimits, brasiliaWindows } from '../lib/ai/limits'
 import { CHAT_MODELS, RECOMMENDER_MODELS } from '../lib/ai/models'
+import {
+  hadOverride,
+  OVERRIDE_FEATURES,
+  OVERRIDE_VARIANTS,
+  type OverrideFeature
+} from '../lib/ai/overrides'
 import {
   AI_PERIODS,
   type AiPeriod,
@@ -83,6 +92,7 @@ async function readVariants(
           THEN 0 ELSE 1 END AS opens
       FROM ai_run r
       WHERE r.feature = ${feature} AND ${since(start)}
+        AND NOT ${hadOverride(feature, start, sql`r.user_id`)}
       WINDOW w AS (PARTITION BY r.variant, coalesce(r.user_id, r.run_id) ORDER BY r.created_at)
     ),
     numbered AS (
@@ -178,6 +188,7 @@ async function readRecommender(start: Date | null) {
       FROM ai_run r
       JOIN recommendation_round rr ON rr.run_id = r.run_id
       WHERE r.feature = 'recommender' AND ${since(start)}
+        AND NOT ${hadOverride('recommender', start, sql`r.user_id`)}
     )
     SELECT variant,
       count(DISTINCT user_id)::int AS people,
@@ -385,6 +396,128 @@ async function readTop(now: Date) {
   return { month: month.rows.map(shape), today: today.rows.map(shape) }
 }
 
+/**
+ * Quantas pessoas cada teste deixou de fora no período por exceção do
+ * Houdini (`hadOverride`): a tela diz o número ao lado do veredito.
+ */
+async function readExcluded(start: Date | null) {
+  const result = await db.execute<{ chat: number; recommender: number }>(sql`
+    SELECT
+      count(DISTINCT r.user_id) FILTER (
+        WHERE r.feature = 'chat' AND ${hadOverride('chat', start, sql`r.user_id`)}
+      )::int AS chat,
+      count(DISTINCT r.user_id) FILTER (
+        WHERE r.feature = 'recommender' AND ${hadOverride('recommender', start, sql`r.user_id`)}
+      )::int AS recommender
+    FROM ai_run r
+    WHERE r.user_id IS NOT NULL AND ${since(start)}
+  `)
+  return {
+    chat: result.rows[0]?.chat ?? 0,
+    recommender: result.rows[0]?.recommender ?? 0
+  }
+}
+
+export type LimitKind = 'cost_month' | 'chat_month' | 'chat_day' | 'calls_day'
+
+/**
+ * Quem chegou a um limite hoje, qual e quando: a primeira chamada em que a
+ * soma da pessoa (no dia ou no mês de Brasília) alcançou o limite de agora.
+ * Quem já estava no limite do mês desde antes não entra.
+ */
+async function readLimitedToday(now: Date, limits: AiLimits) {
+  const w = brasiliaWindows(now)
+  const result = await db.execute<{
+    user_id: string
+    name: string | null
+    kind: LimitKind
+    at: string
+  }>(sql`
+    WITH runs AS (
+      SELECT r.user_id, r.created_at,
+        sum(r.cost_usd) OVER w AS cost_month,
+        count(*) FILTER (WHERE r.feature = 'chat' AND r.useful) OVER w AS chat_month,
+        count(*) FILTER (
+          WHERE r.feature = 'chat' AND r.useful AND r.created_at >= ${w.dayStart}
+        ) OVER w AS chat_day,
+        count(*) FILTER (
+          WHERE ${calledModel} AND r.created_at >= ${w.dayStart}
+        ) OVER w AS calls_day
+      FROM ai_run r
+      WHERE r.user_id IS NOT NULL AND r.created_at >= ${w.monthStart}
+      WINDOW w AS (PARTITION BY r.user_id ORDER BY r.created_at, r.run_id)
+    ),
+    hits AS (
+      SELECT user_id, 'cost_month' AS kind, min(created_at) AS at FROM runs
+        WHERE cost_month >= ${limits.userMonthlyUsd} GROUP BY 1
+      UNION ALL
+      SELECT user_id, 'chat_month', min(created_at) FROM runs
+        WHERE chat_month >= ${limits.chatMonthlyMessages} GROUP BY 1
+      UNION ALL
+      SELECT user_id, 'chat_day', min(created_at) FROM runs
+        WHERE chat_day >= ${limits.chatDailyMessages} GROUP BY 1
+      UNION ALL
+      SELECT user_id, 'calls_day', min(created_at) FROM runs
+        WHERE calls_day >= ${limits.userDailyCalls} GROUP BY 1
+    ),
+    first_hit AS (
+      SELECT DISTINCT ON (user_id) user_id, kind, at FROM hits
+      WHERE at >= ${w.dayStart}
+      ORDER BY user_id, at
+    )
+    SELECT f.user_id, u.name, f.kind, f.at
+    FROM first_hit f
+    LEFT JOIN "user" u ON u.id = f.user_id
+    ORDER BY f.at DESC, f.user_id
+    LIMIT ${TOP_LIMIT * 5}
+  `)
+  return result.rows.map((row) => ({
+    userId: row.user_id,
+    name: row.name,
+    kind: row.kind,
+    at: new Date(row.at).toISOString()
+  }))
+}
+
+/** As exceções vivas (sem remover e dentro do prazo), as mais novas primeiro. */
+async function readOverrides(now: Date) {
+  const result = await db.execute<{
+    id: string
+    user_id: string
+    name: string | null
+    email: string | null
+    feature: OverrideFeature
+    rule: 'off' | 'variant'
+    variant: string | null
+    expires_at: string | null
+    reason: string
+    created_by_name: string | null
+    created_at: string
+  }>(sql`
+    SELECT o.id, o.user_id, u.name, u.email, o.feature, o.rule, o.variant,
+      o.expires_at, o.reason, o.created_by_name, o.created_at
+    FROM ai_override o
+    JOIN "user" u ON u.id = o.user_id
+    WHERE o.revoked_at IS NULL AND (o.expires_at IS NULL OR o.expires_at > ${now})
+    ORDER BY o.created_at DESC, o.id
+  `)
+  return result.rows.map((row) => ({
+    id: row.id,
+    userId: row.user_id,
+    name: row.name,
+    email: row.email,
+    feature: row.feature,
+    rule: row.rule,
+    variant: row.variant,
+    expiresAt: row.expires_at ? new Date(row.expires_at).toISOString() : null,
+    reason: row.reason,
+    createdByName: row.created_by_name,
+    createdAt: new Date(row.created_at).toISOString()
+  }))
+}
+
+const OVERRIDE_DAYS = [7, 30] as const
+
 const MODELS = [
   ...new Set([
     ...Object.values(CHAT_MODELS),
@@ -413,7 +546,9 @@ export const houdiniIaRouter = router({
         recommenderEver,
         hits,
         daily,
-        top
+        top,
+        excluded,
+        limitedToday
       ] = await Promise.all([
         db.execute<{ cost: number }>(sql`
           SELECT coalesce(sum(cost_usd), 0)::float8 AS cost FROM ai_run
@@ -426,7 +561,9 @@ export const houdiniIaRouter = router({
         ),
         readLimitHits(start, limits),
         readDaily(start, now),
-        readTop(now)
+        readTop(now),
+        readExcluded(start),
+        readLimitedToday(now, limits)
       ])
       const monthSpent = monthResult.rows[0]?.cost ?? 0
       const chatArms = (['a', 'b'] as const).map((v) =>
@@ -462,16 +599,19 @@ export const houdiniIaRouter = router({
             blocked
           },
           daily,
-          hits
+          hits,
+          limitedToday
         },
         chat: {
           arms: chatArms,
           conversion: conversionDiff(chatA, chatB),
+          excluded: excluded.chat,
           minimum: { conversations: MIN_CONVERSATIONS, outcomes: MIN_OUTCOMES }
         },
         recommender: {
           enabled: recommenderOn,
           live: (recommenderEver.rows[0]?.n ?? 0) > 0,
+          excluded: excluded.recommender,
           arms: [recA, recC],
           conversion: conversionDiff(
             { conversations: recA.people, conversions: recA.converted },
@@ -506,11 +646,18 @@ export const houdiniIaRouter = router({
         variant: z.enum(['a', 'b', 'c']).optional(),
         model: z.string().max(80).optional(),
         status: z.enum(aiRun.status.enumValues).optional(),
+        /** Só erro e demora ("Só falhas"). */
+        failed: z.boolean().optional(),
+        userId: z.string().max(255).optional(),
+        period: z.enum(AI_PERIODS).optional(),
         limit: z.number().int().min(1).max(200).default(50)
       })
     )
     .query(async ({ input }) => {
       const where: SQL[] = [sql`true`]
+      if (input.period) where.push(since(periodStart(input.period, new Date())))
+      if (input.userId) where.push(sql`r.user_id = ${input.userId}`)
+      if (input.failed) where.push(sql`r.status IN ('error', 'timeout')`)
       if (input.feature) where.push(sql`r.feature = ${input.feature}`)
       if (input.variant) where.push(sql`r.variant = ${input.variant}`)
       if (input.status) where.push(sql`r.status = ${input.status}`)
@@ -535,12 +682,13 @@ export const houdiniIaRouter = router({
         actions: number
         user_id: string | null
         user_name: string | null
+        user_email: string | null
       }>(sql`
         SELECT r.run_id, r.created_at, r.feature, r.variant, r.assigned_model,
           r.served_model, r.status, r.latency_ms, r.tokens_in, r.tokens_out,
           r.cost_usd::float8 AS cost, r.useful, r.feedback,
           (SELECT count(*)::int FROM ai_action a WHERE a.run_id = r.run_id) AS actions,
-          r.user_id, u.name AS user_name
+          r.user_id, u.name AS user_name, u.email AS user_email
         FROM ai_run r
         LEFT JOIN "user" u ON u.id = r.user_id
         WHERE ${sql.join(where, sql` AND `)}
@@ -565,8 +713,162 @@ export const houdiniIaRouter = router({
           feedback: r.feedback,
           actions: r.actions,
           userId: r.user_id,
-          userName: r.user_name
+          userName: r.user_name,
+          userEmail: r.user_email
         }))
       }
-    })
+    }),
+
+  /** As exceções por pessoa que valem agora. */
+  overrides: adminProcedure.query(() => readOverrides(new Date())),
+
+  /**
+   * Cria a exceção de uma pessoa numa função: desligar a IA ou fixar o
+   * braço, por 7 ou 30 dias ou sem prazo, com motivo. A anterior viva da
+   * mesma pessoa e função é encerrada junto. Fica no Grimório.
+   */
+  createOverride: adminProcedure
+    .input(
+      z
+        .object({
+          userId: z.string().max(255).optional(),
+          email: z.string().trim().toLowerCase().email().max(255).optional(),
+          feature: z.enum(OVERRIDE_FEATURES),
+          rule: z.enum(['off', 'variant']),
+          variant: z.enum(['a', 'b', 'c']).optional(),
+          days: z
+            .union([z.literal(OVERRIDE_DAYS[0]), z.literal(OVERRIDE_DAYS[1])])
+            .nullable(),
+          reason: z.string().trim().min(3).max(200)
+        })
+        .refine((v) => Boolean(v.userId) !== Boolean(v.email), {
+          message: 'Diga a pessoa pelo id ou pelo e-mail.'
+        })
+        .refine(
+          (v) =>
+            v.rule === 'off'
+              ? v.variant === undefined
+              : (OVERRIDE_VARIANTS[v.feature] as readonly string[]).includes(
+                  v.variant ?? ''
+                ),
+          { message: 'Esse braço não existe nesta função.' }
+        )
+    )
+    .mutation(async ({ input, ctx }) => {
+      const [target] = await db
+        .select({ id: user.id, name: user.name, email: user.email })
+        .from(user)
+        .where(
+          input.userId
+            ? eq(user.id, input.userId)
+            : eq(user.email, input.email ?? '')
+        )
+      if (!target)
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Nenhuma conta com esse e-mail.'
+        })
+      const now = new Date()
+      const expiresAt = input.days
+        ? new Date(now.getTime() + input.days * 86_400_000)
+        : null
+      const variant = input.rule === 'variant' ? (input.variant ?? null) : null
+      return db.transaction(async (tx) => {
+        const [previous] = await tx
+          .update(aiOverride)
+          .set({ revokedAt: now })
+          .where(
+            and(
+              eq(aiOverride.userId, target.id),
+              eq(aiOverride.feature, input.feature),
+              isNull(aiOverride.revokedAt)
+            )
+          )
+          .returning()
+        const [row] = await tx
+          .insert(aiOverride)
+          .values({
+            userId: target.id,
+            feature: input.feature,
+            rule: input.rule,
+            variant,
+            expiresAt,
+            reason: input.reason,
+            createdBy: ctx.session.user.id,
+            createdByName: ctx.session.user.name
+          })
+          .returning({ id: aiOverride.id })
+        const live =
+          previous && (!previous.expiresAt || previous.expiresAt > now)
+        await recordAdminAction(
+          {
+            kind: 'ai.override',
+            actorId: ctx.session.user.id,
+            actorName: ctx.session.user.name,
+            targetType: 'user',
+            targetId: target.id,
+            targetLabel: target.name || target.email,
+            before: live ? overrideSnapshot(previous) : null,
+            after: {
+              feature: input.feature,
+              rule: input.rule,
+              variant,
+              expiresAt: expiresAt?.toISOString() ?? null
+            },
+            detail: { reason: input.reason }
+          },
+          tx
+        )
+        return {
+          id: row?.id ?? null,
+          expiresAt: expiresAt?.toISOString() ?? null
+        }
+      })
+    }),
+
+  /** Remove a exceção na hora (fica registrada para o relatório e o Grimório). */
+  removeOverride: adminProcedure
+    .input(z.object({ id: z.string().max(255) }))
+    .mutation(async ({ input, ctx }) =>
+      db.transaction(async (tx) => {
+        const [row] = await tx
+          .update(aiOverride)
+          .set({ revokedAt: new Date() })
+          .where(and(eq(aiOverride.id, input.id), isNull(aiOverride.revokedAt)))
+          .returning()
+        if (!row)
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'Essa exceção já não vale.'
+          })
+        const [target] = await tx
+          .select({ name: user.name, email: user.email })
+          .from(user)
+          .where(eq(user.id, row.userId))
+        await recordAdminAction(
+          {
+            kind: 'ai.override',
+            actorId: ctx.session.user.id,
+            actorName: ctx.session.user.name,
+            targetType: 'user',
+            targetId: row.userId,
+            targetLabel: target?.name || target?.email || row.userId,
+            before: overrideSnapshot(row),
+            after: null,
+            detail: { reason: row.reason }
+          },
+          tx
+        )
+        return { ok: true as const }
+      })
+    )
 })
+
+function overrideSnapshot(row: typeof aiOverride.$inferSelect) {
+  return {
+    feature: row.feature,
+    rule: row.rule,
+    variant: row.variant,
+    expiresAt: row.expiresAt?.toISOString() ?? null
+  }
+}

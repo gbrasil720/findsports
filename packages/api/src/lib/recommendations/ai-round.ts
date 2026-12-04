@@ -1,12 +1,8 @@
 import { db, sql } from '@findsports_oficial/db'
 import { aiRun } from '@findsports_oficial/db/schema/ai'
 import { assignVariant } from '../ai/limits'
-import {
-  applyOverride,
-  OVERRIDE_VARIANTS,
-  readOverride
-} from '../ai/overrides'
 import { RECOMMENDER_MODELS } from '../ai/models'
+import { applyOverride, OVERRIDE_VARIANTS, readOverride } from '../ai/overrides'
 import { AiBlockedError, aiGate, runAi } from '../ai/run'
 import { getAppConfig } from '../app-config'
 import { affinityCandidates, requestAffinity } from './ai-affinity'
