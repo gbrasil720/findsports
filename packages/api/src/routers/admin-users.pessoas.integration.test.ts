@@ -372,14 +372,18 @@ integrationTest(
       targetType: 'user',
       targetId: person.id
     })
-    const chain = entries
-      .map((e) => [
-        (e.before as { email: string }).email,
-        (e.after as { email: string }).email
-      ])
-      .reverse()
-    expect(chain[0]?.[0]).toBe(person.email)
-    expect(chain[1]?.[0]).toBe(chain[0]?.[1])
+    // As duas podem cair no mesmo milissegundo: a ordem vem da cadeia, não
+    // da hora do Grimório.
+    const pairs = entries.map((e) => [
+      (e.before as { email: string }).email,
+      (e.after as { email: string }).email
+    ])
+    expect(pairs).toHaveLength(2)
+    const first = pairs.find(([before]) => before === person.email)
+    const second = pairs.find((pair) => pair !== first)
+    expect(first).toBeDefined()
+    expect(second?.[0]).toBe(first?.[1])
+    const chain = [first, second]
     const { db } = await load()
     const [row] = await db
       .select({ email: user.email })
