@@ -84,3 +84,11 @@ export function parseReais(text: string): number | null {
   }
   return Math.round(Number(normalized) * 100)
 }
+
+/** "38.200" ou "38200" vira 38200; vazio vira 0; o resto (-12, 1,5) é nulo. */
+export function parseCount(text: string) {
+  const t = text.trim()
+  if (!t) return 0
+  if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(t)) return null
+  return Number(t.replaceAll('.', ''))
+}
