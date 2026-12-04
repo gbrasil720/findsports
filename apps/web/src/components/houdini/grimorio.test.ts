@@ -4,7 +4,7 @@ import { describe, diffRows, type GrimorioEntry } from './grimorio'
 
 const entry = (over: Partial<GrimorioEntry>): GrimorioEntry => ({
   id: 'x',
-  createdAt: new Date('2026-12-03T17:02:00.000Z'),
+  createdAt: '2026-12-03T17:02:00.000Z',
   actorId: 'a',
   actorName: 'Ana',
   kind: 'user.unban',
