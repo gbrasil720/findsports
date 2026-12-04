@@ -69,6 +69,10 @@ function PessoasPage() {
   const data = query.data
   const people = data?.users ?? []
   const picked = people.find((p) => p.id === pickedId) ?? people[0] ?? null
+  // Do ⌘K a ficha é sempre a da pessoa escolhida, mesmo fora das 50 da lista:
+  // cair na primeira linha abriria a conta de outra pessoa.
+  const fichaId =
+    fromPalette && pickedId === fromPalette ? fromPalette : (picked?.id ?? null)
 
   // ⌘K: no celular a ficha é a página inteira.
   // biome-ignore lint/correctness/useExhaustiveDependencies: só ao abrir
@@ -232,8 +236,8 @@ function PessoasPage() {
         </section>
 
         <section className="hd-pp-side" aria-label="Ficha">
-          {picked ? (
-            <Ficha key={picked.id} userId={picked.id} meId={admin.id} />
+          {fichaId ? (
+            <Ficha key={fichaId} userId={fichaId} meId={admin.id} />
           ) : data ? (
             <p className="hd-pp-empty">Escolha alguém na lista.</p>
           ) : null}
