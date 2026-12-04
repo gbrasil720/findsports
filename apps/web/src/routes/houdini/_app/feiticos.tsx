@@ -1,19 +1,29 @@
 import { maintenanceForecast } from '@findsports_oficial/api/lib/maintenance-forecast'
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import type { inferRouterOutputs } from '@trpc/server'
-import { useEffect, useId, useState } from 'react'
+import { type ReactNode, useEffect, useId, useRef, useState } from 'react'
 import { toast } from 'sonner'
-import { Confirm } from '@/components/houdini/confirm'
-import { formatDateTime } from '@/components/houdini/format'
-import { Icon } from '@/components/houdini/icons'
-import { HoudiniShell, PageHead } from '@/components/houdini/shell'
+
+import { formatDateTime, formatTime } from '@/components/houdini/format'
+import { PageHead } from '@/components/houdini/shell'
+import {
+  SPELL_GROUPS,
+  SPELL_ORDER,
+  type SpellField,
+  spellFields,
+  spellInfo
+} from '@/components/houdini/spells'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
 export const Route = createFileRoute('/houdini/_app/feiticos')({
-  head: () => ({ meta: [{ title: 'Feitiços — Houdini' }] }),
+  head: () => ({ meta: [{ title: 'Feitiços · Houdini' }] }),
+  loader: ({ context }) =>
+    context.queryClient
+      .ensureQueryData(context.trpc.appConfig.list.queryOptions())
+      .catch(() => undefined),
   component: FeiticosPage
 })
 
@@ -27,472 +37,6 @@ const PRAZOS = [
   { label: 'Sem prazo', minutes: null }
 ] as const
 
-function remaining(expiresAt: string, now = Date.now()) {
-  const minutes = Math.max(
-    0,
-    Math.round((Date.parse(expiresAt) - now) / 60_000)
-  )
-  if (minutes < 60) return `${minutes} min`
-  const hours = Math.floor(minutes / 60)
-  return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`
-}
-
-const GLOSSARY = [
-  [
-    'Feitiço',
-    'Um botão de configuração do app que muda o comportamento sem precisar publicar código novo. Cada um tem um nome técnico, como ai.enabled.'
-  ],
-  [
-    'Lançado · no padrão',
-    'Lançado: alguém mudou o valor e ele está valendo agora. No padrão: está no valor original que vem do código.'
-  ],
-  [
-    'Volta em…',
-    'Quanto falta para o feitiço se desfazer sozinho. "Lançar por" escolhe esse prazo antes de você mexer.'
-  ],
-  [
-    'Público · só servidor',
-    'Público: o valor pode ser lido pelo app do torcedor. Só servidor: fica só do nosso lado, ninguém de fora vê.'
-  ],
-  [
-    'JSON',
-    'O formato dos feitiços que guardam mais de um número, como os pesos e limites da IA. Em dúvida, mude pela tela da IA, que valida os números.'
-  ],
-  [
-    'Manutenção do app',
-    'Tira o app do torcedor do ar com o aviso "Voltamos já já." e a previsão de volta. O painel do bar, o Houdini e o login continuam no ar.'
-  ],
-  [
-    'Instâncias',
-    'As cópias do app que estão rodando nos servidores. Elas percebem a mudança em até 60 segundos.'
-  ]
-] as const
-
-function asJson(value: unknown) {
-  return JSON.stringify(value, null, 2)
-}
-
-function FeiticosPage() {
-  const { env, admin } = Route.useRouteContext()
-  const trpc = useTRPC()
-  const queryClient = useQueryClient()
-  const [openKey, setOpenKey] = useState<string | null>(null)
-  const [prazo, setPrazo] = useState(1)
-  const minutes = PRAZOS[prazo]?.minutes ?? null
-
-  const list = useQuery({
-    ...trpc.appConfig.list.queryOptions(),
-    meta: { errorToast: false }
-  })
-
-  async function reload() {
-    await queryClient.invalidateQueries({
-      queryKey: trpc.appConfig.list.queryKey()
-    })
-  }
-
-  const set = useMutation(
-    trpc.appConfig.set.mutationOptions({
-      onSuccess: async (r, input) => {
-        const por = PRAZOS.find((p) => p.minutes === input.expiresInMinutes)
-        toast.success(
-          input.expiresInMinutes && por
-            ? `${r.key} lançado por ${por.label}.`
-            : `${r.key} lançado.`
-        )
-        await reload()
-      },
-      onError: (error) =>
-        toast.error(
-          error.data?.code === 'BAD_REQUEST'
-            ? `Valor recusado — ${error.message}`
-            : getUserFacingMessage(error, 'Não foi possível lançar o feitiço.')
-        )
-    })
-  )
-  const reset = useMutation(
-    trpc.appConfig.reset.mutationOptions({
-      onSuccess: async (r) => {
-        toast.success(`${r.key} voltou ao padrão.`)
-        await reload()
-      },
-      onError: (error) =>
-        toast.error(
-          getUserFacingMessage(error, 'Não foi possível desfazer o feitiço.')
-        )
-    })
-  )
-
-  const spells = list.data ?? []
-
-  return (
-    <HoudiniShell env={env} user={admin}>
-      <div className="hd-page">
-        <PageHead
-          overline="Máquina"
-          title="Feitiços"
-          summary={
-            <>
-              Mudam o app sem publicar código novo. Valem em até <b>1 minuto</b>
-              ; se o banco cair, tudo volta ao padrão.
-            </>
-          }
-          actions={
-            <div
-              className="hd-label"
-              style={{ alignItems: 'flex-end', fontWeight: 400 }}
-            >
-              <span className="hd-eyebrow">Lançar por</span>
-              <fieldset className="hd-seg" aria-label="Prazo do feitiço">
-                {PRAZOS.map((p, index) => (
-                  <button
-                    key={p.label}
-                    type="button"
-                    aria-pressed={prazo === index}
-                    onClick={() => setPrazo(index)}
-                  >
-                    {p.label}
-                  </button>
-                ))}
-              </fieldset>
-              <small className="hd-small">
-                Acabou o prazo, o feitiço se desfaz sozinho e o Grimório anota.
-              </small>
-            </div>
-          }
-        >
-          <a className="hd-help" href="#legenda">
-            <Icon name="help" size={16} />
-            Como ler esta página
-          </a>
-        </PageHead>
-
-        {list.data ? (
-          <MaintenanceCard
-            spell={spells.find((s) => s.key === 'app.maintenance')}
-          />
-        ) : null}
-
-        {list.isError ? (
-          <div className="hd-card" role="alert">
-            <p style={{ margin: 0 }}>
-              {getUserFacingMessage(
-                list.error,
-                'Não foi possível carregar os feitiços.'
-              )}
-            </p>
-            <button
-              type="button"
-              className="hd-btn"
-              style={{ alignSelf: 'flex-start', marginTop: 12 }}
-              onClick={() => void list.refetch()}
-            >
-              Tentar de novo
-            </button>
-          </div>
-        ) : list.isLoading ? (
-          <div className="hd-skeleton" style={{ height: 180 }} />
-        ) : (
-          <section
-            className="hd-card"
-            aria-label="Feitiços"
-            style={{ padding: '6px 20px', gap: 0 }}
-          >
-            {spells.map((spell, index) => (
-              <SpellRow
-                key={spell.key}
-                spell={spell}
-                first={index === 0}
-                open={openKey === spell.key}
-                onToggleOpen={() =>
-                  setOpenKey((k) => (k === spell.key ? null : spell.key))
-                }
-                busy={set.isPending || reset.isPending}
-                onSet={(value) =>
-                  set.mutate({
-                    key: spell.key,
-                    value,
-                    expiresInMinutes: minutes
-                  })
-                }
-                onReset={() => reset.mutate({ key: spell.key })}
-              />
-            ))}
-          </section>
-        )}
-
-        <section
-          id="legenda"
-          className="hd-card"
-          aria-labelledby="legenda-h"
-          style={{ gap: 14 }}
-        >
-          <div className="hd-card-hd">
-            <h2 id="legenda-h" className="hd-h2">
-              Como ler esta página
-            </h2>
-            <span className="meta">os termos que aparecem aqui</span>
-          </div>
-          <dl className="hd-gloss">
-            {GLOSSARY.map(([term, text]) => (
-              <div key={term}>
-                <dt>{term}</dt>
-                <dd>{text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-      </div>
-    </HoudiniShell>
-  )
-}
-
-function SpellRow({
-  spell,
-  first,
-  open,
-  onToggleOpen,
-  busy,
-  onSet,
-  onReset
-}: {
-  spell: Spell
-  first: boolean
-  open: boolean
-  onToggleOpen: () => void
-  busy: boolean
-  onSet: (value: unknown) => void
-  onReset: () => void
-}) {
-  const fieldId = useId()
-  const isBool = typeof spell.valor === 'boolean'
-  const serverValue = asJson(spell.valor)
-  const [draft, setDraft] = useState(serverValue)
-  const [error, setError] = useState<string | null>(null)
-
-  useEffect(() => {
-    setDraft(serverValue)
-    setError(null)
-  }, [serverValue])
-
-  function saveDraft() {
-    try {
-      onSet(JSON.parse(draft))
-      setError(null)
-    } catch {
-      setError('JSON inválido. Exemplos: true, false, 10.')
-    }
-  }
-
-  return (
-    <article
-      style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 12,
-        padding: '16px 0',
-        borderTop: first ? undefined : '1px solid var(--hd-line)'
-      }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          gap: 12,
-          flexWrap: 'wrap'
-        }}
-      >
-        <button
-          type="button"
-          onClick={onToggleOpen}
-          aria-expanded={open}
-          aria-label={spell.key}
-          style={{
-            flex: '1 1 300px',
-            minWidth: 0,
-            display: 'flex',
-            alignItems: 'center',
-            gap: 12,
-            minHeight: 44,
-            padding: 0,
-            border: 0,
-            background: 'transparent',
-            color: 'var(--hd-fg)',
-            textAlign: 'left',
-            cursor: 'pointer'
-          }}
-        >
-          <span
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: 34,
-              height: 34,
-              borderRadius: 6,
-              flex: '0 0 auto',
-              background: spell.sobrescrito
-                ? 'var(--hd-acid)'
-                : 'var(--hd-sub)',
-              color: spell.sobrescrito ? '#12120f' : 'var(--hd-muted)'
-            }}
-          >
-            <Icon name="wand" size={18} />
-          </span>
-          <span
-            style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 6,
-              minWidth: 0
-            }}
-          >
-            <code
-              className="hd-mono"
-              style={{
-                fontSize: 15,
-                fontWeight: 600,
-                overflowWrap: 'anywhere'
-              }}
-            >
-              {spell.key}
-            </code>
-            <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-              <span
-                className="hd-pill"
-                data-tone={spell.sobrescrito ? 'acid' : 'draft'}
-              >
-                {spell.sobrescrito ? 'lançado' : 'no padrão'}
-              </span>
-              {spell.expiresAt ? (
-                <span className="hd-pill" data-tone="sand">
-                  volta em {remaining(spell.expiresAt)}
-                </span>
-              ) : null}
-              <span className="hd-pill">
-                {spell.publico ? 'público' : 'só servidor'}
-              </span>
-            </span>
-          </span>
-        </button>
-        {isBool ? (
-          <button
-            type="button"
-            role="switch"
-            className="hd-switch"
-            aria-checked={spell.valor === true}
-            aria-label={spell.key}
-            disabled={busy}
-            onClick={() => onSet(!spell.valor)}
-          />
-        ) : (
-          <code
-            className="hd-mono"
-            style={{
-              maxWidth: 360,
-              padding: '6px 10px',
-              borderRadius: 5,
-              background: 'var(--hd-sub)',
-              color: 'var(--hd-body)',
-              fontSize: 12.5,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap'
-            }}
-          >
-            {serverValue}
-          </code>
-        )}
-      </div>
-
-      {open ? (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 12,
-            marginLeft: 46,
-            padding: '14px 16px',
-            borderRadius: 6,
-            background: 'var(--hd-card-2)',
-            boxShadow: 'inset 0 0 0 1px var(--hd-line)'
-          }}
-        >
-          <p style={{ margin: 0, fontSize: 14, color: 'var(--hd-body)' }}>
-            {spell.descricao}
-          </p>
-          <span className="hd-mono hd-small">
-            padrão: {asJson(spell.padrao)}
-            {spell.updatedAt
-              ? ` · mudou em ${formatDateTime(spell.updatedAt)}${
-                  spell.updatedByNome ? ` por ${spell.updatedByNome}` : ''
-                }`
-              : ' · nunca lançado'}
-          </span>
-          <details>
-            <summary
-              className="hd-small"
-              style={{ cursor: 'pointer', fontWeight: 600 }}
-            >
-              Editar como JSON
-            </summary>
-            <div
-              style={{
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 8,
-                marginTop: 10
-              }}
-            >
-              <label htmlFor={fieldId} className="hd-sr">
-                Valor de {spell.key} em JSON
-              </label>
-              <textarea
-                id={fieldId}
-                className="hd-input hd-textarea hd-mono"
-                autoCapitalize="none"
-                autoCorrect="off"
-                spellCheck={false}
-                value={draft}
-                onChange={(event) => setDraft(event.target.value)}
-                aria-invalid={error ? true : undefined}
-              />
-              {error ? (
-                <p
-                  role="alert"
-                  style={{ margin: 0, color: 'var(--hd-live-text)' }}
-                >
-                  {error}
-                </p>
-              ) : null}
-              <button
-                type="button"
-                className="hd-btn is-sm"
-                style={{ alignSelf: 'flex-start' }}
-                disabled={busy || draft === serverValue}
-                onClick={saveDraft}
-              >
-                Lançar este valor
-              </button>
-            </div>
-          </details>
-          {spell.sobrescrito ? (
-            <button
-              type="button"
-              className="hd-btn is-sm"
-              style={{ alignSelf: 'flex-start' }}
-              disabled={busy}
-              onClick={onReset}
-            >
-              Voltar ao padrão
-            </button>
-          ) : null}
-        </div>
-      ) : null}
-    </article>
-  )
-}
-
 // WEB-466: a previsão sai da hora do clique, sem fuso para digitar.
 const PREVISOES = [
   { label: '30 min', minutes: 30 },
@@ -503,159 +47,819 @@ const PREVISOES = [
 
 type Maintenance = { on: boolean; backAt: string | null }
 
+/** O que abre ao lado (no celular, a folha de baixo). */
+type Panel =
+  | { kind: 'toggle'; key: string }
+  | { kind: 'edit'; key: string }
+  | { kind: 'maintenance' }
+
+function remaining(expiresAt: string, now = Date.now()) {
+  const minutes = Math.max(
+    0,
+    Math.round((Date.parse(expiresAt) - now) / 60_000)
+  )
+  if (minutes < 60) return `${minutes} min`
+  const hours = Math.floor(minutes / 60)
+  return minutes % 60 ? `${hours} h ${minutes % 60} min` : `${hours} h`
+}
+
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
+
+function useSpellMutations(onDone: () => void) {
+  const trpc = useTRPC()
+  const queryClient = useQueryClient()
+  const reload = () =>
+    queryClient.invalidateQueries({ queryKey: trpc.appConfig.list.queryKey() })
+  const set = useMutation(
+    trpc.appConfig.set.mutationOptions({
+      onSuccess: async (r) => {
+        toast.success(`${spellInfo(r.key).name}: feito.`)
+        onDone()
+        await reload()
+      },
+      onError: (error) =>
+        toast.error(
+          error.data?.code === 'BAD_REQUEST'
+            ? `Valor recusado. ${error.message}`
+            : getUserFacingMessage(error, 'Não foi possível mudar o feitiço.')
+        )
+    })
+  )
+  const reset = useMutation(
+    trpc.appConfig.reset.mutationOptions({
+      onSuccess: async (r) => {
+        toast.success(`${spellInfo(r.key).name} voltou ao padrão.`)
+        onDone()
+        await reload()
+      },
+      onError: (error) =>
+        toast.error(
+          getUserFacingMessage(error, 'Não foi possível voltar ao padrão.')
+        )
+    })
+  )
+  return { set, reset, busy: set.isPending || reset.isPending }
+}
+
+function FeiticosPage() {
+  const trpc = useTRPC()
+  const [panel, setPanel] = useState<Panel | null>(null)
+  const list = useQuery({
+    ...trpc.appConfig.list.queryOptions(),
+    meta: { errorToast: false }
+  })
+  const spells = list.data ?? []
+  const byKey = (key: string) => spells.find((s) => s.key === key)
+  const close = () => setPanel(null)
+  const mutations = useSpellMutations(close)
+
+  const open =
+    panel?.kind === 'maintenance'
+      ? byKey('app.maintenance')
+      : panel
+        ? byKey(panel.key)
+        : undefined
+
+  return (
+    <div className="hd-page hd-spells-page">
+      <PageHead
+        title="Feitiços"
+        summary={
+          <>
+            <span className="hd-spell-wide">
+              Mudam o app sem publicar código.{' '}
+            </span>
+            Valem em até 1 minuto.
+            <span className="hd-spell-wide">
+              {' '}
+              Se o banco cair, tudo volta ao padrão.
+            </span>
+          </>
+        }
+      />
+
+      <div className={`hd-spells${panel && open ? ' has-panel' : ''}`}>
+        <div className="hd-spells-list">
+          {list.isError ? (
+            <div className="hd-card" role="alert">
+              <p style={{ margin: 0 }}>
+                {getUserFacingMessage(
+                  list.error,
+                  'Não foi possível carregar os feitiços.'
+                )}
+              </p>
+              <button
+                type="button"
+                className="hd-btn"
+                style={{ alignSelf: 'flex-start' }}
+                onClick={() => void list.refetch()}
+              >
+                Tentar de novo
+              </button>
+            </div>
+          ) : list.isLoading ? (
+            <>
+              <div className="hd-skeleton" style={{ height: 96 }} />
+              <div className="hd-skeleton" style={{ height: 240 }} />
+            </>
+          ) : (
+            <>
+              <MaintenanceCard
+                spell={byKey('app.maintenance')}
+                onOpen={() => setPanel({ kind: 'maintenance' })}
+              />
+              {SPELL_GROUPS.map((group) => {
+                const inGroup = spells
+                  .filter((s) => spellInfo(s.key).group === group)
+                  .sort(
+                    (a, b) =>
+                      SPELL_ORDER.indexOf(a.key) - SPELL_ORDER.indexOf(b.key)
+                  )
+                if (!inGroup.length) return null
+                return (
+                  <section
+                    key={group}
+                    className="hd-spell-group"
+                    aria-labelledby={`grupo-${group}`}
+                  >
+                    <h2 id={`grupo-${group}`} className="hd-spell-group-h">
+                      {group}
+                    </h2>
+                    <div className="hd-card hd-spell-card">
+                      {inGroup.map((spell) => (
+                        <SpellRow
+                          key={spell.key}
+                          spell={spell}
+                          selected={
+                            panel?.kind !== 'maintenance' &&
+                            panel?.key === spell.key
+                          }
+                          busy={mutations.busy}
+                          onToggle={() =>
+                            setPanel({ kind: 'toggle', key: spell.key })
+                          }
+                          onEdit={() =>
+                            setPanel({ kind: 'edit', key: spell.key })
+                          }
+                        />
+                      ))}
+                    </div>
+                  </section>
+                )
+              })}
+            </>
+          )}
+        </div>
+
+        {panel && open ? (
+          <SidePanel onClose={close}>
+            {panel.kind === 'maintenance' ? (
+              <MaintenancePanel
+                spell={open}
+                mutations={mutations}
+                onClose={close}
+              />
+            ) : panel.kind === 'toggle' ? (
+              <TogglePanel spell={open} mutations={mutations} onClose={close} />
+            ) : (
+              <EditPanel
+                key={open.key}
+                spell={open}
+                mutations={mutations}
+                onClose={close}
+              />
+            )}
+          </SidePanel>
+        ) : null}
+      </div>
+    </div>
+  )
+}
+
+/** Etiqueta da linha: areia com prazo correndo, acid fora do padrão. */
+function SpellTag({ spell }: { spell: Spell }) {
+  if (spell.expiresAt) {
+    const state =
+      typeof spell.valor === 'boolean'
+        ? `${spell.valor ? 'ligado' : 'desligado'}, `
+        : ''
+    return (
+      <span className="hd-spell-tag" data-tone="sand">
+        {state}volta em {remaining(spell.expiresAt)}
+      </span>
+    )
+  }
+  if (spell.sobrescrito) {
+    return (
+      <span className="hd-spell-tag" data-tone="acid">
+        lançado
+      </span>
+    )
+  }
+  return null
+}
+
+function SpellRow({
+  spell,
+  selected,
+  busy,
+  onToggle,
+  onEdit
+}: {
+  spell: Spell
+  selected: boolean
+  busy: boolean
+  onToggle: () => void
+  onEdit: () => void
+}) {
+  const info = spellInfo(spell.key)
+  const nameId = useId()
+  const isBool = typeof spell.valor === 'boolean'
+  const text = (
+    <span className="hd-spell-text">
+      <span className="hd-spell-name" id={nameId}>
+        {info.name} <SpellTag spell={spell} />
+      </span>
+      <span className="hd-spell-phrase">{info.phrase(spell.valor)}</span>
+      <code className="hd-spell-key">{spell.key}</code>
+    </span>
+  )
+
+  if (isBool) {
+    return (
+      <div className="hd-spell-row" data-selected={selected || undefined}>
+        {text}
+        <button
+          type="button"
+          role="switch"
+          className="hd-switch"
+          aria-checked={spell.valor === true}
+          aria-labelledby={nameId}
+          disabled={busy}
+          onClick={onToggle}
+        />
+      </div>
+    )
+  }
+  if (info.inIa) {
+    return (
+      <Link to="/houdini/ia" className="hd-spell-row is-link">
+        {text}
+        <span className="hd-spell-go">na tela da IA ›</span>
+      </Link>
+    )
+  }
+  return (
+    <button
+      type="button"
+      className="hd-spell-row is-link"
+      data-selected={selected || undefined}
+      aria-expanded={selected}
+      onClick={onEdit}
+    >
+      {text}
+      <span className="hd-spell-go is-strong">Editar</span>
+    </button>
+  )
+}
+
+/**
+ * No computador, a coluna da direita; no celular, a folha de baixo com o
+ * fundo escurecido. Esc e o fundo fecham.
+ */
+function SidePanel({
+  children,
+  onClose
+}: {
+  children: ReactNode
+  onClose: () => void
+}) {
+  const ref = useRef<HTMLElement>(null)
+  useEffect(() => {
+    ref.current?.focus()
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
+  return (
+    <>
+      <button
+        type="button"
+        className="hd-spell-scrim"
+        aria-label="Fechar"
+        tabIndex={-1}
+        onClick={onClose}
+      />
+      <aside ref={ref} className="hd-spell-panel" tabIndex={-1}>
+        <span className="hd-spell-grip" aria-hidden />
+        {children}
+      </aside>
+    </>
+  )
+}
+
+type Mutations = ReturnType<typeof useSpellMutations>
+
+function PrazoPicker({
+  value,
+  onChange,
+  options = PRAZOS,
+  label = 'Por quanto tempo'
+}: {
+  value: number
+  onChange: (index: number) => void
+  options?: ReadonlyArray<{ label: string; minutes: number | null }>
+  label?: string
+}) {
+  return (
+    <div className="hd-spell-field">
+      <span className="hd-spell-label">{label}</span>
+      <fieldset className="hd-seg hd-spell-seg" aria-label={label}>
+        {options.map((p, index) => (
+          <button
+            key={p.label}
+            type="button"
+            aria-pressed={value === index}
+            onClick={() => onChange(index)}
+          >
+            {p.label}
+          </button>
+        ))}
+      </fieldset>
+    </div>
+  )
+}
+
+function backAtClock(minutes: number | null) {
+  return minutes === null
+    ? null
+    : formatTime(new Date(Date.now() + minutes * 60_000))
+}
+
+/** Rodapé de quem mudou, como no Grimório. */
+function LastChange({ spell }: { spell: Spell }) {
+  return (
+    <p className="hd-spell-foot">
+      {spell.updatedAt
+        ? `Mudou em ${formatDateTime(spell.updatedAt)}${
+            spell.updatedByNome ? ` por ${spell.updatedByNome}` : ''
+          } · `
+        : 'Nunca mudou · '}
+      <Link to="/houdini/grimorio" className="hd-link-quiet">
+        no Grimório
+      </Link>
+    </p>
+  )
+}
+
+/**
+ * Interruptor: a mudança é confirmada aqui, junto com o prazo. Voltar ao
+ * padrão não pergunta prazo: apaga o desvio.
+ */
+function TogglePanel({
+  spell,
+  mutations,
+  onClose
+}: {
+  spell: Spell
+  mutations: Mutations
+  onClose: () => void
+}) {
+  const info = spellInfo(spell.key)
+  const next = !spell.valor
+  const toDefault = same(next, spell.padrao)
+  const [prazo, setPrazo] = useState(1)
+  const minutes = PRAZOS[prazo]?.minutes ?? null
+  const verb = next ? 'Ligar' : 'Desligar'
+  const clock = backAtClock(minutes)
+
+  return (
+    <>
+      <code className="hd-spell-key">{spell.key}</code>
+      <h2 className="hd-spell-panel-h">
+        {verb} {lowerFirst(info.name)}?
+      </h2>
+      <p className="hd-spell-panel-p">{next ? info.on : info.off}</p>
+      {toDefault ? (
+        <p className="hd-spell-note">
+          Volta ao padrão. Fica assim até alguém mudar, e o Grimório anota.
+        </p>
+      ) : (
+        <>
+          <PrazoPicker value={prazo} onChange={setPrazo} />
+          <p className="hd-spell-note">
+            {clock
+              ? `Volta a ${spell.valor ? 'ligar' : 'desligar'} sozinho às ${clock}. O Grimório anota.`
+              : 'Fica assim até alguém mudar. O Grimório anota.'}
+          </p>
+        </>
+      )}
+      <div className="hd-spell-actions">
+        <button
+          type="button"
+          className="hd-btn hd-btn-ink is-lg"
+          disabled={mutations.busy}
+          onClick={() =>
+            toDefault
+              ? mutations.reset.mutate({ key: spell.key })
+              : mutations.set.mutate({
+                  key: spell.key,
+                  value: next,
+                  expiresInMinutes: minutes
+                })
+          }
+        >
+          {mutations.busy
+            ? 'Gravando…'
+            : toDefault || minutes === null
+              ? verb
+              : `${verb} por ${PRAZOS[prazo]?.label}`}
+        </button>
+        <button type="button" className="hd-btn is-lg" onClick={onClose}>
+          Cancelar
+        </button>
+      </div>
+    </>
+  )
+}
+
+function fieldError(field: SpellField, value: unknown) {
+  if (field.kind !== 'number') return null
+  if (typeof value !== 'number' || Number.isNaN(value))
+    return 'Digite um número.'
+  if (field.int && !Number.isInteger(value)) return 'Só número inteiro.'
+  if (field.min !== null && value < field.min)
+    return `O mínimo é ${field.min.toLocaleString('pt-BR')}.`
+  if (field.max !== null && value > field.max)
+    return `O máximo é ${field.max.toLocaleString('pt-BR')}.`
+  return null
+}
+
+const lowerFirst = (text: string) =>
+  text.charAt(0).toLowerCase() + text.slice(1)
+
+function numberField(fields: SpellField[] | null, key: string) {
+  const field = fields?.find((f) => f.key === key)
+  return field?.kind === 'number' ? field : null
+}
+
+function asJson(value: unknown) {
+  return JSON.stringify(value, null, 2)
+}
+
+/**
+ * Feitiço de vários valores: campos de verdade saídos do esquema do registro,
+ * com o prazo junto e "Editar como JSON" para o resto.
+ */
+function EditPanel({
+  spell,
+  mutations,
+  onClose
+}: {
+  spell: Spell
+  mutations: Mutations
+  onClose: () => void
+}) {
+  const info = spellInfo(spell.key)
+  const fields = spellFields(spell.key)
+  const baseId = useId()
+  const [draft, setDraft] = useState<Record<string, unknown>>(
+    () => ({ ...(spell.valor as Record<string, unknown>) }) // os campos editam a cópia
+  )
+  const [text, setText] = useState<Record<string, string>>(() =>
+    Object.fromEntries(
+      Object.entries(spell.valor as Record<string, unknown>).map(([k, v]) => [
+        k,
+        typeof v === 'number'
+          ? v.toLocaleString('pt-BR', {
+              minimumFractionDigits:
+                numberField(fields, k)?.int === false ? 2 : 0
+            })
+          : ''
+      ])
+    )
+  )
+  const [asJsonMode, setAsJsonMode] = useState(!fields)
+  const [json, setJson] = useState(asJson(spell.valor))
+  const [jsonError, setJsonError] = useState<string | null>(null)
+  const [prazo, setPrazo] = useState(3)
+  const minutes = PRAZOS[prazo]?.minutes ?? null
+
+  const errors = fields
+    ? Object.fromEntries(
+        fields.map((f) => [f.key, fieldError(f, draft[f.key])])
+      )
+    : {}
+  const invalid = Object.values(errors).some(Boolean)
+
+  function submit() {
+    let value: unknown = draft
+    if (asJsonMode) {
+      try {
+        value = JSON.parse(json)
+        setJsonError(null)
+      } catch {
+        setJsonError('JSON inválido.')
+        return
+      }
+    } else if (invalid) {
+      return
+    }
+    if (same(value, spell.valor)) {
+      toast.message('Nada mudou.')
+      return
+    }
+    mutations.set.mutate({
+      key: spell.key,
+      value,
+      expiresInMinutes: minutes
+    })
+  }
+
+  return (
+    <>
+      <code className="hd-spell-key">{spell.key}</code>
+      <h2 className="hd-spell-panel-h">{info.group ?? info.name}</h2>
+      <p className="hd-spell-panel-p">{info.about ?? spell.descricao}</p>
+
+      {asJsonMode ? (
+        <div className="hd-spell-field">
+          <label className="hd-spell-label" htmlFor={`${baseId}-json`}>
+            Valor em JSON
+          </label>
+          <textarea
+            id={`${baseId}-json`}
+            className="hd-input hd-textarea hd-mono"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            value={json}
+            onChange={(e) => setJson(e.target.value)}
+            aria-invalid={jsonError ? true : undefined}
+            aria-describedby={jsonError ? `${baseId}-json-e` : undefined}
+          />
+          {jsonError ? (
+            <p id={`${baseId}-json-e`} className="hd-spell-error" role="alert">
+              {jsonError}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <div className="hd-card hd-spell-form">
+          {fields?.map((field) => {
+            const id = `${baseId}-${field.key}`
+            if (field.kind === 'boolean') {
+              return (
+                <div key={field.key} className="hd-spell-form-row">
+                  <span className="hd-spell-text">
+                    <span className="hd-spell-name" id={id}>
+                      {field.label}
+                    </span>
+                    {field.hint ? (
+                      <span className="hd-spell-phrase">{field.hint}</span>
+                    ) : null}
+                  </span>
+                  <button
+                    type="button"
+                    role="switch"
+                    className="hd-switch"
+                    aria-checked={draft[field.key] === true}
+                    aria-labelledby={id}
+                    onClick={() =>
+                      setDraft((d) => ({ ...d, [field.key]: !d[field.key] }))
+                    }
+                  />
+                </div>
+              )
+            }
+            const error = errors[field.key]
+            const range =
+              field.min !== null && field.max !== null
+                ? `de ${field.min.toLocaleString('pt-BR', { minimumFractionDigits: field.int ? 0 : 2 })} a ${field.max.toLocaleString('pt-BR')}`
+                : null
+            return (
+              <div key={field.key} className="hd-spell-form-row is-field">
+                <label className="hd-spell-name" htmlFor={id}>
+                  {field.label}
+                </label>
+                <input
+                  id={id}
+                  className="hd-input hd-mono"
+                  inputMode={field.int ? 'numeric' : 'decimal'}
+                  enterKeyHint="done"
+                  autoComplete="off"
+                  value={text[field.key] ?? ''}
+                  onChange={(e) => {
+                    const raw = e.target.value
+                    setText((t) => ({ ...t, [field.key]: raw }))
+                    const n = Number(raw.replace(/\./g, '').replace(',', '.'))
+                    setDraft((d) => ({
+                      ...d,
+                      [field.key]: raw.trim() === '' ? Number.NaN : n
+                    }))
+                  }}
+                  aria-invalid={error ? true : undefined}
+                  aria-describedby={`${id}-h`}
+                />
+                <span
+                  id={`${id}-h`}
+                  className={error ? 'hd-spell-error' : 'hd-spell-phrase'}
+                >
+                  {error ?? range}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      <PrazoPicker value={prazo} onChange={setPrazo} />
+      <p className="hd-spell-note">
+        Com prazo, volta ao padrão sozinho e o Grimório anota.
+      </p>
+
+      <div className="hd-spell-actions">
+        <button
+          type="button"
+          className="hd-btn hd-btn-ink"
+          disabled={mutations.busy || (!asJsonMode && invalid)}
+          onClick={submit}
+        >
+          {mutations.set.isPending ? 'Gravando…' : 'Lançar'}
+        </button>
+        {spell.sobrescrito ? (
+          <button
+            type="button"
+            className="hd-btn"
+            disabled={mutations.busy}
+            onClick={() => mutations.reset.mutate({ key: spell.key })}
+          >
+            {mutations.reset.isPending ? 'Gravando…' : 'Voltar ao padrão'}
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className="hd-btn hd-spell-narrow"
+          onClick={onClose}
+        >
+          Cancelar
+        </button>
+      </div>
+
+      <div className="hd-spell-meta">
+        <p className="hd-spell-foot">
+          Padrão: {lowerFirst(info.phrase(spell.padrao))}
+        </p>
+        <LastChange spell={spell} />
+        {fields ? (
+          <button
+            type="button"
+            className="hd-link-quiet hd-spell-json"
+            onClick={() => {
+              setJson(asJson(asJsonMode ? spell.valor : draft))
+              setAsJsonMode((m) => !m)
+            }}
+          >
+            {asJsonMode ? 'Editar com os campos' : 'Editar como JSON'}
+          </button>
+        ) : null}
+      </div>
+    </>
+  )
+}
+
 /**
  * Manutenção do app (WEB-466, 26d e 26e): o interruptor da chave
  * `app.maintenance`, com a previsão de volta. Só o app lê a chave; o painel
  * do bar, o Houdini e o login seguem no ar.
  */
-function MaintenanceCard({ spell }: { spell: Spell | undefined }) {
-  const trpc = useTRPC()
-  const queryClient = useQueryClient()
-  const [asking, setAsking] = useState<'switch' | 'forecast' | null>(null)
-  const [previsao, setPrevisao] = useState(1)
+function MaintenanceCard({
+  spell,
+  onOpen
+}: {
+  spell: Spell | undefined
+  onOpen: () => void
+}) {
   const value = (spell?.valor ?? { on: false, backAt: null }) as Maintenance
   const forecast = maintenanceForecast(value.backAt, Date.now())
-
-  const set = useMutation(
-    trpc.appConfig.set.mutationOptions({
-      onSuccess: async (_, input) => {
-        const next = input.value as Maintenance
-        toast.success(next.on ? 'App em manutenção.' : 'App de volta ao ar.')
-        setAsking(null)
-        await queryClient.invalidateQueries({
-          queryKey: trpc.appConfig.list.queryKey()
-        })
-      },
-      onError: (error) =>
-        toast.error(getUserFacingMessage(error, 'Não foi possível mudar.'))
-    })
+  return (
+    <article
+      className={`hd-card hd-maint${value.on ? ' is-live' : ''}`}
+      aria-labelledby="manutencao-h"
+    >
+      <div className="hd-maint-text">
+        <h2 id="manutencao-h" className="hd-spell-name">
+          Manutenção do app{' '}
+          <span
+            className="hd-spell-tag"
+            data-tone={value.on ? 'live' : 'stone'}
+          >
+            {value.on ? 'em manutenção' : 'no ar'}
+          </span>
+        </h2>
+        <p className="hd-spell-phrase">
+          {value.on
+            ? forecast
+              ? `Previsão de volta ${forecast.time}, faltam cerca de ${forecast.left}.`
+              : 'Sem previsão de volta: o app não mostra contagem.'
+            : 'Ligada, quem abre o app vê "Voltamos já já." com a previsão. Painel do bar, Houdini e login seguem no ar.'}
+        </p>
+      </div>
+      <button
+        type="button"
+        className={`hd-btn${value.on ? ' hd-btn-ink' : ''} hd-maint-btn`}
+        disabled={!spell}
+        onClick={onOpen}
+      >
+        {value.on ? 'Tirar da manutenção…' : 'Pôr em manutenção…'}
+      </button>
+    </article>
   )
+}
 
+function MaintenancePanel({
+  spell,
+  mutations,
+  onClose
+}: {
+  spell: Spell
+  mutations: Mutations
+  onClose: () => void
+}) {
+  const value = spell.valor as Maintenance
+  const [previsao, setPrevisao] = useState(1)
   const minutes = PREVISOES[previsao]?.minutes ?? null
   const backAt = () =>
     minutes === null
       ? null
       : new Date(Date.now() + minutes * 60_000).toISOString()
-  const forecastLabel =
-    minutes === null ? 'sem previsão' : `volta em ${PREVISOES[previsao]?.label}`
+  const clock = backAtClock(minutes)
+  const put = (next: Maintenance) =>
+    mutations.set.mutate({
+      key: 'app.maintenance',
+      value: next,
+      expiresInMinutes: null
+    })
 
   return (
-    <article
-      className={`hd-card${value.on ? ' is-live' : ''}`}
-      aria-labelledby="manutencao-h"
-      style={{ gap: 14 }}
-    >
-      <div className="hd-card-hd">
-        <h2 id="manutencao-h" className="hd-h2">
-          Manutenção do app
-        </h2>
-        <span className="meta hd-mono">
-          app.maintenance · {spell?.sobrescrito ? 'lançado' : 'no padrão'}
-        </span>
-      </div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        <span
-          style={{
-            font: '400 40px/1 var(--hd-display)',
-            textTransform: 'uppercase',
-            color: value.on ? 'var(--hd-live-text)' : 'var(--hd-fg)'
-          }}
-        >
-          {value.on ? 'Em manutenção' : 'No ar'}
-        </span>
-        <button
-          type="button"
-          role="switch"
-          className="hd-switch"
-          aria-checked={value.on}
-          aria-label="App em manutenção"
-          style={{ marginLeft: 'auto' }}
-          disabled={!spell || set.isPending || asking !== null}
-          onClick={() => setAsking('switch')}
-        />
-      </div>
-      {value.on ? (
-        <p style={{ margin: 0, color: 'var(--hd-body)' }}>
-          {forecast
-            ? `Previsão de volta ${forecast.time}, faltam cerca de ${forecast.left}.`
-            : 'Sem previsão de volta: o app não mostra contagem.'}
-        </p>
-      ) : (
-        <p style={{ margin: 0, color: 'var(--hd-body)' }}>
-          Ligada, quem abre o app vê "Voltamos já já." com a previsão e o código
-          do jogo de hoje. O painel do bar, o Houdini e o login continuam no ar.
-        </p>
-      )}
-      <div
-        style={{
-          display: 'flex',
-          flexWrap: 'wrap',
-          alignItems: 'center',
-          gap: 10
-        }}
-      >
-        <span className="hd-eyebrow">Previsão de volta</span>
-        <fieldset className="hd-seg" aria-label="Previsão de volta">
-          {PREVISOES.map((p, index) => (
-            <button
-              key={p.label}
-              type="button"
-              aria-pressed={previsao === index}
-              onClick={() => setPrevisao(index)}
-            >
-              {p.label}
-            </button>
-          ))}
-        </fieldset>
+    <>
+      <code className="hd-spell-key">app.maintenance</code>
+      <h2 className="hd-spell-panel-h">
+        {value.on ? 'Tirar o app da manutenção?' : 'Pôr o app em manutenção?'}
+      </h2>
+      <p className="hd-spell-panel-p">
+        {value.on
+          ? 'Quem está com o app aberto volta ao normal em até 2 minutos.'
+          : 'Em até 2 minutos, quem abrir o app vê "Voltamos já já." no lugar das telas, com o código do jogo de hoje. Painel do bar, Houdini e login seguem no ar.'}
+      </p>
+      <PrazoPicker
+        label={value.on ? 'Ou mudar a previsão de volta' : 'Previsão de volta'}
+        value={previsao}
+        onChange={setPrevisao}
+        options={PREVISOES}
+      />
+      <p className="hd-spell-note">
+        {clock
+          ? `O app mostra a volta às ${clock}. A manutenção não desliga sozinha.`
+          : 'Sem previsão, o app não mostra contagem.'}
+      </p>
+      <div className="hd-spell-actions">
         {value.on ? (
+          <>
+            <button
+              type="button"
+              className="hd-btn hd-btn-ink is-lg"
+              disabled={mutations.busy}
+              onClick={() => put({ on: false, backAt: null })}
+            >
+              {mutations.busy ? 'Gravando…' : 'Tirar da manutenção'}
+            </button>
+            <button
+              type="button"
+              className="hd-btn is-lg"
+              disabled={mutations.busy}
+              onClick={() => put({ on: true, backAt: backAt() })}
+            >
+              Mudar a previsão
+            </button>
+          </>
+        ) : (
           <button
             type="button"
-            className="hd-btn"
-            disabled={set.isPending || asking !== null}
-            onClick={() => setAsking('forecast')}
+            className="hd-btn hd-btn-danger is-lg"
+            disabled={mutations.busy}
+            onClick={() => put({ on: true, backAt: backAt() })}
           >
-            Mudar a previsão
+            {mutations.busy ? 'Gravando…' : 'Pôr em manutenção'}
           </button>
-        ) : null}
+        )}
+        <button type="button" className="hd-btn is-lg" onClick={onClose}>
+          Cancelar
+        </button>
       </div>
-      <span className="hd-mono hd-small">
-        app.maintenance ·{' '}
-        {spell?.updatedAt
-          ? `mudou em ${formatDateTime(spell.updatedAt)}${
-              spell.updatedByNome ? ` por ${spell.updatedByNome}` : ''
-            }`
-          : 'nunca lançado'}
-      </span>
-      {asking ? (
-        <Confirm
-          text={
-            asking === 'forecast'
-              ? `Mudar a previsão de volta (${forecastLabel})? O app mostra a nova em até 2 minutos.`
-              : value.on
-                ? 'Tirar o app da manutenção? Quem está com o app aberto volta ao normal em até 2 minutos.'
-                : `Pôr o app em manutenção (${forecastLabel})? Em até 2 minutos, quem abrir o app vê "Voltamos já já." no lugar das telas.`
-          }
-          confirmLabel={
-            asking === 'forecast'
-              ? 'Mudar a previsão'
-              : value.on
-                ? 'Tirar da manutenção'
-                : 'Pôr em manutenção'
-          }
-          busy={set.isPending}
-          onCancel={() => setAsking(null)}
-          onConfirm={() =>
-            set.mutate({
-              key: 'app.maintenance',
-              value:
-                asking === 'switch' && value.on
-                  ? { on: false, backAt: null }
-                  : { on: true, backAt: backAt() },
-              expiresInMinutes: null
-            })
-          }
-        />
-      ) : null}
-    </article>
+      <LastChange spell={spell} />
+    </>
   )
 }
