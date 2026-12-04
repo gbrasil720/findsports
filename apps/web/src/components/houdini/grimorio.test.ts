@@ -78,4 +78,41 @@ group('antes e depois', () => {
       diffRows(entry({ before: { role: 'fan' }, after: { role: 'pub' } }))
     ).toEqual([{ label: 'Papel', before: 'torcedor', after: 'dono de bar' }])
   })
+
+  it('exceção da IA: fixar, desligar e remover', () => {
+    const fixed = describe(
+      entry({
+        kind: 'ai.override',
+        targetLabel: 'Camila Rocha',
+        after: { feature: 'chat', rule: 'variant', variant: 'a', expiresAt: null },
+        detail: { reason: 'lenta' }
+      })
+    )
+    expect(fixed.text).toBe('fixou o modelo de Camila Rocha no chat')
+    expect(fixed.detail).toBe(
+      'sempre A · Gemini 2.5 Flash · sem prazo · motivo: lenta'
+    )
+
+    const off = describe(
+      entry({
+        kind: 'ai.override',
+        targetLabel: 'Camila Rocha',
+        after: { feature: 'recommender', rule: 'off', variant: null, expiresAt: null }
+      })
+    )
+    expect(off.text).toBe('desligou a IA de Camila Rocha no recomendador')
+    expect(off.danger).toBe(true)
+
+    const removed = describe(
+      entry({
+        kind: 'ai.override',
+        targetLabel: 'Camila Rocha',
+        before: { feature: 'recommender', rule: 'variant', variant: 'c' }
+      })
+    )
+    expect(removed.text).toBe(
+      'removeu a exceção da IA de Camila Rocha no recomendador'
+    )
+    expect(removed.detail).toBe('era sempre C · Clef-flash')
+  })
 })
