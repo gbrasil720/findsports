@@ -1,584 +1,737 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, Link } from '@tanstack/react-router'
 import type { inferRouterOutputs } from '@trpc/server'
-import type { CSSProperties } from 'react'
+import type { ReactNode } from 'react'
 import { toast } from 'sonner'
-import { formatDateTime } from '@/components/houdini/format'
+
+import { ago, formatDateTime, shortDay } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
-import { HoudiniShell, PageHead } from '@/components/houdini/shell'
+import { PageHead } from '@/components/houdini/shell'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
+type Status = inferRouterOutputs<AppRouter>['bastidores']['status']
+type Job = Status['jobs'][number]
+type JobName = Job['job']
+type Run = Job['recent'][number]
+type Outcome = Run['outcome']
+
+const JOB_NAMES: readonly JobName[] = [
+  'bar_plans',
+  'analytics_retention',
+  'ai_stale_runs',
+  'bar_notices',
+  'weekly_games',
+  'media_cleanup'
+]
+
 export const Route = createFileRoute('/houdini/_app/bastidores')({
-  head: () => ({ meta: [{ title: 'Bastidores — Houdini' }] }),
+  head: () => ({ meta: [{ title: 'Bastidores · Houdini' }] }),
+  validateSearch: (search: Record<string, unknown>): { rotina?: JobName } =>
+    JOB_NAMES.includes(search.rotina as JobName)
+      ? { rotina: search.rotina as JobName }
+      : {},
+  loader: ({ context }) => {
+    void context.queryClient.prefetchQuery(
+      context.trpc.bastidores.status.queryOptions()
+    )
+  },
   component: BastidoresPage
 })
 
-type Status = inferRouterOutputs<AppRouter>['bastidores']['status']
-type Job = Status['jobs'][number]
-type State = 'ok' | 'warn' | 'bad' | 'link'
+type Result = Record<string, unknown> & {
+  errors?: string[]
+  errorCount?: number
+  skipped?: string
+}
 
-/** Selo e ponto de cada situação, nas cores do design. */
-const STATES: Record<
-  State,
-  { tone?: 'live' | 'sand' | 'draft'; dot: string; label: string }
+const num = (v: unknown) => (typeof v === 'number' ? v : undefined)
+const jogos = (v: unknown) => {
+  const n = num(v) ?? 0
+  return `${n} ${n === 1 ? 'jogo' : 'jogos'}`
+}
+const resultOf = (run: Run | null | undefined) => (run?.result ?? {}) as Result
+
+/** Nome, frase da linha e o que a rotina faz, para a ficha. */
+const JOBS: Record<
+  JobName,
+  {
+    title: string
+    sub: string
+    about: string
+    /** O número que vai ao lado do "há 18 h" na linha. */
+    tally?: (r: Result) => string | null
+    /** Dois números da última passada, na ficha. */
+    stats: (r: Result) => Array<{ k: string; v: string }>
+    /** A linha de uma execução em "Últimas execuções". */
+    line?: (r: Result) => string
+  }
 > = {
-  ok: { dot: 'acid', label: 'em ordem' },
-  warn: { tone: 'sand', dot: 'sand', label: 'atenção' },
-  bad: { tone: 'live', dot: 'live', label: 'falhou' },
-  // Serviço de fora: o Houdini só aponta para o painel dele.
-  link: { tone: 'draft', dot: 'muted', label: 'no painel' }
+  bar_plans: {
+    title: 'Reconciliação dos planos',
+    sub: 'Corrige o plano na busca e tira do ar teste vencido',
+    about:
+      'Toda madrugada confere o plano de cada bar com a assinatura: corrige a busca e tira do ar quem ficou sem teste e sem assinatura.',
+    tally: (r) =>
+      num(r.updated) === undefined ? null : `${r.updated} corrigidos`,
+    stats: (r) => [
+      { k: 'Corrigidos', v: String(num(r.updated) ?? '—') },
+      { k: 'Tirados do ar', v: String(num(r.offAir) ?? '—') }
+    ],
+    line: (r) =>
+      `${num(r.updated) ?? 0} corrigidos · ${num(r.offAir) ?? 0} fora do ar`
+  },
+  analytics_retention: {
+    title: 'Limpeza dos analytics',
+    sub: 'Consolida os dias e apaga eventos antigos',
+    about:
+      'Consolida os números de cada dia e apaga os eventos que passaram do prazo de cada plano.',
+    stats: (r) => [
+      { k: 'Dias consolidados', v: String(num(r.diasFinalizados) ?? '—') },
+      { k: 'Eventos apagados', v: String(num(r.eventosApagados) ?? '—') }
+    ],
+    line: (r) =>
+      `${num(r.diasFinalizados) ?? 0} dias · ${num(r.eventosApagados) ?? 0} eventos apagados`
+  },
+  ai_stale_runs: {
+    title: 'Execuções presas da IA',
+    sub: 'Fecha resposta da IA que não terminou em 1 h',
+    about:
+      'Resposta da IA que começou e não terminou em uma hora sai como erro, sem descontar do limite de quem perguntou.',
+    tally: (r) => (num(r.closed) === undefined ? null : `${r.closed} presas`),
+    stats: (r) => [{ k: 'Encerradas', v: String(num(r.closed) ?? '—') }],
+    line: (r) => `${num(r.closed) ?? 0} encerradas`
+  },
+  bar_notices: {
+    title: 'Avisos da semana dos bares',
+    sub: 'E-mails das segundas: resumo e grade vazia',
+    about:
+      'Os e-mails das segundas para o dono do bar: o resumo da semana e o aviso de grade vazia. Também o lembrete do Pix escolhido no teste.',
+    stats: (r) => [
+      { k: 'Resumos', v: String(num(r.weeklySummaries) ?? '—') },
+      { k: 'Grade vazia', v: String(num(r.emptySchedules) ?? '—') }
+    ],
+    line: (r) =>
+      `${num(r.weeklySummaries) ?? 0} resumos · ${num(r.emptySchedules) ?? 0} grade vazia`
+  },
+  weekly_games: {
+    title: 'Jogos da semana',
+    sub: 'Monta às segundas, canal às quintas',
+    about:
+      'Monta o catálogo às segundas e procura o canal que faltou às quintas.',
+    tally: (r) => (num(r.games) === undefined ? null : `${r.games} jogos`),
+    stats: (r) => [
+      { k: 'Jogos achados', v: String(num(r.games) ?? '—') },
+      {
+        k: 'Custo',
+        v:
+          num(r.costUsd) === undefined
+            ? '—'
+            : `US$ ${(r.costUsd as number).toFixed(2).replace('.', ',')}`
+      }
+    ],
+    line: (r) =>
+      r.mode === 'catalog'
+        ? `monta · ${jogos(r.games)}, ${num(r.extractions) ?? 0} de ${num(r.pages) ?? 0} páginas`
+        : `procura do canal · ${jogos(r.games)}`
+  },
+  media_cleanup: {
+    title: 'Fotos sem confirmar',
+    sub: 'Apaga do bucket o upload que ficou 24 h solto',
+    about:
+      'Arquivo assinado há mais de 24 h que nunca virou foto do bar nem avatar sai do bucket, 100 por noite.',
+    tally: (r) =>
+      num(r.removed) === undefined ? null : `${r.removed} apagadas`,
+    stats: (r) => [{ k: 'Apagadas', v: String(num(r.removed) ?? '—') }],
+    line: (r) =>
+      `${num(r.removed) ?? 0} apagadas · ${num(r.failed) ?? 0} falharam`
+  }
 }
 
-const GLOSSARY = [
-  [
-    'Reconciliação diária',
-    'Toda madrugada confere o plano de cada bar com a assinatura: corrige a busca e tira do ar quem ficou sem teste e sem assinatura.'
-  ],
-  [
-    'Cron',
-    'Tarefa que roda sozinha num horário fixo, como a reconciliação à 01:00.'
-  ],
-  [
-    'Migrations',
-    'As mudanças na estrutura do banco. "Atenção" quer dizer que o código já espera uma mudança que o banco ainda não recebeu.'
-  ],
-  [
-    'Deploy',
-    'A versão do site que está no ar agora e quando ela foi publicada.'
-  ],
-  [
-    'Webhook do Stripe',
-    'O aviso que o Stripe manda quando alguém paga, cancela ou atrasa. Se ele falhar, o plano do bar não atualiza.'
-  ],
-  [
-    'Execuções presas da IA',
-    'Resposta da IA que começou e não terminou em uma hora. A rotina fecha como erro, sem descontar do limite de quem perguntou.'
-  ],
-  [
-    'Avisos da semana',
-    'Os e-mails das segundas para o dono do bar: o resumo da semana e o aviso de grade vazia. Cada bar liga e desliga os seus.'
-  ],
-  [
-    'Jogos da semana',
-    'Às segundas busca os jogos da semana e onde passam; às quintas procura o canal que faltou. Detalhe e custo na tela Jogos da semana.'
-  ],
-  ['Latência', 'Quanto o banco demora para responder. Até uns 50 ms é normal.'],
-  [
-    'Tiles do mapa',
-    'Os pedaços de mapa que o app baixa. Resposta lenta aqui deixa o mapa em branco.'
-  ],
-  [
-    'No painel',
-    'Serviço que o Houdini não mede sozinho: o botão abre o painel do fornecedor.'
-  ]
-] as const
-
-function ago(date: Date | string, now = Date.now()) {
-  const minutes = Math.round((now - new Date(date).getTime()) / 60_000)
-  if (minutes < 1) return 'agora'
-  if (minutes < 60) return `há ${minutes} min`
-  const hours = Math.round(minutes / 60)
-  if (hours < 48) return `há ${hours} h`
-  return `há ${Math.round(hours / 24)} dias`
+const OUTCOME: Record<Outcome, { label: string; tone?: 'live' | 'sand' }> = {
+  ok: { label: 'ok' },
+  errors: { label: 'com erros', tone: 'sand' },
+  skipped: { label: 'nada feito' },
+  failed: { label: 'falhou', tone: 'live' }
 }
 
-function plural(n: number, one: string, many: string) {
-  return `${n} ${n === 1 ? one : many}`
+/** A última execução que trabalhou (o dia "pulado" não diz nada). */
+const work = (job: Job) => job.lastWork ?? job.lastRun
+
+/** Situação da rotina como a linha conta: falhou, rodou com erros ou sem rodar. */
+function jobKind(job: Job): 'bad' | 'errors' | 'stale' | 'ok' {
+  if (job.state === 'bad') return 'bad'
+  if (job.state === 'warn')
+    return work(job)?.outcome === 'errors' ? 'errors' : 'stale'
+  return 'ok'
 }
 
-type Fact = { k: string; v: string }
-type Check = {
-  key: string
-  title: string
-  where: string
-  state: State
-  facts: Fact[]
-  error?: string | null
-  job?: Job['job']
-  href?: { label: string; url: string }
+/** As barrinhas: a mais velha à esquerda, vazio onde ainda não houve execução. */
+function RunBars({ runs }: { runs: Run[] }) {
+  const slots = Array.from(
+    { length: 14 },
+    (_, i) => runs[13 - i]?.outcome ?? null
+  )
+  return (
+    <span
+      className="hd-bs-bars"
+      role="img"
+      aria-label={`Últimas ${runs.length} execuções: ${
+        runs.filter((r) => r.outcome === 'failed').length
+      } falharam, ${runs.filter((r) => r.outcome === 'errors').length} com erros`}
+    >
+      {slots.map((outcome, i) => (
+        <span
+          // biome-ignore lint/suspicious/noArrayIndexKey: posição fixa
+          key={i}
+          data-o={outcome ?? 'none'}
+        />
+      ))}
+    </span>
+  )
 }
 
-function lastRunFacts(job: Job | undefined): Fact[] {
-  const run = job?.lastRun
-  return [
-    {
-      k: 'Última execução',
-      v: run
-        ? `${ago(run.startedAt)} · ${run.trigger === 'houdini' ? 'Houdini' : 'cron'}`
-        : 'nenhuma registrada'
-    }
-  ]
-}
-
-/** A última execução que trabalhou (a do dia "pulado" não diz nada). */
-function work(job: Job | undefined) {
-  return job?.lastWork ?? job?.lastRun ?? null
-}
-
-function counts(job: Job | undefined) {
+/** O que dizer em cima da ficha quando a rotina pede atenção. */
+function explain(job: Job): { title: string; text: string } | null {
+  const kind = jobKind(job)
   const run = work(job)
-  const result = run?.ok ? run.result : null
-  return (result ?? {}) as Record<string, number | undefined>
+  if (kind === 'ok' || !run) {
+    if (kind === 'stale' && !run)
+      return {
+        title: 'Nunca rodou',
+        text: 'Nenhuma execução registrada. O cron devia rodar todo dia 01:00.'
+      }
+    return null
+  }
+  const day = shortDay(run.startedAt)
+  if (kind === 'bad')
+    return {
+      title: 'Falhou na última passada',
+      text: `${day}: ${run.error ?? 'erro sem mensagem'}`
+    }
+  if (kind === 'stale')
+    return {
+      title: `Sem rodar há ${ago(job.lastRun?.startedAt ?? run.startedAt)}`,
+      text: 'O cron devia rodar todo dia 01:00. Veja o log do Worker.'
+    }
+  const r = resultOf(run)
+  const searches = num(r.searches) ?? 0
+  if (searches > 0 && num(r.extractions) === 0) {
+    const pages = num(r.pages) ?? 0
+    const games = num(r.games) ?? 0
+    return {
+      title: 'Rodou, mas não leu nenhuma página',
+      text: `${day}: ${pages} páginas baixadas, 0 lidas pelo modelo.${
+        r.mode === 'catalog' && games
+          ? ` Os ${games} jogos vieram só do football-data, sem canal.`
+          : ''
+      }`
+    }
+  }
+  const count = num(r.errorCount) ?? r.errors?.length ?? 0
+  return {
+    title: 'Rodou com erros',
+    text: `${day}: ${count} ${count === 1 ? 'erro anotado' : 'erros anotados'} no caminho. A rotina seguiu sem parar.`
+  }
 }
 
-/** Erro da última passada: a exceção, ou os erros que ela anotou e seguiu. */
-function jobError(job: Job | undefined) {
+/** Erros iguais juntos, com quantas vezes; o que passou dos 5 guardados vira "e mais N". */
+function errorLines(job: Job) {
   const run = work(job)
   if (!run) return null
-  if (!run.ok) return run.error
-  const errors = (run.result as { errors?: unknown } | null)?.errors
-  return Array.isArray(errors) && errors.length
-    ? `Rodou com erros: ${errors.join(' · ')}`
-    : null
+  if (!run.ok) return run.error ? [run.error] : null
+  const r = resultOf(run)
+  if (!r.errors?.length) return null
+  const counts = new Map<string, number>()
+  for (const e of r.errors) counts.set(e, (counts.get(e) ?? 0) + 1)
+  const lines = [...counts].map(([e, n]) => (n > 1 ? `${e}  ×${n}` : e))
+  const extra = (num(r.errorCount) ?? r.errors.length) - r.errors.length
+  if (extra > 0) lines.push(`(e mais ${extra})`)
+  return lines
 }
 
-function buildChecks(status: Status): Check[] {
-  const plans = status.jobs.find((j) => j.job === 'bar_plans')
-  const retention = status.jobs.find((j) => j.job === 'analytics_retention')
-  const notices = status.jobs.find((j) => j.job === 'bar_notices')
-  const aiRuns = status.jobs.find((j) => j.job === 'ai_stale_runs')
-  const weekly = status.jobs.find((j) => j.job === 'weekly_games')
-  const next = plans ? formatDateTime(plans.nextRunAt) : '—'
-  const { migrations, database, tiles, deploy } = status
-  const p = counts(plans)
-  const r = counts(retention)
-  const n = counts(notices)
-  const a = counts(aiRuns)
-  const w = counts(weekly)
+function runLine(job: Job, run: Run) {
+  if (!run.ok) return run.error ?? 'erro'
+  const r = resultOf(run)
+  if (r.skipped) return r.skipped
+  return JOBS[job.job].line?.(r) ?? 'rodou'
+}
 
+function nextIn(next: Date | string, now = Date.now()) {
+  const hours = Math.round((new Date(next).getTime() - now) / 3_600_000)
+  return hours < 1 ? 'próxima em menos de 1 h' : `próxima em ${hours} h`
+}
+
+type Row = {
+  key: string
+  title: string
+  sub: string
+  tone: 'ok' | 'live' | 'sand' | 'idle'
+  end: ReactNode
+  endTone?: 'live' | 'sand'
+}
+
+function Section({
+  title,
+  meta,
+  children
+}: {
+  title: string
+  meta?: ReactNode
+  children: ReactNode
+}) {
+  return (
+    <section className="hd-bs-sec" aria-label={title}>
+      <div className="hd-section-hd">
+        <h2>{title}</h2>
+        {meta ? <span className="meta">{meta}</span> : null}
+      </div>
+      <div className="hd-list">{children}</div>
+    </section>
+  )
+}
+
+function JobRow({
+  job,
+  selected,
+  onPick
+}: {
+  job: Job
+  selected: boolean
+  onPick: () => void
+}) {
+  const kind = jobKind(job)
+  const meta = JOBS[job.job]
+  const run = work(job)
+  const when = job.lastRun ? `há ${ago(job.lastRun.startedAt)}` : 'nunca rodou'
+  const end =
+    kind === 'bad'
+      ? `falhou há ${ago(run?.startedAt ?? new Date())}`
+      : kind === 'errors'
+        ? 'rodou com erros'
+        : kind === 'stale'
+          ? job.lastRun
+            ? `sem rodar ${when}`
+            : 'nunca rodou'
+          : [when, meta.tally?.(resultOf(run))].filter(Boolean).join(' · ')
+  return (
+    <button
+      type="button"
+      className="hd-bs-row is-job"
+      aria-current={selected ? 'true' : undefined}
+      onClick={onPick}
+    >
+      <span
+        className="hd-bs-dot"
+        data-tone={kind === 'bad' ? 'live' : kind === 'ok' ? 'ok' : 'sand'}
+      />
+      <span className="hd-bs-txt">
+        <b>{meta.title}</b>
+        <small className="sub">{meta.sub}</small>
+      </span>
+      <RunBars runs={job.recent} />
+      <span
+        className="hd-bs-end"
+        data-tone={kind === 'bad' ? 'live' : kind === 'ok' ? undefined : 'sand'}
+      >
+        {end}
+      </span>
+    </button>
+  )
+}
+
+function StaticRow({ row }: { row: Row }) {
+  return (
+    <div className="hd-bs-row">
+      <span className="hd-bs-dot" data-tone={row.tone} />
+      <span className="hd-bs-txt">
+        <b>{row.title}</b>
+        <small className="sub">{row.sub}</small>
+      </span>
+      <span className="hd-bs-end" data-tone={row.endTone}>
+        {row.end}
+      </span>
+    </div>
+  )
+}
+
+/** Banco, mapa, migrations e deploy, medidos agora. */
+function liveRows(status: Status): Row[] {
+  const { database, tiles, migrations, deploy } = status
   return [
     {
-      key: 'bar_plans',
-      title: 'Reconciliação diária dos planos',
-      where: 'cron do Worker · reconcileBarPlans',
-      state: plans?.state ?? 'warn',
-      job: 'bar_plans',
-      error: jobError(plans),
-      facts: [
-        ...lastRunFacts(plans),
-        { k: 'Próxima', v: next },
-        {
-          k: 'Planos corrigidos',
-          v: p.updated === undefined ? '—' : plural(p.updated, 'bar', 'bares')
-        },
-        {
-          k: 'Tirados do ar',
-          v: p.offAir === undefined ? '—' : plural(p.offAir, 'bar', 'bares')
-        }
-      ]
+      key: 'database',
+      title: 'Banco',
+      sub: 'Neon pelo Hyperdrive',
+      tone: database.state === 'ok' ? 'ok' : 'live',
+      end: 'latencyMs' in database ? `${database.latencyMs} ms` : 'falhou',
+      endTone: 'error' in database ? 'live' : undefined
     },
     {
-      key: 'stripe',
-      title: 'Webhook do Stripe',
-      where: '/api/auth/stripe/webhook',
-      state: 'link',
-      facts: [{ k: 'Eventos e falhas', v: 'no painel do Stripe' }],
-      href: {
-        label: 'Abrir no Stripe',
-        url: 'https://dashboard.stripe.com/webhooks'
-      }
+      key: 'tiles',
+      title: 'Mapa',
+      sub: 'tiles.onside.sh',
+      tone: tiles.state === 'ok' ? 'ok' : 'live',
+      end:
+        'error' in tiles
+          ? 'falhou'
+          : tiles.state === 'ok'
+            ? `${tiles.latencyMs} ms`
+            : `HTTP ${tiles.status}`,
+      endTone: tiles.state === 'ok' ? undefined : 'live'
     },
     {
       key: 'migrations',
       title: 'Migrations',
-      where: 'drizzle.__drizzle_migrations',
-      state: migrations.state,
-      error: 'error' in migrations ? migrations.error : null,
-      facts:
+      sub:
         'applied' in migrations
-          ? [
-              {
-                k: 'Banco em',
-                v: `${migrations.appliedTag ?? '—'} (${migrations.applied})`
-              },
-              {
-                k: 'Último arquivo no código',
-                v: `${migrations.lastFile ?? '—'} (${migrations.files})`
-              }
-            ]
-          : []
+          ? `banco em ${migrations.appliedTag?.slice(0, 4) ?? '—'}, código em ${migrations.lastFile?.slice(0, 4) ?? '—'}`
+          : 'drizzle.__drizzle_migrations',
+      tone: migrations.state === 'ok' ? 'ok' : 'live',
+      end:
+        'applied' in migrations
+          ? migrations.state === 'ok'
+            ? 'em dia'
+            : `faltam ${migrations.files - migrations.applied}`
+          : 'falhou',
+      endTone: migrations.state === 'ok' ? undefined : 'live'
     },
     {
       key: 'deploy',
       title: 'Deploy',
-      where: 'Worker onside-web',
-      state: deploy ? 'ok' : 'link',
-      facts: deploy
-        ? [
-            { k: 'Versão no ar', v: deploy.id.slice(0, 8) },
-            { k: 'Commit', v: deploy.tag || '—' },
-            { k: 'Publicado', v: formatDateTime(deploy.timestamp) }
-          ]
-        : [{ k: 'Versão no ar', v: 'local' }],
-      href: {
-        label: 'Ver no Cloudflare',
-        url: 'https://dash.cloudflare.com/?to=/:account/workers/services/view/onside-web/production/deployments'
-      }
-    },
-    {
-      key: 'email',
-      title: 'E-mail',
-      where: 'MillionSend',
-      state: 'link',
-      facts: [{ k: 'Enviados e falhas', v: 'no painel da MillionSend' }],
-      href: {
-        label: 'Abrir na MillionSend',
-        url: 'https://app.millionsend.com/emails'
-      }
-    },
-    {
-      key: 'errors',
-      title: 'Erros no app',
-      where: 'PostHog · error tracking',
-      state: 'link',
-      facts: [{ k: 'Erros e frequência', v: 'no painel do PostHog' }],
-      href: {
-        label: 'Abrir no PostHog',
-        url: 'https://eu.posthog.com/error_tracking'
-      }
-    },
-    {
-      key: 'database',
-      title: 'Banco',
-      where: 'Neon via Hyperdrive',
-      state: database.state,
-      error: 'error' in database ? database.error : null,
-      facts:
-        'latencyMs' in database
-          ? [
-              { k: 'Latência', v: `${database.latencyMs} ms` },
-              { k: 'Medida', v: 'SELECT 1, no servidor' }
-            ]
-          : []
-    },
-    {
-      key: 'analytics_retention',
-      title: 'Limpeza dos analytics',
-      where: 'mesmo cron · analytics_retention_run',
-      state: retention?.state ?? 'warn',
-      job: 'analytics_retention',
-      error: jobError(retention),
-      facts: [
-        ...lastRunFacts(retention),
-        { k: 'Esperado', v: 'todo dia 01:00' },
-        { k: 'Dias consolidados', v: String(r.diasFinalizados ?? '—') },
-        { k: 'Eventos apagados', v: String(r.eventosApagados ?? '—') }
-      ]
-    },
-    {
-      key: 'ai_stale_runs',
-      title: 'Execuções presas da IA',
-      where: 'mesmo cron · closeStaleRuns',
-      state: aiRuns?.state ?? 'warn',
-      job: 'ai_stale_runs',
-      error: jobError(aiRuns),
-      facts: [
-        ...lastRunFacts(aiRuns),
-        { k: 'Esperado', v: 'todo dia 01:00' },
-        { k: 'Encerradas', v: String(a.closed ?? '—') }
-      ]
-    },
-    {
-      key: 'bar_notices',
-      title: 'Avisos da semana dos bares',
-      where: 'mesmo cron · sendWeeklyBarNotices',
-      state: notices?.state ?? 'warn',
-      job: 'bar_notices',
-      error: jobError(notices),
-      facts: [
-        ...lastRunFacts(notices),
-        { k: 'Esperado', v: 'todo dia 01:00, envia às segundas' },
-        {
-          k: 'Resumos',
-          v: String(n.weeklySummaries ?? '—')
-        },
-        { k: 'Grade vazia', v: String(n.emptySchedules ?? '—') }
-      ]
-    },
-    {
-      key: 'weekly_games',
-      title: 'Jogos da semana',
-      where: 'mesmo cron · runWeeklyGames',
-      state: weekly?.state ?? 'warn',
-      job: 'weekly_games',
-      error: jobError(weekly),
-      facts: [
-        ...lastRunFacts(weekly),
-        { k: 'Esperado', v: 'monta às segundas, canal às quintas' },
-        { k: 'Jogos', v: String(w.games ?? '—') },
-        {
-          k: 'Custo',
-          v: w.costUsd === undefined ? '—' : `US$ ${w.costUsd.toFixed(3)}`
-        }
-      ]
-    },
-    {
-      key: 'tiles',
-      title: 'Tiles do mapa',
-      where: 'tiles.onside.sh',
-      state: tiles.state,
-      error:
-        'error' in tiles
-          ? tiles.error
-          : tiles.state === 'bad'
-            ? `HTTP ${tiles.status}`
-            : null,
-      facts:
-        'latencyMs' in tiles
-          ? [
-              { k: 'Resposta', v: `${tiles.latencyMs} ms` },
-              { k: 'Archive', v: tiles.tileset }
-            ]
-          : []
+      sub: deploy
+        ? `versão ${deploy.id.slice(0, 8)}${deploy.tag ? ` · commit ${deploy.tag.slice(0, 7)}` : ''}`
+        : 'versão local',
+      tone: deploy ? 'ok' : 'idle',
+      end: deploy ? formatDateTime(deploy.timestamp) : 'local'
     }
   ]
 }
 
-/** Quantos falharam, pedem atenção e estão em ordem, para os selos do topo. */
-function summarize(checks: Check[]) {
-  const n = (state: State) => checks.filter((c) => c.state === state).length
-  const bad = n('bad')
-  const warn = n('warn')
-  const ok = n('ok')
-  return [
-    bad
-      ? {
-          tone: 'live' as const,
-          text: `${bad} ${bad === 1 ? 'falhou' : 'falharam'}`
-        }
-      : null,
-    warn
-      ? {
-          tone: 'sand' as const,
-          text: `${warn} ${warn === 1 ? 'pede' : 'pedem'} atenção`
-        }
-      : null,
-    ok ? { tone: undefined, text: `${ok} em ordem` } : null
-  ].filter((badge) => badge !== null)
+const VENDORS = [
+  {
+    title: 'Webhook do Stripe',
+    sub: 'Pagamentos, cancelamentos e atrasos',
+    label: 'Abrir no Stripe',
+    url: 'https://dashboard.stripe.com/webhooks'
+  },
+  {
+    title: 'E-mail',
+    sub: 'MillionSend',
+    label: 'Abrir',
+    url: 'https://app.millionsend.com/emails'
+  },
+  {
+    title: 'Erros no app',
+    sub: 'PostHog',
+    label: 'Abrir',
+    url: 'https://eu.posthog.com/error_tracking'
+  }
+] as const
+
+function Ficha({
+  job,
+  running,
+  onRun
+}: {
+  job: Job
+  running: boolean
+  onRun: () => void
+}) {
+  const meta = JOBS[job.job]
+  const run = work(job)
+  const alert = explain(job)
+  const errors = errorLines(job)
+  const runButton = (block: boolean) => (
+    <button
+      type="button"
+      className={`hd-btn hd-btn-ink${block ? ' is-lg is-block' : ''}`}
+      disabled={running}
+      onClick={onRun}
+    >
+      {running ? 'Rodando…' : 'Rodar agora'}
+    </button>
+  )
+  return (
+    <>
+      <div className="hd-bs-ficha-hd">
+        <h2 id="bs-ficha">{meta.title}</h2>
+        <span className="hd-bs-run-top">{runButton(false)}</span>
+      </div>
+      <p className="hd-bs-about">{meta.about}</p>
+
+      {alert ? (
+        <div
+          className="hd-bs-alert"
+          data-tone={jobKind(job) === 'bad' ? 'live' : 'sand'}
+          role="status"
+        >
+          <b>{alert.title}</b>
+          <p>{alert.text}</p>
+        </div>
+      ) : null}
+
+      <dl className="hd-bs-stats">
+        <div>
+          <dt>Última</dt>
+          <dd>{job.lastRun ? shortDay(job.lastRun.startedAt) : '—'}</dd>
+        </div>
+        {meta.stats(resultOf(run?.ok ? run : null)).map((s) => (
+          <div key={s.k}>
+            <dt>{s.k}</dt>
+            <dd>{s.v}</dd>
+          </div>
+        ))}
+      </dl>
+
+      {errors ? (
+        <div className="hd-bs-block">
+          <h3>Erros da última passada</h3>
+          <pre className="hd-bs-errors">{errors.join('\n')}</pre>
+        </div>
+      ) : null}
+
+      <div className="hd-bs-block">
+        <h3>Últimas execuções</h3>
+        {job.recent.length ? (
+          <ul className="hd-bs-runs">
+            {job.recent.slice(0, 5).map((r) => (
+              <li key={r.id}>
+                <span className="day">{shortDay(r.startedAt)}</span>
+                <span className="what">
+                  {runLine(job, r)}
+                  {r.trigger === 'houdini' ? ' · Houdini' : ''}
+                </span>
+                <span className="out" data-tone={OUTCOME[r.outcome].tone}>
+                  {OUTCOME[r.outcome].label}
+                </span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="hd-small">Nenhuma execução registrada.</p>
+        )}
+      </div>
+
+      <p className="hd-bs-foot">
+        {job.job === 'weekly_games' ? (
+          <>
+            <Link to="/houdini/jogos-da-semana">Abrir Jogos da semana</Link>
+            {' · '}
+          </>
+        ) : null}
+        “Rodar agora” faz o mesmo que o cron e fica no Grimório.
+      </p>
+      <span className="hd-bs-run-bottom">{runButton(true)}</span>
+    </>
+  )
 }
 
 function BastidoresPage() {
-  const { env, admin } = Route.useRouteContext()
   const trpc = useTRPC()
   const queryClient = useQueryClient()
+  const navigate = Route.useNavigate()
+  const { rotina } = Route.useSearch()
 
   const status = useQuery({
     ...trpc.bastidores.status.queryOptions(),
+    staleTime: 30_000,
     meta: { errorToast: false }
   })
 
-  async function reload() {
-    await queryClient.invalidateQueries({
-      queryKey: trpc.bastidores.status.queryKey()
-    })
-  }
-
   const run = useMutation(
     trpc.bastidores.run.mutationOptions({
-      onSuccess: async (data) => {
+      onSuccess: (data) =>
         toast.success(
           data.queued
-            ? 'Na fila. Leva uns minutos; o resultado aparece no cartão.'
-            : 'Rodou. O resultado está no cartão.'
-        )
-        await reload()
-      },
-      // A falha também fica registrada: o cartão passa a mostrar o erro.
-      onError: async (error) => {
-        toast.error(getUserFacingMessage(error, 'A rotina falhou.'))
-        await reload()
-      }
+            ? 'Na fila. Leva uns minutos, o resultado aparece aqui.'
+            : 'Rodou. O resultado está na ficha.'
+        ),
+      // A falha também fica registrada: a ficha passa a mostrar o erro.
+      onError: (error) =>
+        toast.error(getUserFacingMessage(error, 'A rotina falhou.')),
+      onSettled: () =>
+        queryClient.invalidateQueries({
+          queryKey: trpc.bastidores.status.queryKey()
+        })
     })
   )
 
-  const checks = status.data ? buildChecks(status.data) : []
-  const summary = summarize(checks)
+  const data = status.data
+  const jobs = data
+    ? JOB_NAMES.flatMap((name) => data.jobs.filter((j) => j.job === name))
+    : []
+  const attention = jobs.filter((j) => j.state !== 'ok')
+  const quiet = jobs.filter((j) => j.state === 'ok')
+  const live = data ? liveRows(data) : []
+  const liveBad = live.filter((r) => r.tone === 'live')
+  const selected =
+    jobs.find((j) => j.job === rotina) ?? attention[0] ?? jobs[0] ?? null
+
+  const pick = (job: JobName) =>
+    navigate({ search: { rotina: job }, replace: true, resetScroll: false })
+
+  const bad = jobs.filter((j) => jobKind(j) === 'bad').length + liveBad.length
+  const errors = jobs.filter((j) => jobKind(j) === 'errors').length
+  const stale = jobs.filter((j) => jobKind(j) === 'stale').length
+  const ok =
+    jobs.filter((j) => j.state === 'ok').length +
+    live.filter((r) => r.tone === 'ok').length
+
+  const summary = data ? (
+    <>
+      O que roda sem ninguém ver.{' '}
+      {[
+        bad ? (
+          <b key="bad" className="hd-bs-c" data-tone="live">
+            {bad} {bad === 1 ? 'falhou' : 'falharam'}
+          </b>
+        ) : null,
+        errors ? (
+          <b key="err" className="hd-bs-c" data-tone="sand">
+            {errors} rodou com erros
+          </b>
+        ) : null,
+        stale ? (
+          <b key="stale" className="hd-bs-c" data-tone="sand">
+            {stale} sem rodar
+          </b>
+        ) : null,
+        <span key="ok">{ok} em ordem</span>
+      ]
+        .filter(Boolean)
+        .flatMap((node, i) => (i ? [', ', node] : [node]))}
+      .
+    </>
+  ) : (
+    'O que roda sem ninguém ver.'
+  )
 
   return (
-    <HoudiniShell env={env} user={admin}>
-      <div className="hd-page">
-        <PageHead
-          overline="Máquina"
-          title="Bastidores"
-          summary="O que roda sem ninguém ver. Se algo aqui falha, alguém lá fora sente."
-          actions={
-            status.data ? (
-              <span
-                role="status"
-                style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}
-              >
-                {summary.map((badge) => (
-                  <span
-                    key={badge.text}
-                    className="hd-pill is-lg"
-                    data-tone={badge.tone}
-                  >
-                    {badge.text}
-                  </span>
-                ))}
-              </span>
-            ) : null
-          }
-        >
-          <a className="hd-help" href="#legenda">
-            <Icon name="help" size={16} />
-            Como ler esta página
-          </a>
-        </PageHead>
+    <div className="hd-page hd-bs-page" data-open={rotina ? '' : undefined}>
+      <PageHead title="Bastidores" summary={summary} />
 
-        {status.isError ? (
-          <div className="hd-card" role="alert">
-            <p style={{ margin: 0 }}>
-              {getUserFacingMessage(
-                status.error,
-                'Não foi possível ler os bastidores.'
-              )}
-            </p>
+      {status.isError ? (
+        <div className="hd-card" role="alert">
+          <p className="hd-small" style={{ margin: 0 }}>
+            {getUserFacingMessage(
+              status.error,
+              'Não foi possível ler os bastidores.'
+            )}
+          </p>
+          <div>
             <button
               type="button"
-              className="hd-btn"
-              style={{ alignSelf: 'flex-start', marginTop: 12 }}
+              className="hd-btn is-sm"
               onClick={() => void status.refetch()}
             >
               Tentar de novo
             </button>
           </div>
-        ) : status.isLoading ? (
-          <div className="hd-skeleton" style={{ height: 320 }} />
-        ) : (
-          <section
-            className="hd-grid"
-            aria-label="Serviços"
-            style={
-              {
-                '--hd-min': 'min(320px, 100%)',
-                alignItems: 'start'
-              } as CSSProperties
-            }
-          >
-            {checks.map((check) => (
-              <article
-                key={check.key}
-                className={`hd-card${check.state === 'bad' ? ' is-live' : ''}`}
-                aria-labelledby={`bs-${check.key}`}
-                style={{ gap: 14 }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <span
-                    className="hd-dot"
-                    data-tone={STATES[check.state].dot}
-                  />
-                  <h2
-                    id={`bs-${check.key}`}
-                    className="hd-h2"
-                    style={{ flex: '1 1 auto', minWidth: 0 }}
-                  >
-                    {check.title}
-                  </h2>
-                  <span
-                    className="hd-pill"
-                    data-tone={STATES[check.state].tone}
-                  >
-                    {STATES[check.state].label}
-                  </span>
-                </div>
-                <span
-                  className="hd-mono hd-small"
-                  style={{ overflowWrap: 'anywhere' }}
-                >
-                  {check.where}
-                </span>
-                {check.facts.length ? (
-                  <dl className="hd-dl">
-                    {check.facts.map((fact) => (
-                      <div key={fact.k}>
-                        <dt>{fact.k}</dt>
-                        <dd>{fact.v}</dd>
-                      </div>
-                    ))}
-                  </dl>
-                ) : null}
-                {check.error ? (
-                  <pre
-                    className="hd-mono"
-                    style={{
-                      margin: 0,
-                      padding: '10px 12px',
-                      borderRadius: 5,
-                      background: 'var(--hd-live-tint)',
-                      color: 'var(--hd-live-text)',
-                      fontSize: 12,
-                      whiteSpace: 'pre-wrap',
-                      overflowWrap: 'anywhere'
-                    }}
-                  >
-                    {check.error}
-                  </pre>
-                ) : null}
-                {check.job ? (
-                  <button
-                    type="button"
-                    className={
-                      check.state === 'bad'
-                        ? 'hd-btn hd-btn-primary is-sm'
-                        : 'hd-btn is-sm'
-                    }
-                    style={{ alignSelf: 'flex-start' }}
-                    disabled={run.isPending}
-                    onClick={() => check.job && run.mutate({ job: check.job })}
-                  >
-                    {run.isPending && run.variables?.job === check.job
-                      ? 'Rodando…'
-                      : 'Rodar agora'}
-                  </button>
-                ) : check.href ? (
-                  <a
-                    href={check.href.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="hd-btn is-sm"
-                    style={{ alignSelf: 'flex-start' }}
-                  >
-                    {check.href.label}
-                    <Icon name="external" size={14} />
-                  </a>
-                ) : null}
-              </article>
-            ))}
-          </section>
-        )}
-
-        <section
-          id="legenda"
-          className="hd-card"
-          aria-labelledby="legenda-h"
-          style={{ gap: 14 }}
-        >
-          <div className="hd-card-hd">
-            <h2 id="legenda-h" className="hd-h2">
-              Como ler esta página
-            </h2>
-            <span className="meta">o que cada peça faz</span>
+        </div>
+      ) : !data ? (
+        <div className="hd-bs">
+          <div className="hd-bs-main">
+            <div className="hd-skeleton" style={{ height: 120 }} />
+            <div className="hd-skeleton" style={{ height: 240 }} />
+            <div className="hd-skeleton" style={{ height: 240 }} />
           </div>
-          <dl className="hd-gloss">
-            {GLOSSARY.map(([term, text]) => (
-              <div key={term}>
-                <dt>{term}</dt>
-                <dd>{text}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
+          <div className="hd-bs-ficha hd-skeleton" style={{ height: 480 }} />
+        </div>
+      ) : (
+        <div className="hd-bs" data-open={rotina ? '' : undefined}>
+          <div className="hd-bs-main">
+            {attention.length || liveBad.length ? (
+              <Section
+                title="Pede atenção"
+                meta={attention.length + liveBad.length}
+              >
+                {attention.map((job) => (
+                  <JobRow
+                    key={job.job}
+                    job={job}
+                    selected={selected?.job === job.job}
+                    onPick={() => pick(job.job)}
+                  />
+                ))}
+                {liveBad.map((row) => (
+                  <StaticRow key={row.key} row={row} />
+                ))}
+              </Section>
+            ) : null}
 
-        <p className="hd-note">
-          “Rodar agora” faz o mesmo que o cron faria e fica no Grimório.
-          Rollback de deploy continua pelo{' '}
-          <code className="hd-mono">wrangler rollback</code>: o Houdini só
-          mostra.
-        </p>
-      </div>
-    </HoudiniShell>
+            {quiet.length ? (
+              <Section
+                title="Rotinas da madrugada"
+                meta={`todo dia 01:00 · ${nextIn(quiet[0]?.nextRunAt ?? new Date())}`}
+              >
+                {quiet.map((job) => (
+                  <JobRow
+                    key={job.job}
+                    job={job}
+                    selected={selected?.job === job.job}
+                    onPick={() => pick(job.job)}
+                  />
+                ))}
+              </Section>
+            ) : null}
+
+            <Section title="No ar" meta="medido agora">
+              {live
+                .filter((r) => r.tone !== 'live')
+                .map((row) => (
+                  <StaticRow key={row.key} row={row} />
+                ))}
+            </Section>
+
+            <Section
+              title="Nos fornecedores"
+              meta="o Houdini não mede, só abre"
+            >
+              {VENDORS.map((v) => (
+                <a
+                  key={v.title}
+                  className="hd-bs-row is-link"
+                  href={v.url}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <span className="hd-bs-dot" data-tone="idle" />
+                  <span className="hd-bs-txt">
+                    <b>{v.title}</b>
+                    <small className="sub">{v.sub}</small>
+                  </span>
+                  <span className="hd-bs-end">
+                    {v.label}
+                    <Icon name="external" size={13} />
+                  </span>
+                </a>
+              ))}
+            </Section>
+          </div>
+
+          {selected ? (
+            <aside className="hd-bs-ficha" aria-labelledby="bs-ficha">
+              <button
+                type="button"
+                className="hd-bs-back"
+                onClick={() =>
+                  navigate({ search: {}, replace: true, resetScroll: false })
+                }
+              >
+                <Icon name="prev" size={16} />
+                Bastidores
+              </button>
+              <Ficha
+                job={selected}
+                running={run.isPending && run.variables?.job === selected.job}
+                onRun={() => run.mutate({ job: selected.job })}
+              />
+            </aside>
+          ) : null}
+        </div>
+      )}
+    </div>
   )
 }
