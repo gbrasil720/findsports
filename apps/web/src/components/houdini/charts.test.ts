@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { bucket, niceMax } from './charts'
+import { bucket, niceMax, tipShift } from './charts'
 
 const days = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
@@ -25,4 +25,10 @@ test('topo do eixo', () => {
   expect(niceMax(0)).toBe(4)
   expect(niceMax(7)).toBe(10)
   expect(niceMax(140)).toBe(200)
+})
+
+test('dica encosta na borda perto das pontas', () => {
+  expect(tipShift(0, 30)).toBe('0')
+  expect(tipShift(15, 30)).toBe('-50%')
+  expect(tipShift(29, 30)).toBe('-100%')
 })

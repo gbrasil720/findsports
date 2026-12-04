@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { type KeyboardEvent, useState } from 'react'
 
 export type DayPoint = { day: string; n: number }
 
@@ -33,6 +33,66 @@ export function bucket(points: DayPoint[]) {
   return { points: weeks, unit: 'semana' as const }
 }
 
+/**
+ * A dica perto da borda encosta nela em vez de sair do gráfico: centrada no
+ * meio, presa à esquerda no primeiro quinto, à direita no último.
+ */
+export function tipShift(index: number, length: number) {
+  const at = (index + 0.5) / length
+  return at < 0.2 ? '0' : at > 0.8 ? '-100%' : '-50%'
+}
+
+/** Ponteiro e setas (Home, End) sobre as colunas do gráfico. */
+function usePlotHover(length: number) {
+  const [hover, setHover] = useState<number | null>(null)
+  return {
+    hover,
+    setHover,
+    plot: {
+      // Em foco, as setas leem os valores.
+      tabIndex: 0,
+      onPointerLeave: () => setHover(null),
+      onFocus: () => setHover(length - 1),
+      onBlur: () => setHover(null),
+      onKeyDown: (e: KeyboardEvent) => {
+        const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+        if (e.key === 'Home') setHover(0)
+        else if (e.key === 'End') setHover(length - 1)
+        else if (step)
+          setHover((h) => Math.min(length - 1, Math.max(0, (h ?? 0) + step)))
+        else return
+        e.preventDefault()
+      }
+    }
+  }
+}
+
+/** Rótulos do eixo de baixo: uns cinco, e o último diz até hoje. */
+function XLabels({
+  points,
+  unit
+}: {
+  points: DayPoint[]
+  unit: 'dia' | 'semana'
+}) {
+  const every = Math.max(1, Math.ceil(points.length / 5))
+  return (
+    <div className="hd-chart-x" aria-hidden="true">
+      {points.map((p, i) => (
+        <span key={p.day}>
+          {i === points.length - 1
+            ? unit === 'dia'
+              ? 'hoje'
+              : `${short(p.day)}–hoje`
+            : i % every === 0 && i < points.length - every / 2
+              ? short(p.day)
+              : ''}
+        </span>
+      ))}
+    </div>
+  )
+}
+
 /** Topo do eixo: 1, 2 ou 5 vezes uma potência de 10, acima do maior valor. */
 export function niceMax(max: number) {
   if (max <= 0) return 4
@@ -65,12 +125,11 @@ export function BarChart({
   tip?: (n: number) => string
 }) {
   const { points, unit } = bucket(raw)
-  const [hover, setHover] = useState<number | null>(null)
+  const { hover, setHover, plot } = usePlotHover(points.length)
   const top = niceMax(Math.max(...points.map((p) => p.n)))
   const ticks = [top, top / 2, 0]
   const current = hover === null ? null : points[hover]
   const total = points.reduce((sum, p) => sum + p.n, 0)
-  const labelEvery = Math.max(1, Math.ceil(points.length / 5))
 
   return (
     <figure className="hd-chart" style={{ height: height + 22 }}>
@@ -104,22 +163,7 @@ export function BarChart({
         style={{ height }}
         role="group"
         aria-label={`${label}: use as setas para ver cada ${unit}`}
-        // biome-ignore lint/a11y/noNoninteractiveTabindex: em foco, as setas leem os valores
-        tabIndex={0}
-        onPointerLeave={() => setHover(null)}
-        onFocus={() => setHover(points.length - 1)}
-        onBlur={() => setHover(null)}
-        onKeyDown={(e) => {
-          const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
-          if (e.key === 'Home') setHover(0)
-          else if (e.key === 'End') setHover(points.length - 1)
-          else if (step)
-            setHover((h) =>
-              Math.min(points.length - 1, Math.max(0, (h ?? 0) + step))
-            )
-          else return
-          e.preventDefault()
-        }}
+        {...plot}
       >
         {ticks.map((t) => (
           <i
@@ -149,7 +193,8 @@ export function BarChart({
             role="status"
             style={{
               left: `${((hover + 0.5) / points.length) * 100}%`,
-              bottom: `calc(${(current.n / top) * 100}% + 8px)`
+              bottom: `calc(${(current.n / top) * 100}% + 8px)`,
+              transform: `translateX(${tipShift(hover, points.length)})`
             }}
           >
             <span>
@@ -161,20 +206,169 @@ export function BarChart({
           </span>
         ) : null}
       </div>
-      <div className="hd-chart-x" aria-hidden="true">
-        {points.map((p, i) => (
-          <span key={p.day}>
-            {i === points.length - 1
-              ? unit === 'dia'
-                ? 'hoje'
-                : `${short(p.day)}–hoje`
-              : i % labelEvery === 0 && i < points.length - labelEvery / 2
-                ? short(p.day)
-                : ''}
-          </span>
-        ))}
-      </div>
+      <XLabels points={points} unit={unit} />
     </figure>
+  )
+}
+
+export type ChartSeries = {
+  key: string
+  /** "Torcedores", na legenda e na dica. */
+  label: string
+  points: DayPoint[]
+}
+
+/**
+ * Até três séries juntas, uma linha cada, no mesmo eixo (todas contam
+ * pessoas ou ações por dia). A cor segue a posição na lista, fixa: azul,
+ * laranja, água. Mais de três não passam no daltonismo quando as linhas se
+ * cruzam. A legenda tem nome e total, a dica tem o dia inteiro, e o leitor
+ * de tela tem a tabela.
+ */
+export function LineChart({
+  series: raw,
+  height = 160,
+  label
+}: {
+  series: ReadonlyArray<ChartSeries>
+  height?: number
+  label: string
+}) {
+  const series = raw.slice(0, 3).map((s) => ({ ...s, ...bucket(s.points) }))
+  const unit = series[0]?.unit ?? 'dia'
+  const days = series[0]?.points ?? []
+  const { hover, setHover, plot } = usePlotHover(days.length)
+  const top = niceMax(
+    Math.max(...series.flatMap((s) => s.points.map((p) => p.n)))
+  )
+  const ticks = [top, top / 2, 0]
+  const x = (i: number) => ((i + 0.5) / days.length) * 100
+  const y = (n: number) => 100 - (n / top) * 100
+  const current = hover === null ? null : days[hover]
+
+  return (
+    <div className="hd-lines">
+      <ul className="hd-chart-legend">
+        {series.map((s, i) => (
+          <li key={s.key} data-slot={i + 1}>
+            <i aria-hidden="true" />
+            {s.label}
+            <b className="hd-mono">
+              {num.format(s.points.reduce((sum, p) => sum + p.n, 0))}
+            </b>
+          </li>
+        ))}
+      </ul>
+      <figure className="hd-chart" style={{ height: height + 22 }}>
+        <figcaption className="hd-sr">{label}</figcaption>
+        <table className="hd-sr">
+          <thead>
+            <tr>
+              <th scope="col">{unit === 'semana' ? 'Semana de' : 'Dia'}</th>
+              {series.map((s) => (
+                <th key={s.key} scope="col">
+                  {s.label}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {days.map((d, i) => (
+              <tr key={d.day}>
+                <th scope="row">{longDay(d.day)}</th>
+                {series.map((s) => (
+                  <td key={s.key}>{num.format(s.points[i]?.n ?? 0)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div className="hd-chart-axis" aria-hidden="true">
+          {ticks.map((t) => (
+            <span key={t}>{num.format(t)}</span>
+          ))}
+        </div>
+        {/* biome-ignore lint/a11y/useSemanticElements: o fieldset não é um gráfico */}
+        <div
+          className="hd-chart-plot is-lines"
+          style={{ height }}
+          role="group"
+          aria-label={`${label}: use as setas para ver cada ${unit}`}
+          {...plot}
+        >
+          {ticks.map((t) => (
+            <i
+              key={t}
+              className="hd-chart-grid"
+              style={{ bottom: `${(t / top) * 100}%` }}
+            />
+          ))}
+          {hover !== null ? (
+            <i className="hd-chart-cross" style={{ left: `${x(hover)}%` }} />
+          ) : null}
+          <svg
+            className="hd-chart-svg"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            {series.map((s, i) => (
+              <polyline
+                key={s.key}
+                data-slot={i + 1}
+                points={s.points
+                  .map((p, j) => `${x(j).toFixed(2)},${y(p.n).toFixed(2)}`)
+                  .join(' ')}
+              />
+            ))}
+          </svg>
+          {hover !== null
+            ? series.map((s, i) => (
+                <i
+                  key={s.key}
+                  className="hd-chart-dot"
+                  data-slot={i + 1}
+                  style={{
+                    left: `${x(hover)}%`,
+                    bottom: `${100 - y(s.points[hover]?.n ?? 0)}%`
+                  }}
+                />
+              ))
+            : null}
+          {days.map((d, i) => (
+            <span
+              key={d.day}
+              className="hd-chart-col"
+              onPointerEnter={() => setHover(i)}
+            />
+          ))}
+          {current && hover !== null ? (
+            <span
+              className="hd-chart-tip is-top"
+              role="status"
+              style={{
+                left: `${x(hover)}%`,
+                transform: `translateX(${tipShift(hover, days.length)})`
+              }}
+            >
+              <span>
+                {unit === 'semana'
+                  ? `semana de ${short(current.day)}`
+                  : longDay(current.day)}
+              </span>
+              {series.map((s, i) => (
+                <span key={s.key} className="row" data-slot={i + 1}>
+                  <i aria-hidden="true" />
+                  {s.label}
+                  <b>{num.format(s.points[hover]?.n ?? 0)}</b>
+                </span>
+              ))}
+            </span>
+          ) : null}
+        </div>
+        <XLabels points={days} unit={unit} />
+      </figure>
+    </div>
   )
 }
 
