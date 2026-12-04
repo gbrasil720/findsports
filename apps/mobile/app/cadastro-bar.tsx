@@ -4,7 +4,7 @@ import {
 } from '@findsports_oficial/api/lib/amenities'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path } from 'react-native-svg'
@@ -51,6 +51,17 @@ import { queryClient, trpc } from '@/lib/trpc'
 
 type Step = 'welcome' | 'place' | 'features' | 'hours' | 'review' | 'receipt'
 const ORDER: Step[] = ['welcome', 'place', 'features', 'hours', 'review']
+/**
+ * O passo de cada tela em `user.onboarding_progress` (Houdini, Pessoas). No
+ * app a rotina vem depois do bar criado: ela não entra aqui.
+ */
+const PROGRESS_KEYS = {
+  welcome: 'boas-vindas',
+  place: 'estabelecimento',
+  features: 'caracteristicas',
+  hours: 'horario',
+  review: 'revisao'
+} as const
 const TRIAL_DAYS = 90
 const WATCH = AMENITIES.filter((a) => a.group === 'watch')
 const OTHERS = AMENITIES.filter(
@@ -115,6 +126,24 @@ export default function CadastroBar() {
     hood.trim().length >= 2 &&
     city.trim().length >= 2
   const index = ORDER.indexOf(step)
+
+  // Onde parou, para o Houdini: o passo e os pulados, sem o que foi digitado.
+  // Falha não atrapalha o cadastro.
+  const progress = useMutation(trpc.onboarding.saveProgress.mutationOptions())
+  // biome-ignore lint/correctness/useExhaustiveDependencies: grava ao trocar de passo
+  useEffect(() => {
+    if (step === 'receipt' || preview) return
+    progress.mutate({
+      flow: 'pub',
+      step: PROGRESS_KEYS[step],
+      skipped: [
+        ...(index > 2 && amenities.length === 0
+          ? (['caracteristicas'] as const)
+          : []),
+        ...(index > 3 && !hoursSet ? (['horario'] as const) : [])
+      ]
+    })
+  }, [step])
 
   const onCep = async (value: string) => {
     const next = formatCep(value)

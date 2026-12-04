@@ -20,7 +20,7 @@ import { type CardField, FanCard } from '@/components/fan-card'
 import { haptic } from '@/components/motion'
 import { BackButton } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
-import { FLOW, type Frame, stepOf } from '@/lib/onboarding'
+import { FLOW, type Frame, PROGRESS_KEYS, stepOf } from '@/lib/onboarding'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -127,6 +127,20 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
     if (editing || !userId || pathname.endsWith('/pronto')) return
     writeDraft({ userId, route: FLOW[stepOf(pathname)].route, choices })
   }, [editing, userId, pathname, choices])
+  // Onde parou, para o Houdini: o passo e os pulados, sem as escolhas. Só ao
+  // trocar de tela; falha não atrapalha o cadastro.
+  const progress = useMutation(trpc.onboarding.saveProgress.mutationOptions())
+  const route = FLOW[stepOf(pathname)].route as keyof typeof PROGRESS_KEYS | ''
+  // biome-ignore lint/correctness/useExhaustiveDependencies: grava ao trocar de passo
+  useEffect(() => {
+    if (editing || !userId || !route || pathname.endsWith('/pronto')) return
+    const passedTeams = stepOf(pathname) > stepOf('/onboarding/teams')
+    progress.mutate({
+      flow: 'fan',
+      step: PROGRESS_KEYS[route],
+      skipped: passedTeams && choices.teams.length === 0 ? ['times'] : []
+    })
+  }, [editing, userId, route])
   return (
     <Context.Provider value={{ choices, set }}>{children}</Context.Provider>
   )
