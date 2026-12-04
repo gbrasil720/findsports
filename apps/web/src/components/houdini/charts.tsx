@@ -16,15 +16,16 @@ function longDay(day: string) {
 }
 
 /**
- * Mais de 120 dias viram semanas (a barra de um dia some na tela). A semana
- * leva o dia em que começa.
+ * Mais de 120 dias viram semanas (a barra de um dia some na tela), contadas
+ * de trás para frente: a última termina hoje, e só a primeira pode ser
+ * menor. A semana leva o dia em que começa.
  */
 export function bucket(points: DayPoint[]) {
   if (points.length <= 120) return { points, unit: 'dia' as const }
   const weeks: DayPoint[] = []
-  for (let i = 0; i < points.length; i += 7) {
-    const slice = points.slice(i, i + 7)
-    weeks.push({
+  for (let end = points.length; end > 0; end -= 7) {
+    const slice = points.slice(Math.max(0, end - 7), end)
+    weeks.unshift({
       day: slice[0]?.day ?? '',
       n: slice.reduce((sum, p) => sum + p.n, 0)
     })
@@ -41,7 +42,8 @@ export function niceMax(max: number) {
 
 /**
  * Barras por dia, uma série só (o título diz o que é, sem legenda). Passar
- * o ponteiro mostra o dia e o número; a barra da vez fica em tinta.
+ * o ponteiro, ou as setas com o gráfico em foco, mostra o dia e o número; a
+ * barra da vez fica em tinta. O leitor de tela tem a tabela.
  */
 export function BarChart({
   points: raw,
@@ -69,15 +71,49 @@ export function BarChart({
       <figcaption className="hd-sr">
         {label}: {num.format(total)} no período
       </figcaption>
+      <table className="hd-sr">
+        <thead>
+          <tr>
+            <th scope="col">{unit === 'semana' ? 'Semana de' : 'Dia'}</th>
+            <th scope="col">{noun}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {points.map((p) => (
+            <tr key={p.day}>
+              <th scope="row">{longDay(p.day)}</th>
+              <td>{num.format(p.n)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
       <div className="hd-chart-axis" aria-hidden="true">
         {ticks.map((t) => (
           <span key={t}>{num.format(t)}</span>
         ))}
       </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: o fieldset não é um gráfico */}
       <div
         className="hd-chart-plot"
         style={{ height }}
+        role="group"
+        aria-label={`${label}: use as setas para ver cada ${unit}`}
+        // biome-ignore lint/a11y/noNoninteractiveTabindex: em foco, as setas leem os valores
+        tabIndex={0}
         onPointerLeave={() => setHover(null)}
+        onFocus={() => setHover(points.length - 1)}
+        onBlur={() => setHover(null)}
+        onKeyDown={(e) => {
+          const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key]
+          if (e.key === 'Home') setHover(0)
+          else if (e.key === 'End') setHover(points.length - 1)
+          else if (step)
+            setHover((h) =>
+              Math.min(points.length - 1, Math.max(0, (h ?? 0) + step))
+            )
+          else return
+          e.preventDefault()
+        }}
       >
         {ticks.map((t) => (
           <i
@@ -93,10 +129,12 @@ export function BarChart({
             data-on={hover === i || undefined}
             onPointerEnter={() => setHover(i)}
           >
-            <span
-              className="hd-chart-bar"
-              style={{ height: `${(p.n / top) * 100}%` }}
-            />
+            {p.n > 0 ? (
+              <span
+                className="hd-chart-bar"
+                style={{ height: `${(p.n / top) * 100}%` }}
+              />
+            ) : null}
           </span>
         ))}
         {current && hover !== null ? (
@@ -122,7 +160,7 @@ export function BarChart({
       <div className="hd-chart-x" aria-hidden="true">
         {points.map((p, i) => (
           <span key={p.day}>
-            {i === points.length - 1
+            {i === points.length - 1 && unit === 'dia'
               ? 'hoje'
               : i % labelEvery === 0 && i < points.length - labelEvery / 2
                 ? short(p.day)
