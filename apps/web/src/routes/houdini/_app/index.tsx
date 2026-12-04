@@ -75,7 +75,7 @@ const JOB_TITLES: Record<string, string> = {
   ai_stale_runs: 'Execuções presas da IA',
   bar_notices: 'Avisos da semana dos bares',
   weekly_games: 'Jogos da semana',
-  media_cleanup: 'Uploads abandonados'
+  media_cleanup: 'Fotos sem confirmar'
 }
 
 /** "2 fotos, 1 descrição e 3 comentários", só o que tem. */
