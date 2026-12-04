@@ -616,7 +616,11 @@ function Abracadabra({ onClose }: { onClose: () => void }) {
         } else if (event.key === 'ArrowUp') {
           event.preventDefault()
           setActive(Math.max(current - 1, 0))
-        } else if (event.key === 'Enter') {
+        } else if (
+          event.key === 'Enter' &&
+          // Enter num botão (o "esc", um resultado) é do próprio botão.
+          !(event.target instanceof HTMLButtonElement)
+        ) {
           event.preventDefault()
           go(current)
         }

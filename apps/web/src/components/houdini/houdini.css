@@ -6310,8 +6310,11 @@ a.hd-bs-row:active {
   color: var(--hd-muted);
 }
 
+/* Anel próprio: o da casca (.houdini :focus-visible) não alcança o diálogo
+   e sem ele o foco que volta ao campo some. */
 .hd-palette-input:focus-visible {
-  outline: none;
+  outline: 3px solid var(--hd-acid);
+  outline-offset: 0;
 }
 
 .hd-palette-esc {
