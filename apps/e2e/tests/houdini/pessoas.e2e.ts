@@ -86,7 +86,7 @@ test('sumir com motivo bloqueia o login, vai ao Grimório; trazer de volta liber
 
   // WEB-384: os dois truques ficam escritos, com quem fez e o motivo.
   await page.goto('/houdini/grimorio')
-  await page.getByRole('button', { name: 'Sumiços' }).click()
+  await page.getByRole('button', { name: 'Contas' }).click()
   const sumiu = page
     .getByRole('article')
     .filter({ hasText: `sumiu com ${target.email}` })
