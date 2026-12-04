@@ -115,7 +115,8 @@ export function retryDelay(attempt: number): number {
  * - `pub.createEvent` cria outro jogo; `pub.deleteEvent` responde
  *   `NOT_FOUND`; `pub.openSubscriptionCancel` abre outra sessão no Stripe.
  * - `friends.respondCall` e `ai.confirm` recusam a segunda resposta;
- *   `onboarding.*` responde `CONFLICT`.
+ *   `onboarding.*` responde `CONFLICT` (menos `saveProgress`, que só grava
+ *   o passo).
  * - `friends.joinByInvite` e `friends.matchContacts` contam no limite de
  *   tentativas (o segundo, um por hash).
  * - `reservationValidation.lookup` e `logLate` contam no limite de tentativas
@@ -131,6 +132,7 @@ export const IDEMPOTENT_MUTATIONS = [
   'pub.changeTrialPlan',
   'pub.updateInvoiceDetails',
   'pub.dismissProfileAlert',
+  'onboarding.saveProgress',
   'attendance.set',
   'attendance.report',
   'attendance.removeReport',
