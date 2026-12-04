@@ -3773,6 +3773,364 @@ a.hd-row + a.hd-row {
   }
 }
 
+/* ---------- Feitiços (redesign) ---------- */
+
+.hd-spells {
+  display: grid;
+  grid-template-columns: minmax(0, 600px);
+  gap: 36px;
+  align-items: start;
+}
+
+.hd-spells.has-panel {
+  grid-template-columns: minmax(0, 600px) minmax(280px, 1fr);
+}
+
+.hd-spells-list {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.hd-spell-group {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hd-spell-group-h {
+  padding: 0 4px;
+  font: 600 14px / 1.2 var(--hd-sans);
+}
+
+.hd-spell-card {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+
+.hd-spell-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 72px;
+  padding: 14px 16px;
+  border: 0;
+  background: transparent;
+  color: var(--hd-fg);
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color 150ms ease;
+}
+
+.hd-spell-row + .hd-spell-row {
+  box-shadow: inset 0 1px 0 var(--hd-line);
+}
+
+.hd-spell-row.is-link {
+  cursor: pointer;
+}
+
+.hd-spell-row.is-link:active {
+  background: var(--hd-hover);
+}
+
+.hd-spell-row[data-selected] {
+  background: var(--hd-sel);
+}
+
+.hd-spell-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.hd-spell-name {
+  font: 600 14px / 1.35 var(--hd-sans);
+  color: var(--hd-fg);
+}
+
+.hd-spell-phrase {
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--hd-body);
+}
+
+.hd-spell-key {
+  font: 400 12px / 1.4 var(--hd-mono);
+  color: var(--hd-muted);
+  overflow-wrap: anywhere;
+}
+
+.hd-spell-go {
+  flex: 0 0 auto;
+  font-size: 13px;
+  color: var(--hd-body);
+  white-space: nowrap;
+}
+
+.hd-spell-go.is-strong {
+  font-weight: 600;
+  color: var(--hd-fg);
+}
+
+.hd-spell-tag {
+  display: inline-block;
+  margin-left: 2px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  font: 500 12px / 1.4 var(--hd-sans);
+  vertical-align: 1px;
+  white-space: nowrap;
+}
+
+.hd-spell-tag[data-tone="acid"] {
+  background: var(--hd-acid);
+  color: var(--hd-on-acid);
+}
+
+.hd-spell-tag[data-tone="sand"] {
+  background: var(--hd-sand);
+  color: var(--hd-sand-text);
+}
+
+.hd-spell-tag[data-tone="stone"] {
+  background: var(--hd-sub);
+  color: var(--hd-body);
+}
+
+.hd-spell-tag[data-tone="live"] {
+  background: var(--hd-live-tint);
+  color: var(--hd-live-text);
+}
+
+.hd-maint {
+  flex-direction: row;
+  align-items: center;
+  gap: 20px;
+}
+
+.hd-maint.is-live {
+  box-shadow: var(--hd-shadow-live);
+}
+
+.hd-maint-text {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex-grow: 1;
+  min-width: 0;
+}
+
+.hd-maint-btn {
+  flex: 0 0 auto;
+  min-height: 40px;
+}
+
+.hd-spell-scrim {
+  display: none;
+}
+
+.hd-spell-panel {
+  position: sticky;
+  top: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+  outline: none;
+}
+
+.hd-spell-grip {
+  display: none;
+}
+
+.hd-spell-panel-h {
+  margin-top: -8px;
+  font: 600 22px / 1.2 var(--hd-sans);
+  letter-spacing: -0.01em;
+}
+
+.hd-spell-panel-p {
+  margin: -6px 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--hd-body);
+}
+
+.hd-spell-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hd-spell-label {
+  font: 600 14px / 1.2 var(--hd-sans);
+}
+
+.hd-spell-seg {
+  align-self: flex-start;
+}
+
+.hd-spell-note,
+.hd-spell-foot {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--hd-muted);
+}
+
+.hd-spell-error {
+  margin: 0;
+  font-size: 13px;
+  color: var(--hd-live-text);
+}
+
+.hd-spell-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hd-spell-form {
+  padding: 4px 18px;
+  gap: 0;
+}
+
+.hd-spell-form-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 14px 0;
+}
+
+.hd-spell-form-row + .hd-spell-form-row {
+  box-shadow: inset 0 1px 0 var(--hd-line);
+}
+
+.hd-spell-form-row.is-field {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+}
+
+.hd-spell-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 14px;
+  box-shadow: inset 0 1px 0 var(--hd-line);
+}
+
+.hd-spell-json {
+  align-self: flex-start;
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-fg);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hd-spell-narrow {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-spell-row.is-link:hover {
+    background: var(--hd-hover);
+  }
+
+  .hd-spell-row.is-link[data-selected]:hover {
+    background: var(--hd-sel);
+  }
+}
+
+@media (max-width: 1080px) {
+  .hd-spells,
+  .hd-spells.has-panel {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hd-spell-wide {
+    display: none;
+  }
+
+  .hd-spell-narrow {
+    display: inline-flex;
+  }
+
+  .hd-spell-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    border: 0;
+    background: var(--hd-scrim);
+    animation: hd-fade-in 200ms ease-out;
+  }
+
+  .hd-spell-panel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 41;
+    max-height: 88dvh;
+    padding: 10px 16px calc(20px + env(safe-area-inset-bottom, 0px));
+    border-radius: 18px 18px 0 0;
+    background: var(--hd-bg);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    animation: hd-sheet-in 240ms var(--hd-ease);
+  }
+
+  .hd-spell-grip {
+    display: block;
+    align-self: center;
+    width: 36px;
+    height: 5px;
+    margin-bottom: 6px;
+    border-radius: 999px;
+    background: var(--hd-line2);
+  }
+
+  .hd-spell-panel-h {
+    margin-top: -10px;
+  }
+
+  .hd-spell-seg {
+    align-self: stretch;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+  }
+
+  .hd-spell-panel .hd-spell-actions {
+    flex-direction: column;
+  }
+
+  .hd-spell-panel .hd-spell-actions .hd-btn {
+    width: 100%;
+  }
+}
+
+@media (max-width: 560px) {
+  .hd-maint {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+
+  .hd-maint-btn {
+    min-height: 48px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hd-skeleton {
     animation: none;
