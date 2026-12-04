@@ -1,7 +1,4 @@
-import {
-  monthlyPriceReais,
-  pixMonthlyReais
-} from '@findsports_oficial/auth/stripe-plan'
+import { pixMonthlyReais } from '@findsports_oficial/auth/stripe-plan'
 import { db, eq, type SQL, sql } from '@findsports_oficial/db'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import {
@@ -77,21 +74,23 @@ type Paying = {
   cardInterval: string | null
 }
 
+/** Intervalo cobrado: o do plugin do Stripe, senão o da linha da assinatura. */
+const intervalOf = (row: Paying) =>
+  row.provider === 'abacatepay'
+    ? row.pixInterval
+    : (row.cardInterval ?? row.pixInterval)
+
 /**
- * O que a assinatura paga por mês, em reais: no anual, o ano em 12. Cartão
- * com desconto é o fundador; no Pix o desconto da fatura entra na conta.
+ * O que a assinatura paga por mês, em reais: no anual, o ano em 12, menos o
+ * desconto gravado da fatura (no cartão, a soma dos cupons: fundador é 28 no
+ * mensal e 280 no anual, e outro cupom desconta o que vale).
  */
 export function mrrOf(row: Paying) {
-  if (row.provider === 'abacatepay')
-    return pixMonthlyReais(
-      row.plan,
-      row.discount ?? 0,
-      row.pixInterval === 'year'
-    )
-  return monthlyPriceReais(row.plan, {
-    founder: (row.discount ?? 0) > 0,
-    annual: row.cardInterval === 'year'
-  })
+  return pixMonthlyReais(
+    row.plan,
+    row.discount ?? 0,
+    intervalOf(row) === 'year'
+  )
 }
 
 /** "sao paulo|sp": a mesma cidade no perfil do torcedor e no bar. */
@@ -200,16 +199,16 @@ export const houdiniNumbersRouter = router({
             provider: subscription.provider,
             discount: subscription.monthlyDiscountReais,
             pixInterval: subscription.billingInterval,
-            cardInterval: stripeSubscription.billingInterval
+            // Uma linha por assinatura: o plugin pode gravar a mesma
+            // assinatura do Stripe duas vezes (eventos simultâneos).
+            cardInterval: sql<string | null>`${sql`(
+              select ${stripeSubscription.billingInterval} from ${stripeSubscription}
+              where ${stripeSubscription.stripeSubscriptionId} = ${subscription.externalSubscriptionId}
+                and ${stripeSubscription.billingInterval} is not null
+              limit 1
+            )`}`
           })
           .from(subscription)
-          .leftJoin(
-            stripeSubscription,
-            eq(
-              stripeSubscription.stripeSubscriptionId,
-              subscription.externalSubscriptionId
-            )
-          )
           .where(
             sql`${subscription.status} = 'active' AND ${subscription.externalSubscriptionId} IS NOT NULL`
           ),
@@ -227,12 +226,15 @@ export const houdiniNumbersRouter = router({
             name: bar.city,
             uf: bar.uf,
             bars: sql<number>`(count(*) filter (where ${bar.isActive}))::int`,
-            games: sql<number>`coalesce(sum((
+            // Subconsulta num `sql` próprio: no select de uma tabela só o
+            // Drizzle tira o nome da tabela das colunas do campo, e
+            // `bar_id = id` viraria `event.bar_id = event.id`.
+            games: sql<number>`coalesce(sum(${sql`(
               select count(*) from ${event}
               where ${event.barId} = ${bar.id} and ${event.publishedAt} is not null
                 and ${event.startsAt} >= ${brasiliaDayStartSql(brasiliaTodaySql(), -29)}
                 and ${event.startsAt} < ${brasiliaDayStartSql(brasiliaTodaySql(), 1)}
-            )), 0)::int`
+            )`}), 0)::int`
           })
           .from(bar)
           .groupBy(bar.city, bar.uf)
@@ -248,15 +250,19 @@ export const houdiniNumbersRouter = router({
           games: number
         }
       >()
-      for (const c of fanCities)
-        if (c.name)
-          cities.set(cityKey(c.name, c.uf), {
-            name: c.name,
-            uf: c.uf,
-            fans: c.n,
-            bars: 0,
-            games: 0
-          })
+      for (const c of fanCities) {
+        if (!c.name) continue
+        const key = cityKey(c.name, c.uf)
+        const row = cities.get(key) ?? {
+          name: c.name,
+          uf: c.uf,
+          fans: 0,
+          bars: 0,
+          games: 0
+        }
+        row.fans += c.n
+        cities.set(key, row)
+      }
       for (const c of barCities) {
         const key = cityKey(c.name, c.uf)
         const row = cities.get(key) ?? {
@@ -301,11 +307,7 @@ export const houdiniNumbersRouter = router({
           monthly: Math.round(mrr.reduce((a, b) => a + b, 0)),
           card: paying.filter((p) => p.provider !== 'abacatepay').length,
           pix: paying.filter((p) => p.provider === 'abacatepay').length,
-          annual: paying.filter(
-            (p) =>
-              (p.provider === 'abacatepay' ? p.pixInterval : p.cardInterval) ===
-              'year'
-          ).length,
+          annual: paying.filter((p) => intervalOf(p) === 'year').length,
           byPlan: (['starter', 'pro', 'elite'] as const).map((plan) => ({
             plan,
             count: paying.filter((p) => p.plan === plan).length,
