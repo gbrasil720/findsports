@@ -55,6 +55,7 @@ import {
   type AuthSession,
   applyAuthGuards,
   isHashOnlyChange,
+  reusesHoudiniSession,
   type SessionLocation,
   sessionAfterFailure
 } from '../utils/auth-guards'
@@ -70,6 +71,7 @@ export interface RouterAppContext {
     current?: {
       location: SessionLocation
       session: AuthSession
+      at?: number
     }
   }
   session?: AuthSession
@@ -127,12 +129,19 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
   beforeLoad: async ({ location, context }) => {
     const last = context.lastSessionCheck.current
     const session =
-      last && isHashOnlyChange(last.location, location)
+      last &&
+      (isHashOnlyChange(last.location, location) ||
+        reusesHoudiniSession(last, location))
         ? last.session
         : await getSession().catch((error: unknown) =>
             sessionAfterFailure(error, last)
           )
-    context.lastSessionCheck.current = { location, session }
+    context.lastSessionCheck.current = {
+      location,
+      session,
+      // Reaproveitada, a sessão guarda a hora em que foi conferida.
+      at: last?.session === session ? last.at : Date.now()
+    }
     context.syncSession(session?.user.id ?? null)
     applyAuthGuards(
       session,

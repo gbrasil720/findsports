@@ -5,6 +5,7 @@ import {
   isHashOnlyChange,
   PUB_LIVE_PATH,
   requiresAuthentication,
+  reusesHoudiniSession,
   sessionAfterFailure,
   toClientSession
 } from './auth-guards'
@@ -376,6 +377,76 @@ describe('isHashOnlyChange', () => {
     expect(isHashOnlyChange(admin, { ...admin, searchStr: '?public=1' })).toBe(
       false
     )
+  })
+})
+
+describe('reusesHoudiniSession', () => {
+  const at = 1_000_000
+  const twoFactor = (s: NonNullable<AuthSession>): AuthSession => ({
+    ...s,
+    user: { ...s.user, twoFactorEnabled: true }
+  })
+  const admin = twoFactor(session('admin'))
+  const inicio = { pathname: '/houdini', searchStr: '', hash: '' }
+  const numeros = { pathname: '/houdini/numeros', searchStr: '', hash: '' }
+  const last = { location: inicio, session: admin, at }
+
+  test('admin com 2FA troca de tela no Houdini sem ir ao servidor', () => {
+    expect(reusesHoudiniSession(last, numeros, at + 59_999)).toBe(true)
+    expect(
+      reusesHoudiniSession(
+        last,
+        { ...inicio, searchStr: '?periodo=30' },
+        at + 1000
+      )
+    ).toBe(true)
+  })
+
+  test('confere de novo depois de 60 s, na mesma URL e fora do Houdini', () => {
+    expect(reusesHoudiniSession(last, numeros, at + 60_000)).toBe(false)
+    expect(reusesHoudiniSession(last, { ...inicio }, at + 1000)).toBe(false)
+    expect(
+      reusesHoudiniSession(
+        last,
+        { pathname: '/houdinix', searchStr: '', hash: '' },
+        at + 1000
+      )
+    ).toBe(false)
+    expect(
+      reusesHoudiniSession(
+        { ...last, location: { pathname: '/admin', searchStr: '', hash: '' } },
+        numeros,
+        at + 1000
+      )
+    ).toBe(false)
+  })
+
+  test('sem hora, sem sessão, sem 2FA, outro papel ou na pele: confere', () => {
+    expect(reusesHoudiniSession({ ...last, at: undefined }, numeros, at)).toBe(
+      false
+    )
+    expect(reusesHoudiniSession({ ...last, session: null }, numeros, at)).toBe(
+      false
+    )
+    expect(
+      reusesHoudiniSession(
+        { ...last, session: session('admin') },
+        numeros,
+        at + 1
+      )
+    ).toBe(false)
+    const fan = twoFactor(session('fan'))
+    expect(
+      reusesHoudiniSession({ ...last, session: fan }, numeros, at + 1)
+    ).toBe(false)
+    const base = session('admin')
+    const pele = twoFactor({
+      ...base,
+      session: { ...base.session, impersonatedBy: 'outro' }
+    })
+    expect(
+      reusesHoudiniSession({ ...last, session: pele }, numeros, at + 1)
+    ).toBe(false)
   })
 })
 

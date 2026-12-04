@@ -179,7 +179,11 @@ export const getRouter = () => {
     },
     hydrate: (dehydrated) => {
       cachedUserId = dehydrated.cachedUserId
-      lastSessionCheck.current = dehydrated.lastSessionCheck
+      // A sessão do SSR acabou de ser conferida: a hora é a da hidratação.
+      lastSessionCheck.current = dehydrated.lastSessionCheck && {
+        ...dehydrated.lastSessionCheck,
+        at: Date.now()
+      }
     },
     defaultPendingComponent: () => <Loader />,
     defaultNotFoundComponent: NotFoundPage,
