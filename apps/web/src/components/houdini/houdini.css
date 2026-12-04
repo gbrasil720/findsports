@@ -6986,8 +6986,9 @@ a.hd-bs-row:active {
 
 .hd-pp-dialog {
   width: min(460px, calc(100vw - 32px));
-  max-height: calc(100dvh - 64px);
-  margin: 150px auto auto;
+  /* Janela baixa: o topo encolhe e a altura é o que sobra, com os botões à vista. */
+  max-height: calc(100dvh - min(150px, 12dvh) - 16px);
+  margin: min(150px, 12dvh) auto auto;
   padding: 0;
   border: 0;
   border-radius: 20px;
