@@ -185,7 +185,7 @@ export function StartTrialAlert({ bar }: { bar: { id: string } }) {
 }
 
 /** Entrar na pele do dono: a sessão vira a dele e a página recarrega. */
-function useEnterOwner(bar: TrickBar) {
+export function useEnterOwner(bar: Pick<TrickBar, 'ownerId'>) {
   const [entering, setEntering] = useState(false)
   async function enter() {
     setEntering(true)
