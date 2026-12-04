@@ -49,7 +49,9 @@ export function BarChart({
   points: raw,
   unit: noun,
   height = 160,
-  label
+  label,
+  format = (n) => num.format(n),
+  tip
 }: {
   points: DayPoint[]
   /** "torcedores", para a dica: "17 torcedores". */
@@ -57,6 +59,10 @@ export function BarChart({
   height?: number
   /** Nome do gráfico para o leitor de tela. */
   label: string
+  /** Como o número sai no eixo e na dica (padrão: inteiro). */
+  format?: (n: number) => string
+  /** O número da dica inteiro, com a unidade ("US$ 0,55"). */
+  tip?: (n: number) => string
 }) {
   const { points, unit } = bucket(raw)
   const [hover, setHover] = useState<number | null>(null)
@@ -69,7 +75,7 @@ export function BarChart({
   return (
     <figure className="hd-chart" style={{ height: height + 22 }}>
       <figcaption className="hd-sr">
-        {label}: {num.format(total)} no período
+        {label}: {format(total)} no período
       </figcaption>
       <table className="hd-sr">
         <thead>
@@ -89,7 +95,7 @@ export function BarChart({
       </table>
       <div className="hd-chart-axis" aria-hidden="true">
         {ticks.map((t) => (
-          <span key={t}>{num.format(t)}</span>
+          <span key={t}>{format(t)}</span>
         ))}
       </div>
       {/* biome-ignore lint/a11y/useSemanticElements: o fieldset não é um gráfico */}
@@ -151,9 +157,7 @@ export function BarChart({
                 ? `semana de ${short(current.day)}`
                 : longDay(current.day)}
             </span>
-            <b>
-              {num.format(current.n)} {noun}
-            </b>
+            <b>{tip ? tip(current.n) : `${format(current.n)} ${noun}`}</b>
           </span>
         ) : null}
       </div>
