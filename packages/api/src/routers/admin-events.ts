@@ -211,8 +211,12 @@ export const adminEventsRouter = router({
         period: z.enum(['today', 'week', 'all']).default('week'),
         onlyWarnings: z.boolean().default(false),
         search: z.string().trim().max(255).optional(),
-        // A página, contada de 1; `cursor` porque a tela carrega mais ao rolar.
-        cursor: z.number().int().min(1).max(10_000).default(1)
+        // Início e id do último jogo da página anterior ("<ISO>|<id>"): a
+        // continuação não pula jogo quando outro é apagado no meio.
+        cursor: z
+          .string()
+          .regex(/^\d{4}-\d{2}-\d{2}T[\d:.]+Z\|[\w-]{1,64}$/)
+          .nullish()
       })
     )
     .query(async ({ input }) => {
@@ -232,7 +236,16 @@ export const adminEventsRouter = router({
           : undefined
       )
       const base = and(searched, PERIOD[input.period])
-      const where = input.onlyWarnings ? and(base, hasWarning) : base
+      const filtered = input.onlyWarnings ? and(base, hasWarning) : base
+      const [afterAt, afterId] = input.cursor?.split('|') ?? []
+      // `starts_at` é UTC sem fuso: a hora ISO volta a ele pelo `AT TIME ZONE`.
+      const where =
+        afterAt && afterId
+          ? and(
+              filtered,
+              sql`(${event.startsAt}, ${event.id}) > ((${afterAt}::timestamptz AT TIME ZONE 'UTC'), ${afterId})`
+            )
+          : filtered
 
       const [rows, [totals]] = await Promise.all([
         db
@@ -275,8 +288,7 @@ export const adminEventsRouter = router({
           .innerJoin(bar, eq(bar.id, event.barId))
           .where(where)
           .orderBy(sql`${event.startsAt}, ${event.id}`)
-          .limit(PAGE_SIZE)
-          .offset((input.cursor - 1) * PAGE_SIZE),
+          .limit(PAGE_SIZE + 1),
         // O número de cada filtro, com a mesma busca. "Com aviso" olha todos.
         db
           .select({
@@ -291,6 +303,10 @@ export const adminEventsRouter = router({
           .innerJoin(bar, eq(bar.id, event.barId))
           .where(searched)
       ])
+
+      const more = rows.length > PAGE_SIZE
+      if (more) rows.length = PAGE_SIZE
+      const last = rows.at(-1)
 
       const catalog = await catalogFor(
         db,
@@ -332,7 +348,8 @@ export const adminEventsRouter = router({
           all: totals?.all ?? 0,
           warned: totals?.allWarned ?? 0
         },
-        nextCursor: input.cursor * PAGE_SIZE < matched ? input.cursor + 1 : null
+        nextCursor:
+          more && last ? `${last.startsAt.toISOString()}|${last.id}` : null
       }
     }),
 
