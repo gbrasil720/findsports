@@ -687,6 +687,7 @@ integrationTest(
         barId: ctx.barId,
         barName: 'Bar da presença',
         unregisteredGames: UNREGISTERED_ALERT_MIN_GAMES,
+        lastGameAt: expect.any(Date),
         bothRegistered: 0,
         unregistered: UNREGISTERED_ALERT_MIN_GAMES,
         burned: 1,
@@ -885,6 +886,94 @@ integrationTest(
       })
     } finally {
       await ctx.db.delete(user).where(eq(user.id, otherOwner))
+      await ctx.cleanup()
+    }
+  }
+)
+
+integrationTest(
+  'Fantasmas: a lista junta os dois alertas e a ficha conta os códigos de 30 dias',
+  async () => {
+    const unregistered = UNREGISTERED_ALERT_MIN_GAMES
+    const min = UNVALIDATED_CODES_ALERT_MIN
+    const ctx = await seed({
+      elite: true,
+      fans: Math.max(min, 2),
+      offsets: [
+        ...Array.from({ length: unregistered }, (_, i) => -(i + 2) * DAY),
+        -10 * DAY,
+        -40 * DAY
+      ]
+    })
+    const ghostGames = ctx.gameIds.slice(0, unregistered)
+    const [silent, old] = ctx.gameIds.slice(unregistered) as [string, string]
+    const [fan, other] = ctx.fanIds as [string, string]
+    const said = (eventId: string, userId: string, attended: boolean) =>
+      ctx.db.insert(attendanceReport).values({ eventId, userId, attended })
+    const houdini = (await import('./index')).appRouter.createCaller(
+      contextFor(crypto.randomUUID(), 'admin')
+    ).houdini
+    try {
+      const eliteBefore = (await houdini.fantasma({ barId: ctx.barId })).elite
+      for (const game of ghostGames) {
+        await ctx.reserve(game, fan)
+        await said(game, fan, true)
+      }
+      // Os dois confirmam: presença confiável, e o único código validado.
+      await ctx.reserve(ghostGames[0] as string, other, { registered: true })
+      await said(ghostGames[0] as string, other, true)
+      for (const id of ctx.fanIds.slice(0, min)) await ctx.reserve(silent, id)
+      // Fora dos 30 dias: não entra na conta dos códigos.
+      await ctx.reserve(old, fan, { registered: true })
+
+      const ficha = await houdini.fantasma({ barId: ctx.barId })
+      expect(ficha.bar).toMatchObject({
+        id: ctx.barId,
+        name: 'Bar da presença',
+        neighborhood: 'Teste',
+        currentPlan: 'elite'
+      })
+      expect(ficha.codes).toEqual({
+        codes: unregistered + 1 + min,
+        validated: 1
+      })
+      // O bar é Elite: a soma dos Elite cresce exatamente com ele.
+      expect(ficha.elite).toEqual({
+        codes: eliteBefore.codes + unregistered + 1 + min,
+        validated: eliteBefore.validated + 1
+      })
+      expect(ficha.readings).toEqual({
+        bothRegistered: 1,
+        unregistered,
+        burned: 0,
+        noShow: 0
+      })
+      expect(ficha.silentGames).toEqual([
+        expect.objectContaining({ eventId: silent, codes: min })
+      ])
+
+      const row = (await houdini.fantasmas()).find((b) => b.barId === ctx.barId)
+      expect(row).toMatchObject({
+        barName: 'Bar da presença',
+        neighborhood: 'Teste',
+        unregisteredGames: unregistered,
+        silentGames: 1,
+        silentCodes: min
+      })
+      // O último sinal é o jogo mais recente dos dois alertas.
+      const [latest] = await ctx.db
+        .select({ startsAt: event.startsAt })
+        .from(event)
+        .where(eq(event.id, ghostGames[0] as string))
+      expect(row?.lastSignalAt?.getTime()).toBe(latest?.startsAt.getTime())
+
+      expect(
+        (await refusal(ctx.owner.houdini.fantasma({ barId: ctx.barId }))).code
+      ).toBe('FORBIDDEN')
+      expect(
+        (await refusal(houdini.fantasma({ barId: crypto.randomUUID() }))).code
+      ).toBe('NOT_FOUND')
+    } finally {
       await ctx.cleanup()
     }
   }
