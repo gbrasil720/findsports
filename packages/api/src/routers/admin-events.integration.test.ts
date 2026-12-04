@@ -320,6 +320,15 @@ integrationTest(
       ])
       expect(games.get(booked)?.codes).toBe(1)
 
+      // Presença sem código (bar fora do Elite) também segura o jogo.
+      await ctx.db
+        .insert(attendance)
+        .values({ userId: ctx.fanId, eventId: empty })
+      expect((await ctx.list()).find((g) => g.id === empty)?.warnings).toEqual([
+        { kind: 'duplicate', canDelete: false }
+      ])
+      await ctx.db.delete(attendance).where(eq(attendance.eventId, empty))
+
       expect(
         await refusal(
           ctx.admin.adminEvents.fix({ eventId: booked, warning: 'duplicate' })

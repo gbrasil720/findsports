@@ -306,7 +306,8 @@ export const adminEventsRouter = router({
           if (duplicate) {
             warnings.push({
               kind: 'duplicate' as const,
-              canDelete: row.anyReservations === 0
+              // A mesma regra do conserto: nem código nem presença.
+              canDelete: row.anyReservations === 0 && row.going === 0
             })
           }
           if (freeText && row.participantFreeText) {
