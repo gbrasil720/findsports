@@ -22,8 +22,16 @@ export function diffWords(before: string, after: string): DiffPart[] {
   const parts: DiffPart[] = []
   const push = (text = '', kind: DiffPart['kind']) => {
     const last = parts.at(-1)
-    if (last?.kind === kind) last.text += text
-    else parts.push({ text, kind })
+    if (last?.kind === kind) {
+      last.text += text
+      return
+    }
+    // Palavra riscada não gruda na vizinha ("doistrês"): o espaço que
+    // faltar vai no riscado, e o texto novo (mesmo + entra) fica intacto.
+    const glued = last && !/\s$/.test(last.text)
+    if (glued && kind === 'out') text = ` ${text}`
+    if (glued && last.kind === 'out') last.text += ' '
+    parts.push({ text, kind })
   }
   let i = 0
   let j = 0
