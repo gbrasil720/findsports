@@ -18,12 +18,25 @@ integrationTest(
     )
     const before = await admin.houdini.numeros.overview({ days: 7 })
 
-    // Pro anual no cartão, com desconto de fundador: (147 − 28) × 10 / 12.
-    const card = await seedBar('pro', 'active', null)
-    // Elite mensal no Pix, fundador: 297 − 28.
-    const pix = await seedBar('elite', 'active', null)
+    // Cada limpeza entra logo depois do que ela desfaz, e todas rodam mesmo
+    // se uma falhar.
+    const cleanups: Array<() => Promise<unknown>> = []
     const stripeId = `sub_${crypto.randomUUID()}`
+    let failure: unknown
     try {
+      // Pro anual no cartão, com desconto de fundador: (147 − 28) × 10 / 12.
+      const card = await seedBar('pro', 'active', null)
+      cleanups.push(card.cleanup)
+      // Elite mensal no Pix, fundador: 297 − 28.
+      const pix = await seedBar('elite', 'active', null)
+      cleanups.push(pix.cleanup)
+      // Starter anual no cartão sem a linha do plugin, com um cupom que não é
+      // o de fundador: (97 × 10 − 5) / 12, pelo intervalo da assinatura.
+      const other = await seedBar('starter', 'active', null)
+      cleanups.push(other.cleanup)
+      // O dia dos registros, não o da leitura: a leitura pode cair depois da
+      // meia-noite de Brasília.
+      const seededOn = brasiliaDay(new Date())
       await card.db
         .update(subscription)
         .set({
@@ -32,14 +45,32 @@ integrationTest(
           monthlyDiscountReais: 280
         })
         .where(eq(subscription.barId, card.barId))
-      await card.db.insert(stripeSubscription).values({
-        id: crypto.randomUUID(),
-        plan: 'pro',
-        referenceId: card.ownerId,
-        stripeSubscriptionId: stripeId,
-        status: 'active',
-        billingInterval: 'year'
-      })
+      cleanups.unshift(() =>
+        card.db
+          .delete(stripeSubscription)
+          .where(eq(stripeSubscription.stripeSubscriptionId, stripeId))
+      )
+      // Duas linhas do plugin para a mesma assinatura (eventos simultâneos):
+      // conta uma vez.
+      await card.db.insert(stripeSubscription).values(
+        [0, 1].map(() => ({
+          id: crypto.randomUUID(),
+          plan: 'pro',
+          referenceId: card.ownerId,
+          stripeSubscriptionId: stripeId,
+          status: 'active',
+          billingInterval: 'year'
+        }))
+      )
+      await other.db
+        .update(subscription)
+        .set({
+          provider: 'stripe',
+          externalSubscriptionId: `sub_${crypto.randomUUID()}`,
+          billingInterval: 'year',
+          monthlyDiscountReais: 5
+        })
+        .where(eq(subscription.barId, other.barId))
       await pix.db
         .update(subscription)
         .set({
@@ -68,36 +99,35 @@ integrationTest(
       ).toBe('BAD_REQUEST')
 
       const after = await admin.houdini.numeros.overview({ days: 7 })
-      const today = brasiliaDay(new Date())
       const n = (o: typeof after, key: keyof typeof after.series) =>
-        o.series[key].find((d) => d.day === today)?.n ?? 0
+        o.series[key].find((d) => d.day === seededOn)?.n ?? 0
 
       expect(after.series.fans).toHaveLength(7)
-      expect(after.series.fans.at(-1)?.day).toBe(today)
-      expect(after.fans.total - before.fans.total).toBe(2)
-      expect(after.fans.novos - before.fans.novos).toBe(2)
+      expect(after.series.fans.some((d) => d.day === seededOn)).toBe(true)
+      expect(after.fans.total - before.fans.total).toBe(3)
+      expect(after.fans.novos - before.fans.novos).toBe(3)
       expect(after.fans.active - before.fans.active).toBe(1)
-      expect(n(after, 'fans') - n(before, 'fans')).toBe(2)
-      expect(n(after, 'bars') - n(before, 'bars')).toBe(2)
+      expect(n(after, 'fans') - n(before, 'fans')).toBe(3)
+      expect(n(after, 'bars') - n(before, 'bars')).toBe(3)
       expect(n(after, 'attendances') - n(before, 'attendances')).toBe(1)
-      expect(after.funnel.created - before.funnel.created).toBe(2)
-      expect(after.funnel.live - before.funnel.live).toBe(2)
+      expect(after.funnel.created - before.funnel.created).toBe(3)
+      expect(after.funnel.live - before.funnel.live).toBe(3)
       expect(after.funnel.published - before.funnel.published).toBe(1)
-      expect(after.funnel.paying - before.funnel.paying).toBe(2)
-      expect(after.revenue.card - before.revenue.card).toBe(1)
+      expect(after.funnel.paying - before.funnel.paying).toBe(3)
+      expect(after.revenue.card - before.revenue.card).toBe(2)
       expect(after.revenue.pix - before.revenue.pix).toBe(1)
-      expect(after.revenue.annual - before.revenue.annual).toBe(1)
+      expect(after.revenue.annual - before.revenue.annual).toBe(2)
       // Os totais saem arredondados: a diferença fica a 1 real da conta.
-      const added = (119 * 10) / 12 + 269
+      const added = (119 * 10) / 12 + 269 + (97 * 10 - 5) / 12
       expect(
         Math.abs(after.revenue.monthly - before.revenue.monthly - added)
       ).toBeLessThanOrEqual(1)
     } finally {
-      await card.db
-        .delete(stripeSubscription)
-        .where(eq(stripeSubscription.stripeSubscriptionId, stripeId))
-      await card.cleanup()
-      await pix.cleanup()
+      for (const cleanup of cleanups)
+        await cleanup().catch((error) => {
+          failure ??= error
+        })
     }
+    if (failure) throw failure
   }
 )
