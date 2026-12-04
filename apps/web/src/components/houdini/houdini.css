@@ -807,7 +807,8 @@ a.hd-kpi:active {
 
 .hd-pill[data-tone="sand"] {
   background: var(--hd-sand);
-  color: #12120f;
+  /* No escuro a areia é translúcida: o texto segue o token, não a tinta. */
+  color: var(--hd-sand-text);
   box-shadow: none;
 }
 
