@@ -122,3 +122,79 @@ integrationTest('a paginação não pula nem repete linha', async () => {
     'linha 4'
   ])
 })
+
+integrationTest(
+  'a busca acha pelo alvo e por quem fez, e "Quem" filtra o admin',
+  async () => {
+    const { appRouter } = await load()
+    const { recordAdminAction } = await import(
+      '@findsports_oficial/db/admin-action'
+    )
+    const tag = crypto.randomUUID().slice(0, 8)
+    const ana = `ana-${tag}`
+    const bia = `bia-${tag}`
+    const rows = [
+      { actorId: ana, actorName: `Ana ${tag}`, targetLabel: `bar 100%_${tag}` },
+      {
+        actorId: bia,
+        actorName: `Bia ${tag}`,
+        targetLabel: `x@${tag}.invalid`
+      },
+      { actorId: bia, actorName: `Bia ${tag}`, targetLabel: `bar 100x ${tag}` }
+    ]
+    for (const row of rows) {
+      await recordAdminAction({
+        ...row,
+        kind: 'bar.take_off_air',
+        targetType: 'bar',
+        targetId: crypto.randomUUID()
+      })
+    }
+    const caller = appRouter.createCaller(
+      contextFor(crypto.randomUUID(), 'admin')
+    )
+    const labels = async (input: Parameters<typeof caller.grimorio.list>[0]) =>
+      (await caller.grimorio.list(input)).entries.map((e) => e.targetLabel)
+
+    // Pelo alvo, sem diferença de maiúscula, e `%`/`_` valem como letra.
+    expect(await labels({ q: `BAR 100%_${tag}` })).toEqual([`bar 100%_${tag}`])
+    // Por quem fez.
+    expect((await labels({ q: `bia ${tag}` })).sort()).toEqual(
+      [`bar 100x ${tag}`, `x@${tag}.invalid`].sort()
+    )
+    // "Quem" junto com a busca.
+    expect(await labels({ q: tag, actorId: ana })).toEqual([`bar 100%_${tag}`])
+
+    const actors = await caller.grimorio.actors()
+    expect(actors.filter((a) => a.id === ana || a.id === bia)).toEqual([
+      { id: ana, name: `Ana ${tag}` },
+      { id: bia, name: `Bia ${tag}` }
+    ])
+  }
+)
+
+integrationTest('o filtro de alvos acha cada chave pedida', async () => {
+  const { appRouter } = await load()
+  const { recordAdminAction } = await import(
+    '@findsports_oficial/db/admin-action'
+  )
+  const actorId = crypto.randomUUID()
+  for (const key of ['k1', 'k2', 'k3']) {
+    await recordAdminAction({
+      kind: 'config.set',
+      actorId,
+      actorName: 'A',
+      targetType: 'config',
+      targetId: `${actorId}:${key}`,
+      targetLabel: key
+    })
+  }
+  const caller = appRouter.createCaller(
+    contextFor(crypto.randomUUID(), 'admin')
+  )
+  const { entries } = await caller.grimorio.list({
+    actorId,
+    targetIds: [`${actorId}:k1`, `${actorId}:k3`]
+  })
+  expect(entries.map((e) => e.targetLabel).sort()).toEqual(['k1', 'k3'])
+})
