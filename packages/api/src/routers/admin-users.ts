@@ -34,6 +34,7 @@ import { z } from 'zod'
 import { adminProcedure, router } from '../index'
 import { getCurrentPlan } from '../lib/current-plan'
 import { escapeLike } from '../lib/escape-like'
+import { pgField } from '../lib/reservation-validation'
 import { visit } from '../lib/visits'
 
 const LIMIT = 50
@@ -58,6 +59,15 @@ const userIdInput = z.object({ userId: z.string().min(1).max(255) })
  */
 const VERIFY_CALLBACK = '/verify-email?confirmed=1'
 const RESET_REDIRECT = '/reset-password'
+const UNIQUE_VIOLATION = '23505'
+
+const emailTaken = (name: string | null) =>
+  new TRPCError({
+    code: 'CONFLICT',
+    message: name
+      ? `Esse e-mail já é de outra conta (${name}). Uma conta por e-mail.`
+      : 'Esse e-mail já é de outra conta. Uma conta por e-mail.'
+  })
 
 async function findTarget(userId: string) {
   const [target] = await db
@@ -365,46 +375,6 @@ export const adminUsersRouter = router({
       })
     )
     .mutation(async ({ ctx, input }) => {
-      const [target] = await db
-        .select({
-          id: user.id,
-          name: user.name,
-          email: user.email,
-          emailVerified: user.emailVerified,
-          stripeCustomerId: user.stripeCustomerId,
-          invoiceEmail: bar.invoiceEmail,
-          barId: bar.id
-        })
-        .from(user)
-        .leftJoin(bar, eq(bar.userId, user.id))
-        .where(eq(user.id, input.userId))
-      if (!target) {
-        throw new TRPCError({
-          code: 'NOT_FOUND',
-          message: 'Essa pessoa não existe.'
-        })
-      }
-      if (target.email.toLowerCase() === input.email) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'Esse já é o e-mail da conta.'
-        })
-      }
-      const [other] = await db
-        .select({ name: user.name })
-        .from(user)
-        .where(
-          and(
-            sql`lower(${user.email}) = ${input.email}`,
-            sql`${user.id} <> ${target.id}`
-          )
-        )
-      if (other) {
-        throw new TRPCError({
-          code: 'CONFLICT',
-          message: `Esse e-mail já é de outra conta (${other.name}). Uma conta por e-mail.`
-        })
-      }
       // O aviso ao antigo é a garantia de quem não pediu a troca: sem cota
       // para ele (ou para a confirmação), nada muda hoje.
       if (
@@ -418,68 +388,140 @@ export const adminUsersRouter = router({
         })
       }
 
-      const followsStripe = Boolean(
-        target.barId && target.stripeCustomerId && !target.invoiceEmail
-      )
-      if (followsStripe && target.stripeCustomerId) {
-        try {
-          await stripeClient.customers.update(
-            target.stripeCustomerId,
-            { email: input.email },
-            QUICK_REQUEST
+      // Tudo com a linha da conta travada: duas trocas ao mesmo tempo saem uma
+      // depois da outra, no Stripe e no banco na mesma ordem, e o antes do
+      // Grimório e do aviso é o e-mail que esta troca substituiu de fato.
+      // ponytail: a chamada ao Stripe segura a transação aberta (até o
+      // QUICK_REQUEST); serve para uma ação rara de admin.
+      const { target, stripe } = await db.transaction(async (tx) => {
+        const [target] = await tx
+          .select({
+            id: user.id,
+            name: user.name,
+            email: user.email,
+            emailVerified: user.emailVerified,
+            stripeCustomerId: user.stripeCustomerId,
+            invoiceEmail: bar.invoiceEmail,
+            barId: bar.id
+          })
+          .from(user)
+          .leftJoin(bar, eq(bar.userId, user.id))
+          .where(eq(user.id, input.userId))
+          .for('update', { of: user })
+        if (!target) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'Essa pessoa não existe.'
+          })
+        }
+        if (target.email.toLowerCase() === input.email) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: 'Esse já é o e-mail da conta.'
+          })
+        }
+        const [other] = await tx
+          .select({ name: user.name })
+          .from(user)
+          .where(
+            and(
+              sql`lower(${user.email}) = ${input.email}`,
+              sql`${user.id} <> ${target.id}`
+            )
           )
-        } catch (error) {
-          const stripeError = error as { type?: string; code?: string }
-          console.error(
-            JSON.stringify({
-              evt: 'admin_change_email_stripe_failed',
-              customerId: target.stripeCustomerId,
-              code: stripeError.code ?? null,
-              message: error instanceof Error ? error.message : String(error)
-            })
-          )
-          // Cliente apagado no Stripe: não há onde gravar.
-          if (stripeError.code !== 'resource_missing') {
-            throw new TRPCError({
-              code: 'SERVICE_UNAVAILABLE',
-              message:
-                'Não foi possível trocar o e-mail no Stripe agora. Nada mudou. Tente de novo.'
-            })
+        if (other) throw emailTaken(other.name)
+
+        const customerId =
+          target.barId && !target.invoiceEmail ? target.stripeCustomerId : null
+        let stripe = false
+        if (customerId) {
+          try {
+            await stripeClient.customers.update(
+              customerId,
+              { email: input.email },
+              QUICK_REQUEST
+            )
+            stripe = true
+          } catch (error) {
+            const stripeError = error as { type?: string; code?: string }
+            console.error(
+              JSON.stringify({
+                evt: 'admin_change_email_stripe_failed',
+                customerId,
+                code: stripeError.code ?? null,
+                message: error instanceof Error ? error.message : String(error)
+              })
+            )
+            // Cliente apagado no Stripe: não há onde gravar.
+            if (stripeError.code !== 'resource_missing') {
+              throw new TRPCError({
+                code: 'SERVICE_UNAVAILABLE',
+                message:
+                  'Não foi possível trocar o e-mail no Stripe agora. Nada mudou. Tente de novo.'
+              })
+            }
           }
         }
-      }
 
-      await db.transaction(async (tx) => {
-        await tx
-          .update(user)
-          .set({
-            email: input.email,
-            emailVerified: !input.requireConfirmation
-          })
-          .where(eq(user.id, target.id))
-        await recordAdminAction(
-          {
-            kind: 'user.change_email',
-            actorId: ctx.session.user.id,
-            actorName: ctx.session.user.name,
-            targetType: 'user',
-            targetId: target.id,
-            targetLabel: input.email,
-            before: {
-              email: target.email,
-              emailVerified: target.emailVerified
-            },
-            after: {
+        try {
+          await tx
+            .update(user)
+            .set({
               email: input.email,
               emailVerified: !input.requireConfirmation
+            })
+            .where(eq(user.id, target.id))
+          await recordAdminAction(
+            {
+              kind: 'user.change_email',
+              actorId: ctx.session.user.id,
+              actorName: ctx.session.user.name,
+              targetType: 'user',
+              targetId: target.id,
+              targetLabel: input.email,
+              before: {
+                email: target.email,
+                emailVerified: target.emailVerified
+              },
+              after: {
+                email: input.email,
+                emailVerified: !input.requireConfirmation
+              },
+              detail: {
+                requireConfirmation: input.requireConfirmation,
+                stripe
+              }
             },
-            detail: {
-              requireConfirmation: input.requireConfirmation,
-              stripe: followsStripe
-            }
-          },
-          tx
-        )
+            tx
+          )
+        } catch (error) {
+          // O banco recusou depois do Stripe aceitar: com a linha ainda
+          // travada, o e-mail lido é o que vale, e o Stripe volta para ele.
+          if (stripe && customerId) {
+            await stripeClient.customers
+              .update(customerId, { email: target.email }, QUICK_REQUEST)
+              .catch((revertError: unknown) =>
+                console.error(
+                  JSON.stringify({
+                    evt: 'admin_change_email_stripe_revert_failed',
+                    customerId,
+                    message:
+                      revertError instanceof Error
+                        ? revertError.message
+                        : String(revertError)
+                  })
+                )
+              )
+          }
+          if (
+            pgField(error, 'code') === UNIQUE_VIOLATION &&
+            pgField(error, 'constraint') === 'user_email_unique'
+          ) {
+            throw emailTaken(null)
+          }
+          throw error
+        }
+        return { target, stripe }
       })
 
       // Depois da troca: a falha de um envio só vai ao log, a troca fica.
@@ -499,6 +541,7 @@ export const adminUsersRouter = router({
           })
         : Promise.resolve()
       const results = await Promise.allSettled([notice, confirm])
+      const notified = results[0].status === 'fulfilled'
       for (const [i, result] of results.entries()) {
         if (result.status === 'rejected') {
           console.error(
@@ -518,7 +561,8 @@ export const adminUsersRouter = router({
         email: input.email,
         previous: target.email,
         requireConfirmation: input.requireConfirmation,
-        stripe: followsStripe
+        stripe,
+        notified
       }
     }),
 

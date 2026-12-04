@@ -175,7 +175,8 @@ integrationTest(
       email: next.toLowerCase(),
       previous: person.email,
       requireConfirmation: true,
-      stripe: false
+      stripe: false,
+      notified: true
     })
     const { db } = await load()
     const [row] = await db
@@ -346,6 +347,123 @@ integrationTest('Stripe fora do ar: nada muda', async () => {
   expect(row?.email).toBe(`${seeded.ownerId}@integration.invalid`)
   expect(sent).toEqual([])
 })
+
+integrationTest(
+  'duas trocas ao mesmo tempo: cada uma registra e avisa o e-mail que substituiu',
+  async () => {
+    const { admin } = await setup()
+    const person = await seedPerson()
+    const sent = fakeEmailApi(cleanups)
+    const b = `b-${person.id}@integration.invalid`
+    const c = `c-${person.id}@integration.invalid`
+    await Promise.all([
+      admin.adminUsers.changeEmail({
+        userId: person.id,
+        email: b,
+        requireConfirmation: false
+      }),
+      admin.adminUsers.changeEmail({
+        userId: person.id,
+        email: c,
+        requireConfirmation: false
+      })
+    ])
+    const { entries } = await admin.grimorio.list({
+      targetType: 'user',
+      targetId: person.id
+    })
+    const chain = entries
+      .map((e) => [
+        (e.before as { email: string }).email,
+        (e.after as { email: string }).email
+      ])
+      .reverse()
+    expect(chain[0]?.[0]).toBe(person.email)
+    expect(chain[1]?.[0]).toBe(chain[0]?.[1])
+    const { db } = await load()
+    const [row] = await db
+      .select({ email: user.email })
+      .from(user)
+      .where(eq(user.id, person.id))
+    expect(row?.email).toBe(chain[1]?.[1])
+    expect(sent.map((m) => m.to[0]).sort()).toEqual(
+      [person.email, chain[0]?.[1]].sort()
+    )
+  }
+)
+
+integrationTest(
+  'outra conta pega o e-mail depois do Stripe aceitar: Stripe volta e recusa',
+  async () => {
+    const { admin } = await setup()
+    const seeded = await seedBar('pro', 'active', inAMonth())
+    cleanups.push(seeded.cleanup)
+    const other = await seedPerson()
+    fakeEmailApi(cleanups)
+    const { db } = seeded
+    const next = `disputado-${seeded.ownerId}@integration.invalid`
+    const { stripeClient } = await import(
+      '@findsports_oficial/auth/stripe-client'
+    )
+    let calls = 0
+    const update = spyOn(stripeClient.customers, 'update').mockImplementation(
+      (async () => {
+        calls += 1
+        if (calls === 1) {
+          await db
+            .update(user)
+            .set({ email: next })
+            .where(eq(user.id, other.id))
+        }
+        return {}
+      }) as unknown as typeof stripeClient.customers.update
+    )
+    cleanups.push(() => update.mockRestore())
+    await db
+      .update(user)
+      .set({ stripeCustomerId: `cus_${seeded.ownerId}` })
+      .where(eq(user.id, seeded.ownerId))
+    await expect(
+      admin.adminUsers.changeEmail({ userId: seeded.ownerId, email: next })
+    ).rejects.toMatchObject({ code: 'CONFLICT' })
+    expect(update.mock.calls.map((call) => call[1])).toEqual([
+      { email: next },
+      { email: `${seeded.ownerId}@integration.invalid` }
+    ])
+  }
+)
+
+integrationTest(
+  'cliente apagado no Stripe e aviso recusado: a troca fica e a resposta diz',
+  async () => {
+    const { admin } = await setup()
+    const seeded = await seedBar('pro', 'active', inAMonth())
+    cleanups.push(seeded.cleanup)
+    fakeEmailApi(cleanups, 500)
+    const { stripeClient } = await import(
+      '@findsports_oficial/auth/stripe-client'
+    )
+    const update = spyOn(stripeClient.customers, 'update').mockImplementation(
+      (() =>
+        Promise.reject(
+          Object.assign(new Error('sumiu'), { code: 'resource_missing' })
+        )) as unknown as typeof stripeClient.customers.update
+    )
+    cleanups.push(() => update.mockRestore())
+    const { db } = seeded
+    await db
+      .update(user)
+      .set({ stripeCustomerId: `cus_${seeded.ownerId}` })
+      .where(eq(user.id, seeded.ownerId))
+    expect(
+      await admin.adminUsers.changeEmail({
+        userId: seeded.ownerId,
+        email: `apagado-${seeded.ownerId}@integration.invalid`,
+        requireConfirmation: false
+      })
+    ).toMatchObject({ stripe: false, notified: false })
+  }
+)
 
 integrationTest('trocar e-mail é só de admin', async () => {
   const { fan } = await setup()
