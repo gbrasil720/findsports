@@ -7,7 +7,7 @@ import type { inferRouterOutputs } from '@trpc/server'
 import { type ReactNode, useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
-import { BarChart, Spark } from '@/components/houdini/charts'
+import { BarChart, LineChart, Spark } from '@/components/houdini/charts'
 import {
   ago,
   formatDate,
@@ -119,6 +119,12 @@ function longToday(now: Date) {
   return `${day.charAt(0).toUpperCase()}${day.slice(1)}, ${rest.join(', ')}`
 }
 
+const ALL = {
+  key: 'all',
+  label: 'Tudo',
+  title: 'Contas novas e presenças por dia'
+} as const
+
 const CHARTS = [
   {
     key: 'fans',
@@ -160,7 +166,9 @@ function InicioPage() {
     ...trpc.grimorio.list.queryOptions({ limit: 8 }),
     ...quiet
   })
-  const [chart, setChart] = useState<(typeof CHARTS)[number]['key']>('fans')
+  const [chart, setChart] = useState<
+    (typeof CHARTS)[number]['key'] | typeof ALL.key
+  >(ALL.key)
   const o = overview.data
   const n = numbers.data
   const [hello] = greeting(now)
@@ -186,8 +194,9 @@ function InicioPage() {
       })
       .reverse()
   })()
-  const current = CHARTS.find((c) => c.key === chart) ?? CHARTS[0]
-  const points = n?.series[current.key] ?? []
+  const single = CHARTS.find((c) => c.key === chart)
+  const current = single ?? ALL
+  const points = single ? (n?.series[single.key] ?? []) : []
   const sum = points.reduce((a, p) => a + p.n, 0)
 
   return (
@@ -263,7 +272,7 @@ function InicioPage() {
                 {current.title}
               </h2>
               <span className="hd-small" style={{ fontSize: 13 }}>
-                {n ? (
+                {n && single ? (
                   <>
                     <b className="hd-mono">{num.format(sum)}</b> nos últimos 30
                     dias, média de{' '}
@@ -281,7 +290,7 @@ function InicioPage() {
             </div>
             <div className="hd-actions" style={{ gap: 16 }}>
               <fieldset className="hd-seg" aria-label="O que o gráfico mostra">
-                {CHARTS.map((c) => (
+                {[ALL, ...CHARTS].map((c) => (
                   <button
                     key={c.key}
                     type="button"
@@ -302,11 +311,21 @@ function InicioPage() {
               message="Não foi possível ler os números."
               onRetry={() => void numbers.refetch()}
             />
-          ) : n ? (
+          ) : n && single ? (
             <BarChart
               points={points}
-              unit={current.unit}
-              label={current.title}
+              unit={single.unit}
+              label={single.title}
+              height={150}
+            />
+          ) : n ? (
+            <LineChart
+              series={CHARTS.map((c) => ({
+                key: c.key,
+                label: c.label,
+                points: n.series[c.key]
+              }))}
+              label={ALL.title}
               height={150}
             />
           ) : (
