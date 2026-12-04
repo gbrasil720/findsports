@@ -16,6 +16,7 @@ import { formatDate, when } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
 import { PageHead } from '@/components/houdini/shell'
 import type { HoudiniEnv } from '@/functions/houdini-gate'
+import { holdOnServer } from '@/lib/houdini-loader'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
@@ -30,8 +31,8 @@ export const Route = createFileRoute('/houdini/_app/bares')({
   remountDeps: ({ search }) => search.bar,
   // A lista inteira, sem busca: o caso de entrar pelo trilho.
   loader: ({ context }) =>
-    context.queryClient
-      .ensureQueryData({
+    holdOnServer(
+      context.queryClient.prefetchQuery({
         ...context.trpc.adminBars.list.queryOptions({
           search: undefined,
           status: 'all',
@@ -39,7 +40,7 @@ export const Route = createFileRoute('/houdini/_app/bares')({
         }),
         staleTime: 30_000
       })
-      .catch(() => undefined),
+    ),
   component: BaresPage
 })
 

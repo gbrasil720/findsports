@@ -13,6 +13,7 @@ import { diffWords } from '@/components/houdini/diff'
 import { ago, when } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
 import { PageHead } from '@/components/houdini/shell'
+import { holdOnServer } from '@/lib/houdini-loader'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
@@ -20,12 +21,12 @@ export const Route = createFileRoute('/houdini/_app/revisao')({
   head: () => ({ meta: [{ title: 'Revisão · Houdini' }] }),
   // Falha aqui não derruba a rota: a tela mostra o erro com "Tentar de novo".
   loader: ({ context }) =>
-    context.queryClient
-      .ensureQueryData({
+    holdOnServer(
+      context.queryClient.prefetchQuery({
         ...context.trpc.adminReview.queue.queryOptions(),
         staleTime: 30_000
       })
-      .catch(() => undefined),
+    ),
   component: RevisaoPage
 })
 

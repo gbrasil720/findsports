@@ -10,14 +10,17 @@ import { toast } from 'sonner'
 import { formatDateTime } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
 import { PageHead } from '@/components/houdini/shell'
+import { holdOnServer } from '@/lib/houdini-loader'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
 export const Route = createFileRoute('/houdini/_app/ampulheta')({
   head: () => ({ meta: [{ title: 'Ampulheta · Houdini' }] }),
   loader: ({ context }) =>
-    context.queryClient.prefetchQuery(
-      context.trpc.houdini.ampulheta.queryOptions()
+    holdOnServer(
+      context.queryClient.prefetchQuery(
+        context.trpc.houdini.ampulheta.queryOptions()
+      )
     ),
   component: AmpulhetaPage
 })
