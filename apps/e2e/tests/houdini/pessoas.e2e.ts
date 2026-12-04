@@ -9,23 +9,35 @@ import { createUser, type TestUser } from '../../fixtures/users'
 // Pessoas do Houdini (antes /internal/manage-users, WEB-181). Sumir, trocar
 // role e entrar na pele mudam sessão e conta, então cada teste entra com um
 // admin próprio (com 2FA, que o Houdini e o servidor exigem) e age sobre um
-// usuário próprio — nunca sobre as sessões prontas do setup.
+// usuário próprio — nunca sobre as sessões prontas do setup. No celular a ficha abre em página
+// inteira e papel e sumir ficam no ⋯.
 
 const uniqueName = (prefix: string) =>
   `${prefix} ${crypto.randomUUID().slice(0, 8)}`
 
-/** Busca a pessoa pelo e-mail e abre o dossiê dela. */
+/**
+ * Busca a pessoa pelo e-mail e abre a ficha dela: ao lado da lista no
+ * computador, em página inteira no celular. A ficha é o `article` com o nome.
+ */
 async function openPerson(page: Page, user: TestUser) {
   await page.goto('/houdini/pessoas')
   await page.getByPlaceholder('Nome, e-mail ou id').fill(user.email)
-  const row = page.getByRole('row').filter({ hasText: user.email })
+  const row = page.getByRole('option').filter({ hasText: user.email })
   await expect(row).toHaveCount(1)
-  await row.getByRole('button', { name: user.name }).click()
-  const dossie = page.getByRole('complementary', { name: 'Dossiê' })
+  await row.click()
+  const ficha = page.getByRole('article', { name: user.name, exact: true })
   await expect(
-    dossie.getByRole('heading', { name: user.name, exact: true })
+    ficha.getByRole('heading', { name: user.name, exact: true })
   ).toBeVisible()
-  return { row, dossie }
+  return ficha
+}
+
+/** Papel e sumir: embaixo da ficha no computador, no ⋯ no celular. */
+async function contaControls(page: Page, ficha: Locator, name: string) {
+  const more = ficha.getByRole('button', { name: `Mais sobre ${name}` })
+  if (!(await more.isVisible())) return ficha
+  await more.click()
+  return page.getByRole('dialog', { name: `Mais sobre ${name}` })
 }
 
 /** O `HoldButton`: segurar Enter por mais de um segundo confirma. */
@@ -65,22 +77,27 @@ test('sumir com motivo bloqueia o login, vai ao Grimório; trazer de volta liber
       headers: { origin: BASE_URL }
     })
 
-  const { row, dossie } = await openPerson(page, target)
-  await expect(row).toContainText('presente')
-
-  await dossie.getByLabel('Motivo, até 500 caracteres').fill('Spam em reservas')
-  await hold(page, dossie.getByRole('button', { name: 'Segure para sumir' }))
+  const ficha = await openPerson(page, target)
+  await (await contaControls(page, ficha, target.name))
+    .getByRole('button', { name: 'Sumir com a conta' })
+    .click()
+  const sumir = page.getByRole('dialog', {
+    name: `Sumir com a conta de ${target.name}`
+  })
+  await sumir.getByLabel('Motivo').fill('Spam em reservas')
+  await hold(page, sumir.getByRole('button', { name: 'Segure para sumir' }))
 
   await expect(page.getByText(`${target.name} sumiu.`)).toBeVisible()
-  await expect(row).toContainText('sumiu')
-  await expect(dossie).toContainText('Spam em reservas')
+  await expect(ficha).toContainText('Sumiu: Spam em reservas')
   const banned = await signInTarget()
   expect(banned.ok()).toBe(false)
   expect(await banned.text()).toMatch(/banned/i)
 
-  await dossie.getByRole('button', { name: 'Trazer de volta' }).click()
+  await (await contaControls(page, ficha, target.name))
+    .getByRole('button', { name: 'Trazer de volta' })
+    .click()
   await expect(page.getByText(`${target.name} voltou.`)).toBeVisible()
-  await expect(row).toContainText('presente')
+  await expect(ficha).not.toContainText('Sumiu:')
   const unbanned = await signInTarget()
   expect(unbanned.ok(), await unbanned.text()).toBe(true)
 
@@ -99,52 +116,87 @@ test('sumir com motivo bloqueia o login, vai ao Grimório; trazer de volta liber
 
 test('soltar antes do tempo não some com ninguém', async ({ page }) => {
   const target = await createUser({ name: uniqueName('Quase sumido') })
-  const { row, dossie } = await openPerson(page, target)
+  const ficha = await openPerson(page, target)
+  await (await contaControls(page, ficha, target.name))
+    .getByRole('button', { name: 'Sumir com a conta' })
+    .click()
 
   await hold(
     page,
-    dossie.getByRole('button', { name: 'Segure para sumir' }),
+    page
+      .getByRole('dialog', { name: `Sumir com a conta de ${target.name}` })
+      .getByRole('button', { name: 'Segure para sumir' }),
     300
   )
   // Mais que o segundo do botão: se fosse disparar, já teria disparado.
   await page.waitForTimeout(1_200)
 
-  await expect(row).toContainText('presente')
   const [user] = await query('SELECT banned FROM "user" WHERE id = $1', [
     target.id
   ])
   expect(user?.banned).not.toBe(true)
 })
 
-test('trocar a role de torcedor para bar', async ({ page }) => {
-  const target = await createUser({ name: uniqueName('Muda role') })
-  const { row, dossie } = await openPerson(page, target)
-  await expect(row.getByRole('cell', { name: 'Torcedor' })).toBeVisible()
+test('trocar o papel de torcedor para bar pede confirmação', async ({
+  page
+}) => {
+  const target = await createUser({ name: uniqueName('Muda papel') })
+  const ficha = await openPerson(page, target)
+  const conta = await contaControls(page, ficha, target.name)
 
-  await dossie
-    .getByRole('group', { name: 'Novo papel' })
+  await conta
+    .getByRole('group', { name: 'Papel' })
     .getByRole('button', { name: 'Bar', exact: true })
     .click()
-  await dossie.getByRole('button', { name: 'Salvar' }).click()
+  const confirm = conta.getByRole('alertdialog', { name: 'Trocar o papel' })
+  await expect(confirm).toContainText(
+    `Trocar o papel de ${target.name} de Torcedor para Bar?`
+  )
+  await confirm.getByRole('button', { name: 'Trocar para Bar' }).click()
 
   await expect(page.getByText(`${target.name} agora é Bar.`)).toBeVisible()
-  await expect(
-    row.getByRole('cell', { name: 'Bar', exact: true })
-  ).toBeVisible()
   const [user] = await query('SELECT role FROM "user" WHERE id = $1', [
     target.id
   ])
   expect(user?.role).toBe('pub')
 })
 
-test('o dossiê do próprio admin não tem truques', async ({ page }) => {
-  const { dossie } = await openPerson(page, admin)
-  await expect(dossie).toContainText('É você.')
+test('trocar o e-mail pede confirmação no novo e vai ao Grimório', async ({
+  page
+}) => {
+  const target = await createUser({ name: uniqueName('Troca e-mail') })
+  const ficha = await openPerson(page, target)
+  await ficha.getByRole('button', { name: 'Trocar', exact: true }).click()
+  const dialog = page.getByRole('dialog', {
+    name: `Trocar o e-mail de ${target.name}`
+  })
+  const next = `novo-${target.email}`
   await expect(
-    dossie.getByRole('button', { name: 'Entrar na pele' })
+    dialog.getByRole('checkbox', { name: /Pedir confirmação no novo e-mail/ })
+  ).toBeChecked()
+  await dialog.getByRole('textbox', { name: 'Novo e-mail' }).fill(next)
+  await dialog.getByRole('button', { name: 'Trocar e-mail' }).click()
+
+  await expect(
+    page.getByText(`E-mail trocado para ${next}.`, { exact: false })
+  ).toBeVisible()
+  await expect(ficha).toContainText(next)
+  const [user] = await query<{ email: string; email_verified: boolean }>(
+    'SELECT email, email_verified FROM "user" WHERE id = $1',
+    [target.id]
+  )
+  expect(user).toEqual({ email: next, email_verified: false })
+  await expect(ficha).toContainText('trocou o e-mail')
+})
+
+test('a ficha do próprio admin não tem truques', async ({ page }) => {
+  const ficha = await openPerson(page, admin)
+  await expect(ficha).toContainText('É você.')
+  await expect(
+    ficha.getByRole('button', { name: 'Entrar na pele' })
   ).toHaveCount(0)
   await expect(
-    dossie.getByRole('button', { name: 'Segure para sumir' })
+    ficha.getByRole('button', { name: 'Sumir com a conta' })
   ).toHaveCount(0)
 })
 
@@ -152,8 +204,8 @@ test('entrar na pele de torcedor mostra a faixa; tirar a pele volta a Pessoas', 
   page
 }) => {
   const target = await createUser({ name: uniqueName('Torcedor alvo') })
-  const { dossie } = await openPerson(page, target)
-  await dossie.getByRole('button', { name: 'Entrar na pele' }).click()
+  const ficha = await openPerson(page, target)
+  await ficha.getByRole('button', { name: 'Entrar na pele' }).click()
 
   await expect(page).toHaveURL(/\/dashboard$/)
   await waitForHydration(page)
@@ -176,8 +228,8 @@ test('entrar na pele de dono de bar abre o painel do bar', async ({ page }) => {
   const { user: owner } = await createPub({
     user: { name: uniqueName('Dono alvo') }
   })
-  const { dossie } = await openPerson(page, owner)
-  await dossie.getByRole('button', { name: 'Entrar na pele' }).click()
+  const ficha = await openPerson(page, owner)
+  await ficha.getByRole('button', { name: 'Entrar na pele' }).click()
 
   await expect(page).toHaveURL(/\/admin$/)
   await waitForHydration(page)
@@ -194,8 +246,8 @@ test('na pele em Só olhar a escrita é recusada; em Pode agir passa', async ({
   page
 }) => {
   const target = await createUser({ name: uniqueName('Só olhar') })
-  const { dossie } = await openPerson(page, target)
-  await dossie.getByRole('button', { name: 'Entrar na pele' }).click()
+  const ficha = await openPerson(page, target)
+  await ficha.getByRole('button', { name: 'Entrar na pele' }).click()
   await expect(page).toHaveURL(/\/dashboard$/)
   await waitForHydration(page)
 
@@ -257,7 +309,7 @@ test('a busca acha usuário mais antigo que os 200 mais novos (WEB-193)', async 
     .getByPlaceholder('Nome, e-mail ou id')
     .fill(target.name.toUpperCase())
   await expect(
-    page.getByRole('row').filter({ hasText: target.email })
+    page.getByRole('option').filter({ hasText: target.email })
   ).toHaveCount(1)
 
   // E pelo e-mail, que é o caminho do suporte.
