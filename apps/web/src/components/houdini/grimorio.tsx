@@ -101,6 +101,24 @@ function configValue(key: string, side: unknown) {
   return 'value' in r ? r.value : side
 }
 
+const AI_ARMS: Record<string, string> = {
+  'chat:a': 'A · Gemini 2.5 Flash',
+  'chat:b': 'B · GPT-6 Luna',
+  'recommender:a': 'A · só o algoritmo',
+  'recommender:c': 'C · Clef-flash'
+}
+
+function aiFeature(feature: unknown) {
+  return feature === 'recommender' ? 'recomendador' : 'chat'
+}
+
+/** "IA desligada" ou "sempre A · Gemini 2.5 Flash". */
+function aiRule(rule: Record<string, unknown>) {
+  if (rule.rule === 'off') return 'IA desligada'
+  const arm = `${String(rule.feature)}:${String(rule.variant)}`
+  return `sempre ${AI_ARMS[arm] ?? String(rule.variant).toUpperCase()}`
+}
+
 /** "ligado", "desligado" ou a frase do feitiço para o valor. */
 function spellValue(key: string, value: unknown) {
   if (typeof value === 'boolean') return value ? 'ligado' : 'desligado'
@@ -222,6 +240,31 @@ export function describe(entry: GrimorioEntry): Phrase {
         )
       }
       return phrase('mudou', name, por, `${spellValue(label, to)}${back}`)
+    }
+    case 'ai.override': {
+      if (!entry.after)
+        return phrase(
+          'removeu a exceção da IA de',
+          label,
+          `no ${aiFeature(before.feature)}`,
+          `era ${aiRule(before)}`
+        )
+      const off = after.rule === 'off'
+      return phrase(
+        off ? 'desligou a IA de' : 'fixou o modelo de',
+        label,
+        `no ${aiFeature(after.feature)}`,
+        [
+          aiRule(after),
+          typeof after.expiresAt === 'string'
+            ? `até ${formatDateTime(after.expiresAt)}`
+            : 'sem prazo',
+          reason
+        ]
+          .filter(Boolean)
+          .join(' · '),
+        off
+      )
     }
     case 'config.expire':
       return phrase(

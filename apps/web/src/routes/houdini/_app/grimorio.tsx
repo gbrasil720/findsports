@@ -33,7 +33,8 @@ const FILTERS: readonly Filter[] = [
       'user.ban',
       'user.unban',
       'user.resend_verification',
-      'user.send_password_reset'
+      'user.send_password_reset',
+      'user.change_email'
     ]
   },
   {
@@ -67,11 +68,19 @@ const FILTERS: readonly Filter[] = [
       'bar.rating_comment_reject'
     ]
   },
-  { label: 'Jogos', kinds: ['event.update', 'event.delete', 'event.fix'] },
-  // As exceções por pessoa ainda não existem: por enquanto, os feitiços da IA.
+  {
+    label: 'Jogos',
+    kinds: [
+      'event.update',
+      'event.delete',
+      'event.fix',
+      'weekly_game.confirm_channels'
+    ]
+  },
+  // As exceções por pessoa e os feitiços `ai.*` (o alvo só filtra os feitiços).
   {
     label: 'IA',
-    kinds: ['config.set', 'config.reset', 'config.expire'],
+    kinds: ['ai.override', 'config.set', 'config.reset', 'config.expire'],
     targetIds: [
       'ai.enabled',
       'ai.recommender_enabled',
