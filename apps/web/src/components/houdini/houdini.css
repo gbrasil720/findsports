@@ -6439,6 +6439,990 @@ a.hd-bs-row:active {
   }
 }
 
+/* ---------- Pessoas (redesign) ---------- */
+
+/* Lista e ficha lado a lado: a lista com largura fixa, a ficha no resto. */
+.hd-pp-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 548px) minmax(0, 1fr);
+  gap: 36px;
+  align-items: start;
+}
+
+.hd-pp-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hd-pp-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--hd-field);
+  box-shadow: inset 0 0 0 1px var(--hd-line2);
+  color: var(--hd-muted);
+  transition: box-shadow 150ms ease;
+}
+
+.hd-pp-search:focus-within {
+  box-shadow:
+    inset 0 0 0 1.5px var(--hd-fg),
+    0 0 0 3px rgb(201 241 53 / 0.45);
+}
+
+.hd-pp-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 38px;
+  border: 0;
+  background: transparent;
+  outline: none;
+  color: var(--hd-fg);
+  font: 400 15px var(--hd-sans);
+}
+
+.hd-pp-search input::placeholder {
+  color: var(--hd-muted);
+}
+
+/* Filtros com o número: o escolhido em tinta. */
+.hd-pp-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hd-pp-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hd-fg);
+  box-shadow: inset 0 0 0 1px var(--hd-line2);
+  font: 500 13.5px / 1 var(--hd-sans);
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 120ms var(--hd-ease);
+}
+
+.hd-pp-chips button .hd-mono {
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+.hd-pp-chips button[aria-pressed="true"] {
+  background: var(--hd-fg);
+  color: var(--hd-bg);
+  box-shadow: none;
+}
+
+.hd-pp-chips button:active {
+  transform: scale(0.97);
+}
+
+.hd-pp-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-top: 4px;
+  transition: opacity 160ms var(--hd-ease);
+}
+
+.hd-pp-rows[aria-busy="true"] {
+  opacity: 0.6;
+}
+
+.hd-pp-rows > button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 78px 52px;
+  gap: 12px;
+  align-items: center;
+  width: 100%;
+  padding: 11px 14px;
+  border: 0;
+  background: var(--hd-card);
+  color: var(--hd-fg);
+  font: 400 14px / 1.35 var(--hd-sans);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.hd-pp-rows > button:first-child {
+  border-radius: 14px 14px 0 0;
+}
+
+.hd-pp-rows > button:last-child {
+  border-radius: 0 0 14px 14px;
+}
+
+.hd-pp-rows > button:only-child {
+  border-radius: 14px;
+}
+
+.hd-pp-rows > button[aria-selected="true"] {
+  background: var(--hd-selected);
+}
+
+.hd-pp-rows > button:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline-offset: 0;
+}
+
+.hd-pp-rows .who {
+  min-width: 0;
+}
+
+.hd-pp-rows .who b,
+.hd-pp-rows .mail {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.hd-pp-rows .who b {
+  font-weight: 600;
+}
+
+.hd-pp-rows .mail {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-pp-rows .tag {
+  margin-left: 6px;
+  font: 500 12px var(--hd-sans);
+  color: var(--hd-muted);
+}
+
+.hd-pp-rows .tag.is-gone {
+  color: var(--hd-live-text);
+}
+
+.hd-pp-rows .role {
+  font-size: 13px;
+  color: var(--hd-muted);
+}
+
+.hd-pp-rows .since {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+  text-align: right;
+}
+
+.hd-pp-foot-note,
+.hd-pp-empty {
+  margin: 0 4px;
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-pp-empty {
+  margin: 4px 0 0;
+  padding: 24px 16px;
+  border-radius: 14px;
+  background: var(--hd-card);
+  font-size: 14px;
+  text-align: center;
+}
+
+.hd-pp-error {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--hd-card);
+}
+
+.hd-pp-error p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ---- a ficha ---- */
+
+.hd-pp-side {
+  min-width: 0;
+}
+
+.hd-pp-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
+}
+
+.hd-pp-ficha > * {
+  margin: 0;
+}
+
+.hd-pp-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hd-pp-name {
+  font: 700 22px / 1.2 var(--hd-sans);
+  overflow-wrap: anywhere;
+}
+
+.hd-pp-sub {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--hd-muted);
+}
+
+.hd-pp-faint {
+  font-weight: 400;
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-pp-ink {
+  color: var(--hd-fg);
+}
+
+.hd-pp-quiet {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-fg);
+  font: 600 13.5px var(--hd-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hd-pp-quiet::before {
+  content: "";
+  position: absolute;
+  inset: -12px -8px;
+}
+
+.hd-pp-email {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  margin-top: -10px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.hd-pp-email .hd-pp-quiet {
+  font-size: 13px;
+}
+
+.hd-pp-gone {
+  margin-top: -8px;
+  font-size: 13.5px;
+  color: var(--hd-live-text);
+}
+
+/* Conta de bar leva ao bar. */
+.hd-pp-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--hd-card);
+  box-shadow: inset 0 0 0 1px var(--hd-line);
+  transition:
+    background-color 120ms ease,
+    transform 120ms var(--hd-ease);
+}
+
+.hd-pp-bar b {
+  display: block;
+  font-weight: 600;
+  font-size: 15px;
+}
+
+.hd-pp-bar span span {
+  display: block;
+  font-size: 13px;
+  color: var(--hd-muted);
+}
+
+.hd-pp-bar:active {
+  transform: scale(0.99);
+}
+
+/* A faixa: e-mail, duas etapas, onboarding e sessões. */
+.hd-pp-strip {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  margin: 0;
+  border-radius: 14px;
+  background: var(--hd-card);
+  box-shadow: inset 0 0 0 1px var(--hd-line2);
+}
+
+.hd-pp-strip > div {
+  min-width: 0;
+  padding: 12px 14px;
+}
+
+.hd-pp-strip > div + div {
+  border-left: 1px solid var(--hd-line);
+}
+
+.hd-pp-strip dt {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-pp-strip dd {
+  margin: 2px 0 0;
+  font-weight: 600;
+  font-size: 14.5px;
+}
+
+.hd-pp-strip dd[data-ok] {
+  color: var(--hd-ok-text);
+}
+
+.hd-pp-h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  font: 600 14px var(--hd-sans);
+}
+
+.hd-pp-app {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 8px 0 0;
+}
+
+.hd-pp-app > div {
+  display: flex;
+  flex-direction: column;
+}
+
+.hd-pp-app dd {
+  order: -1;
+  margin: 0;
+  font-size: 22px;
+  font-weight: 500;
+}
+
+.hd-pp-app dt {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+/* Onboarding parado: no computador, barrinhas em linha. */
+.hd-pp-ob ol {
+  display: flex;
+  gap: 6px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-pp-ob li {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.hd-pp-ob .bar {
+  height: 6px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px var(--hd-line2);
+}
+
+.hd-pp-ob .lbl {
+  margin-top: 8px;
+  font-size: 13px;
+  color: var(--hd-muted);
+  overflow-wrap: anywhere;
+}
+
+.hd-pp-ob .st {
+  min-height: 18px;
+  font-size: 12px;
+  color: var(--hd-muted);
+}
+
+.hd-pp-ob [data-state="done"] .bar {
+  background: var(--hd-fg);
+  box-shadow: none;
+}
+
+.hd-pp-ob [data-state="skipped"] .bar {
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--hd-fg) 0 2px,
+    transparent 2px 5px
+  );
+  box-shadow: none;
+}
+
+.hd-pp-ob [data-state="current"] .bar {
+  background: var(--hd-acid);
+  box-shadow: inset 0 0 0 2px var(--hd-hard);
+}
+
+.hd-pp-ob :is([data-state="done"], [data-state="skipped"]) .lbl {
+  color: var(--hd-fg);
+}
+
+.hd-pp-ob [data-state="current"] .lbl {
+  font-weight: 600;
+  color: var(--hd-fg);
+}
+
+.hd-pp-acoes .row,
+.hd-pp-confirm .row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hd-pp-acoes .hd-pp-sub {
+  margin-top: 10px;
+  font-size: 12.5px;
+}
+
+.hd-pp-grim {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-pp-grim li {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--hd-line);
+  font-size: 13.5px;
+}
+
+.hd-pp-grim li > :last-child {
+  flex: none;
+}
+
+.hd-pp-conta {
+  padding-top: 18px;
+  border-top: 1px solid var(--hd-line2);
+}
+
+.hd-pp-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: 12px;
+}
+
+.hd-pp-papel {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.hd-pp-papel .hd-pp-faint {
+  font-size: 13.5px;
+}
+
+.hd-pp-confirm {
+  flex: 1 1 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+  border-radius: 14px;
+  background: var(--hd-alert-bg);
+}
+
+.hd-pp-confirm p {
+  margin: 0;
+  font-size: 13.5px;
+}
+
+/* Só no celular: o topo com ⋯ e "Entrar na pele" preso no pé. */
+.hd-pp-mtop,
+.hd-pp-foot {
+  display: none;
+}
+
+/* ---- janela (computador) e folha (celular) ---- */
+
+.hd-pp-dialog {
+  width: min(460px, calc(100vw - 32px));
+  max-height: calc(100dvh - 64px);
+  margin: 150px auto auto;
+  padding: 0;
+  border: 0;
+  border-radius: 20px;
+  background: var(--hd-bg);
+  color: var(--hd-fg);
+  box-shadow: var(--hd-pop);
+  font: 400 14.5px / 1.45 var(--hd-sans);
+}
+
+.hd-pp-dialog::backdrop {
+  background: rgb(18 18 15 / 0.32);
+}
+
+.hd-pp-dialog[open] {
+  animation: hd-pp-in 200ms var(--hd-ease);
+}
+
+@keyframes hd-pp-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.hd-pp-dlg-body {
+  padding: 24px;
+}
+
+.hd-pp-grab {
+  display: none;
+}
+
+.hd-pp-dlg-title {
+  margin: 0;
+  font: 700 18px / 1.3 var(--hd-sans);
+}
+
+.hd-pp-dlg-title .is-narrow {
+  display: none;
+}
+
+.hd-pp-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hd-pp-form > * {
+  margin: 0;
+}
+
+.hd-pp-form .hd-pp-sub {
+  font-size: 13px;
+}
+
+.hd-pp-form .hd-pp-dlg-title + .hd-pp-sub {
+  margin-top: -10px;
+}
+
+.hd-pp-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font: 600 13.5px var(--hd-sans);
+}
+
+.hd-pp-field .hd-input {
+  min-height: 44px;
+  border-radius: 12px;
+}
+
+.hd-pp-field .hd-input[aria-invalid="true"] {
+  box-shadow: inset 0 0 0 1.5px var(--hd-live);
+}
+
+.hd-pp-field .hd-textarea {
+  min-height: 92px;
+}
+
+.hd-pp-err {
+  margin-top: -8px;
+  font-size: 13px;
+  color: var(--hd-live-text);
+}
+
+.hd-pp-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.hd-pp-check input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 1px 0 0;
+  accent-color: var(--hd-fg);
+}
+
+.hd-pp-check .hd-pp-faint {
+  display: block;
+}
+
+.hd-pp-dlg-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.hd-pp-dlg-actions.is-split > * {
+  flex: 1 1 0;
+  width: auto;
+}
+
+/* O "Segure para sumir" da folha é cheio, como no desenho. */
+.hd-pp-dialog .hd-btn-danger {
+  background: var(--hd-live);
+  color: #fff;
+  box-shadow: none;
+}
+
+.hd-pp-dialog .hd-btn-danger .fill {
+  background: #000;
+  opacity: 0.22;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-pp-rows > button:not([aria-selected="true"]):hover {
+    background: color-mix(in srgb, var(--hd-card) 92%, var(--hd-fg));
+  }
+
+  .hd-pp-rows > button[aria-selected="true"]:hover {
+    background: var(--hd-selected);
+  }
+
+  .hd-pp-chips button:not([aria-pressed="true"]):hover {
+    background: var(--hd-hover);
+  }
+
+  .hd-pp-bar:hover {
+    background: color-mix(in srgb, var(--hd-card) 94%, var(--hd-fg));
+  }
+
+  .hd-pp-quiet:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+@media (max-width: 1100px) {
+  .hd-pp-cols {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 28px;
+  }
+}
+
+@media (max-width: 760px) {
+  .hd-pp-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* No celular a ficha abre em página inteira. */
+  .hd-pp-side,
+  .hd-pp-list .is-wide {
+    display: none;
+  }
+
+  .hd-pp-chips {
+    flex-wrap: nowrap;
+    margin: 0 -16px;
+    padding: 0 16px 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    overscroll-behavior-x: contain;
+  }
+
+  .hd-pp-chips::-webkit-scrollbar {
+    display: none;
+  }
+
+  .hd-pp-rows > button {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "who role"
+      "who since";
+    row-gap: 2px;
+    padding: 12px 14px;
+  }
+
+  /* No celular tocar abre a página inteira: não há ficha ao lado. */
+  .hd-pp-rows > button[aria-selected="true"] {
+    background: var(--hd-card);
+  }
+
+  .hd-pp-rows .who {
+    grid-area: who;
+  }
+
+  .hd-pp-rows .role {
+    grid-area: role;
+    text-align: right;
+  }
+
+  .hd-pp-rows .since {
+    grid-area: since;
+  }
+
+  /* A ficha em página inteira: sem o topo e as abas da casca. */
+  .houdini:has(.hd-pp.is-page) :is(.hd-mtop, .hd-dock) {
+    display: none;
+  }
+
+  .hd-pp.is-page {
+    padding-top: 0;
+    padding-bottom: calc(108px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .hd-pp-mtop {
+    order: -2;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 52px;
+    margin: -20px -16px 0;
+    padding: env(safe-area-inset-top, 0px)
+      calc(8px + env(safe-area-inset-right, 0px)) 0
+      calc(16px + env(safe-area-inset-left, 0px));
+    background: var(--hd-rail);
+    border-bottom: 1px solid var(--hd-line);
+  }
+
+  .hd-pp-mtop .hd-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    font: 600 15px var(--hd-sans);
+    color: var(--hd-fg);
+  }
+
+  .hd-pp-more {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--hd-fg);
+    cursor: pointer;
+  }
+
+  .hd-pp-more:active {
+    background: var(--hd-hover);
+  }
+
+  .hd-pp-foot {
+    position: fixed;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    display: block;
+    padding: 12px calc(16px + env(safe-area-inset-right, 0px))
+      calc(12px + env(safe-area-inset-bottom, 0px))
+      calc(16px + env(safe-area-inset-left, 0px));
+    background: var(--hd-glass);
+    backdrop-filter: blur(18px) saturate(1.3);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    border-top: 1px solid var(--hd-line);
+  }
+
+  .hd-pp-foot .hd-btn {
+    min-height: 48px;
+  }
+
+  .hd-pp.is-page .hd-pp-ficha {
+    padding-top: 20px;
+  }
+
+  .hd-pp.is-page :is(.hd-pp-pele-inline, .hd-pp-conta),
+  .hd-pp.is-page .hd-pp-hd > .hd-pp-quiet {
+    display: none;
+  }
+
+  /* Como no desenho: o Grimório antes do botão de senha. */
+  .hd-pp.is-page .hd-pp-acoes {
+    order: 1;
+  }
+
+  .hd-pp.is-page .hd-pp-acoes .hd-btn {
+    flex: 1 1 100%;
+    min-height: 48px;
+  }
+
+  .hd-pp.is-page .hd-pp-acoes .hd-pp-sub {
+    display: none;
+  }
+
+  /* A faixa vira linhas: o nome à esquerda, o valor à direita. */
+  .hd-pp-strip {
+    grid-auto-flow: row;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+
+  .hd-pp-strip > div {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    min-height: 44px;
+    padding: 11px 0;
+    border-top: 1px solid var(--hd-line);
+  }
+
+  .hd-pp-strip > div + div {
+    border-left: 0;
+  }
+
+  .hd-pp-strip dt {
+    font-size: 14.5px;
+  }
+
+  .hd-pp-strip dd {
+    margin: 0;
+  }
+
+  .hd-pp-app {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+
+  /* Onboarding parado: um passo por linha, dentro de um cartão. */
+  .hd-pp-ob {
+    padding: 16px;
+    border-radius: 14px;
+    background: var(--hd-card);
+    box-shadow: inset 0 0 0 1px var(--hd-line2);
+  }
+
+  .hd-pp-ob ol {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .hd-pp-ob li {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+    min-height: 36px;
+  }
+
+  .hd-pp-ob .bar {
+    flex: none;
+    width: 14px;
+    height: 14px;
+  }
+
+  .hd-pp-ob .lbl {
+    flex: 1;
+    margin: 0;
+    font-size: 14.5px;
+  }
+
+  .hd-pp-ob .st {
+    min-height: 0;
+    font-size: 12.5px;
+  }
+
+  /* A janela vira folha presa ao pé. */
+  .hd-pp-dialog {
+    width: 100%;
+    max-width: none;
+    max-height: calc(100dvh - 48px);
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .hd-pp-dialog[open] {
+    animation: hd-pp-up 260ms var(--hd-ease);
+  }
+
+  @keyframes hd-pp-up {
+    from {
+      transform: translateY(100%);
+    }
+  }
+
+  .hd-pp-dlg-body {
+    padding: 10px calc(16px + env(safe-area-inset-right, 0px))
+      calc(20px + env(safe-area-inset-bottom, 0px))
+      calc(16px + env(safe-area-inset-left, 0px));
+  }
+
+  .hd-pp-grab {
+    display: block;
+    width: 36px;
+    height: 4px;
+    margin: 0 auto 14px;
+    border-radius: 999px;
+    background: var(--hd-line2);
+  }
+
+  .hd-pp-dlg-title .is-wide,
+  .hd-pp-dlg-actions .is-wide-only {
+    display: none;
+  }
+
+  .hd-pp-dlg-title .is-narrow {
+    display: inline;
+  }
+
+  .hd-pp-dlg-actions > .hd-btn {
+    flex: 1 1 0;
+    min-height: 48px;
+  }
+
+  .hd-pp-dialog .hd-pp-controls {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hd-pp-dialog .hd-pp-controls > .hd-btn {
+    min-height: 48px;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hd-skeleton {
     animation: none;
@@ -6448,6 +7432,17 @@ a.hd-bs-row:active {
   .houdini *::backdrop {
     transition: none;
     animation: none;
+  }
+
+  /* A folha de Pessoas só aparece, sem subir. */
+  .hd-pp-dialog[open] {
+    animation: hd-pp-fade 160ms ease;
+  }
+
+  @keyframes hd-pp-fade {
+    from {
+      opacity: 0;
+    }
   }
 }
 
