@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { bucket, niceMax, tipShift, whenLabel } from './charts'
+import { bucket, endsToday, niceMax, tipShift, whenLabel } from './charts'
 
 const days = (n: number) =>
   Array.from({ length: n }, (_, i) => ({
@@ -33,11 +33,19 @@ test('dica encosta na borda perto das pontas', () => {
   expect(tipShift(29, 30)).toBe('-100%')
 })
 
-test('o último ponto é hoje e diz até agora', () => {
-  expect(whenLabel('2026-12-03', 28, 30, 'dia')).toBe('qui, 03/12')
-  expect(whenLabel('2026-12-04', 29, 30, 'dia')).toBe('hoje, até agora')
-  expect(whenLabel('2026-11-30', 52, 53, 'semana')).toBe(
+test('o ponto que ainda não acabou diz até agora', () => {
+  expect(whenLabel('2026-12-03', 'dia', false)).toBe('qui, 03/12')
+  expect(whenLabel('2026-12-04', 'dia', true)).toBe('hoje, até agora')
+  expect(whenLabel('2026-11-30', 'semana', true)).toBe(
     'semana de 30/11, até agora'
   )
-  expect(whenLabel('2026-11-23', 51, 53, 'semana')).toBe('semana de 23/11')
+  expect(whenLabel('2026-11-23', 'semana', false)).toBe('semana de 23/11')
+})
+
+test('a série só chega a hoje se o último dia é o de Brasília agora', () => {
+  // 04/12 às 02:00 UTC ainda é 03/12 em Brasília.
+  const now = Date.parse('2026-12-04T02:00:00Z')
+  expect(endsToday([{ day: '2026-12-03', n: 1 }], now)).toBe(true)
+  expect(endsToday([{ day: '2026-12-02', n: 1 }], now)).toBe(false)
+  expect(endsToday([], now)).toBe(false)
 })

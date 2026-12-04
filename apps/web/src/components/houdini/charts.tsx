@@ -1,3 +1,4 @@
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { type KeyboardEvent, useState } from 'react'
 
 export type DayPoint = { day: string; n: number }
@@ -68,28 +69,38 @@ function usePlotHover(length: number) {
 }
 
 /**
- * O último ponto é hoje (ou a semana de hoje), que ainda não acabou: a dica
- * diz "até agora", e o gráfico o desenha tracejado.
+ * A série chega a hoje (dia de Brasília)? Então o último ponto ainda não
+ * acabou. Resposta guardada de ontem, numa aba aberta desde antes da
+ * meia-noite, não chega.
+ */
+export function endsToday(points: DayPoint[], now = Date.now()) {
+  return points.at(-1)?.day === brasiliaDay(now)
+}
+
+/**
+ * O ponto que ainda não acabou (hoje, ou a semana de hoje): a dica diz "até
+ * agora", e o gráfico o desenha tracejado.
  */
 export function whenLabel(
   day: string,
-  index: number,
-  length: number,
-  unit: 'dia' | 'semana'
+  unit: 'dia' | 'semana',
+  partial: boolean
 ) {
-  const last = index === length - 1
   if (unit === 'semana')
-    return `semana de ${short(day)}${last ? ', até agora' : ''}`
-  return last ? 'hoje, até agora' : longDay(day)
+    return `semana de ${short(day)}${partial ? ', até agora' : ''}`
+  return partial ? 'hoje, até agora' : longDay(day)
 }
 
 /** Rótulos do eixo de baixo: uns cinco, e o último diz até hoje. */
 function XLabels({
   points,
-  unit
+  unit,
+  live
 }: {
   points: DayPoint[]
   unit: 'dia' | 'semana'
+  /** A série chega a hoje: o último rótulo diz "hoje". */
+  live: boolean
 }) {
   const every = Math.max(1, Math.ceil(points.length / 5))
   return (
@@ -98,8 +109,12 @@ function XLabels({
         <span key={p.day}>
           {i === points.length - 1
             ? unit === 'dia'
-              ? 'hoje'
-              : `${short(p.day)}–hoje`
+              ? live
+                ? 'hoje'
+                : short(p.day)
+              : live
+                ? `${short(p.day)}–hoje`
+                : short(p.day)
             : i % every === 0 && i < points.length - every / 2
               ? short(p.day)
               : ''}
@@ -141,6 +156,7 @@ export function BarChart({
   tip?: (n: number) => string
 }) {
   const { points, unit } = bucket(raw)
+  const live = endsToday(raw)
   const { hover, setHover, plot } = usePlotHover(points.length)
   const top = niceMax(Math.max(...points.map((p) => p.n)))
   const ticks = [top, top / 2, 0]
@@ -196,7 +212,7 @@ export function BarChart({
             key={p.day}
             className="hd-chart-col"
             data-on={hover === i || undefined}
-            data-partial={i === points.length - 1 || undefined}
+            data-partial={(live && i === points.length - 1) || undefined}
             onPointerEnter={() => setHover(i)}
           >
             {p.n > 0 ? (
@@ -217,12 +233,18 @@ export function BarChart({
               transform: `translateX(${tipShift(hover, points.length)})`
             }}
           >
-            <span>{whenLabel(current.day, hover, points.length, unit)}</span>
+            <span>
+              {whenLabel(
+                current.day,
+                unit,
+                live && hover === points.length - 1
+              )}
+            </span>
             <b>{tip ? tip(current.n) : `${format(current.n)} ${noun}`}</b>
           </span>
         ) : null}
       </div>
-      <XLabels points={points} unit={unit} />
+      <XLabels points={points} unit={unit} live={live} />
     </figure>
   )
 }
@@ -253,6 +275,7 @@ export function LineChart({
   const series = raw.slice(0, 3).map((s) => ({ ...s, ...bucket(s.points) }))
   const unit = series[0]?.unit ?? 'dia'
   const days = series[0]?.points ?? []
+  const live = endsToday(raw[0]?.points ?? [])
   const { hover, setHover, plot } = usePlotHover(days.length)
   const top = niceMax(
     Math.max(...series.flatMap((s) => s.points.map((p) => p.n)))
@@ -338,11 +361,13 @@ export function LineChart({
               // O último trecho chega a hoje, que ainda não acabou: tracejado.
               return (
                 <g key={s.key} data-slot={i + 1}>
-                  <polyline points={xy.slice(0, -1).join(' ')} />
-                  <polyline
-                    className="is-partial"
-                    points={xy.slice(-2).join(' ')}
-                  />
+                  <polyline points={(live ? xy.slice(0, -1) : xy).join(' ')} />
+                  {live ? (
+                    <polyline
+                      className="is-partial"
+                      points={xy.slice(-2).join(' ')}
+                    />
+                  ) : null}
                 </g>
               )
             })}
@@ -376,7 +401,13 @@ export function LineChart({
                 transform: `translateX(${tipShift(hover, days.length)})`
               }}
             >
-              <span>{whenLabel(current.day, hover, days.length, unit)}</span>
+              <span>
+                {whenLabel(
+                  current.day,
+                  unit,
+                  live && hover === days.length - 1
+                )}
+              </span>
               {series.map((s, i) => (
                 <span key={s.key} className="row" data-slot={i + 1}>
                   <i aria-hidden="true" />
@@ -387,7 +418,7 @@ export function LineChart({
             </span>
           ) : null}
         </div>
-        <XLabels points={days} unit={unit} />
+        <XLabels points={days} unit={unit} live={live} />
       </figure>
     </div>
   )
