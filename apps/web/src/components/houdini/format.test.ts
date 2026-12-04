@@ -1,6 +1,6 @@
 import { expect, test } from 'bun:test'
 
-import { nowLine, parseReais, when } from './format'
+import { nowLine, parseCount, parseReais, when } from './format'
 
 test('nowLine escreve o dia e a hora de Brasília como no design', () => {
   // 00:47 UTC do dia 23 ainda é 22 em Brasília.
@@ -24,4 +24,13 @@ test('parseReais lê o gasto como a Meta e o teclado escrevem', () => {
   expect(parseReais('1.234')).toBe(123400)
   for (const bad of ['', 'abc', '1,2,3', '12,345', 'R$ 10', '-5'])
     expect(parseReais(bad)).toBeNull()
+})
+
+test('parseCount aceita inteiro com ou sem ponto de milhar e recusa o resto', () => {
+  expect(parseCount('38200')).toBe(38200)
+  expect(parseCount('38.200')).toBe(38200)
+  expect(parseCount(' ')).toBe(0)
+  expect(parseCount('-12')).toBeNull()
+  expect(parseCount('1,5')).toBeNull()
+  expect(parseCount('1.5')).toBeNull()
 })

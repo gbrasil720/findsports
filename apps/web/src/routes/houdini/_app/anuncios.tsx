@@ -5,7 +5,12 @@ import type { inferRouterOutputs } from '@trpc/server'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { adTotals, costPer } from '@/components/houdini/ads'
-import { formatDate, parseReais, when } from '@/components/houdini/format'
+import {
+  formatDate,
+  parseCount,
+  parseReais,
+  when
+} from '@/components/houdini/format'
 import { PageHead } from '@/components/houdini/shell'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
@@ -235,11 +240,23 @@ function CampaignRow({
 }) {
   const sources = c.sources.join(', ') || 'sem cadastro ainda'
   const perSignup = costPer(c.spendCents, c.signups)
+  const perBar = costPer(c.spendCents, c.barsLive)
+  // O cabeçalho das colunas é só visual: o nome de cada número vai aqui.
+  const spoken = [
+    c.campaign,
+    `gasto ${c.spendCents === null ? 'não anotado' : brl(c.spendCents)}`,
+    `cliques ${c.clicks === null ? 'não anotados' : int(c.clicks)}`,
+    `cadastros ${int(c.signups)}`,
+    `por cadastro ${money(perSignup)}`,
+    `bares no ar ${int(c.barsLive)}`,
+    `por bar no ar ${money(perBar)}`
+  ].join(', ')
   return (
     <li aria-current={selected || undefined}>
       <button
         type="button"
         className="hd-ad-row"
+        aria-label={spoken}
         aria-expanded={selected}
         onClick={onPick}
       >
@@ -272,9 +289,7 @@ function CampaignRow({
         <span className="hd-mono" data-label="bares no ar">
           {int(c.barsLive)}
         </span>
-        <span className="hd-mono is-wide">
-          {money(costPer(c.spendCents, c.barsLive))}
-        </span>
+        <span className="hd-mono is-wide">{money(perBar)}</span>
       </button>
     </li>
   )
@@ -333,7 +348,12 @@ function CampaignDetail({
         </ol>
       </div>
       <div className="hd-ad-meta">
-        <NumbersForm key={c.campaign} campaign={c} />
+        {/* Nasce de novo quando os números salvos mudam (pela janela do
+            celular ou por outro admin): o rascunho velho não sobrescreve. */}
+        <NumbersForm
+          key={`${c.campaign}:${c.numbersUpdatedAt ?? ''}`}
+          campaign={c}
+        />
       </div>
       <button
         type="button"
@@ -345,9 +365,6 @@ function CampaignDetail({
     </section>
   )
 }
-
-/** "38.200" ou "38200" vira 38200; vazio vira 0. */
-const parseInt10 = (text: string) => Number(text.replace(/\D/g, '')) || 0
 
 function NumbersForm({
   campaign,
@@ -397,12 +414,18 @@ function NumbersForm({
           toast.error('Gasto em reais, como 27,31.')
           return
         }
+        const impressionsN = parseCount(impressions)
+        const clicksN = parseCount(clicks)
+        if (impressionsN === null || clicksN === null) {
+          toast.error('Impressões e cliques em número inteiro, como 38.200.')
+          return
+        }
         save.mutate(
           {
             campaign: campaign?.campaign ?? name.trim().toLowerCase(),
             spendCents,
-            impressions: parseInt10(impressions),
-            clicks: parseInt10(clicks)
+            impressions: impressionsN,
+            clicks: clicksN
           },
           { onSuccess: onDone }
         )
