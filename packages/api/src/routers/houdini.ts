@@ -3,6 +3,7 @@ import {
   count,
   db,
   eq,
+  inArray,
   isNull,
   or,
   type SQL,
@@ -25,10 +26,12 @@ import {
   subscription
 } from '@findsports_oficial/db/schema/platform'
 import { barRating } from '@findsports_oficial/db/schema/rating'
+import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
 import { adminProcedure, router } from '../index'
 import {
+  readCodeTally,
   readUnregisteredAlerts,
   readUnvalidatedCodeAlerts
 } from '../lib/attendance'
@@ -82,6 +85,9 @@ const upcomingGames = sql<number>`(
 
 // ponytail: teto fixo nas listas da Ampulheta; paginar se passar disso.
 const AMPULHETA_LIMIT = 200
+
+/** Janela dos códigos na ficha dos Fantasmas. */
+const FANTASMA_DAYS = 30
 
 // ponytail: teto por tipo no "Pede a sua mão"; o resto aparece em Bares.
 const PEDE_LIMIT = 20
@@ -248,6 +254,9 @@ export const houdiniRouter = router({
       name: bar.name,
       plan: subscription.plan,
       currentPeriodEnd: subscription.currentPeriodEnd,
+      // Pix escolhido no teste, à espera do fim dele para autorizar: o bar
+      // vai virar assinante, não cair.
+      pixAfterTrialAt: subscription.pixAfterTrialAt,
       upcomingGames
     }
     const [ending, gone] = await Promise.all([
@@ -289,6 +298,133 @@ export const houdiniRouter = router({
       gone
     }
   }),
+
+  /**
+   * Os Fantasmas numa lista só de bares: os dois alertas de
+   * `lib/attendance.ts` juntos, cada bar com os motivos e a data do último
+   * sinal (o jogo mais recente que o pôs aqui).
+   */
+  fantasmas: adminProcedure.query(async () => {
+    const [ghosts, silent] = await Promise.all([
+      readUnregisteredAlerts(),
+      readUnvalidatedCodeAlerts()
+    ])
+    type Row = {
+      barId: string
+      barName: string
+      unregisteredGames: number
+      silentGames: number
+      silentCodes: number
+      lastSignalAt: Date | null
+    }
+    const rows = new Map<string, Row>()
+    const later = (a: Date | null, b: Date | null) =>
+      !a ? b : !b ? a : a > b ? a : b
+    for (const g of ghosts) {
+      rows.set(g.barId, {
+        barId: g.barId,
+        barName: g.barName,
+        unregisteredGames: g.unregisteredGames,
+        silentGames: 0,
+        silentCodes: 0,
+        lastSignalAt: g.lastGameAt
+      })
+    }
+    for (const g of silent) {
+      const row = rows.get(g.barId) ?? {
+        barId: g.barId,
+        barName: g.barName,
+        unregisteredGames: 0,
+        silentGames: 0,
+        silentCodes: 0,
+        lastSignalAt: null
+      }
+      row.silentGames += 1
+      row.silentCodes += g.codes
+      row.lastSignalAt = later(row.lastSignalAt, g.startsAt)
+      rows.set(g.barId, row)
+    }
+    const ids = [...rows.keys()]
+    const places = ids.length
+      ? await db
+          .select({ id: bar.id, neighborhood: bar.neighborhood })
+          .from(bar)
+          .where(inArray(bar.id, ids))
+      : []
+    const where = new Map(places.map((p) => [p.id, p.neighborhood]))
+    return [...rows.values()]
+      .map((row) => ({ ...row, neighborhood: where.get(row.barId) ?? null }))
+      .sort(
+        (a, b) =>
+          b.unregisteredGames - a.unregisteredGames ||
+          b.silentGames - a.silentGames ||
+          a.barName.localeCompare(b.barName, 'pt-BR')
+      )
+  }),
+
+  /**
+   * A ficha de um bar nos Fantasmas: códigos dos jogos dos últimos 30 dias e
+   * quantos o bar validou, a mesma conta de todos os Elite para comparar, as
+   * quatro leituras do cruzamento (mesmo abaixo do piso do alerta) e os jogos
+   * com códigos e nenhum validado.
+   */
+  fantasma: adminProcedure
+    .input(z.object({ barId: z.string().min(1) }))
+    .query(async ({ input }) => {
+      const [[found], [readings], silent, codes, elite] = await Promise.all([
+        db
+          .select({
+            id: bar.id,
+            name: bar.name,
+            neighborhood: bar.neighborhood,
+            city: bar.city,
+            ownerId: bar.userId,
+            phone: bar.phone,
+            phoneAcceptsWhatsapp: bar.phoneAcceptsWhatsapp,
+            plan: subscription.plan,
+            status: subscription.status,
+            currentPeriodEnd: subscription.currentPeriodEnd
+          })
+          .from(bar)
+          .leftJoin(subscription, eq(subscription.barId, bar.id))
+          .where(eq(bar.id, input.barId)),
+        readUnregisteredAlerts(input.barId),
+        readUnvalidatedCodeAlerts(input.barId),
+        readCodeTally(FANTASMA_DAYS, input.barId),
+        readCodeTally(FANTASMA_DAYS)
+      ])
+      if (!found) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Bar não encontrado.'
+        })
+      }
+      const { plan, status, currentPeriodEnd, ...rest } = found
+      return {
+        bar: {
+          ...rest,
+          currentPlan:
+            plan && status
+              ? getCurrentPlan({ plan, status, currentPeriodEnd })
+              : null
+        },
+        days: FANTASMA_DAYS,
+        codes,
+        elite,
+        readings: {
+          bothRegistered: readings?.bothRegistered ?? 0,
+          unregistered: readings?.unregistered ?? 0,
+          burned: readings?.burned ?? 0,
+          noShow: readings?.noShow ?? 0
+        },
+        silentGames: silent.map((g) => ({
+          eventId: g.eventId,
+          game: g.game,
+          startsAt: g.startsAt,
+          codes: g.codes
+        }))
+      }
+    }),
 
   /**
    * WEB-480: "Pede a sua mão" do Início. Só o que as tabelas já dizem: fatura

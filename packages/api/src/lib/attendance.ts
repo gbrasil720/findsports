@@ -690,7 +690,7 @@ export async function readAttendanceQuestions(
  * antes disso o bar ainda pode registrar. Não julga nem sanciona: mostra o
  * cruzamento das quatro leituras por bar, sem nenhuma resposta individual.
  */
-export function readUnregisteredAlerts() {
+export function readUnregisteredAlerts(barId?: string) {
   const registered = sql`exists (
     select 1 from ${reservationCodeUse}
     join ${reservationCode} on ${reservationCode.id} = ${reservationCodeUse.codeId}
@@ -701,11 +701,16 @@ export function readUnregisteredAlerts() {
   const tally = (reading: SQL) =>
     sql<number>`(count(*) filter (where ${reading}))::int`
   const unregisteredGames = sql<number>`(count(distinct ${event.id}) filter (where ${went} and not ${registered}))::int`
-  return db
+  const query = db
     .select({
       barId: bar.id,
       barName: bar.name,
       unregisteredGames,
+      // O jogo mais recente em que o torcedor foi e o bar não registrou.
+      lastGameAt:
+        sql`max(${event.startsAt}) filter (where ${went} and not ${registered})`.mapWith(
+          event.startsAt
+        ) as SQL<Date | null>,
       bothRegistered: tally(sql`${went} and ${registered}`),
       unregistered: tally(sql`${went} and not ${registered}`),
       burned: tally(sql`not ${went} and ${registered}`),
@@ -724,12 +729,18 @@ export function readUnregisteredAlerts() {
     .where(
       and(
         eq(reservation.status, 'confirmed'),
-        sql`${eventEnd} + ${`${VALIDATION_WINDOW_MARGIN_HOURS} hours`}::interval < ${utcNowSql()}`
+        sql`${eventEnd} + ${`${VALIDATION_WINDOW_MARGIN_HOURS} hours`}::interval < ${utcNowSql()}`,
+        barId ? eq(bar.id, barId) : undefined
       )
     )
     .groupBy(bar.id)
-    .having(sql`${unregisteredGames} >= ${UNREGISTERED_ALERT_MIN_GAMES}`)
     .orderBy(sql`${unregisteredGames} desc`, bar.name)
+    .$dynamic()
+  // Com o bar escolhido (a ficha dos Fantasmas), as quatro leituras saem
+  // mesmo abaixo do piso: o alerta é a lista, a ficha mostra o cruzamento.
+  return barId
+    ? query
+    : query.having(sql`${unregisteredGames} >= ${UNREGISTERED_ALERT_MIN_GAMES}`)
 }
 
 /**
@@ -741,7 +752,7 @@ export function readUnregisteredAlerts() {
  * ponytail: a lista cresce com os jogos, sem corte de data. Com muitos bares,
  * cortar por período.
  */
-export function readUnvalidatedCodeAlerts() {
+export function readUnvalidatedCodeAlerts(barId?: string) {
   const codes = sql<number>`count(*)::int`
   const deadline = sql`(case when ${bar.confirmsCodesLater}
     then ${`${LATE_ENTRY_HOURS} hours`}
@@ -774,7 +785,8 @@ export function readUnvalidatedCodeAlerts() {
       and(
         eq(reservation.status, 'confirmed'),
         isNull(reservationCode.retiredAt),
-        sql`${eventEnd} + ${deadline} < (now() at time zone 'utc')`
+        sql`${eventEnd} + ${deadline} < (now() at time zone 'utc')`,
+        barId ? eq(bar.id, barId) : undefined
       )
     )
     .groupBy(event.id, bar.id)
@@ -782,4 +794,45 @@ export function readUnvalidatedCodeAlerts() {
       sql`${codes} >= ${UNVALIDATED_CODES_ALERT_MIN} and count(${reservationCodeUse.id}) = 0`
     )
     .orderBy(sql`${event.startsAt} desc`)
+}
+
+/**
+ * Códigos emitidos nos jogos que começaram nos últimos `days` dias e quantos
+ * o bar validou (uso não desfeito). Com `barId`, de um bar; sem, a soma dos
+ * bares Elite (plano da assinatura, ativa ou em teste), que a ficha dos
+ * Fantasmas usa para comparar: a parte validada de todos os códigos Elite,
+ * não a média das porcentagens de cada bar (bar pequeno pesaria igual).
+ */
+export async function readCodeTally(days: number, barId?: string) {
+  const [row] = await db
+    .select({
+      codes: sql<number>`count(distinct ${reservationCode.id})::int`,
+      validated: sql<number>`(count(distinct ${reservationCode.id}) filter (where ${reservationCodeUse.id} is not null))::int`
+    })
+    .from(reservationCode)
+    .innerJoin(reservation, eq(reservation.id, reservationCode.reservationId))
+    .innerJoin(event, eq(event.id, reservation.eventId))
+    .leftJoin(subscription, eq(subscription.barId, event.barId))
+    .leftJoin(
+      reservationCodeUse,
+      and(
+        eq(reservationCodeUse.codeId, reservationCode.id),
+        isNull(reservationCodeUse.undoneAt)
+      )
+    )
+    .where(
+      and(
+        eq(reservation.status, 'confirmed'),
+        isNull(reservationCode.retiredAt),
+        sql`${event.startsAt} > ${utcNowSql()} - make_interval(days => ${days})`,
+        sql`${event.startsAt} <= ${utcNowSql()}`,
+        barId
+          ? eq(event.barId, barId)
+          : and(
+              eq(subscription.plan, 'elite'),
+              inArray(subscription.status, ['active', 'trialing'])
+            )
+      )
+    )
+  return { codes: row?.codes ?? 0, validated: row?.validated ?? 0 }
 }
