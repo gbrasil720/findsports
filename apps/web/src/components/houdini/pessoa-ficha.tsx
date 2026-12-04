@@ -781,6 +781,7 @@ function EmailDialog({
   return (
     <Sheet label={`Trocar o e-mail de ${account.name}`} onClose={onClose}>
       <form
+        method="post"
         className="hd-pp-form"
         onSubmit={(event) => {
           event.preventDefault()
