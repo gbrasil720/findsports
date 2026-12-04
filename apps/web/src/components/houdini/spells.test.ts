@@ -1,5 +1,5 @@
-import { APP_CONFIG_KEYS } from '@findsports_oficial/api/lib/app-config/registry'
 import { describe, expect, it } from 'bun:test'
+import { APP_CONFIG_KEYS } from '@findsports_oficial/api/lib/app-config/registry'
 
 import { spellFields, spellInfo } from './spells'
 
