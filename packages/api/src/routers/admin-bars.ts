@@ -4,6 +4,7 @@ import {
   db,
   eq,
   inArray,
+  isNotNull,
   isNull,
   or,
   sql
@@ -12,6 +13,7 @@ import { recordAdminAction } from '@findsports_oficial/db/admin-action'
 import { brasiliaDaySql } from '@findsports_oficial/db/event-window-sql'
 import { stripeSubscription, user } from '@findsports_oficial/db/schema/auth'
 import { adminAction } from '@findsports_oficial/db/schema/houdini'
+import { signupOrigin } from '@findsports_oficial/db/schema/marketing'
 import {
   bar,
   event,
@@ -61,6 +63,39 @@ export const expectedSearchPlan = sql<
  * sem fuso lido como UTC, contra o relógio do banco.
  */
 const trialExpired = sql<boolean>`(${subscription.currentPeriodEnd} IS NULL OR ${subscription.currentPeriodEnd} <= (now() AT TIME ZONE 'UTC'))`
+
+/** Os filtros da lista (redesign): todos, no ar, em teste, pagando, fora. */
+const LIST_STATUSES = ['all', 'live', 'trial', 'paying', 'off'] as const
+
+const statusFilter = {
+  all: undefined,
+  live: eq(bar.isActive, true),
+  trial: eq(subscription.status, 'trialing'),
+  // Assinatura paga em dia ou atrasada, cartão ou Pix.
+  paying: sql`${subscription.status} IN ('active', 'past_due')`,
+  off: eq(bar.isActive, false)
+} as const
+
+/** Jogos publicados que começaram nos últimos 30 dias. */
+const games30d = sql<number>`(
+  SELECT count(*)::int FROM ${event}
+  WHERE ${event.barId} = ${bar.id} AND ${event.publishedAt} IS NOT NULL
+    AND ${event.startsAt} <= (now() AT TIME ZONE 'UTC')
+    AND ${event.startsAt} > (now() AT TIME ZONE 'UTC') - interval '30 days'
+)`
+
+/**
+ * Mensal ou anual, como `readBillingInterval` do painel: no cartão o que o
+ * plugin grava em `stripe_subscription`, no Pix `subscription.billing_interval`.
+ */
+const billingInterval = sql<'month' | 'year'>`CASE
+  WHEN ${subscription.provider} = 'stripe' THEN coalesce((
+    SELECT max(${stripeSubscription.billingInterval})
+    FROM ${stripeSubscription}
+    WHERE ${stripeSubscription.stripeSubscriptionId} = ${subscription.externalSubscriptionId}
+  ), 'month')
+  ELSE coalesce(${subscription.billingInterval}, 'month')
+END`
 
 const barInput = z.object({ barId: z.string().min(1).max(255) })
 
@@ -129,22 +164,25 @@ export const adminBarsRouter = router({
     .input(
       z.object({
         search: z.string().trim().max(255).optional(),
+        status: z.enum(LIST_STATUSES).default('all'),
         page: z.number().int().min(1).max(10_000).default(1)
       })
     )
     .query(async ({ input }) => {
       const search = input.search
       const pattern = search ? `%${escapeLike(search)}%` : null
-      const where =
+      const matches =
         search && pattern
           ? or(
               sql`${bar.name} ILIKE ${pattern} ESCAPE '\\'`,
+              sql`${bar.neighborhood} ILIKE ${pattern} ESCAPE '\\'`,
               sql`${user.email} ILIKE ${pattern} ESCAPE '\\'`,
               eq(bar.id, search),
               eq(bar.userId, search)
             )
           : undefined
-      const [rows, [matched]] = await Promise.all([
+      const where = and(matches, statusFilter[input.status])
+      const [rows, [matched], [counts]] = await Promise.all([
         db
           .select({
             id: bar.id,
@@ -153,15 +191,18 @@ export const adminBarsRouter = router({
             barPlan: bar.plan,
             expectedSearchPlan,
             createdAt: bar.createdAt,
+            neighborhood: bar.neighborhood,
             ownerId: user.id,
             ownerName: user.name,
             ownerEmail: user.email,
+            billingInterval,
             subscription: {
               plan: subscription.plan,
               status: subscription.status,
               currentPeriodEnd: subscription.currentPeriodEnd,
               provider: subscription.provider,
-              externalSubscriptionId: subscription.externalSubscriptionId
+              externalSubscriptionId: subscription.externalSubscriptionId,
+              pixAfterTrialAt: subscription.pixAfterTrialAt
             },
             // `stripe_subscription` é do plugin e só é lida aqui, no painel
             // interno. Subconsulta em vez de join: `stripe_subscription_id`
@@ -175,7 +216,8 @@ export const adminBarsRouter = router({
               SELECT count(*)::int FROM ${event}
               WHERE ${event.barId} = ${bar.id} AND ${event.startsAt} > now()
                 AND ${event.publishedAt} IS NOT NULL
-            )`
+            )`,
+            games30d
           })
           .from(bar)
           .innerJoin(user, eq(user.id, bar.userId))
@@ -188,7 +230,21 @@ export const adminBarsRouter = router({
           .select({ n: count() })
           .from(bar)
           .innerJoin(user, eq(user.id, bar.userId))
-          .where(where)
+          .leftJoin(subscription, eq(subscription.barId, bar.id))
+          .where(where),
+        // Os números dos filtros: a mesma busca, sem o filtro de situação.
+        db
+          .select({
+            all: count(),
+            live: sql<number>`count(*) filter (where ${statusFilter.live})::int`,
+            trial: sql<number>`count(*) filter (where ${statusFilter.trial})::int`,
+            paying: sql<number>`count(*) filter (where ${statusFilter.paying})::int`,
+            off: sql<number>`count(*) filter (where ${statusFilter.off})::int`
+          })
+          .from(bar)
+          .innerJoin(user, eq(user.id, bar.userId))
+          .leftJoin(subscription, eq(subscription.barId, bar.id))
+          .where(matches)
       ])
       const now = new Date()
       return {
@@ -205,6 +261,7 @@ export const adminBarsRouter = router({
               : null
         })),
         matched: matched?.n ?? 0,
+        counts: counts ?? { all: 0, live: 0, trial: 0, paying: 0, off: 0 },
         pageSize: PAGE_SIZE
       }
     }),
@@ -464,6 +521,7 @@ export const adminBarsRouter = router({
       .select({
         id: bar.id,
         name: bar.name,
+        address: bar.address,
         neighborhood: bar.neighborhood,
         city: bar.city,
         uf: bar.uf,
@@ -475,6 +533,8 @@ export const adminBarsRouter = router({
         createdAt: bar.createdAt,
         ratingCount: bar.ratingCount,
         ratingPositive: bar.ratingPositive,
+        games30d,
+        billingInterval,
         owner: {
           id: user.id,
           name: user.name,
@@ -489,7 +549,8 @@ export const adminBarsRouter = router({
           currentPeriodEnd: subscription.currentPeriodEnd,
           provider: subscription.provider,
           externalSubscriptionId: subscription.externalSubscriptionId,
-          cancelAt: subscription.cancelAt
+          cancelAt: subscription.cancelAt,
+          pixAfterTrialAt: subscription.pixAfterTrialAt
         }
       })
       .from(bar)
@@ -516,7 +577,9 @@ export const adminBarsRouter = router({
       [recent],
       [cancelReason],
       youngRaterWeeks,
-      trialSignals
+      trialSignals,
+      [lastGame],
+      [origin]
     ] = await Promise.all([
       db
         .select({
@@ -634,7 +697,28 @@ export const adminBarsRouter = router({
         .orderBy(sql`1 DESC`)
         .limit(5),
       // Sem teste por e-mail repetido e endereço de cadastro anterior.
-      readTrialSignals(input.barId)
+      readTrialSignals(input.barId),
+      // O último jogo publicado que já começou.
+      db
+        .select({ title, startsAt: event.startsAt })
+        .from(event)
+        .where(
+          and(
+            eq(event.barId, input.barId),
+            isNotNull(event.publishedAt),
+            sql`${event.startsAt} <= (now() AT TIME ZONE 'UTC')`
+          )
+        )
+        .orderBy(sql`${event.startsAt} DESC`)
+        .limit(1),
+      // De onde o dono veio (etiquetas do anúncio no cadastro).
+      db
+        .select({
+          source: signupOrigin.source,
+          campaign: signupOrigin.campaign
+        })
+        .from(signupOrigin)
+        .where(eq(signupOrigin.userId, row.owner.id))
     ])
 
     const sub = row.subscription
@@ -654,6 +738,8 @@ export const adminBarsRouter = router({
       grimorio,
       cancelReason: cancelReason ?? null,
       youngRaterWeeks,
+      lastGame: lastGame ?? null,
+      origin: origin ?? null,
       ...trialSignals
     }
   })

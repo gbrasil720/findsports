@@ -532,7 +532,8 @@ export const houdiniRouter = router({
             at: bar.createdAt,
             name: bar.name,
             neighborhood: bar.neighborhood,
-            city: bar.city
+            city: bar.city,
+            isActive: bar.isActive
           })
           .from(bar)
           .orderBy(sql`${bar.createdAt} DESC`)
@@ -598,7 +599,8 @@ export const houdiniRouter = router({
             id: bar.id,
             name: bar.name,
             neighborhood: bar.neighborhood,
-            city: bar.city
+            city: bar.city,
+            isActive: bar.isActive
           })
           .from(bar)
           .innerJoin(user, eq(user.id, bar.userId))
