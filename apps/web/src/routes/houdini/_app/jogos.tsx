@@ -150,10 +150,17 @@ function JogosPage() {
 
   // Carrega a página seguinte quando o fim da lista chega perto.
   const sentinel = useRef<HTMLDivElement>(null)
-  const { hasNextPage, isFetchingNextPage, fetchNextPage } = query
+  const {
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage
+  } = query
   useEffect(() => {
     const node = sentinel.current
-    if (!node || !hasNextPage) return
+    // Depois de uma falha, só o "Tentar de novo" pede a página: o observador
+    // recriado dispararia de novo sozinho, sem parar.
+    if (!node || !hasNextPage || isFetchNextPageError) return
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries[0]?.isIntersecting && !isFetchingNextPage) {
@@ -164,7 +171,7 @@ function JogosPage() {
     )
     observer.observe(node)
     return () => observer.disconnect()
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage])
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage])
 
   /** ↑↓ anda na lista e leva a ficha junto. */
   function onListKey(event: React.KeyboardEvent<HTMLElement>) {
@@ -384,8 +391,8 @@ function warningCopy(
       return {
         title: 'Jogo duplicado',
         text: warning.canDelete
-          ? `${same} Este não tem código de ninguém e pode sair sem levar nada junto.`
-          : `${same} Este tem código de quem vai, então fica: apague o outro, se ele estiver sem código.`,
+          ? `${same} Ninguém marcou presença neste nem tem código dele, então pode sair sem levar nada junto.`
+          : `${same} Este tem presença marcada ou código, então fica. Abra o outro para ver se ele pode sair.`,
         fix: warning.canDelete ? 'Apagar este duplicado' : null
       }
     }
