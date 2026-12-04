@@ -97,13 +97,21 @@ export function Ficha({
                 'Não foi possível abrir a ficha.'
               )}
         </p>
-        <button
-          type="button"
-          className="hd-btn is-sm"
-          onClick={() => void query.refetch()}
-        >
-          Tentar de novo
-        </button>
+        {query.error.data?.code === 'NOT_FOUND' ? null : (
+          <button
+            type="button"
+            className="hd-btn is-sm"
+            onClick={() => void query.refetch()}
+          >
+            Tentar de novo
+          </button>
+        )}
+        {page ? (
+          <Link to="/houdini/pessoas" className="hd-back">
+            <Icon name="prev" size={18} />
+            Pessoas
+          </Link>
+        ) : null}
       </div>
     )
   }
@@ -141,14 +149,26 @@ function FichaBody({
   const { account, bar, sessions, onboarding, app } = ficha
   const isSelf = account.id === meId
   const role = account.role as Role
-  const [dialog, setDialog] = useState<null | 'email' | 'sumir' | 'mais'>(null)
+  // Cada abertura tem um número: a troca que termina depois de a janela dela
+  // fechar não fecha a que foi aberta em seguida.
+  const [dialog, setDialogState] = useState<null | {
+    kind: 'email' | 'sumir' | 'mais'
+    id: number
+  }>(null)
+  const opened = useRef(0)
+  const setDialog = (kind: 'email' | 'sumir' | 'mais') => {
+    opened.current += 1
+    setDialogState({ kind, id: opened.current })
+  }
+  const closeDialog = (id: number) => () =>
+    setDialogState((open) => (open?.id === id ? null : open))
 
   const subtitle = [
     roleLabel(role),
     account.cityName
       ? `${account.cityName}${account.cityUf ? `/${account.cityUf}` : ''}`
       : null,
-    `conta desde ${formatDate(account.createdAt)}${onboarding.via === 'app' ? ', pelo app' : ''}`,
+    `conta desde ${formatDate(account.createdAt)}`,
     role === 'pub' && !bar ? 'sem bar ainda' : null
   ]
     .filter(Boolean)
@@ -306,16 +326,16 @@ function FichaBody({
         />
       ) : null}
 
-      {dialog === 'email' ? (
-        <EmailDialog account={account} onClose={() => setDialog(null)} />
+      {dialog?.kind === 'email' ? (
+        <EmailDialog account={account} onClose={closeDialog(dialog.id)} />
       ) : null}
-      {dialog === 'sumir' ? (
-        <SumirDialog account={account} onClose={() => setDialog(null)} />
+      {dialog?.kind === 'sumir' ? (
+        <SumirDialog account={account} onClose={closeDialog(dialog.id)} />
       ) : null}
-      {dialog === 'mais' ? (
+      {dialog?.kind === 'mais' ? (
         <Sheet
           label={`Mais sobre ${account.name}`}
-          onClose={() => setDialog(null)}
+          onClose={closeDialog(dialog.id)}
         >
           <h2 className="hd-pp-dlg-title">{account.name}</h2>
           <ContaControles
@@ -331,7 +351,7 @@ function FichaBody({
 const STATE_LABEL = {
   done: 'feito',
   skipped: 'pulado',
-  current: 'parou aqui',
+  current: 'passo atual',
   todo: ''
 } as const
 
@@ -368,7 +388,9 @@ function OnboardingSteps({ onboarding }: { onboarding: Ficha['onboarding'] }) {
             <span className="bar" aria-hidden="true" />
             <span className="lbl">{step.label}</span>
             <span className="st">
-              {STATE_LABEL[step.state] || (
+              {(step.state === 'current' && onboarding.stalled
+                ? 'parou aqui'
+                : STATE_LABEL[step.state]) || (
                 <span className="hd-sr">por fazer</span>
               )}
             </span>
@@ -761,9 +783,15 @@ function EmailDialog({
   const change = useMutation(
     trpc.adminUsers.changeEmail.mutationOptions({
       onSuccess: async (res) => {
-        toast.success(
-          `E-mail trocado para ${res.email}. O aviso foi para ${res.previous}.`
-        )
+        if (res.notified) {
+          toast.success(
+            `E-mail trocado para ${res.email}. O aviso foi para ${res.previous}.`
+          )
+        } else {
+          toast.warning(
+            `E-mail trocado para ${res.email}, mas o aviso para ${res.previous} não saiu.`
+          )
+        }
         await Promise.all(
           [
             trpc.adminUsers.list.queryKey(),

@@ -189,6 +189,20 @@ test('trocar o e-mail pede confirmação no novo e vai ao Grimório', async ({
   await expect(ficha).toContainText('trocou o e-mail')
 })
 
+test('ficha de conta apagada em página inteira volta para Pessoas', async ({
+  page
+}) => {
+  await page.goto(`/houdini/pessoas/${crypto.randomUUID()}`)
+  await expect(page.getByRole('alert')).toContainText(
+    'Essa pessoa não existe ou a conta foi apagada.'
+  )
+  await page
+    .getByRole('alert')
+    .getByRole('link', { name: 'Pessoas', exact: true })
+    .click()
+  await expect(page).toHaveURL(/\/houdini\/pessoas$/)
+})
+
 test('a ficha do próprio admin não tem truques', async ({ page }) => {
   const ficha = await openPerson(page, admin)
   await expect(ficha).toContainText('É você.')
