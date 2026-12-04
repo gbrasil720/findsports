@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto'
+import type { Page } from '@playwright/test'
 import { MEDIA_PUBLIC_ORIGIN } from '../../env'
 import { storageState } from '../../fixtures/auth'
 import { insert, query } from '../../fixtures/db'
@@ -8,9 +9,11 @@ import { createPub } from '../../fixtures/pubs'
 import { expect, test } from '../../fixtures/test'
 import { createUser } from '../../fixtures/users'
 
-// Revisão do Houdini (WEB-462, WEB-478): fotos e descrições que os bares
-// mandaram. Aprovar põe no ar, recusar pede o motivo; cada decisão vai ao
-// Grimório. A fila é de todos os testes em paralelo: tudo filtra pelo bar.
+// Revisão do Houdini (WEB-462, WEB-478, redesign): uma fila só, o item ao
+// lado (no celular, em tela cheia). Aprovar põe no ar, recusar pede o motivo;
+// cada decisão vai ao Grimório. A fila é de todos os testes em paralelo: tudo
+// filtra pelo bar. Os botões vão pelo teclado: no celular, os avisos e o
+// botão das devtools ficam por cima do pé da tela.
 
 test.use({ storageState: storageState('admin') })
 
@@ -49,6 +52,31 @@ const grimorio = (barId: string) =>
     [barId]
   )
 
+/** As linhas da fila de um bar, com um pedaço do subtítulo. */
+const rows = (page: Page, bar: string, sub = '') =>
+  page
+    .getByRole('list', { name: 'Fila' })
+    .getByRole('button')
+    .filter({ hasText: bar })
+    .filter({ hasText: sub })
+
+const item = (page: Page, what: string, bar: string) =>
+  page.getByRole('region', { name: `${what} de ${bar}` })
+
+async function reject(
+  page: Page,
+  region: ReturnType<typeof item>,
+  preset?: string,
+  reason?: string
+) {
+  await region.getByRole('button', { name: /^Recusar/ }).press('Enter')
+  const form = page.getByRole('form', { name: /^Recusar/ })
+  await expect(form.getByRole('button', { name: /^Recusar / })).toBeDisabled()
+  if (preset) await form.getByRole('button', { name: preset }).press('Enter')
+  if (reason) await form.getByLabel(/^Motivo/).fill(reason)
+  await form.getByRole('button', { name: /^Recusar / }).press('Enter')
+}
+
 test('aprova a capa, recusa uma foto e a descrição com motivo', async ({
   page
 }) => {
@@ -56,13 +84,14 @@ test('aprova a capa, recusa uma foto e a descrição com motivo', async ({
   const bar = await barWithPending()
   await page.goto('/houdini/revisao')
 
-  const cards = page.getByRole('article', { name: `Foto de ${bar.name}` })
-  await expect(cards).toHaveCount(2)
-  await expect(cards.first()).toContainText('pedida como capa')
-  await expect(cards.first()).toContainText('“O telão do salão”')
+  await expect(rows(page, bar.name, 'Foto')).toHaveCount(2)
+  await rows(page, bar.name, 'pedida como capa').press('Enter')
+  const photo = item(page, 'foto', bar.name)
+  await expect(photo).toContainText('vira a capa do bar na hora')
+  await expect(photo).toContainText('“O telão do salão”')
 
-  await cards.first().getByRole('button', { name: 'Aprovar' }).click()
-  await expect(cards).toHaveCount(1)
+  await photo.getByRole('button', { name: /^Aprovar/ }).press('Enter')
+  await expect(rows(page, bar.name, 'Foto')).toHaveCount(1)
   await expect
     .poll(async () => {
       const [row] = await query('SELECT photo_url FROM bar WHERE id = $1', [
@@ -72,37 +101,32 @@ test('aprova a capa, recusa uma foto e a descrição com motivo', async ({
     })
     .toBe(bar.photos[0]?.url)
 
-  await cards.getByRole('button', { name: 'Recusar' }).click()
-  await expect(
-    cards.getByRole('button', { name: 'Confirmar recusa' })
-  ).toBeDisabled()
-  await cards
-    .getByRole('button', { name: 'Parece imagem de banco, não do bar.' })
-    .click()
-  await cards.getByRole('button', { name: 'Confirmar recusa' }).click()
-  await expect(cards).toHaveCount(0)
+  await rows(page, bar.name, 'Foto').press('Enter')
+  await reject(
+    page,
+    item(page, 'foto', bar.name),
+    'Parece imagem de banco, não do bar'
+  )
+  await expect(rows(page, bar.name, 'Foto')).toHaveCount(0)
 
-  const description = page.getByRole('article', {
-    name: `Descrição de ${bar.name}`
-  })
-  await expect(description).toContainText('Chope gelado e telão de 120".')
-  await expect(description).toContainText('No ar hoje: “Chope gelado.”')
-  // No celular os avisos de sucesso ficam por cima do pé da página: o
-  // teclado chega ao botão sem depender de onde eles estão.
-  await description.getByRole('button', { name: 'Recusar' }).press('Enter')
-  await description
-    .getByLabel(/Motivo da recusa/)
-    .fill('Não dá para confirmar o tamanho do telão.')
-  await description
-    .getByRole('button', { name: 'Confirmar recusa' })
-    .press('Enter')
-  await expect(description).toHaveCount(0)
+  await rows(page, bar.name, 'Descrição').press('Enter')
+  const description = item(page, 'descrição', bar.name)
+  await expect(description).toContainText('Chope gelado.')
+  // O que entra vem marcado contra o que está no ar.
+  await expect(description.locator('ins')).toContainText('e telão de 120"')
+  await reject(
+    page,
+    description,
+    undefined,
+    'Não dá para confirmar o tamanho do telão.'
+  )
+  await expect(rows(page, bar.name)).toHaveCount(0)
 
-  const [photo] = await query(
+  const [rejected] = await query(
     'SELECT status, rejection_reason FROM bar_photo WHERE id = $1',
     [bar.photos[1]?.id]
   )
-  expect(photo).toEqual({
+  expect(rejected).toEqual({
     status: 'rejected',
     rejection_reason: 'Parece imagem de banco, não do bar.'
   })
@@ -158,54 +182,46 @@ test('comentário da avaliação: aprova um, recusa outro com motivo (WEB-451)',
       stars: 4,
       comment: c.text,
       comment_review: 'pending',
-      identified: c.identified
+      identified: c.identified,
+      reasons: ['screen']
     })
   }
   await page.goto('/houdini/revisao')
+  await page.getByRole('button', { name: /^Comentários/ }).press('Enter')
+  await expect(rows(page, name)).toHaveCount(2)
 
-  const card = (author: string) =>
-    page
-      .getByRole('article', { name: `Comentário sobre ${name}` })
-      .filter({ hasText: author })
-  // O admin vê quem escreveu, e se a pessoa pediu para ficar anônima.
-  await expect(card('Marina Costa')).toContainText('aparece com o nome')
-  await expect(card('Pedro Okada')).toContainText('anônima para o bar')
-  await expect(card('Pedro Okada')).toContainText('não verificada')
-  await expect(
-    card('Marina Costa').getByRole('img', { name: '4 de 5 estrelas' })
-  ).toBeVisible()
+  // A ordem dos dois depende do relógio: cada um é decidido pelo autor.
+  for (const left of [1, 0]) {
+    await rows(page, name).first().press('Enter')
+    const comment = item(page, 'comentário', name)
+    await expect(
+      comment.getByRole('img', { name: '4 de 5 estrelas' })
+    ).toBeVisible()
+    await expect(comment).toContainText('Telão')
+    // O admin vê quem escreveu, e se a pessoa pediu para ficar anônima.
+    if ((await comment.textContent())?.includes('Marina Costa')) {
+      await expect(comment).toContainText('aparece com o nome')
+      await comment.getByRole('button', { name: /^Aprovar/ }).press('Enter')
+    } else {
+      await expect(comment).toContainText('pediu para não mostrar o nome')
+      await expect(comment).toContainText('não verificada')
+      await reject(page, comment, 'Tem dado pessoal')
+    }
+    await expect(rows(page, name)).toHaveCount(left)
+  }
 
-  await card('Marina Costa')
-    .getByRole('button', { name: 'Aprovar' })
-    .press('Enter')
-  await expect(card('Marina Costa')).toHaveCount(0)
-
-  await card('Pedro Okada')
-    .getByRole('button', { name: 'Recusar' })
-    .press('Enter')
-  await expect(card('Pedro Okada').getByLabel(/fica no Grimório/)).toBeVisible()
-  await card('Pedro Okada')
-    .getByRole('button', {
-      name: 'Tem dado pessoal (telefone, e-mail, endereço).'
-    })
-    .press('Enter')
-  await card('Pedro Okada')
-    .getByRole('button', { name: 'Confirmar recusa' })
-    .press('Enter')
-  await expect(card('Pedro Okada')).toHaveCount(0)
-
-  const rows = await query(
+  const saved = await query(
     'SELECT comment_review, comment_rejection_reason FROM bar_rating WHERE id = ANY($1) ORDER BY comment',
     [ids]
   )
-  expect(rows).toEqual([
+  expect(saved).toEqual([
     {
       comment_review: 'rejected',
       comment_rejection_reason: 'Tem dado pessoal (telefone, e-mail, endereço).'
     },
     { comment_review: 'approved', comment_rejection_reason: null }
   ])
-  expect((await grimorio(pub.barId)).map((e) => e.kind)).toEqual([
+  expect((await grimorio(pub.barId)).map((e) => e.kind).sort()).toEqual([
     'bar.rating_comment_approve',
     'bar.rating_comment_reject'
   ])
