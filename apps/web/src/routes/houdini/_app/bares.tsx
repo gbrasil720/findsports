@@ -69,7 +69,11 @@ type Sub = {
 /** Dias inteiros até o fim do teste; negativo quando já passou. */
 function daysLeft(end: Date | string | null, now = Date.now()) {
   if (!end) return null
-  return Math.ceil((new Date(end).getTime() - now) / DAY)
+  const ms = new Date(end).getTime() - now
+  // Vencido conta antes do arredondamento: há 12 h daria ceil(-0,5) = -0,
+  // que leria como "acaba hoje".
+  if (ms <= 0) return Math.min(-1, Math.floor(ms / DAY))
+  return Math.ceil(ms / DAY)
 }
 
 /** O plano na linha: o nome e "teste" apagado quando é o teste. */
@@ -122,7 +126,8 @@ function BaresPage() {
   const [status, setStatus] = useState<Status>('all')
   const [page, setPage] = useState(1)
   const [pickedId, setPickedId] = useState<string | null>(fromPalette ?? null)
-  const [open, setOpen] = useState(false)
+  // Link com `?bar=` (⌘K, Revisão) já abre a ficha, também no celular.
+  const [open, setOpen] = useState(Boolean(fromPalette))
 
   const query = useQuery({
     ...trpc.adminBars.list.queryOptions({
@@ -145,6 +150,11 @@ function BaresPage() {
     1,
     Math.ceil((query.data?.matched ?? 0) / (query.data?.pageSize ?? 1))
   )
+  // A página esvaziou (o último bar dela saiu do filtro): volta à última.
+  const settled = query.data && !query.isPlaceholderData
+  useEffect(() => {
+    if (settled && page > lastPage) setPage(lastPage)
+  }, [settled, page, lastPage])
 
   // ↑↓ anda, ↵ abre a ficha inteira, esc fecha a ficha do celular.
   const keys = useRef({ bars, index, picked, open })
@@ -336,7 +346,7 @@ function BaresPage() {
               )}
             </div>
           )}
-          {lastPage > 1 ? (
+          {lastPage > 1 || page > 1 ? (
             <div className="hd-bares-pages">
               <button
                 type="button"
