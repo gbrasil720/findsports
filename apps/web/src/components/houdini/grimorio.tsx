@@ -45,7 +45,7 @@ const JOB_LABELS: Record<string, string> = {
   ai_stale_runs: 'o encerramento das execuções presas da IA',
   bar_notices: 'os avisos da semana dos bares',
   weekly_games: 'os jogos da semana',
-  media_cleanup: 'a limpeza dos uploads abandonados'
+  media_cleanup: 'a limpeza das fotos sem confirmar'
 }
 
 /** Rótulo das colunas que aparecem no antes e depois. */
@@ -333,6 +333,15 @@ export function describe(entry: GrimorioEntry): Phrase {
         '',
         `${detail.rows ?? '?'} bares`
       )
+    case 'weekly_game.confirm_channels': {
+      const channels = Array.isArray(after.channels) ? after.channels : []
+      return phrase(
+        'conferiu o canal de',
+        label,
+        '',
+        `${channels.join(', ')} · jogos da semana`
+      )
+    }
     case 'ad.set_numbers':
       return phrase('anotou os números da campanha', label)
     default:

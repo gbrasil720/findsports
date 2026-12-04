@@ -92,3 +92,16 @@ export function parseCount(text: string) {
   if (!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(t)) return null
   return Number(t.replaceAll('.', ''))
 }
+
+/** "qui 3/12" no calendário de Brasília. */
+export function shortDay(value: Date | string) {
+  const date = new Date(value)
+  const weekday = date
+    .toLocaleDateString('pt-BR', {
+      weekday: 'short',
+      timeZone: TZ
+    })
+    .replace('.', '')
+  const [y, m, d] = brasiliaDay(date).split('-')
+  return y ? `${weekday} ${Number(d)}/${Number(m)}` : weekday
+}
