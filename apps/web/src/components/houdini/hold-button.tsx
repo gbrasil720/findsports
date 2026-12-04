@@ -85,12 +85,31 @@ export function HoldButton({
           transformOrigin: 'left'
         }}
       />
-      <span className="lbl">
-        {busy
-          ? (busyLabel ?? label)
-          : progress > 0
-            ? `Segure… ${Math.round(progress * 100)}%`
-            : label}
+      {/* Todos os rótulos na mesma célula, só um visível: a largura é a do
+          maior e não encolhe no meio do aperto (o ponteiro sairia do botão). */}
+      <span className="lbl" style={{ display: 'inline-grid' }}>
+        {(
+          [
+            ['idle', label],
+            ['busy', busyLabel ?? label],
+            ['hold', 'Segure… 100%']
+          ] as const
+        ).map(([key, text]) => (
+          <span
+            key={key}
+            aria-hidden="true"
+            style={{ gridArea: '1 / 1', visibility: 'hidden' }}
+          >
+            {text}
+          </span>
+        ))}
+        <span style={{ gridArea: '1 / 1' }}>
+          {busy
+            ? (busyLabel ?? label)
+            : progress > 0
+              ? `Segure… ${Math.round(progress * 100)}%`
+              : label}
+        </span>
       </span>
     </button>
   )
