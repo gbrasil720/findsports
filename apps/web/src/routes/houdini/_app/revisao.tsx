@@ -34,7 +34,7 @@ type Photo = Queue['photos'][number]
 type Description = Queue['descriptions'][number]
 type Comment = Queue['comments'][number]
 
-type Item =
+type Item = (
   | {
       key: string
       kind: 'photo'
@@ -59,6 +59,13 @@ type Item =
       barName: string
       comment: Comment
     }
+) & {
+  /**
+   * O envio, não só o item: a descrição nova do mesmo bar e o comentário
+   * editado mudam aqui e voltam à fila, mesmo depois de decidido o anterior.
+   */
+  rev: string
+}
 
 type Kind = Item['kind']
 type Filter = 'all' | Kind
@@ -97,13 +104,15 @@ const KIND_NOUN: Record<Kind, string> = {
   comment: 'comentário'
 }
 
-const DESCRIPTION_MAX = 1000
+// O mesmo teto do `bar_description_pending` no banco (char_length, 500).
+const DESCRIPTION_MAX = 500
 
 function toItems(queue: Queue | undefined): Item[] {
   if (!queue) return []
   const items: Item[] = [
     ...queue.photos.map((photo) => ({
       key: `photo:${photo.id}`,
+      rev: `photo:${photo.id}`,
       kind: 'photo' as const,
       at: new Date(photo.createdAt),
       barId: photo.barId,
@@ -112,6 +121,7 @@ function toItems(queue: Queue | undefined): Item[] {
     })),
     ...queue.descriptions.map((description) => ({
       key: `description:${description.barId}`,
+      rev: `description:${description.barId}:${description.submittedAt}:${description.pending}`,
       kind: 'description' as const,
       at: new Date(description.submittedAt ?? 0),
       barId: description.barId,
@@ -120,6 +130,7 @@ function toItems(queue: Queue | undefined): Item[] {
     })),
     ...queue.comments.map((comment) => ({
       key: `comment:${comment.ratingId}`,
+      rev: `comment:${comment.ratingId}:${comment.submittedAt}:${comment.comment}`,
       kind: 'comment' as const,
       at: new Date(comment.submittedAt),
       barId: comment.barId,
@@ -154,6 +165,19 @@ function agoLong(at: Date) {
   return days === '1' ? '1 dia' : `${days} dias`
 }
 
+/** Até 760px o item abre por cima da fila (`.hd-rv-item[data-open]`). */
+function useMobile() {
+  const [mobile, setMobile] = useState(false)
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 760px)')
+    const sync = () => setMobile(query.matches)
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
+  return mobile
+}
+
 function isTyping(target: EventTarget | null) {
   return (
     target instanceof HTMLElement &&
@@ -184,7 +208,7 @@ function RevisaoPage() {
   const [decided, setDecided] = useState<ReadonlySet<string>>(new Set())
 
   const all = useMemo(
-    () => toItems(queue.data).filter((item) => !decided.has(item.key)),
+    () => toItems(queue.data).filter((item) => !decided.has(item.rev)),
     [queue.data, decided]
   )
   const items = filter === 'all' ? all : all.filter((i) => i.kind === filter)
@@ -202,12 +226,45 @@ function RevisaoPage() {
   function step(delta: number) {
     pick(items[Math.min(Math.max(index + delta, 0), items.length - 1)]?.key)
   }
+  // A decisão volta depois de a pessoa talvez ter aberto outro item: só anda
+  // se o decidido ainda é o da vez (pelo que está na tela agora, não no clique).
+  const latest = useRef({ items, current })
+  latest.current = { items, current }
   function onDecided(item: Item) {
-    const next = items[index + 1] ?? items[index - 1]
-    setDecided((prev) => new Set(prev).add(item.key))
+    setDecided((prev) => new Set(prev).add(item.rev))
+    const { items: now, current: active } = latest.current
+    if (active?.key !== item.key) return
+    const at = now.findIndex((i) => i.key === item.key)
+    const next = now[at + 1] ?? now[at - 1]
     pick(next?.key)
     if (!next) setOpen(false)
   }
+
+  // Celular: o item cobre a fila. Fila e filtros saem do teclado e do leitor
+  // de tela, o foco entra no item e volta à linha que o abriu.
+  const mobile = useMobile()
+  const covered = mobile && open
+  const itemRef = useRef<HTMLElement>(null)
+  const rowKey = useRef<string | null>(null)
+  useEffect(() => {
+    if (!mobile) return
+    if (open) itemRef.current?.focus()
+    else if (rowKey.current)
+      document
+        .querySelector<HTMLElement>(
+          `[data-row="${CSS.escape(rowKey.current)}"]`
+        )
+        ?.focus()
+  }, [open, mobile])
+
+  // Comentário editado ou descrição trocada durante a recusa: o motivo era do
+  // texto anterior, então a recusa fecha (o item nasce de novo pelo `rev`).
+  const rev = current?.rev
+  const seenRev = useRef(rev)
+  useEffect(() => {
+    if (seenRev.current !== rev) setRejecting(false)
+    seenRev.current = rev
+  }, [rev])
 
   // Teclado da fila: fora de campo de texto e sem modificador.
   const keys = useRef({ step, setRejecting, setOpen, rejecting, open })
@@ -247,7 +304,12 @@ function RevisaoPage() {
         }
       />
 
-      <div className="hd-chips" role="toolbar" aria-label="Tipo">
+      <div
+        className="hd-chips"
+        role="toolbar"
+        aria-label="Tipo"
+        inert={covered || undefined}
+      >
         {FILTERS.map((f) => (
           <button
             key={f.id}
@@ -266,7 +328,26 @@ function RevisaoPage() {
         ))}
       </div>
 
-      {queue.isError ? (
+      {queue.isError && queue.data ? (
+        <div
+          className="hd-card"
+          role="alert"
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}
+        >
+          <p className="hd-small" style={{ margin: 0, flex: 1 }}>
+            Não foi possível atualizar a fila. Mostrando a última leitura.
+          </p>
+          <button
+            type="button"
+            className="hd-btn is-sm"
+            onClick={() => void queue.refetch()}
+          >
+            Tentar de novo
+          </button>
+        </div>
+      ) : null}
+
+      {queue.isError && !queue.data ? (
         <div className="hd-card" role="alert">
           <p className="hd-small" style={{ margin: 0 }}>
             {getUserFacingMessage(queue.error, 'Não foi possível ler a fila.')}
@@ -301,17 +382,19 @@ function RevisaoPage() {
         </p>
       ) : (
         <div className="hd-rv-cols">
-          <div>
+          <div inert={covered || undefined}>
             <ul className="hd-rv-list" aria-label="Fila">
               {items.map((item) => (
                 <li key={item.key}>
                   <button
                     type="button"
                     className="hd-rv-row"
+                    data-row={item.key}
                     aria-current={
                       item.key === current?.key ? 'true' : undefined
                     }
                     onClick={() => {
+                      rowKey.current = item.key
                       pick(item.key)
                       setOpen(true)
                     }}
@@ -331,6 +414,8 @@ function RevisaoPage() {
 
           {current ? (
             <section
+              ref={itemRef}
+              tabIndex={-1}
               className="hd-rv-item"
               data-open={open || undefined}
               aria-label={`${KIND_NOUN[current.kind]} de ${current.barName}`}
@@ -352,12 +437,15 @@ function RevisaoPage() {
                 </span>
               </div>
               <ItemView
-                key={current.key}
+                key={current.rev}
                 item={current}
                 siblings={all}
+                active={!mobile || open}
                 rejecting={rejecting}
                 onRejecting={setRejecting}
-                onSkip={() => step(1)}
+                // Pular dá a volta: no último, vai para o primeiro.
+                canSkip={items.length > 1}
+                onSkip={() => pick(items[(index + 1) % items.length]?.key)}
                 onDecided={() => onDecided(current)}
               />
             </section>
@@ -464,15 +552,20 @@ function useDecide(item: Item, onDecided: () => void) {
 function ItemView({
   item,
   siblings,
+  active,
   rejecting,
   onRejecting,
+  canSkip,
   onSkip,
   onDecided
 }: {
   item: Item
   siblings: Item[]
+  /** Visível: no celular, só com o item aberto. Fechado, sem atalho. */
+  active: boolean
   rejecting: boolean
   onRejecting: (on: boolean) => void
+  canSkip: boolean
   onSkip: () => void
   onDecided: () => void
 }) {
@@ -480,11 +573,13 @@ function ItemView({
   const noun = KIND_NOUN[item.kind]
 
   // a aprova, r abre a recusa (fora de campo de texto).
-  const keys = useRef({ decide, onRejecting, rejecting })
-  keys.current = { decide, onRejecting, rejecting }
+  const keys = useRef({ decide, onRejecting, rejecting, active })
+  keys.current = { decide, onRejecting, rejecting, active }
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
-      if (event.metaKey || event.ctrlKey || event.altKey) return
+      // Tecla segurada não aprova o próximo item também.
+      if (event.metaKey || event.ctrlKey || event.altKey || event.repeat) return
+      if (!keys.current.active) return
       if (isTyping(event.target) || keys.current.rejecting) return
       if (document.querySelector('dialog[open]')) return
       if (event.key === 'a') keys.current.decide({ approve: true })
@@ -567,7 +662,7 @@ function ItemView({
           <button
             type="button"
             className="hd-btn hd-btn-ghost hd-rv-skip"
-            disabled={pending}
+            disabled={pending || !canSkip}
             aria-keyshortcuts="j"
             onClick={onSkip}
           >
@@ -661,7 +756,8 @@ function DescriptionView({ description }: { description: Description }) {
           )}
         </p>
         <span className="hd-mono hd-small">
-          {text.length.toLocaleString('pt-BR')} de{' '}
+          {/* Por caractere, como o char_length do banco (🍺 conta 1). */}
+          {[...text].length.toLocaleString('pt-BR')} de{' '}
           {DESCRIPTION_MAX.toLocaleString('pt-BR')} caracteres
         </span>
       </div>
@@ -792,7 +888,7 @@ function RejectForm({
               }
             }}
             // biome-ignore lint/a11y/noAutofocus: abriu para escrever o motivo
-            autoFocus={!presets.length}
+            autoFocus
           />
         </label>
         <div className="hd-rv-actions">
