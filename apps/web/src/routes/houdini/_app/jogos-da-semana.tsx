@@ -151,7 +151,7 @@ function ChannelForm({
     if (channels.length) onSave(channels)
   }
   return (
-    <form className="hd-ws-form" onSubmit={submit}>
+    <form method="post" className="hd-ws-form" onSubmit={submit}>
       <label className="hd-small" htmlFor="ws-canais">
         Canais, separados por vírgula
       </label>
