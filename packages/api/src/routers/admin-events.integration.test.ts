@@ -501,3 +501,34 @@ integrationTest('adminEvents é só de admin', async () => {
     await ctx.cleanup()
   }
 })
+
+integrationTest(
+  'lista continua do último jogo visto, mesmo com um apagado no meio',
+  async () => {
+    const ctx = await seed()
+    try {
+      const ids: string[] = []
+      for (let i = 0; i < 27; i++)
+        ids.push(
+          await ctx.addGame({
+            startsAt: new Date(ctx.startsAt.getTime() + i * 60_000)
+          })
+        )
+      const input = { period: 'all' as const, search: ctx.token }
+      const first = await ctx.admin.adminEvents.list(input)
+      expect(first.games.map((g) => g.id)).toEqual(ids.slice(0, 25))
+      expect(first.nextCursor).not.toBeNull()
+
+      // Outro admin apaga o primeiro antes de a tela pedir a página 2.
+      await ctx.db.delete(event).where(eq(event.id, ids[0] as string))
+      const second = await ctx.admin.adminEvents.list({
+        ...input,
+        cursor: first.nextCursor
+      })
+      expect(second.games.map((g) => g.id)).toEqual(ids.slice(25))
+      expect(second.nextCursor).toBeNull()
+    } finally {
+      await ctx.cleanup()
+    }
+  }
+)
