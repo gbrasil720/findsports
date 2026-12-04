@@ -160,8 +160,10 @@ export function BarChart({
       <div className="hd-chart-x" aria-hidden="true">
         {points.map((p, i) => (
           <span key={p.day}>
-            {i === points.length - 1 && unit === 'dia'
-              ? 'hoje'
+            {i === points.length - 1
+              ? unit === 'dia'
+                ? 'hoje'
+                : `${short(p.day)}–hoje`
               : i % labelEvery === 0 && i < points.length - labelEvery / 2
                 ? short(p.day)
                 : ''}
