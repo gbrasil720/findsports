@@ -9,6 +9,7 @@ import {
 
 import houdiniCss from '@/components/houdini/houdini.css?url'
 import { getHoudiniGate } from '@/functions/houdini-gate'
+import { decideHoudiniGate } from '@/lib/houdini-gate'
 
 /**
  * O Houdini instala como app (a cartola na tela inicial). Só quem passou do
@@ -41,14 +42,24 @@ const HOUDINI_APP_LINKS = [
 ]
 
 /**
- * WEB-383: raiz do Houdini. O portão (`getHoudiniGate`) roda no servidor a
- * cada navegação; o que não for admin com 2FA não passa daqui. O 404 é o de
+ * WEB-383: raiz do Houdini. O portão roda no servidor no primeiro
+ * carregamento (`getHoudiniGate`) e, nas trocas de tela, no cliente com a
+ * sessão da raiz; o que não for admin com 2FA não passa daqui. O 404 é o de
  * verdade, com status 404: a Cortina no host do Houdini, a página comum no
  * domínio público.
  */
 export const Route = createFileRoute('/houdini')({
-  beforeLoad: async ({ location }) => {
-    const gate = await getHoudiniGate()
+  beforeLoad: async ({ location, context }) => {
+    // No cliente o portão sai da sessão que a raiz acabou de ler: a troca de
+    // tela não espera outra ida ao servidor. O primeiro carregamento (SSR)
+    // segue decidido no servidor, com o 404 de verdade.
+    const gate =
+      typeof window === 'undefined'
+        ? await getHoudiniGate()
+        : decideHoudiniGate(
+            new URL(window.location.href),
+            context.session ?? null
+          )
     if (gate.kind === 'blocked') {
       if (gate.redirectTo) throw redirect({ href: gate.redirectTo })
       throw notFound({ routeId: rootRouteId })
