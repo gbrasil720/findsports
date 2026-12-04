@@ -2,6 +2,7 @@ import { expect, test } from 'bun:test'
 import { eq, sql } from '@findsports_oficial/db'
 import { user } from '@findsports_oficial/db/schema/auth'
 import { bar, subscription } from '@findsports_oficial/db/schema/platform'
+import { barRating } from '@findsports_oficial/db/schema/rating'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
 import {
   contextFor,
@@ -288,10 +289,21 @@ integrationTest(
           descriptionReview: 'pending'
         })
         .where(eq(bar.id, later.barId))
+      // Comentário de avaliação à espera também é fila da Revisão.
+      await later.db.insert(barRating).values({
+        id: crypto.randomUUID(),
+        barId: later.barId,
+        actorUserId: later.fanId,
+        eventId: await later.seedGame(),
+        wouldReturn: true,
+        comment: 'Telão bom.',
+        commentReview: 'pending'
+      })
 
       const { pastDue, drift, endingToday, review, stuckAi } =
         await caller.houdini.pedeAMao()
       expect(review.descriptions).toBeGreaterThanOrEqual(1)
+      expect(review.comments).toBeGreaterThanOrEqual(1)
       expect(stuckAi).toBeGreaterThanOrEqual(0)
       expect(pastDue.find((b) => b.id === unpaid.barId)).toMatchObject({
         plan: 'pro'
@@ -305,7 +317,9 @@ integrationTest(
 
       const overview = await caller.houdini.overview()
       expect(overview.bars.novos).toBeGreaterThanOrEqual(seeds.length)
-      expect(overview.revisao).toBeGreaterThanOrEqual(1)
+      expect(overview.revisao).toBe(
+        review.photos + review.descriptions + review.comments
+      )
     } finally {
       for (const seed of seeds) await seed.cleanup()
     }
