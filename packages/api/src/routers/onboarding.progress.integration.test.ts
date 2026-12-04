@@ -115,3 +115,31 @@ integrationTest(
     expect(await done.stored()).toBeNull()
   }
 )
+
+integrationTest(
+  'pedido atrasado não passa por cima de um mais novo, e voltar grava',
+  async () => {
+    const { caller, stored } = await seed('fan')
+    await caller.onboarding.saveProgress({
+      flow: 'fan',
+      step: 'raio',
+      sentAt: 2000
+    })
+    expect(
+      await caller.onboarding.saveProgress({
+        flow: 'fan',
+        step: 'times',
+        sentAt: 1000
+      })
+    ).toEqual({ saved: false })
+    expect(await stored()).toMatchObject({ step: 'raio', sentAt: 2000 })
+
+    // Voltar uma tela é o pedido mais novo: grava o passo de antes.
+    await caller.onboarding.saveProgress({
+      flow: 'fan',
+      step: 'onde',
+      sentAt: 3000
+    })
+    expect(await stored()).toMatchObject({ step: 'onde', sentAt: 3000 })
+  }
+)

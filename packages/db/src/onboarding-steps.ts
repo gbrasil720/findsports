@@ -52,6 +52,9 @@ export type OnboardingProgress = {
   step: OnboardingStepKey
   skipped: OnboardingStepKey[]
   at: string
+  // Hora do aparelho ao trocar de tela: pedido atrasado (nova tentativa)
+  // não passa por cima de um mais novo.
+  sentAt?: number
 }
 
 export type OnboardingStepState = 'done' | 'skipped' | 'current' | 'todo'

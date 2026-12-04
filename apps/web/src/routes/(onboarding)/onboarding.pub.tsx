@@ -445,6 +445,7 @@ function PubOnboarding() {
     if (!logado) return
     progress.mutate({
       flow: 'pub',
+      sentAt: Date.now(),
       step: PUB_STEP_KEYS[step] ?? 'boas-vindas',
       skipped: [
         ...(step > 2 && amenities.length === 0 && screenCount === null

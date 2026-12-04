@@ -117,7 +117,9 @@ export const onboardingRouter = router({
       z.object({
         flow: z.enum(['fan', 'pub']),
         step: stepKey,
-        skipped: z.array(stepKey).max(6).default([])
+        skipped: z.array(stepKey).max(6).default([]),
+        // Cliente anterior não manda: grava sempre, como antes.
+        sentAt: z.number().int().positive().optional()
       })
     )
     .mutation(async ({ ctx, input }) => {
@@ -143,11 +145,14 @@ export const onboardingRouter = router({
             via,
             step: input.step,
             skipped,
-            at: new Date().toISOString()
+            at: new Date().toISOString(),
+            ...(input.sentAt ? { sentAt: input.sentAt } : {})
           }
         })
         .where(
-          sql`${user.id} = ${ctx.session.user.id} AND NOT ${user.onboardingCompleted}`
+          sql`${user.id} = ${ctx.session.user.id} AND NOT ${user.onboardingCompleted}
+            AND (${input.sentAt ?? null}::bigint IS NULL
+              OR coalesce((${user.onboardingProgress}->>'sentAt')::bigint, 0) < ${input.sentAt ?? null}::bigint)`
         )
         .returning({ id: user.id })
       return { saved: rows.length > 0 }
