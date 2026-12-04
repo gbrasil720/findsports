@@ -12,6 +12,7 @@ import {
   type UserUsage
 } from './limits'
 import { costUsd } from './models'
+import { readOverride } from './overrides'
 
 /**
  * A chamada única à IA (WEB-424). Toda funcionalidade (chat, recomendador)
@@ -83,10 +84,13 @@ const STALE_RUN_INTERVAL = '5 minutes'
 /**
  * A reserva de `runAi` recusou: no lugar entre a conferência e a gravação,
  * outra execução da mesma pessoa gastou o que sobrava (`AiBlock`), o chat
- * chegou ao limite de mensagens ou já tem uma mensagem em andamento.
+ * chegou ao limite de mensagens ou já tem uma mensagem em andamento, ou o
+ * Houdini desligou a IA para a pessoa nesta função (`override`).
  */
 export class AiBlockedError extends Error {
-  constructor(readonly reason: AiBlock | 'chat_limit' | 'chat_running') {
+  constructor(
+    readonly reason: AiBlock | 'chat_limit' | 'chat_running' | 'override'
+  ) {
     super(`IA barrada: ${reason}`)
     this.name = 'AiBlockedError'
   }
@@ -248,6 +252,10 @@ async function reserveRun(
       sql`SELECT pg_advisory_xact_lock(hashtext(${`ai_run:${userId}`}))`
     )
     const now = new Date()
+    if (feature !== 'weekly_games') {
+      const override = await readOverride(userId, feature, now, tx)
+      if (override?.rule === 'off') return 'override' as const
+    }
     const usage = await readUserUsage(userId, now, tx)
     const block = budgetBlock(usage, limits)
     if (block) return block
