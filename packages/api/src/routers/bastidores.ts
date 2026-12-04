@@ -10,9 +10,9 @@ import {
   type Health,
   JOB_NAMES,
   jobHealth,
-  lastJobRun,
   lastJobWork,
   nextScheduledRun,
+  recentJobRuns,
   runJob
 } from '../lib/jobs'
 
@@ -91,18 +91,22 @@ export const bastidoresRouter = router({
   status: adminProcedure.query(async () => {
     const now = new Date()
     const nextRunAt = nextScheduledRun(now)
+    const recent = await recentJobRuns()
     const [runs, migrationsCheck, databaseCheck, tilesCheck] =
       await Promise.all([
         Promise.all(
           JOB_NAMES.map(async (job) => {
-            const [run, work] = await Promise.all([
-              lastJobRun(job),
-              lastJobWork(job)
-            ])
+            const last = recent.get(job) ?? []
+            const run = last[0] ?? null
+            // A que trabalhou costuma estar entre as recentes; senão, o banco.
+            const work =
+              last.find((r) => r.outcome !== 'skipped') ??
+              (run ? await lastJobWork(job) : null)
             return {
               job,
               lastRun: run,
               lastWork: work,
+              recent: last,
               nextRunAt,
               state: jobHealth(run, now, work)
             }

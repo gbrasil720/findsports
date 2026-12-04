@@ -179,11 +179,80 @@ const STALE_AFTER_MS = 26 * 60 * 60 * 1000
 
 type RunLike = { ok: boolean; startedAt: Date; result?: unknown }
 
-/** Rodou sem lançar erro, mas anotou erros no caminho (`result.errors`). */
+/**
+ * Rodou sem lançar erro, mas não fez o que devia: anotou erros no caminho
+ * (`result.errors`) ou buscou e o modelo não leu nada (`searches` > 0 e
+ * `extractions` 0, os jogos da semana de 30/11/2026, 0 de 30 páginas).
+ */
 export function ranWithErrors(run: RunLike | null) {
-  const errors = (run?.result as { errors?: unknown } | null | undefined)
-    ?.errors
-  return Boolean(run?.ok && Array.isArray(errors) && errors.length)
+  if (!run?.ok) return false
+  const result = (run.result ?? {}) as {
+    errors?: unknown
+    searches?: unknown
+    extractions?: unknown
+  }
+  if (Array.isArray(result.errors) && result.errors.length) return true
+  return (
+    typeof result.searches === 'number' &&
+    result.searches > 0 &&
+    result.extractions === 0
+  )
+}
+
+export type RunOutcome = 'ok' | 'errors' | 'skipped' | 'failed'
+
+/** Como uma execução aparece nas barrinhas do Bastidores. */
+export function runOutcome(run: RunLike): RunOutcome {
+  if (!run.ok) return 'failed'
+  if (ranWithErrors(run)) return 'errors'
+  const result = run.result as { skipped?: unknown } | null | undefined
+  return result && typeof result === 'object' && 'skipped' in result
+    ? 'skipped'
+    : 'ok'
+}
+
+/** Quantas execuções o Bastidores mostra em barrinhas, por rotina. */
+export const RECENT_RUNS = 14
+
+/** As últimas `RECENT_RUNS` execuções de cada rotina, da mais nova à mais velha. */
+export async function recentJobRuns() {
+  const { rows } = await db.execute<{
+    id: string
+    job: string
+    trigger: JobTrigger
+    started_at: string
+    finished_at: string
+    ok: boolean
+    result: unknown
+    error: string | null
+  }>(sql`
+    SELECT id, job, trigger, started_at, finished_at, ok, result, error
+    FROM (
+      SELECT *, row_number() OVER (PARTITION BY job ORDER BY started_at DESC, finished_at DESC) AS n
+      FROM job_run
+    ) r
+    WHERE n <= ${RECENT_RUNS}
+    ORDER BY job, started_at DESC, finished_at DESC
+  `)
+  const byJob = new Map<string, ReturnType<typeof toRun>[]>()
+  function toRun(r: (typeof rows)[number]) {
+    const run = {
+      id: r.id,
+      trigger: r.trigger,
+      startedAt: new Date(r.started_at),
+      finishedAt: new Date(r.finished_at),
+      ok: r.ok,
+      result: r.result,
+      error: r.error
+    }
+    return { ...run, outcome: runOutcome(run) }
+  }
+  for (const r of rows) {
+    const list = byJob.get(r.job) ?? []
+    list.push(toRun(r))
+    byJob.set(r.job, list)
+  }
+  return byJob
 }
 
 /**
