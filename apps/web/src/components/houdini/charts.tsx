@@ -152,9 +152,12 @@ export function BarChart({
           ))}
         </tbody>
       </table>
-      <div className="hd-chart-axis" aria-hidden="true">
+      <div className="hd-chart-axis" style={{ height }} aria-hidden="true">
+        <span className="sizer">{format(top)}</span>
         {ticks.map((t) => (
-          <span key={t}>{format(t)}</span>
+          <span key={t} style={{ bottom: `${(t / top) * 100}%` }}>
+            {format(t)}
+          </span>
         ))}
       </div>
       {/* biome-ignore lint/a11y/useSemanticElements: o fieldset não é um gráfico */}
@@ -283,9 +286,12 @@ export function LineChart({
             ))}
           </tbody>
         </table>
-        <div className="hd-chart-axis" aria-hidden="true">
+        <div className="hd-chart-axis" style={{ height }} aria-hidden="true">
+          <span className="sizer">{num.format(top)}</span>
           {ticks.map((t) => (
-            <span key={t}>{num.format(t)}</span>
+            <span key={t} style={{ bottom: `${(t / top) * 100}%` }}>
+              {num.format(t)}
+            </span>
           ))}
         </div>
         {/* biome-ignore lint/a11y/useSemanticElements: o fieldset não é um gráfico */}
