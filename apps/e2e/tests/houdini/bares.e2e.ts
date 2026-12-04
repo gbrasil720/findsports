@@ -28,37 +28,40 @@ test('admin busca um bar e vê plano, situação e o link do Stripe', async ({
   await page.goto('/houdini/bares')
   const search = page.getByLabel('Buscar bar')
   const panel = page.getByRole('complementary', { name: 'Bar escolhido' })
+  const rows = page.getByRole('list', { name: 'Bares' }).getByRole('button')
+  const nameOf = (barId: string) => `Bar E2E ${barId.slice(0, 8)}`
 
   // Pelo e-mail do dono, que é o caminho do suporte.
   await search.fill(active.user.email)
-  const row = page.getByRole('row').filter({ hasText: active.user.email })
-  await expect(row).toHaveCount(1)
-  // O cabeçalho e a linha do bar: a busca não traz outro.
-  await expect(page.getByRole('row')).toHaveCount(2)
-  await expect(row).toContainText('no ar')
-  await expect(row).toContainText('Pro · em dia')
-  await expect(row).toContainText('pro · active')
-  await expect(panel).toContainText(active.barId)
-  await expect(
-    panel.getByRole('link', { name: 'Abrir no Stripe' })
-  ).toHaveAttribute(
+  await expect(rows).toHaveCount(1)
+  const row = rows.filter({ hasText: nameOf(active.barId) })
+  await expect(row).toContainText('Pro')
+  await expect(row).toContainText('cartão')
+  // A ficha abre ao lado, sem trocar de página.
+  await expect(panel).toContainText(nameOf(active.barId))
+  await expect(panel).toContainText('No ar · Pro')
+  await expect(panel.getByRole('link', { name: 'Stripe' })).toHaveAttribute(
     'href',
     `https://dashboard.stripe.com/test/subscriptions/${stripeId}`
   )
 
   // Pelo id: teste vencido não dá plano, por mais que a linha diga Elite.
   await search.fill(expired.barId)
-  const expiredRow = page
-    .getByRole('row')
-    .filter({ hasText: expired.user.email })
+  const expiredRow = rows.filter({ hasText: nameOf(expired.barId) })
   await expect(expiredRow).toHaveCount(1)
   await expect(row).toHaveCount(0)
-  await expect(expiredRow).toContainText('Sem plano · Trial encerrado')
-  await expect(expiredRow).toContainText('sem assinatura')
-  await expect(panel).toContainText(expired.barId)
-  await expect(
-    panel.getByRole('link', { name: 'Abrir no Stripe' })
-  ).toHaveCount(0)
+  await expect(expiredRow).toContainText('Sem plano')
+  await expect(expiredRow).toContainText('teste acabou')
+  await expect(panel).toContainText(nameOf(expired.barId))
+  await expect(panel.getByRole('link', { name: 'Stripe' })).toHaveCount(0)
+
+  // Os filtros contam a mesma busca: o vencido está em teste e no ar.
+  await expect(page.getByRole('button', { name: /^Em teste/ })).toContainText(
+    '1'
+  )
+  await page.getByRole('button', { name: /^Pagando/ }).press('Enter')
+  await expect(rows).toHaveCount(0)
+  await expect(page.getByText('Nenhum bar encontrado.')).toBeVisible()
 })
 
 test('ficha: rascunho aparece marcado em Jogos e fica fora das contagens', async ({
