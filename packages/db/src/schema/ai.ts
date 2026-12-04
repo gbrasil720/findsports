@@ -8,7 +8,8 @@ import {
   pgTable,
   smallint,
   text,
-  timestamp
+  timestamp,
+  uniqueIndex
 } from 'drizzle-orm/pg-core'
 import { user } from './auth'
 import { bar, event } from './platform'
@@ -152,4 +153,49 @@ export const aiProposal = pgTable(
       .notNull()
   },
   (table) => [index('ai_proposal_run_idx').on(table.runId)]
+)
+
+/**
+ * Exceção da IA para uma pessoa numa função (redesign do Houdini): desligar
+ * a IA (`off`) ou fixar o braço do teste (`variant`, com o braço em
+ * `variant`). Quem lê: o sorteio do braço (chat e recomendador) e o `runAi`.
+ * Quem tem exceção no período sai da comparação do teste no relatório.
+ *
+ * Remover não apaga: grava `revoked_at`, para o relatório saber que a pessoa
+ * teve exceção naquele período. Uma viva por pessoa e função (criar outra
+ * encerra a anterior). Prazo nulo é "sem prazo".
+ */
+export const aiOverride = pgTable(
+  'ai_override',
+  {
+    id: text('id')
+      .primaryKey()
+      .$defaultFn(() => crypto.randomUUID()),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    feature: text('feature', { enum: ['chat', 'recommender'] }).notNull(),
+    rule: text('rule', { enum: ['off', 'variant'] }).notNull(),
+    // O braço fixo ("a", "b" no chat; "a", "c" no recomendador). Nulo no `off`.
+    variant: text('variant'),
+    expiresAt: timestamp('expires_at', { withTimezone: true }),
+    reason: text('reason').notNull(),
+    createdBy: text('created_by').references(() => user.id, {
+      onDelete: 'set null'
+    }),
+    createdByName: text('created_by_name'),
+    revokedAt: timestamp('revoked_at', { withTimezone: true }),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull()
+  },
+  (table) => [
+    uniqueIndex('ai_override_live_idx')
+      .on(table.userId, table.feature)
+      .where(sql`${table.revokedAt} IS NULL`),
+    check(
+      'ai_override_variant',
+      sql`(${table.rule} = 'off' AND ${table.variant} IS NULL) OR (${table.rule} = 'variant' AND ${table.variant} IN ('a', 'b', 'c'))`
+    )
+  ]
 )
