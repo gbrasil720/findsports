@@ -63,6 +63,14 @@ const rows = (page: Page, bar: string, sub = '') =>
 const item = (page: Page, what: string, bar: string) =>
   page.getByRole('region', { name: `${what} de ${bar}` })
 
+/**
+ * No celular o item decidido abre o próximo por cima da fila, que fica
+ * inerte: volta à fila como a pessoa faria. No computador, Esc não faz nada.
+ */
+async function backToQueue(page: Page) {
+  await page.keyboard.press('Escape')
+}
+
 async function reject(
   page: Page,
   region: ReturnType<typeof item>,
@@ -75,6 +83,8 @@ async function reject(
   if (preset) await form.getByRole('button', { name: preset }).press('Enter')
   if (reason) await form.getByLabel(/^Motivo/).fill(reason)
   await form.getByRole('button', { name: /^Recusar / }).press('Enter')
+  // A recusa gravou e o formulário fechou: o Esc seguinte volta à fila.
+  await expect(form).toHaveCount(0)
 }
 
 test('aprova a capa, recusa uma foto e a descrição com motivo', async ({
@@ -91,6 +101,7 @@ test('aprova a capa, recusa uma foto e a descrição com motivo', async ({
   await expect(photo).toContainText('“O telão do salão”')
 
   await photo.getByRole('button', { name: /^Aprovar/ }).press('Enter')
+  await backToQueue(page)
   await expect(rows(page, bar.name, 'Foto')).toHaveCount(1)
   await expect
     .poll(async () => {
@@ -107,6 +118,7 @@ test('aprova a capa, recusa uma foto e a descrição com motivo', async ({
     item(page, 'foto', bar.name),
     'Parece imagem de banco, não do bar'
   )
+  await backToQueue(page)
   await expect(rows(page, bar.name, 'Foto')).toHaveCount(0)
 
   await rows(page, bar.name, 'Descrição').press('Enter')
@@ -120,6 +132,7 @@ test('aprova a capa, recusa uma foto e a descrição com motivo', async ({
     undefined,
     'Não dá para confirmar o tamanho do telão.'
   )
+  await backToQueue(page)
   await expect(rows(page, bar.name)).toHaveCount(0)
 
   const [rejected] = await query(
@@ -207,6 +220,7 @@ test('comentário da avaliação: aprova um, recusa outro com motivo (WEB-451)',
       await expect(comment).toContainText('não verificada')
       await reject(page, comment, 'Tem dado pessoal')
     }
+    await backToQueue(page)
     await expect(rows(page, name)).toHaveCount(left)
   }
 
