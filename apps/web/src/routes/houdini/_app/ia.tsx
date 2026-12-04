@@ -2218,8 +2218,8 @@ function OverrideDialog({
       onClose={onClose}
     >
       <form
-        className="hd-ia-dlg"
         method="post"
+        className="hd-ia-dlg"
         onSubmit={(event) => {
           event.preventDefault()
           if (!valid || create.isPending) return
