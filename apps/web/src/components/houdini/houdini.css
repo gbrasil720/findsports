@@ -2947,6 +2947,497 @@ a.hd-row + a.hd-row {
   }
 }
 
+/* ---------- Jogos (redesign) ---------- */
+
+/* Filtros em pílulas soltas, cada uma com o número; a escolhida em tinta. */
+.hd-chips {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.hd-chips button {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--hd-card);
+  box-shadow: inset 0 0 0 1px var(--hd-line2);
+  color: var(--hd-fg);
+  font: 500 14px / 1 var(--hd-sans);
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    transform 120ms var(--hd-ease);
+}
+
+.hd-chips button .hd-mono {
+  font-size: 12px;
+  color: var(--hd-muted);
+}
+
+.hd-chips button[aria-pressed="true"] {
+  background: var(--hd-fg);
+  color: var(--hd-bg);
+  box-shadow: none;
+  font-weight: 600;
+}
+
+.hd-chips button[aria-pressed="true"] .hd-mono {
+  color: inherit;
+  opacity: 0.7;
+}
+
+.hd-chips button:active {
+  transform: scale(0.97);
+}
+
+.hd-jg-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 304px;
+  align-items: start;
+  gap: 36px;
+}
+
+.hd-jg-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.hd-jg-main .hd-search {
+  flex: none;
+}
+
+.hd-jg-groups {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hd-jg-day {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 0 4px 10px;
+}
+
+.hd-jg-day h2 {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hd-jg-day span {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-jg-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-jg-rows button {
+  display: grid;
+  grid-template-columns: 50px minmax(0, 1fr) minmax(0, 190px) 40px;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hd-jg-rows .when {
+  font-size: 14px;
+}
+
+.hd-jg-rows .what {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.hd-jg-rows .what b {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-jg-rows small {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-jg-rows small > * + *::before {
+  content: "·";
+  margin: 0 5px;
+  color: var(--hd-muted);
+}
+
+.hd-jg-rows .live {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--hd-live-text);
+  font-weight: 500;
+}
+
+.hd-jg-rows .live .hd-dot {
+  width: 6px;
+  height: 6px;
+  box-shadow: none;
+}
+
+.hd-jg-rows .warn {
+  color: var(--hd-sand-text);
+  font-weight: 500;
+}
+
+.hd-jg-rows .bar {
+  font-size: 13.5px;
+  color: var(--hd-body);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-jg-rows .going {
+  font-size: 14px;
+  text-align: right;
+}
+
+.hd-jg .is-narrow,
+.hd-jg-ficha-top {
+  display: none;
+}
+
+/* Ficha ao lado: sem cartão, colada no topo ao rolar a lista. */
+.hd-jg-ficha {
+  position: sticky;
+  top: calc(env(safe-area-inset-top, 0px) + 20px);
+  min-width: 0;
+}
+
+.hd-jg-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.hd-jg-panel-hd {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.hd-jg-panel-hd h2 {
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hd-jg-panel-hd p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--hd-body);
+}
+
+.hd-jg-bar-link {
+  flex: none;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--hd-fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hd-jg-warn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--hd-alert-bg);
+  color: var(--hd-fg);
+}
+
+.hd-jg-warn b {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.hd-jg-warn p {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--hd-body);
+}
+
+.hd-jg-nums {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: 0;
+  border-radius: 14px;
+  box-shadow: inset 0 0 0 1px var(--hd-line);
+  background: var(--hd-card);
+}
+
+.hd-jg-nums > div {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px;
+}
+
+.hd-jg-nums > div + div {
+  border-left: 1px solid var(--hd-line);
+}
+
+.hd-jg-nums dt {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-jg-nums dd {
+  margin: 0;
+  font: 500 20px / 1 var(--hd-mono);
+}
+
+.hd-jg-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.hd-jg-form h3 {
+  font-size: 14.5px;
+  font-weight: 600;
+}
+
+.hd-jg-when .hd-input {
+  padding-inline: 10px;
+}
+
+.hd-jg-when {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.hd-jg-save {
+  display: contents;
+}
+
+.hd-jg-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--hd-line);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-chips button:not([aria-pressed="true"]):hover {
+    background: var(--hd-hover);
+  }
+
+  .hd-jg-rows > li:not([aria-selected="true"]):hover {
+    background: var(--hd-card-2);
+  }
+
+  .hd-jg-bar-link:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Sem lugar para as duas colunas: a ficha abre por cima, como no celular. */
+@media (max-width: 1100px) {
+  .hd-jg-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hd-jg-ficha {
+    display: none;
+  }
+
+  /* Nada aberto: o primeiro da lista não fica marcado. */
+  .hd-jg-groups:not(.is-picked) .hd-jg-rows > [aria-selected="true"] {
+    background: var(--hd-card);
+  }
+
+  .hd-jg-ficha[data-open] {
+    position: fixed;
+    z-index: 40;
+    inset: 0;
+    display: block;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    background: var(--hd-bg);
+  }
+
+  .hd-jg-ficha-top {
+    position: sticky;
+    z-index: 1;
+    top: 0;
+    display: flex;
+    align-items: center;
+    min-height: 52px;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) 16px 4px;
+    background: var(--hd-rail);
+    border-bottom: 1px solid var(--hd-line);
+  }
+
+  .hd-jg-ficha-top .hd-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--hd-fg);
+    font: 600 15px var(--hd-sans);
+    cursor: pointer;
+  }
+
+  .hd-jg-ficha .hd-jg-panel {
+    max-width: 560px;
+    padding: 20px 16px 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .hd-jg .is-wide {
+    display: none;
+  }
+
+  .hd-jg .is-narrow {
+    display: inline;
+  }
+
+  .hd-jg-rows small.is-narrow {
+    display: flex;
+  }
+
+  .hd-jg-rows button {
+    grid-template-columns: 50px minmax(0, 1fr) auto;
+    align-items: start;
+    min-height: 60px;
+    padding: 10px 14px;
+  }
+
+  .hd-jg-rows .when {
+    padding-top: 1px;
+  }
+
+  .hd-jg-rows .bar {
+    display: none;
+  }
+
+  .hd-jg-panel-hd {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .hd-jg-warn .hd-btn {
+    align-self: stretch;
+    min-height: 48px;
+  }
+
+  /* Números em linhas: rótulo à esquerda, número à direita. */
+  .hd-jg-nums {
+    grid-template-columns: 1fr;
+    border-radius: 0;
+    box-shadow: none;
+    background: none;
+    border-top: 1px solid var(--hd-line);
+  }
+
+  .hd-jg-nums > div {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 44px;
+    padding: 0;
+    border-bottom: 1px solid var(--hd-line);
+  }
+
+  .hd-jg-nums > div + div {
+    border-left: 0;
+  }
+
+  .hd-jg-nums dt {
+    font-size: 14px;
+    color: var(--hd-body);
+  }
+
+  .hd-jg-nums dd {
+    font-size: 15px;
+  }
+
+  .hd-jg-when {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hd-jg-when > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .hd-jg-actions {
+    flex-direction: column;
+    border-top: 0;
+    padding-top: 0;
+  }
+
+  .hd-jg-actions .hd-btn {
+    min-height: 48px;
+  }
+
+  /* Salvar fica no pé da tela, sempre à mão. */
+  .hd-jg-save {
+    position: sticky;
+    bottom: 0;
+    display: flex;
+    margin: 8px -16px 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+    background: var(--hd-bg);
+    border-top: 1px solid var(--hd-line);
+  }
+
+  .hd-jg-save .hd-btn {
+    flex: 1;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hd-skeleton {
     animation: none;
