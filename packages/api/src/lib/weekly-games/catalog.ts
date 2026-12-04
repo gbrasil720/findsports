@@ -67,42 +67,78 @@ const DEFAULT_CHAMPIONSHIPS = [
 
 type Scope = { sportId: string; championship: string }
 
+/** Um campeonato do escopo e por que ele entrou: bares que o passaram, ou da lista de sempre. */
+export type ScopeItem = Scope & { sport: string; bars: number; always: boolean }
+
 export async function readScope(
   now: Date
-): Promise<{ scope: Scope[]; futebolId: string | null }> {
-  const { rows } = await db.execute<Scope & { bars: number }>(sql`
-    SELECT e.sport_id AS "sportId",
+): Promise<{ scope: ScopeItem[]; futebolId: string | null }> {
+  const { rows } = await db.execute<
+    Scope & { sport: string; bars: number }
+  >(sql`
+    SELECT e.sport_id AS "sportId", s.name AS sport,
       mode() WITHIN GROUP (ORDER BY e.championship) AS championship,
       count(DISTINCT e.bar_id)::int AS bars
     FROM event e
     JOIN bar b ON b.id = e.bar_id
+    JOIN sport s ON s.id = e.sport_id
     WHERE b.is_active
       AND e.published_at IS NOT NULL
       AND e.starts_at >= ${utcNowSql(now)} - make_interval(days => ${SCOPE_DAYS})
-    GROUP BY e.sport_id, search_normalize(e.championship)
+    GROUP BY e.sport_id, s.name, search_normalize(e.championship)
     ORDER BY bars DESC, championship
     LIMIT ${MAX_CHAMPIONSHIPS}
   `)
-  const { rows: futebol } = await db.execute<{ id: string }>(
-    sql`SELECT id FROM sport WHERE slug = 'futebol'`
+  const { rows: futebol } = await db.execute<{ id: string; name: string }>(
+    sql`SELECT id, name FROM sport WHERE slug = 'futebol'`
   )
-  const defaults = futebol[0]
-    ? DEFAULT_CHAMPIONSHIPS.map((championship) => ({
-        sportId: futebol[0]?.id as string,
-        championship
-      }))
-    : []
-  const seen = new Set<string>()
-  const scope = [...rows, ...defaults]
-    .filter(({ sportId, championship }) => {
-      const k = `${sportId}|${fold(championship)}`
-      if (seen.has(k)) return false
-      seen.add(k)
-      return true
-    })
-    .slice(0, MAX_CHAMPIONSHIPS)
-    .map(({ sportId, championship }) => ({ sportId, championship }))
-  return { scope, futebolId: futebol[0]?.id ?? null }
+  const byKey = new Map<string, ScopeItem>()
+  const keyOf = (s: Scope) => `${s.sportId}|${fold(s.championship)}`
+  for (const r of rows)
+    if (!byKey.has(keyOf(r))) byKey.set(keyOf(r), { ...r, always: false })
+  const f = futebol[0]
+  if (f)
+    for (const championship of DEFAULT_CHAMPIONSHIPS) {
+      const item = { sportId: f.id, championship }
+      const known = byKey.get(keyOf(item))
+      if (known) known.always = true
+      else
+        byKey.set(keyOf(item), {
+          ...item,
+          sport: f.name,
+          bars: 0,
+          always: true
+        })
+    }
+  return {
+    scope: [...byKey.values()].slice(0, MAX_CHAMPIONSHIPS),
+    futebolId: f?.id ?? null
+  }
+}
+
+/**
+ * O resultado de um campeonato numa montagem da semana, gravado no
+ * `job_run.result` (`byChampionship`) para o Houdini dizer onde a busca falhou.
+ */
+export type ChampionshipRun = {
+  sportId: string
+  sport: string
+  championship: string
+  /** Bares no ar que passaram o campeonato nas últimas 8 semanas. */
+  bars: number
+  /** Da lista de sempre (Série A, Copa do Brasil, Libertadores). */
+  always: boolean
+  /** O football-data cobre a liga (data e hora certas, sem canal). */
+  footballData: boolean
+  /** Jogos do campeonato no catálogo depois de juntar as fontes. */
+  games: number
+  /** Jogos que a busca achou (antes de juntar), sem os do football-data. */
+  searchGames: number
+  /** Páginas baixadas e as puladas (robots.txt, PDF, erro). */
+  pages: number
+  skippedPages: number
+  /** A primeira falha anotada no campeonato. */
+  error: string | null
 }
 
 /** Gasto do mês de Brasília desta rotina, em US$. */
@@ -144,8 +180,11 @@ async function matchTeams(sportId: string, names: string[]) {
   return new Map(rows.map((r) => [r.q, { id: r.id, name: r.name }]))
 }
 
+/** O jogo tem a fonte `houdini`: canal conferido à mão, que a rotina não regrava. */
+const checkedByHand = sql`${weeklyGame.sources} @> '[{"kind":"houdini"}]'::jsonb`
+
 /** Grava os jogos da semana. Mesmo jogo regravado mantém o id e, sem canal novo, o canal que tinha. */
-async function saveCatalog(weekStart: string, games: MergedGame[]) {
+export async function saveCatalog(weekStart: string, games: MergedGame[]) {
   let saved = 0
   for (const sportId of new Set(games.map((g) => g.sportId))) {
     const ofSport = games.filter((g) => g.sportId === sportId)
@@ -191,9 +230,11 @@ async function saveCatalog(weekStart: string, games: MergedGame[]) {
           homeTeamId: sql`excluded.home_team_id`,
           awayTeamId: sql`excluded.away_team_id`,
           startsAt: sql`excluded.starts_at`,
-          channels: sql`CASE WHEN cardinality(excluded.channels) > 0 THEN excluded.channels ELSE ${weeklyGame.channels} END`,
-          channelConfirmed: sql`CASE WHEN cardinality(excluded.channels) > 0 THEN excluded.channel_confirmed ELSE ${weeklyGame.channelConfirmed} END`,
-          sources: sql`excluded.sources`,
+          // O que o Houdini conferiu à mão (`confirmWeeklyGameChannels`)
+          // fica: a busca de novo não troca canal nem fonte.
+          channels: sql`CASE WHEN ${checkedByHand} THEN ${weeklyGame.channels} WHEN cardinality(excluded.channels) > 0 THEN excluded.channels ELSE ${weeklyGame.channels} END`,
+          channelConfirmed: sql`CASE WHEN ${checkedByHand} THEN ${weeklyGame.channelConfirmed} WHEN cardinality(excluded.channels) > 0 THEN excluded.channel_confirmed ELSE ${weeklyGame.channelConfirmed} END`,
+          sources: sql`CASE WHEN ${checkedByHand} THEN ${weeklyGame.sources} ELSE excluded.sources END`,
           updatedAt: sql`now()`
         }
       })
@@ -220,6 +261,10 @@ export type WeeklyGamesResult =
       budgetUsd: number
       stoppedByBudget: boolean
       errors: string[]
+      /** Todas as falhas anotadas; `errors` guarda só as 5 primeiras. */
+      errorCount: number
+      /** Só na montagem (`catalog`); a procura de canal não passa por campeonato. */
+      byChampionship: ChampionshipRun[]
     }
 
 /**
@@ -273,13 +318,21 @@ export async function runWeeklyGames(
     pages: 0,
     skippedPages: 0,
     extractions: 0,
-    errors: [] as string[]
+    errors: [] as string[],
+    errorCount: 0
   }
   const note = (error: unknown) => {
     if (error instanceof BudgetStop) throw error
+    stats.errorCount++
     if (stats.errors.length < 5)
       stats.errors.push((error as Error).message.slice(0, 200))
   }
+  /** O que cada campeonato rendeu nesta montagem (`byChampionship`). */
+  type Tally = Pick<
+    ChampionshipRun,
+    'pages' | 'skippedPages' | 'searchGames' | 'error'
+  >
+  const tallies = new Map<string, Tally>()
 
   const outcome = await runAi(
     {
@@ -340,15 +393,20 @@ export async function runWeeklyGames(
         query: string,
         scope: Scope,
         days: readonly string[],
-        pages: number
+        pages: number,
+        tally?: Tally
       ) => {
         const out: FoundGame[] = []
         let used = 0
         for (const hit of await search(query)) {
           if (used >= pages) break
           const page = await read(hit.url)
-          if (!page) continue
+          if (!page) {
+            if (tally) tally.skippedPages++
+            continue
+          }
           used++
+          if (tally) tally.pages++
           try {
             for (const g of await extract(
               page,
@@ -359,7 +417,8 @@ export async function runWeeklyGames(
               const startsAt = brasiliaStart(g.day, g.time)
               if (!startsAt) continue
               out.push({
-                ...scope,
+                sportId: scope.sportId,
+                championship: scope.championship,
                 name: g.name,
                 day: g.day,
                 startsAt,
@@ -369,8 +428,11 @@ export async function runWeeklyGames(
             }
           } catch (error) {
             note(error)
+            if (tally && !tally.error)
+              tally.error = (error as Error).message.slice(0, 200)
           }
         }
+        if (tally) tally.searchGames += out.length
         return out
       }
       /** "Onde assistir" de um jogo só; devolve as fontes que trouxeram canal. */
@@ -395,11 +457,13 @@ export async function runWeeklyGames(
 
       let stopped = false
       let games: MergedGame[] = []
-      let championships = 0
+      let scope: ScopeItem[] = []
+      let covered = new Set<string>()
       try {
         if (mode === 'catalog') {
-          const { scope, futebolId: futebol } = await readScope(now)
-          championships = scope.length
+          const scoped = await readScope(now)
+          scope = scoped.scope
+          const futebol = scoped.futebolId
           const found: FoundGame[] = []
           if (env.FOOTBALL_DATA_API_KEY && futebol) {
             const codes = footballDataCodes(
@@ -407,6 +471,7 @@ export async function runWeeklyGames(
                 .filter((s) => s.sportId === futebol)
                 .map((s) => s.championship)
             )
+            covered = new Set(codes.values())
             try {
               const fixtures = await footballDataFixtures(
                 env.FOOTBALL_DATA_API_KEY,
@@ -429,15 +494,24 @@ export async function runWeeklyGames(
             }
           }
           const range = `${dayMonth(week.days[0] as string)} a ${dayMonth(week.days[6] as string)}`
-          for (const s of scope)
+          for (const s of scope) {
+            const tally: Tally = {
+              pages: 0,
+              skippedPages: 0,
+              searchGames: 0,
+              error: null
+            }
+            tallies.set(s.championship, tally)
             found.push(
               ...(await searchAndExtract(
                 `${s.championship} jogos desta semana onde assistir ${range} ${week.monday.slice(0, 4)}`,
                 s,
                 week.days,
-                PAGES_PER_CHAMPIONSHIP
+                PAGES_PER_CHAMPIONSHIP,
+                tally
               ))
             )
+          }
           games = mergeGames(found)
           const missing = games
             .filter((g) => !g.channels.length && g.startsAt > now)
@@ -453,6 +527,7 @@ export async function runWeeklyGames(
               and(
                 eq(weeklyGame.weekStart, week.monday),
                 sql`cardinality(${weeklyGame.channels}) = 0`,
+                sql`NOT ${checkedByHand}`,
                 sql`${weeklyGame.startsAt} > ${utcNowSql(now)}`
               )
             )
@@ -487,9 +562,29 @@ export async function runWeeklyGames(
         mode === 'catalog'
           ? await saveCatalog(week.monday, games)
           : await saveChannels(games)
+      const byChampionship: ChampionshipRun[] = scope.map((s) => ({
+        sportId: s.sportId,
+        sport: s.sport,
+        championship: s.championship,
+        bars: s.bars,
+        always: s.always,
+        footballData: covered.has(s.championship),
+        games: games.filter(
+          (g) =>
+            g.sportId === s.sportId &&
+            fold(g.championship) === fold(s.championship)
+        ).length,
+        ...(tallies.get(s.championship) ?? {
+          pages: 0,
+          skippedPages: 0,
+          searchGames: 0,
+          error: null
+        })
+      }))
       return {
         value: {
-          championships,
+          championships: scope.length,
+          byChampionship,
           games: saved,
           withChannel: games.filter((g) => g.channels.length).length,
           confirmed: games.filter((g) => g.channelConfirmed).length
@@ -513,7 +608,8 @@ export async function runWeeklyGames(
     monthUsd: Number(budget.monthUsd.toFixed(4)),
     budgetUsd: config.monthlyBudgetUsd,
     stoppedByBudget: outcome.status === 'stopped',
-    errors: stats.errors
+    errors: stats.errors,
+    errorCount: stats.errorCount
   }
 }
 
