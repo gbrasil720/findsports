@@ -28,7 +28,7 @@ const HISTORY_DAYS = 56
 const CANDIDATE_LIMIT = 300
 
 /** O jogo `e` é o jogo do catálogo `w`: mesmo início e mesmo título ou time. */
-const sameGame: SQL = sql`
+export const sameGame: SQL = sql`
   e.starts_at = w.starts_at AND (
     ${gameTitle({
       id: sql`e.id`,
