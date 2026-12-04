@@ -64,18 +64,19 @@ test('bar que não registra os códigos aparece no alerta', async ({ page }) => 
   const below = await barWithUnregisteredGames(2)
 
   await page.goto('/houdini/fantasmas')
-  const alert = page.getByRole('article').filter({
-    has: page.getByRole('heading', { name: flagged, exact: true })
-  })
-  await expect(alert).toContainText('3 jogos com “foi, mas não registrou”')
-  // As quatro leituras do cruzamento: só a do bar que não registra conta.
-  await expect(alert.getByRole('img')).toHaveAttribute(
+  const row = page.getByRole('link').filter({ hasText: flagged })
+  await expect(row).toContainText('3 jogos em que foi e não registrou')
+  await expect(page.getByRole('link').filter({ hasText: below })).toHaveCount(0)
+
+  // A ficha: as quatro leituras do cruzamento, só a do bar que não registra conta.
+  await row.click()
+  const ficha = page.getByRole('region', { name: 'Ficha do bar' })
+  await expect(ficha.getByRole('heading', { name: flagged })).toBeVisible()
+  await expect(ficha.getByRole('img')).toHaveAttribute(
     'aria-label',
-    'Presença confiável: 0, Bar não registra: 3, Código queimado: 0, No-show: 0'
+    'Bar não registra: 3, Presença confiável: 0, No-show: 0, Código queimado: 0'
   )
-  await expect(
-    page.getByRole('heading', { name: below, exact: true })
-  ).toHaveCount(0)
+  await expect(ficha).toContainText('aponta padrão, não prova')
 })
 
 test('jogo com códigos e nenhum validado aparece sem resposta do torcedor', async ({
@@ -112,9 +113,12 @@ test('jogo com códigos e nenhum validado aparece sem resposta do torcedor', asy
   }
 
   await page.goto('/houdini/fantasmas')
-  const alert = page.getByRole('article').filter({
-    has: page.getByRole('heading', { name, exact: true })
-  })
-  await expect(alert).toContainText('Jogo sem validar')
-  await expect(alert).toContainText('5 códigos, nenhum validado')
+  const row = page.getByRole('link').filter({ hasText: name })
+  await expect(row).toContainText('1 jogo com 5 códigos e nenhum validado')
+  await row.click()
+  const ficha = page.getByRole('region', { name: 'Ficha do bar' })
+  await expect(ficha.getByRole('heading', { name })).toBeVisible()
+  await expect(
+    ficha.getByRole('row').filter({ hasText: 'Jogo sem validar' })
+  ).toContainText('5 códigos')
 })
