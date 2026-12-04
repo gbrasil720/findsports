@@ -11,12 +11,15 @@ export function HoldButton({
   busyLabel,
   busy = false,
   disabled = false,
+  block = true,
   onConfirm
 }: {
   label: string
   busyLabel?: string
   busy?: boolean
   disabled?: boolean
+  /** Ocupa a largura toda (padrão) ou fica do tamanho do rótulo. */
+  block?: boolean
   onConfirm: () => void
 }) {
   const [progress, setProgress] = useState(0)
@@ -52,7 +55,9 @@ export function HoldButton({
   return (
     <button
       type="button"
-      className="hd-btn hd-btn-danger is-block"
+      className={
+        block ? 'hd-btn hd-btn-danger is-block' : 'hd-btn hd-btn-danger'
+      }
       disabled={busy || disabled}
       style={{ touchAction: 'none' }}
       onPointerDown={start}
