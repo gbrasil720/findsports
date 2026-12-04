@@ -451,3 +451,30 @@ integrationTest('quem chegou a um limite hoje, qual e quando', async () => {
     await s.cleanup()
   }
 })
+
+integrationTest(
+  'duas exceções ao mesmo tempo para a mesma pessoa: as duas gravam, fica uma viva',
+  async () => {
+    const s = await seed(1)
+    const [pessoa] = s.ids as [string]
+    try {
+      const create = (reason: string) =>
+        s.admin.houdini.ia.createOverride({
+          userId: pessoa,
+          feature: 'chat',
+          rule: 'off',
+          days: 7,
+          reason
+        })
+      await Promise.all([create('primeira'), create('segunda')])
+      const rows = await s.db
+        .select({ revokedAt: aiOverride.revokedAt })
+        .from(aiOverride)
+        .where(eq(aiOverride.userId, pessoa))
+      expect(rows).toHaveLength(2)
+      expect(rows.filter((r) => r.revokedAt === null)).toHaveLength(1)
+    } finally {
+      await s.cleanup()
+    }
+  }
+)

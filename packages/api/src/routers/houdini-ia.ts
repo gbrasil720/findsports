@@ -780,6 +780,11 @@ export const houdiniIaRouter = router({
         : null
       const variant = input.rule === 'variant' ? (input.variant ?? null) : null
       return db.transaction(async (tx) => {
+        // Uma exceção por pessoa e função: duas criações ao mesmo tempo saem
+        // uma depois da outra, e a segunda revoga a primeira.
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext(${`ai_override:${target.id}:${input.feature}`}))`
+        )
         const [previous] = await tx
           .update(aiOverride)
           .set({ revokedAt: now })
