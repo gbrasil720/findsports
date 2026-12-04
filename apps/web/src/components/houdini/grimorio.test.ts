@@ -84,7 +84,12 @@ group('antes e depois', () => {
       entry({
         kind: 'ai.override',
         targetLabel: 'Camila Rocha',
-        after: { feature: 'chat', rule: 'variant', variant: 'a', expiresAt: null },
+        after: {
+          feature: 'chat',
+          rule: 'variant',
+          variant: 'a',
+          expiresAt: null
+        },
         detail: { reason: 'lenta' }
       })
     )
@@ -97,7 +102,12 @@ group('antes e depois', () => {
       entry({
         kind: 'ai.override',
         targetLabel: 'Camila Rocha',
-        after: { feature: 'recommender', rule: 'off', variant: null, expiresAt: null }
+        after: {
+          feature: 'recommender',
+          rule: 'off',
+          variant: null,
+          expiresAt: null
+        }
       })
     )
     expect(off.text).toBe('desligou a IA de Camila Rocha no recomendador')

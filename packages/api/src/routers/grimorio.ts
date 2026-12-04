@@ -37,7 +37,7 @@ export const grimorioRouter = router({
           .enum(['user', 'bar', 'event', 'config', 'job', 'weekly_game'])
           .optional(),
         targetId: z.string().max(255).optional(),
-        /** Mais de um alvo: o filtro IA são as chaves `ai.*` dos feitiços. */
+        /** Alvos dos feitiços: o filtro IA são as chaves `ai.*`. Outros tipos passam. */
         targetIds: z.array(z.string().max(255)).max(20).optional(),
         /** Busca no alvo (e-mail, bar, chave) e em quem fez. */
         q: z.string().trim().max(120).optional(),
@@ -63,8 +63,13 @@ export const grimorioRouter = router({
             input.targetId
               ? eq(adminAction.targetId, input.targetId)
               : undefined,
+            // O alvo só restringe os feitiços: o filtro IA soma as exceções
+            // por pessoa (alvo = a conta) às chaves `ai.*`.
             input.targetIds?.length
-              ? inArray(adminAction.targetId, input.targetIds)
+              ? or(
+                  sql`${adminAction.kind} NOT LIKE 'config.%'`,
+                  inArray(adminAction.targetId, input.targetIds)
+                )
               : undefined,
             input.q
               ? or(
