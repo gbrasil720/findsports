@@ -267,7 +267,6 @@ function JogosPage() {
                         </span>
                       )}
                     </div>
-                    {/* biome-ignore lint/a11y/noStaticElementInteractions: o ↑↓ é dos botões de dentro; a lista só o recebe. */}
                     <ul className="hd-list hd-jg-rows" onKeyDown={onListKey}>
                       {group.games.map((game) => (
                         <GameRow
@@ -349,13 +348,8 @@ function GameRow({
     </>
   )
   return (
-    <li aria-selected={selected}>
-      <button
-        type="button"
-        data-game={game.id}
-        aria-current={selected || undefined}
-        onClick={onPick}
-      >
+    <li aria-current={selected || undefined}>
+      <button type="button" data-game={game.id} onClick={onPick}>
         <span className="when hd-mono">{brt(game.startsAt).time}</span>
         <span className="what">
           <b>{gameTitle(game)}</b>
