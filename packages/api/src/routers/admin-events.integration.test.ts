@@ -1,5 +1,7 @@
 import { expect, test } from 'bun:test'
 import { eq } from '@findsports_oficial/db'
+import { barCommercialEvent } from '@findsports_oficial/db/schema/analytics'
+import { attendance } from '@findsports_oficial/db/schema/attendance'
 import {
   event,
   eventParticipants,
@@ -147,6 +149,60 @@ integrationTest('avisos: duplicado e texto livre', async () => {
     await ctx.cleanup()
   }
 })
+
+integrationTest(
+  'vão, interessados pelo jogo e o número de cada filtro',
+  async () => {
+    const ctx = await seed()
+    try {
+      const game = await ctx.addGame({}, [ctx.fla, ctx.vasco])
+      const other = await ctx.addGame(
+        { startsAt: new Date(ctx.startsAt.getTime() + 3_600_000) },
+        [ctx.fla, ctx.vasco]
+      )
+      await ctx.db
+        .insert(attendance)
+        .values({ userId: ctx.fanId, eventId: game })
+      const now = new Date()
+      const day = now.toISOString().slice(0, 10)
+      const action = (
+        type: 'whatsapp_opened' | 'directions_opened' | 'profile_view',
+        sourceEventId: string | null,
+        actorUserId = ctx.fanId
+      ) => ({
+        barId: ctx.barId,
+        actorUserId,
+        type,
+        sourceEventId,
+        occurredAt: now,
+        commercialDay: day
+      })
+      await ctx.db.insert(barCommercialEvent).values([
+        // A mesma pessoa por dois caminhos conta uma vez.
+        action('whatsapp_opened', game),
+        action('directions_opened', game),
+        action('whatsapp_opened', game, ctx.ownerId),
+        // Abrir o bar não é interesse, nem a ação sem jogo ou de outro jogo.
+        action('profile_view', game, ctx.ownerId),
+        action('whatsapp_opened', null),
+        action('whatsapp_opened', other)
+      ])
+
+      const result = await ctx.admin.adminEvents.list({
+        period: 'all',
+        search: ctx.token
+      })
+      const byId = new Map(result.games.map((g) => [g.id, g]))
+      expect(byId.get(game)).toMatchObject({ going: 1, interested: 2 })
+      expect(byId.get(other)).toMatchObject({ going: 0, interested: 1 })
+      // Daqui a dois dias: na semana, não hoje. Horários diferentes, sem aviso.
+      expect(result.counts).toEqual({ today: 0, week: 2, all: 2, warned: 0 })
+      expect(result.nextCursor).toBeNull()
+    } finally {
+      await ctx.cleanup()
+    }
+  }
+)
 
 integrationTest(
   'rascunho fica fora de Jogos e não faz o publicado virar duplicado',
