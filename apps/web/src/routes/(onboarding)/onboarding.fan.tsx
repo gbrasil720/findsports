@@ -47,6 +47,8 @@ export const Route = createFileRoute('/(onboarding)/onboarding/fan')({
 })
 
 const STEPS = ['Boas-vindas', 'Esportes', 'Times', 'Lugar', 'Pronto'] as const
+/** O passo de cada tela em `user.onboarding_progress`; Lugar é o `onde`. */
+const FAN_STEP_KEYS = [null, 'esportes', 'times', 'onde', 'confere'] as const
 
 const WELCOME_FEATURES: [ReactNode, string, string][] = [
   [
@@ -147,6 +149,20 @@ function FanOnboarding() {
 
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: step === 0 })
+  }, [step])
+
+  // Onde parou, para o Houdini (Pessoas): o passo e os pulados, sem o que foi
+  // escolhido. As boas-vindas não contam. Falha não atrapalha o cadastro.
+  const progress = useMutation(trpc.onboarding.saveProgress.mutationOptions())
+  // biome-ignore lint/correctness/useExhaustiveDependencies: grava ao trocar de passo
+  useEffect(() => {
+    const key = FAN_STEP_KEYS[step]
+    if (!key) return
+    progress.mutate({
+      flow: 'fan',
+      step: key,
+      skipped: step > 2 && selectedTeams.length === 0 ? ['times'] : []
+    })
   }, [step])
 
   const canAdvance = (() => {

@@ -90,6 +90,15 @@ const STEPS = [
   'Revisão'
 ] as const
 const HOURS_STEP = 3
+/** O passo de cada tela em `user.onboarding_progress`. */
+const PUB_STEP_KEYS = [
+  'boas-vindas',
+  'estabelecimento',
+  'caracteristicas',
+  'horario',
+  'rotina',
+  'revisao'
+] as const
 const ROUTINE_STEP = 4
 const REVIEW_STEP = 5
 
@@ -426,6 +435,27 @@ function PubOnboarding() {
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: step === 0 })
   }, [step])
+
+  // Onde parou, para o Houdini (Pessoas): o passo e os pulados, sem o que foi
+  // digitado. Falha não atrapalha o cadastro.
+  const progress = useMutation(trpc.onboarding.saveProgress.mutationOptions())
+  const logado = Boolean(sessao)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: grava ao trocar de passo
+  useEffect(() => {
+    if (!logado) return
+    progress.mutate({
+      flow: 'pub',
+      step: PUB_STEP_KEYS[step] ?? 'boas-vindas',
+      skipped: [
+        ...(step > 2 && amenities.length === 0 && screenCount === null
+          ? (['caracteristicas'] as const)
+          : []),
+        ...(step > HOURS_STEP && hoursCheck.valor === null
+          ? (['horario'] as const)
+          : [])
+      ]
+    })
+  }, [step, logado])
 
   const handleFieldChange = (field: string, value: string) => {
     switch (field) {
