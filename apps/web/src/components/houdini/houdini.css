@@ -2556,6 +2556,397 @@ a.hd-row + a.hd-row {
   }
 }
 
+/* ---------- Fantasmas (redesign) ---------- */
+
+.hd-gh-cols {
+  display: grid;
+  grid-template-columns: minmax(280px, 340px) minmax(0, 1fr);
+  align-items: start;
+  gap: 32px;
+}
+
+.hd-gh-list {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hd-gh-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  color: inherit;
+  border-radius: inherit;
+  transition: background-color 150ms ease;
+}
+
+.hd-gh-row .top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.hd-gh-row .name b {
+  font-weight: 600;
+}
+
+.hd-gh-row .place {
+  color: var(--hd-body);
+}
+
+.hd-gh-row .ago {
+  flex: none;
+  font: 400 12px var(--hd-mono);
+  color: var(--hd-body);
+}
+
+.hd-gh-row .why {
+  font-size: 13px;
+  color: var(--hd-body);
+}
+
+.hd-gh-rule {
+  margin: 0;
+  padding: 0 4px;
+}
+
+.hd-gh-back {
+  display: none;
+}
+
+.hd-gh-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  min-width: 0;
+}
+
+.hd-gh-fhd {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.hd-gh-fhd h2 {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hd-gh-fhd p {
+  margin: 4px 0 0;
+  font-size: 13.5px;
+  color: var(--hd-body);
+}
+
+.hd-gh-stats {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: -4px 0 0;
+  background: var(--hd-line);
+  box-shadow: inset 0 0 0 1px var(--hd-line);
+  gap: 1px;
+}
+
+.hd-gh-stats dd {
+  margin: 0;
+}
+
+.hd-gh-stats .pct {
+  font-size: 15px;
+  color: var(--hd-body);
+}
+
+.hd-gh-sec {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.hd-gh-sec h3 {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hd-gh-sec > .hd-small {
+  margin: 0;
+}
+
+.hd-gh-bars {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-gh-bars li {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(0, 1.5fr) 40px;
+  align-items: center;
+  gap: 16px;
+}
+
+.hd-gh-bars .lbl {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 14px;
+}
+
+.hd-gh-bars .lbl b {
+  font-weight: 500;
+}
+
+.hd-gh-bars .detail {
+  font-size: 12.5px;
+  color: var(--hd-body);
+}
+
+.hd-gh-bars .track {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--hd-sub);
+  overflow: hidden;
+}
+
+.hd-gh-bars .track span {
+  display: block;
+  height: 100%;
+  min-width: 10px;
+  border-radius: 999px;
+  background: var(--hd-body);
+}
+
+.hd-gh-bars [data-signal] .track span {
+  background: var(--hd-live);
+}
+
+.hd-gh-bars .n {
+  font: 400 14px var(--hd-mono);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.hd-gh-games {
+  width: 100%;
+  margin-top: 12px;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+
+.hd-gh-games th {
+  padding: 0 0 10px;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--hd-body);
+  text-align: left;
+}
+
+.hd-gh-games td {
+  padding: 12px 0;
+  border-top: 1px solid var(--hd-line);
+}
+
+.hd-gh-games :is(th, td):last-child {
+  text-align: right;
+}
+
+.hd-gh-games .day-inline {
+  display: none;
+}
+
+.hd-gh-act {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.hd-gh-act .hd-small {
+  margin: 0;
+  color: var(--hd-body);
+}
+
+.hd-gh-act .btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.hd-gh .narrow {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-gh-row:hover {
+    background: var(--hd-hover);
+  }
+}
+
+@media (max-width: 900px) {
+  .hd-gh-cols {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hd-gh[data-open="false"] .hd-list > [aria-current="true"] {
+    background: var(--hd-card);
+  }
+
+  .hd-gh[data-open="false"] .hd-gh-ficha,
+  .hd-gh[data-open="true"] .hd-gh-list,
+  .hd-gh[data-open="true"] .hd-gh-head {
+    display: none;
+  }
+
+  .hd-gh-back {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    align-self: flex-start;
+    min-height: 36px;
+    margin: -8px 0 -8px -4px;
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--hd-fg);
+  }
+}
+
+@media (max-width: 760px) {
+  .hd-main:has(.hd-gh[data-open="true"]) .hd-mtop .hd-back {
+    display: none;
+  }
+
+  .hd-gh-row .top {
+    flex-direction: column;
+    gap: 0;
+    position: relative;
+    padding-right: 52px;
+  }
+
+  .hd-gh-row .name {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .hd-gh-row .name b {
+    font-size: 15px;
+  }
+
+  .hd-gh-row .sep {
+    display: none;
+  }
+
+  .hd-gh-row .place {
+    font-size: 13px;
+  }
+
+  .hd-gh-row .ago {
+    position: absolute;
+    top: 2px;
+    right: 0;
+  }
+
+  .hd-gh-fhd .hd-link-quiet {
+    display: none;
+  }
+
+  .hd-gh-stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 0;
+    background: none;
+    box-shadow: none;
+    border-top: 1px solid var(--hd-line);
+    border-bottom: 1px solid var(--hd-line);
+    border-radius: 0;
+  }
+
+  .hd-gh-stats .hd-stat {
+    flex-direction: column-reverse;
+    justify-content: flex-end;
+    padding: 16px 0;
+    background: none;
+  }
+
+  .hd-gh-stats .num {
+    font-size: 20px;
+  }
+
+  .hd-gh-stats .n {
+    display: none;
+  }
+
+  .hd-gh-stats .pct {
+    font-size: inherit;
+    color: inherit;
+  }
+
+  .hd-gh .wide {
+    display: none;
+  }
+
+  .hd-gh .narrow {
+    display: inline;
+  }
+
+  .hd-gh-bars {
+    gap: 12px;
+    margin-top: 12px;
+  }
+
+  .hd-gh-bars li {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+  }
+
+  .hd-gh-bars .lbl {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
+  }
+
+  .hd-gh-bars .detail::before {
+    content: "· ";
+  }
+
+  .hd-gh-bars .track {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+
+  .hd-gh-games thead,
+  .hd-gh-games td.day {
+    display: none;
+  }
+
+  .hd-gh-games .day-inline {
+    display: inline;
+    color: var(--hd-body);
+  }
+
+  .hd-gh-act {
+    position: sticky;
+    bottom: calc(61px + env(safe-area-inset-bottom, 0px));
+    margin: 0 -16px -96px;
+    padding: 12px 16px 16px;
+    background: var(--hd-bg);
+    box-shadow: 0 -1px 0 var(--hd-line);
+  }
+
+  .hd-gh-act .btns {
+    flex-direction: row-reverse;
+    flex-wrap: nowrap;
+  }
+
+  .hd-gh-act .btns > * {
+    flex: 1 1 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .hd-skeleton {
     animation: none;
