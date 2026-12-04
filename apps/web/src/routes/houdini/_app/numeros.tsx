@@ -5,7 +5,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import type { inferRouterOutputs } from '@trpc/server'
 import { useState } from 'react'
 
-import { BarChart, bucket, HBars } from '@/components/houdini/charts'
+import { BarChart, bucket, HBars, LineChart } from '@/components/houdini/charts'
 import { downloadCsv, toCsv } from '@/components/houdini/csv'
 import { PageHead } from '@/components/houdini/shell'
 import { useTRPC } from '@/utils/trpc'
@@ -45,23 +45,28 @@ function originLabel(o: Numeros['origins'][number]) {
 const SERIES = [
   {
     key: 'attendances',
+    short: 'Presenças',
     title: 'Presenças marcadas',
     sub: '"Vou assistir aqui"',
     unit: 'presenças'
   },
   {
     key: 'visits',
+    short: 'Visitas',
     title: 'Visitas verificadas',
     sub: 'código validado ou check-in',
     unit: 'visitas'
   },
   {
     key: 'interest',
+    short: 'Interesse',
     title: 'Interesse nos bares',
     sub: 'rota, WhatsApp e telefone',
     unit: 'ações'
   }
 ] as const
+
+type Movimento = (typeof SERIES)[number]['key'] | 'all'
 
 function planilha(n: Numeros) {
   const rows: unknown[][] = [
@@ -90,6 +95,7 @@ function planilha(n: Numeros) {
 function NumerosPage() {
   const trpc = useTRPC()
   const [days, setDays] = useState<Days>(30)
+  const [movimento, setMovimento] = useState<Movimento>('all')
   const numbers = useQuery({
     ...trpc.houdini.numeros.overview.queryOptions({ days }),
     placeholderData: (previous) => previous
@@ -98,6 +104,7 @@ function NumerosPage() {
   // Enquanto o período novo carrega, os rótulos e a planilha são os da
   // resposta à vista, não os do botão marcado.
   const shown = n?.days ?? days
+  const single = SERIES.find((s) => s.key === movimento)
   const period = PERIODS.find((p) => p.days === shown)?.label ?? ''
 
   return (
@@ -207,30 +214,52 @@ function NumerosPage() {
             </div>
           </section>
 
-          <div className="hd-num-trio">
-            {SERIES.map((s) => (
-              <section
-                key={s.key}
-                className="hd-card"
-                aria-labelledby={`${s.key}-h`}
-              >
-                <div>
-                  <h2 id={`${s.key}-h`} className="hd-num-title">
-                    {s.title}
-                  </h2>
-                  <p className="hd-num-total">
-                    <b>{num.format(sum(n.series[s.key]))}</b> {s.sub}
-                  </p>
-                </div>
-                <BarChart
-                  points={n.series[s.key]}
-                  unit={s.unit}
-                  label={s.title}
-                  height={84}
-                />
-              </section>
-            ))}
-          </div>
+          <section className="hd-card hd-num-mov" aria-labelledby="mov-h">
+            <div className="hd-num-fans-hd">
+              <div>
+                <h2 id="mov-h" className="hd-num-title">
+                  Movimento nos bares
+                </h2>
+                <p className="hd-num-sub">
+                  {single
+                    ? `${num.format(sum(n.series[single.key]))} ${single.unit} em ${period}, ${single.sub}`
+                    : `por ${bucket(n.series.attendances).unit}, em ${period}`}
+                </p>
+              </div>
+              <fieldset className="hd-seg" aria-label="O que o gráfico mostra">
+                {[{ key: 'all', title: 'Tudo' } as const, ...SERIES].map(
+                  (s) => (
+                    <button
+                      key={s.key}
+                      type="button"
+                      aria-pressed={movimento === s.key}
+                      onClick={() => setMovimento(s.key)}
+                    >
+                      {s.key === 'all' ? s.title : s.short}
+                    </button>
+                  )
+                )}
+              </fieldset>
+            </div>
+            {single ? (
+              <BarChart
+                points={n.series[single.key]}
+                unit={single.unit}
+                label={`${single.title} por ${bucket(n.series[single.key]).unit}`}
+                height={170}
+              />
+            ) : (
+              <LineChart
+                series={SERIES.map((s) => ({
+                  key: s.key,
+                  label: s.short,
+                  points: n.series[s.key]
+                }))}
+                label={`Presenças, visitas e interesse por ${bucket(n.series.attendances).unit}`}
+                height={170}
+              />
+            )}
+          </section>
 
           <div className="hd-num-pair">
             <section className="hd-card" aria-labelledby="funil-h">
