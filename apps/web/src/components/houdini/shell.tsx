@@ -1,5 +1,10 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { Link, useNavigate, useRouterState } from '@tanstack/react-router'
+import {
+  Link,
+  useNavigate,
+  useRouter,
+  useRouterState
+} from '@tanstack/react-router'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 
 import type { HoudiniEnv } from '@/functions/houdini-gate'
@@ -255,6 +260,24 @@ export function HoudiniFrame({
   const inTab = TAB_PATHS.some(
     (tab) => here === tab || (tab !== '/houdini' && here.startsWith(`${tab}/`))
   )
+
+  // O código de cada tela do trilho desce quando o navegador fica ocioso: a
+  // primeira visita a uma aba não espera baixar a tela.
+  const router = useRouter()
+  useEffect(() => {
+    const warm = () => {
+      for (const item of HOUDINI_NAV) {
+        const route = router.routesByPath[item.to]
+        if (route) void router.loadRouteChunk(route)?.catch(() => undefined)
+      }
+    }
+    if (typeof requestIdleCallback !== 'function') {
+      const timer = setTimeout(warm, 1500)
+      return () => clearTimeout(timer)
+    }
+    const handle = requestIdleCallback(warm, { timeout: 3000 })
+    return () => cancelIdleCallback(handle)
+  }, [router])
 
   useEffect(() => {
     function onKey(event: KeyboardEvent) {
