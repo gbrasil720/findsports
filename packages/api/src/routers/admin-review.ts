@@ -3,12 +3,14 @@ import { recordAdminAction } from '@findsports_oficial/db/admin-action'
 import { REVIEW_REASON_MAX } from '@findsports_oficial/db/bar-gallery'
 import { RATING_COMMENT_MAX } from '@findsports_oficial/db/rating-limits'
 import { user } from '@findsports_oficial/db/schema/auth'
-import { bar, barPhoto } from '@findsports_oficial/db/schema/platform'
+import { bar, barPhoto, event } from '@findsports_oficial/db/schema/platform'
 import { barRating } from '@findsports_oficial/db/schema/rating'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
 import { adminProcedure, router } from '../index'
+import { gameTitle } from '../lib/game-participants'
+import { RATING_REASONS } from '../lib/rating-reasons'
 
 /**
  * Revisão da Onside (WEB-462, WEB-478, WEB-451): toda foto do bar, a
@@ -73,17 +75,35 @@ export const adminReviewRouter = router({
         wouldReturn: barRating.wouldReturn,
         verified: barRating.verified,
         identified: barRating.identified,
+        reasons: barRating.reasons,
         authorName: user.name,
         submittedAt: barRating.updatedAt,
         barId: bar.id,
-        barName: bar.name
+        barName: bar.name,
+        gameTitle: gameTitle({
+          id: sql`${event.id}`,
+          participantFreeText: sql`${event.participantFreeText}`,
+          championship: sql`${event.championship}`
+        }),
+        gameStartsAt: event.startsAt
       })
       .from(barRating)
       .innerJoin(bar, eq(bar.id, barRating.barId))
       .innerJoin(user, eq(user.id, barRating.actorUserId))
+      .innerJoin(event, eq(event.id, barRating.eventId))
       .where(eq(barRating.commentReview, 'pending'))
       .orderBy(asc(barRating.updatedAt))
-    return { photos, descriptions, comments }
+    return {
+      photos,
+      descriptions,
+      comments: comments.map(({ reasons, ...comment }) => ({
+        ...comment,
+        // "O que pesou?" já em palavras; id desconhecido sai.
+        reasons: RATING_REASONS.filter((r) => reasons.includes(r.id)).map(
+          (r) => r.label
+        )
+      }))
+    }
   }),
 
   decidePhoto: adminProcedure
