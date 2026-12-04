@@ -157,7 +157,7 @@ function InicioPage() {
     ...quiet
   })
   const grimorio = useQuery({
-    ...trpc.grimorio.list.queryOptions({ limit: 6 }),
+    ...trpc.grimorio.list.queryOptions({ limit: 8 }),
     ...quiet
   })
   const [chart, setChart] = useState<(typeof CHARTS)[number]['key']>('fans')
@@ -263,14 +263,20 @@ function InicioPage() {
                 {current.title}
               </h2>
               <span className="hd-small" style={{ fontSize: 13 }}>
-                <b className="hd-mono">{num.format(sum)}</b> nos últimos 30
-                dias, média de{' '}
-                <b className="hd-mono">
-                  {(sum / 30).toLocaleString('pt-BR', {
-                    maximumFractionDigits: 1
-                  })}
-                </b>{' '}
-                por dia
+                {n ? (
+                  <>
+                    <b className="hd-mono">{num.format(sum)}</b> nos últimos 30
+                    dias, média de{' '}
+                    <b className="hd-mono">
+                      {(sum / 30).toLocaleString('pt-BR', {
+                        maximumFractionDigits: 1
+                      })}
+                    </b>{' '}
+                    por dia
+                  </>
+                ) : (
+                  'Últimos 30 dias'
+                )}
               </span>
             </div>
             <div className="hd-actions" style={{ gap: 16 }}>
@@ -312,14 +318,20 @@ function InicioPage() {
           <PedeAMao
             data={pede.data}
             loading={pede.isLoading}
+            failed={pede.isError}
+            onRetry={() => void pede.refetch()}
             fantasmas={o?.fantasmas ?? 0}
-            weekTrials={o?.testesAcabando ?? 0}
           />
           <Acontecendo
             coelhos={coelhos.data}
             grimorio={grimorio.data?.entries}
             adminId={admin.id}
-            loading={coelhos.isLoading}
+            loading={coelhos.isLoading || grimorio.isLoading}
+            failed={coelhos.isError || grimorio.isError}
+            onRetry={() => {
+              if (coelhos.isError) void coelhos.refetch()
+              if (grimorio.isError) void grimorio.refetch()
+            }}
             now={now}
           />
         </div>
@@ -360,13 +372,15 @@ function ErroBloco({
 function PedeAMao({
   data,
   loading,
-  fantasmas,
-  weekTrials
+  failed,
+  onRetry,
+  fantasmas
 }: {
   data?: Pede
   loading: boolean
+  failed: boolean
+  onRetry: () => void
   fantasmas: number
-  weekTrials: number
 }) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
@@ -523,12 +537,12 @@ function PedeAMao({
               } satisfies Row
             ]
           : []),
-        ...(weekTrials > data.endingToday.length
+        ...(data.endingLater
           ? [
               {
                 key: 'week-trials',
                 icon: 'hourglass',
-                title: `${weekTrials - data.endingToday.length} ${weekTrials - data.endingToday.length === 1 ? 'teste acaba' : 'testes acabam'} na semana`,
+                title: `${data.endingLater} ${data.endingLater === 1 ? 'teste acaba' : 'testes acabam'} na semana`,
                 sub: 'Na Ampulheta, dia a dia',
                 to: { to: '/houdini/ampulheta' }
               } satisfies Row
@@ -543,7 +557,12 @@ function PedeAMao({
         <h2 id="pede-h">Pede a sua mão</h2>
         {rows.length ? <span className="meta">{rows.length}</span> : null}
       </div>
-      {rows.length ? (
+      {failed && !data ? (
+        <ErroBloco
+          message="Não foi possível ver o que pede a sua mão."
+          onRetry={onRetry}
+        />
+      ) : rows.length ? (
         <div className="hd-feed">
           {rows.map((row) => {
             const body = (
@@ -671,12 +690,16 @@ function Acontecendo({
   grimorio,
   adminId,
   loading,
+  failed,
+  onRetry,
   now
 }: {
   coelhos?: Coelho[]
   grimorio?: GrimorioEntry[]
   adminId: string
   loading: boolean
+  failed: boolean
+  onRetry: () => void
   now: Date
 }) {
   const items = [
@@ -763,11 +786,21 @@ function Acontecendo({
             )
           })}
         </div>
-      ) : (
+      ) : failed ? null : (
         <p className="hd-small" style={{ margin: 0 }}>
           {loading ? 'Contando coelhos…' : 'Nada aconteceu ainda.'}
         </p>
       )}
+      {failed ? (
+        <ErroBloco
+          message={
+            items.length
+              ? 'Uma parte do que aconteceu não carregou.'
+              : 'Não foi possível ler o que aconteceu.'
+          }
+          onRetry={onRetry}
+        />
+      ) : null}
     </section>
   )
 }
