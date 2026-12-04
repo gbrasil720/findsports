@@ -21,6 +21,22 @@ test('sem descrição no ar, tudo entra', () => {
 test('apagar o fim', () => {
   expect(diffWords('Um dois três', 'Um dois')).toEqual([
     { text: 'Um dois', kind: 'same' },
-    { text: 'três', kind: 'out' }
+    { text: ' três', kind: 'out' }
   ])
+})
+
+test('trocar a última palavra não gruda o riscado no novo', () => {
+  const parts = diffWords('Um dois', 'Um três')
+  expect(parts).toEqual([
+    { text: 'Um ', kind: 'same' },
+    { text: 'dois ', kind: 'out' },
+    { text: 'três', kind: 'in' }
+  ])
+  // Sem o riscado, o texto novo sai como foi escrito.
+  expect(
+    parts
+      .filter((p) => p.kind !== 'out')
+      .map((p) => p.text)
+      .join('')
+  ).toBe('Um três')
 })
