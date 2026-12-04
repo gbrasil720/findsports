@@ -3270,7 +3270,7 @@ a.hd-row + a.hd-row {
     background: var(--hd-hover);
   }
 
-  .hd-jg-rows > li:not([aria-selected="true"]):hover {
+  .hd-jg-rows > li:not([aria-current="true"]):hover {
     background: var(--hd-card-2);
   }
 
@@ -3290,7 +3290,7 @@ a.hd-row + a.hd-row {
   }
 
   /* Nada aberto: o primeiro da lista não fica marcado. */
-  .hd-jg-groups:not(.is-picked) .hd-jg-rows > [aria-selected="true"] {
+  .hd-jg-groups:not(.is-picked) .hd-jg-rows > [aria-current="true"] {
     background: var(--hd-card);
   }
 
@@ -3435,6 +3435,344 @@ a.hd-row + a.hd-row {
 
   .hd-jg-save .hd-btn {
     flex: 1;
+  }
+}
+
+/* ---------- Anúncios (redesign) ---------- */
+
+.hd-ad-totals {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-radius: 14px;
+  background: var(--hd-card);
+  box-shadow: inset 0 0 0 1px var(--hd-line);
+}
+
+.hd-ad-totals > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  padding: 18px 20px;
+}
+
+.hd-ad-totals > div + div {
+  border-left: 1px solid var(--hd-line);
+}
+
+.hd-ad-totals dt {
+  font-size: 13px;
+  color: var(--hd-muted);
+}
+
+.hd-ad-totals dd {
+  margin: 0;
+  font: 500 24px / 1.1 var(--hd-mono);
+}
+
+.hd-ad-table .hd-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-ad-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.9fr) repeat(6, minmax(0, 1fr));
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 16px;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: right;
+  cursor: pointer;
+}
+
+.hd-ad-row > .name {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  text-align: left;
+}
+
+.hd-ad-row .name b {
+  font-size: 14px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-ad-row .name small {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-ad-row > .hd-mono {
+  font-size: 14px;
+}
+
+.hd-ad-row .none {
+  font-family: var(--hd-sans);
+  color: var(--hd-muted);
+}
+
+.hd-ad-row.is-head {
+  min-height: 40px;
+  cursor: default;
+  font-size: 13px;
+  color: var(--hd-muted);
+}
+
+.hd-ad-row.is-head > :first-child {
+  text-align: left;
+}
+
+.hd-ad-note {
+  margin: 12px 4px 0;
+}
+
+.hd-ad .is-narrow,
+.hd-ad-mobile-new,
+.hd-ad-meta-open {
+  display: none;
+}
+
+.hd-ad-detail {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 40px;
+  padding-top: 28px;
+  border-top: 1px solid var(--hd-line);
+}
+
+.hd-ad-funnel {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.hd-ad-detail-hd {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.hd-ad-detail-hd h2 {
+  font-size: 18px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+.hd-ad-detail-hd span {
+  font-size: 12.5px;
+  color: var(--hd-muted);
+}
+
+.hd-ad-funnel .hd-funil {
+  margin-top: 8px;
+}
+
+.hd-ad-funnel .hd-funil li {
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 1.2fr) 40px 48px;
+}
+
+.hd-ad-funnel .hd-funil .track {
+  border-radius: 999px;
+  background: var(--hd-sub);
+}
+
+.hd-ad-funnel .hd-funil .track span {
+  height: 10px;
+  border-radius: 999px;
+  background: var(--hd-body);
+}
+
+.hd-ad-funnel .hd-funil li[data-last] .track span {
+  background: var(--hd-acid);
+  box-shadow: inset 0 0 0 1px var(--hd-line2);
+}
+
+.hd-ad-form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.hd-ad-dialog-title {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.hd-ad-fields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.hd-ad-form-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.hd-ad-link {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: var(--hd-card);
+  box-shadow: inset 0 0 0 1px var(--hd-line);
+  font: 400 12.5px / 1.5 var(--hd-mono);
+  word-break: break-all;
+}
+
+.hd-ad-dialog[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+/* No desktop a folha vira janela no meio da tela. */
+@media (min-width: 761px) {
+  .hd-ad-dialog {
+    width: min(520px, calc(100% - 48px));
+    margin: auto;
+    padding: 22px 24px;
+    border-radius: 14px;
+    box-shadow:
+      inset 0 0 0 1px var(--hd-line2),
+      var(--hd-pop);
+  }
+
+  .hd-ad-dialog[open] {
+    animation: hd-fade-in 160ms ease-out;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-ad-table .hd-list > li:not([aria-current="true"]):hover {
+    background: var(--hd-card-2);
+  }
+}
+
+@media (max-width: 760px) {
+  .hd-ad .hd-head .hd-lead,
+  .hd-ad .hd-head .hd-actions,
+  .hd-ad .is-wide,
+  .hd-ad-row.is-head,
+  .hd-ad-meta {
+    display: none;
+  }
+
+  .hd-ad .is-narrow {
+    display: inline;
+  }
+
+  .hd-ad-mobile-new {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .hd-ad-meta-open {
+    display: inline-flex;
+  }
+
+  /* Totais em 2 × 2, sem cartão, entre duas linhas. */
+  .hd-ad-totals {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 18px 12px;
+    padding: 16px 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    border-block: 1px solid var(--hd-line);
+  }
+
+  .hd-ad-totals > div {
+    flex-direction: column-reverse;
+    gap: 4px;
+    padding: 0;
+  }
+
+  .hd-ad-totals > div + div {
+    border-left: 0;
+  }
+
+  .hd-ad-totals dt {
+    font-size: 12.5px;
+    text-transform: lowercase;
+  }
+
+  .hd-ad-totals dd {
+    font-size: 21px;
+  }
+
+  /* Cada campanha: nome e canal em cima, três números embaixo. */
+  .hd-ad-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px 8px;
+    padding: 14px 16px;
+    text-align: left;
+  }
+
+  .hd-ad-row > .name {
+    grid-column: 1 / -1;
+  }
+
+  .hd-ad-row > [data-label] {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    font-size: 15px;
+  }
+
+  .hd-ad-row > [data-label]::after {
+    content: attr(data-label);
+    font: 400 12px var(--hd-sans);
+    color: var(--hd-muted);
+  }
+
+  .hd-ad-detail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding-top: 20px;
+  }
+
+  .hd-ad-funnel .hd-funil li {
+    grid-template-columns: minmax(0, 1fr) 72px 32px 36px;
+    gap: 10px;
+    font-size: 13.5px;
+  }
+
+  .hd-ad-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .hd-ad-fields > :first-child {
+    grid-column: 1 / -1;
+  }
+
+  .hd-ad-form-foot {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .hd-ad-form-foot .hd-btn {
+    min-height: 48px;
   }
 }
 
