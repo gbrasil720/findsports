@@ -3248,8 +3248,13 @@ a.hd-row + a.hd-row {
 
 .hd-jg-when {
   display: grid;
-  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px;
+}
+
+/* A ficha é estreita: o dia numa linha, início e fim lado a lado. */
+.hd-jg-when > :first-child {
+  grid-column: 1 / -1;
 }
 
 .hd-jg-save {
@@ -3402,14 +3407,6 @@ a.hd-row + a.hd-row {
 
   .hd-jg-nums dd {
     font-size: 15px;
-  }
-
-  .hd-jg-when {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .hd-jg-when > :first-child {
-    grid-column: 1 / -1;
   }
 
   .hd-jg-actions {
