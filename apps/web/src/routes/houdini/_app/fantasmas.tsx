@@ -11,6 +11,7 @@ import type { inferRouterOutputs } from '@trpc/server'
 import { useEnterOwner } from '@/components/houdini/bar-tricks'
 import { Icon } from '@/components/houdini/icons'
 import { PageHead } from '@/components/houdini/shell'
+import { holdOnServer } from '@/lib/houdini-loader'
 import { toWhatsAppNumber } from '@/lib/whatsapp-link'
 import { useTRPC } from '@/utils/trpc'
 
@@ -19,8 +20,10 @@ export const Route = createFileRoute('/houdini/_app/fantasmas')({
   validateSearch: (search: Record<string, unknown>): { bar?: string } =>
     typeof search.bar === 'string' ? { bar: search.bar } : {},
   loader: ({ context }) =>
-    context.queryClient.prefetchQuery(
-      context.trpc.houdini.fantasmas.queryOptions()
+    holdOnServer(
+      context.queryClient.prefetchQuery(
+        context.trpc.houdini.fantasmas.queryOptions()
+      )
     ),
   component: FantasmasPage
 })

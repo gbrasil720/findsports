@@ -54,9 +54,9 @@ export const Route = createFileRoute('/houdini/_app/jogos')({
   head: () => ({ meta: [{ title: 'Jogos · Houdini' }] }),
   // Só no navegador: o cliente tRPC fala com `/api/trpc` relativo, que o SSR
   // não resolve. Na navegação (e no preload do trilho) a lista já chega pronta.
-  loader: async ({ context }) => {
+  loader: ({ context }) => {
     if (typeof window === 'undefined') return
-    await context.queryClient.ensureInfiniteQueryData(
+    void context.queryClient.prefetchInfiniteQuery(
       context.trpc.adminEvents.list.infiniteQueryOptions(
         listInput(1, ''),
         nextPage

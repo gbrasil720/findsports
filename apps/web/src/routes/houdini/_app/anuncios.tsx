@@ -19,9 +19,9 @@ export const Route = createFileRoute('/houdini/_app/anuncios')({
   head: () => ({ meta: [{ title: 'Anúncios · Houdini' }] }),
   // Só no navegador: o cliente tRPC fala com `/api/trpc` relativo, que o SSR
   // não resolve. Na navegação (e no preload do trilho) a tela já chega pronta.
-  loader: async ({ context }) => {
+  loader: ({ context }) => {
     if (typeof window === 'undefined') return
-    await context.queryClient.ensureQueryData(
+    void context.queryClient.prefetchQuery(
       context.trpc.houdini.ads.overview.queryOptions()
     )
   },

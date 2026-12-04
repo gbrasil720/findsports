@@ -20,15 +20,18 @@ import {
   spellFields,
   spellInfo
 } from '@/components/houdini/spells'
+import { holdOnServer } from '@/lib/houdini-loader'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
 export const Route = createFileRoute('/houdini/_app/feiticos')({
   head: () => ({ meta: [{ title: 'Feitiços · Houdini' }] }),
   loader: ({ context }) =>
-    context.queryClient
-      .ensureQueryData(context.trpc.appConfig.list.queryOptions())
-      .catch(() => undefined),
+    holdOnServer(
+      context.queryClient.prefetchQuery(
+        context.trpc.appConfig.list.queryOptions()
+      )
+    ),
   component: FeiticosPage
 })
 
