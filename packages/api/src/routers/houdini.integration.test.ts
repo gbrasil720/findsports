@@ -199,6 +199,12 @@ integrationTest(
     const seeds = [inTwo, overdue, later, stripeTrial, gone, longGone, takenOff]
     try {
       await inTwo.seedGame()
+      // Pix escolhido no teste: a Ampulheta mostra "Pix agendado".
+      const pixAt = inDays(2)
+      await inTwo.db
+        .update(subscription)
+        .set({ pixAfterTrialAt: pixAt })
+        .where(eq(subscription.barId, inTwo.barId))
       // Rascunho (WEB-436) não é jogo marcado.
       await inTwo.seedGame({ publishedAt: null })
       await stripeTrial.db
@@ -229,6 +235,12 @@ integrationTest(
         currentPlan: 'pro',
         upcomingGames: 1
       })
+      expect(
+        ending.find((b) => b.id === inTwo.barId)?.pixAfterTrialAt?.getTime()
+      ).toBe(pixAt.getTime())
+      expect(
+        ending.find((b) => b.id === overdue.barId)?.pixAfterTrialAt
+      ).toBeNull()
       expect(ending.find((b) => b.id === overdue.barId)).toMatchObject({
         day: 0,
         currentPlan: null
