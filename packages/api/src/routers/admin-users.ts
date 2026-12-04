@@ -182,7 +182,15 @@ export const adminUsersRouter = router({
           })
           .from(user)
       ])
-      return { users, matched: matched?.n ?? 0, ...counts }
+      return {
+        users,
+        matched: matched?.n ?? 0,
+        total: counts?.total ?? 0,
+        fans: counts?.fans ?? 0,
+        pubs: counts?.pubs ?? 0,
+        admins: counts?.admins ?? 0,
+        banned: counts?.banned ?? 0
+      }
     }),
 
   /** Ficha da pessoa. O Grimório dela vem de `grimorio.list` por alvo. */
