@@ -11,6 +11,7 @@ export const ADMIN_ACTION_KINDS = [
   'user.set_role',
   'user.resend_verification',
   'user.send_password_reset',
+  'user.change_email',
   'config.set',
   'config.reset',
   'config.expire',
