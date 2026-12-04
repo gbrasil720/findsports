@@ -240,22 +240,36 @@ function RevisaoPage() {
     if (!next) setOpen(false)
   }
 
-  // Celular: o item cobre a fila. Fila e filtros saem do teclado e do leitor
-  // de tela, o foco entra no item e volta à linha que o abriu.
+  // Celular: o item cobre a fila. Fila, filtros e as abas da casca saem do
+  // teclado e do leitor de tela, o foco entra no item e, ao fechar, volta à
+  // linha que o abriu (decidida, à do item da vez, senão à primeira).
   const mobile = useMobile()
   const covered = mobile && open
   const itemRef = useRef<HTMLElement>(null)
   const rowKey = useRef<string | null>(null)
   useEffect(() => {
     if (!mobile) return
-    if (open) itemRef.current?.focus()
-    else if (rowKey.current)
-      document
-        .querySelector<HTMLElement>(
-          `[data-row="${CSS.escape(rowKey.current)}"]`
-        )
-        ?.focus()
+    if (open) {
+      itemRef.current?.focus()
+      return
+    }
+    const row = (key: string | null | undefined) =>
+      key
+        ? document.querySelector<HTMLElement>(`[data-row="${CSS.escape(key)}"]`)
+        : null
+    ;(
+      row(rowKey.current) ??
+      row(latest.current.current?.key) ??
+      document.querySelector<HTMLElement>('[data-row]')
+    )?.focus()
   }, [open, mobile])
+  useEffect(() => {
+    // As abas de baixo (`.hd-dock`) moram na casca, fora desta árvore.
+    const dock = document.querySelector('.hd-dock')
+    if (!covered || !dock) return
+    dock.setAttribute('inert', '')
+    return () => dock.removeAttribute('inert')
+  }, [covered])
 
   // Comentário editado ou descrição trocada durante a recusa: o motivo era do
   // texto anterior, então a recusa fecha (o item nasce de novo pelo `rev`).
