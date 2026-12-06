@@ -85,6 +85,20 @@ group('frases do Grimório', () => {
     expect(session.detail).toBe('12 ligações · 31 min')
   })
 
+  it('Comercial: imposto com o antes e o depois', () => {
+    const d = describe(
+      entry({
+        kind: 'crm.config_set',
+        targetType: 'crm',
+        targetLabel: 'crm.tax_rate',
+        before: { value: 6 },
+        after: { value: 8.5 }
+      })
+    )
+    expect(d.text).toBe('mudou o imposto do Comercial')
+    expect(d.detail).toBe('6% → 8,5%')
+  })
+
   it('Comercial: tarefas', () => {
     const task = { targetType: 'crm', targetLabel: 'Ligar para a Márcia' }
     expect(describe(entry({ ...task, kind: 'crm.task_create' })).text).toBe(

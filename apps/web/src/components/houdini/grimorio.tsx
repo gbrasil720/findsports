@@ -108,6 +108,10 @@ const CRM_CONFIG_NAMES: Record<string, string> = {
   'crm.goals': 'as metas do Comercial'
 }
 
+/** "8,5%", ou "0%" quando o imposto não estava gravado. */
+const percent = (value: unknown) =>
+  `${(typeof value === 'number' ? value : 0).toLocaleString('pt-BR')}%`
+
 const PRIORITY_NAMES: Record<string, string> = {
   low: 'baixa',
   medium: 'média',
@@ -504,9 +508,16 @@ export function describe(entry: GrimorioEntry): Phrase {
       )
     }
     case 'crm.config_set':
-      return detail.rotated
-        ? phrase('trocou o link da agenda do Comercial', null)
-        : phrase('mudou', CRM_CONFIG_NAMES[label] ?? label)
+      if (detail.rotated)
+        return phrase('trocou o link da agenda do Comercial', null)
+      if (label === 'crm.tax_rate')
+        return phrase(
+          'mudou o imposto do Comercial',
+          null,
+          '',
+          `${percent(before.value)} → ${percent(after.value)}`
+        )
+      return phrase('mudou', CRM_CONFIG_NAMES[label] ?? label)
     default:
       return phrase(`${entry.kind} em`, label)
   }
