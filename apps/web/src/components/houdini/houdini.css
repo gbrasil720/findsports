@@ -1318,12 +1318,36 @@ a.hd-kpi:active {
   overflow: hidden;
 }
 
+.hd-cm-track {
+  position: relative;
+}
+
 .hd-cm-track > span {
   display: block;
   height: 100%;
   min-width: 2px;
   border-radius: inherit;
   background: var(--hd-body);
+}
+
+/* Meta batida: a barra cheia em acid (dado bom) e, passando de 100%, a marca
+   de onde a meta ficou (205% põe a marca perto da metade). */
+.hd-cm-track[data-over] > span {
+  background: var(--hd-acid);
+}
+
+.hd-cm-track > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--hd-fg);
+}
+
+.houdini .pct[data-over] {
+  color: var(--hd-ok-text);
+  font-weight: 600;
 }
 
 .hd-cm-kpis {
@@ -9774,18 +9798,19 @@ button.hd-cli-row:active,
   box-shadow: 0 0 0 2px var(--hd-bg);
 }
 
-/* Compromisso: fundo da cor e o traço à esquerda. */
+/* Compromisso: fundo tingido, contorno fino da cor e o ponto da cor antes do
+   primeiro texto (o mesmo ponto da Lista e dos filtros). Sem faixa lateral. */
 .hd-ag-ev {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
   gap: 2px;
   min-width: 0;
-  padding: 4px 6px 4px 8px;
-  border: 0;
+  padding: 4px 7px;
+  border: 1px solid color-mix(in oklab, var(--c) 30%, transparent);
+  container: hd-ag-ev / inline-size;
   border-radius: 6px;
   background: var(--c-bg);
-  box-shadow: inset 3px 0 0 var(--c);
   color: var(--hd-fg);
   font: 600 12.5px / 1.25 var(--hd-sans);
   text-align: left;
@@ -9804,6 +9829,24 @@ button.hd-cli-row:active,
   -webkit-line-clamp: var(--lines, 2);
   overflow-wrap: anywhere;
   font-weight: 600;
+}
+
+.hd-ag-ev > :first-child::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 999px;
+  background: var(--c);
+  vertical-align: 0.06em;
+}
+
+/* Faixa estreita (várias no mesmo horário): o texto fica com a largura toda. */
+@container hd-ag-ev (max-width: 72px) {
+  .hd-ag-ev > :first-child::before {
+    display: none;
+  }
 }
 
 .hd-ag-ev[data-short] {
@@ -10298,6 +10341,7 @@ button.hd-ag-row:active {
   .hd-ag-month .hd-ag-ev {
     min-height: 6px;
     padding: 0;
+    border: 0;
     background: var(--c);
   }
 
