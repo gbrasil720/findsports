@@ -97,7 +97,12 @@ const FILTERS: readonly Filter[] = [
       'crm.lead_delete',
       'crm.lead_import',
       'crm.interaction_add',
-      'crm.config_set'
+      'crm.config_set',
+      'crm.task_create',
+      'crm.task_update',
+      'crm.task_complete',
+      'crm.task_reopen',
+      'crm.task_delete'
     ]
   }
 ]

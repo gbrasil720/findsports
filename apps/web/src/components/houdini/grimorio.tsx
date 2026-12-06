@@ -75,7 +75,13 @@ const FIELD_LABELS: Record<string, string> = {
   neighborhood: 'Bairro',
   city: 'Cidade',
   status: 'Etapa',
-  barId: 'Bar'
+  barId: 'Bar',
+  title: 'Título',
+  type: 'Tipo',
+  priority: 'Prioridade',
+  dueAt: 'Vencimento',
+  description: 'Descrição',
+  leadId: 'Cliente'
 }
 
 /** Etapas do funil do Comercial (`crm_lead_status`). */
@@ -102,6 +108,12 @@ const CRM_CONFIG_NAMES: Record<string, string> = {
   'crm.goals': 'as metas do Comercial'
 }
 
+const PRIORITY_NAMES: Record<string, string> = {
+  low: 'baixa',
+  medium: 'média',
+  high: 'alta'
+}
+
 const stage = (s: unknown) => CRM_STAGES[String(s)] ?? '?'
 
 const ROLE_NAMES: Record<string, string> = {
@@ -123,6 +135,8 @@ function cell(key: string, value: unknown): string {
   if (key === 'mode') return value === 'act' ? 'agir' : 'só olhar'
   if (key === 'status' && typeof value === 'string' && value in CRM_STAGES)
     return CRM_STAGES[value] as string
+  if (key === 'priority' && typeof value === 'string')
+    return PRIORITY_NAMES[value] ?? value
   if (typeof value === 'boolean') return value ? 'sim' : 'não'
   if (typeof value === 'number') return value.toLocaleString('pt-BR')
   if (typeof value === 'string')
@@ -463,6 +477,16 @@ export function describe(entry: GrimorioEntry): Phrase {
         `registrou ${CRM_INTERACTIONS[String(detail.kind)] ?? 'uma interação em'}`,
         label
       )
+    case 'crm.task_create':
+      return phrase('criou a tarefa', label)
+    case 'crm.task_update':
+      return phrase('editou a tarefa', label)
+    case 'crm.task_complete':
+      return phrase('concluiu a tarefa', label)
+    case 'crm.task_reopen':
+      return phrase('reabriu a tarefa', label)
+    case 'crm.task_delete':
+      return phrase('apagou a tarefa', label)
     case 'crm.config_set':
       return detail.rotated
         ? phrase('trocou o link da agenda do Comercial', null)

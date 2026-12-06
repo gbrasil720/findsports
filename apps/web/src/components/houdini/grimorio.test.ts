@@ -75,6 +75,16 @@ group('frases do Grimório', () => {
     ).toBe('trocou o link da agenda do Comercial')
   })
 
+  it('Comercial: tarefas', () => {
+    const task = { targetType: 'crm', targetLabel: 'Ligar para a Márcia' }
+    expect(describe(entry({ ...task, kind: 'crm.task_create' })).text).toBe(
+      'criou a tarefa Ligar para a Márcia'
+    )
+    expect(describe(entry({ ...task, kind: 'crm.task_complete' })).text).toBe(
+      'concluiu a tarefa Ligar para a Márcia'
+    )
+  })
+
   it('pontuação depois do alvo cola nele', () => {
     const d = describe(
       entry({
