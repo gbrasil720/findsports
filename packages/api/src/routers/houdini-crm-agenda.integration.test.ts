@@ -166,7 +166,7 @@ integrationTest(
         'crm.event_create',
         'crm.event_delete',
         'crm.event_update',
-        'crm.task_done'
+        'crm.task_complete'
       ])
     } finally {
       await cleanup()

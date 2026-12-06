@@ -10,7 +10,7 @@ import { readAgenda } from '../lib/crm/agenda'
 /*
  * Agenda do Comercial (`docs/houdini-comercial.md`): compromissos e as
  * tarefas com vencimento. Toda escrita vai ao Grimório (`crm.event_*`,
- * `crm.task_done`) com `targetType` `crm`.
+ * `crm.task_complete`/`crm.task_reopen`) com `targetType` `crm`.
  */
 
 type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
@@ -65,7 +65,8 @@ function action(
     | 'crm.event_create'
     | 'crm.event_update'
     | 'crm.event_delete'
-    | 'crm.task_done',
+    | 'crm.task_complete'
+    | 'crm.task_reopen',
   target: { id: string; label: string },
   rest: { before?: unknown; after?: unknown; detail?: unknown } = {}
 ) {
@@ -246,9 +247,8 @@ export const houdiniCrmAgendaRouter = router({
         await action(
           tx,
           actorOf(ctx),
-          'crm.task_done',
-          { id: task.id, label: task.title },
-          { detail: { done: input.done } }
+          input.done ? 'crm.task_complete' : 'crm.task_reopen',
+          { id: task.id, label: task.title }
         )
         return { id: task.id }
       })
