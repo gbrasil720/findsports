@@ -1,16 +1,30 @@
+import { stripeClient } from '@findsports_oficial/auth/stripe-client'
+import { logBillingError } from '@findsports_oficial/auth/stripe-sync'
 import { db, eq, sql } from '@findsports_oficial/db'
 import { crmLead } from '@findsports_oficial/db/schema/crm'
 import { bar, subscription } from '@findsports_oficial/db/schema/platform'
 
+import { env } from '@findsports_oficial/env/server'
+import { TRPCError } from '@trpc/server'
+import { z } from 'zod'
+
 import { adminProcedure, router } from '../index'
-import { type BillingSub, cashByMonth, chargeCents } from '../lib/crm/billing'
+import {
+  type BillingSub,
+  cashByMonth,
+  chargeCents,
+  receivedByMonth,
+  receivedWindow
+} from '../lib/crm/billing'
 import { readCrmConfig } from '../lib/crm/config'
+import { readPixPayments, readStripePayments } from '../lib/crm/received'
 import { intervalOf, isPaying, mrrOf, payingColumns } from './houdini-numbers'
 
 /*
  * Faturamento do Comercial (`docs/houdini-comercial.md`, Faturamento): o caixa
  * da empresa, de todos os bares que pagam (cartão e Pix), não só os ligados a
- * leads. Projeção com as assinaturas de hoje: não há fatura guardada.
+ * leads. `overview` projeta com as assinaturas de hoje; `received` lê o que
+ * já entrou no Stripe e na AbacatePay, e a falha de um não derruba o outro.
  */
 
 export const houdiniCrmBillingRouter = router({
@@ -60,5 +74,64 @@ export const houdiniCrmBillingRouter = router({
       },
       months: cashByMonth(subs, rate)
     }
-  })
+  }),
+
+  /**
+   * O realizado dos 12 meses passados e do atual. Provedor sem chave fica de
+   * fora (`missing`); falha de um provedor configurado é erro da leitura
+   * inteira, para a tela não mostrar meio caixa como se fosse tudo.
+   */
+  received: adminProcedure
+    .input(z.object({ fresh: z.boolean().optional() }).optional())
+    .query(async ({ input }) => {
+      const fresh = input?.fresh ?? false
+      const { from, to } = receivedWindow()
+      const stripeOn = Boolean(env.STRIPE_SECRET_KEY)
+      const pixOn = Boolean(env.ABACATE_PAY_API_KEY)
+      const [stripe, pix, config] = await Promise.allSettled([
+        stripeOn ? readStripePayments(stripeClient, from, to, fresh) : [],
+        pixOn ? readPixPayments(from, to, fresh) : [],
+        readCrmConfig()
+      ])
+      const failed = [
+        ['stripe', stripe],
+        ['abacatepay', pix],
+        ['config', config]
+      ] as const
+      for (const [provider, result] of failed) {
+        if (result.status === 'rejected') {
+          logBillingError('crm_received_failed', {
+            provider,
+            message:
+              result.reason instanceof Error
+                ? result.reason.message
+                : String(result.reason)
+          })
+        }
+      }
+      if (
+        stripe.status === 'rejected' ||
+        pix.status === 'rejected' ||
+        config.status === 'rejected'
+      ) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message:
+            stripe.status === 'rejected'
+              ? 'O Stripe não respondeu.'
+              : pix.status === 'rejected'
+                ? 'A AbacatePay não respondeu.'
+                : 'Não foi possível ler o imposto.'
+        })
+      }
+      const payments = [...stripe.value, ...pix.value]
+      return {
+        missing: [
+          ...(stripeOn ? [] : ['stripe' as const]),
+          ...(pixOn ? [] : ['abacatepay' as const])
+        ],
+        any: payments.length > 0,
+        months: receivedByMonth(payments, config.value['crm.tax_rate'])
+      }
+    })
 })
