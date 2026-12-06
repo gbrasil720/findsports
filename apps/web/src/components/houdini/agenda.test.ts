@@ -59,4 +59,17 @@ describe('contas da Agenda', () => {
       [0, 1]
     ])
   })
+
+  it('grupo com faixas demais vira "+N" na última', () => {
+    const eight = Array.from({ length: 8 }, () => ({ start: 900, end: 960 }))
+    const placed = lanes([...eight, { start: 1000, end: 1030 }], 3)
+    expect(placed.map((p) => [p.lane, p.total])).toEqual([
+      [0, 3],
+      [1, 3],
+      [0, 1]
+    ])
+    expect(placed.overflow).toEqual([
+      { n: 6, start: 900, end: 960, lane: 2, total: 3 }
+    ])
+  })
 })
