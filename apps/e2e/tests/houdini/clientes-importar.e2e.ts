@@ -22,6 +22,8 @@ test('admin importa um CSV e vê os repetidos na prévia', async ({ page }) => {
     `BAR NOVO ${tag};ana;;Lead;`,
     `Bar Antigo ${tag};Ze;;;`,
     `Boteco ${tag};Beto;${phone};Em Negociação;`,
+    // Só a empresa, como os do Accorise: entra sem contato.
+    `Esquina ${tag};;;;`,
     ';Sem empresa;;;'
   ].join('\n')
 
@@ -45,18 +47,21 @@ test('admin importa um CSV e vê os repetidos na prévia', async ({ page }) => {
   })
   await expect(dialog).toContainText('Ficam de fora: Instagram')
   const stats = dialog.locator('dl')
-  await expect(stats).toContainText('entram2')
+  await expect(stats).toContainText('entram3')
   await expect(stats).toContainText('já cadastrados1')
   await expect(stats).toContainText('repetidos no arquivo1')
-  await expect(dialog).toContainText('1 linha sem empresa ou contato')
+  await expect(dialog).toContainText('1 linha sem empresa fica de fora')
 
   await dialog.getByLabel('Veio do Accorise').check()
-  await dialog.getByRole('button', { name: 'Importar 2 clientes' }).click()
+  await dialog.getByRole('button', { name: 'Importar 3 clientes' }).click()
   await expect(dialog).toBeHidden()
 
   await page.getByLabel('Buscar cliente').fill(tag)
   const rows = page.getByRole('list', { name: 'Clientes' }).getByRole('button')
-  await expect(rows).toHaveCount(3)
+  await expect(rows).toHaveCount(4)
+  await expect(rows.filter({ hasText: `Esquina ${tag}` })).toContainText(
+    'Sem contato'
+  )
   await expect(rows.filter({ hasText: `Boteco ${tag}` })).toContainText(
     'Em negociação'
   )
