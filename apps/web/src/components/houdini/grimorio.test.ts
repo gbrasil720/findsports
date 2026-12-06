@@ -73,6 +73,16 @@ group('frases do Grimório', () => {
         })
       ).text
     ).toBe('trocou o link da agenda do Comercial')
+    const session = describe(
+      entry({
+        kind: 'crm.call_session',
+        targetType: 'crm',
+        targetLabel: 'Sessão de chamada',
+        detail: { calls: 12, durationSeconds: 1830 }
+      })
+    )
+    expect(session.text).toBe('salvou uma sessão de chamada')
+    expect(session.detail).toBe('12 ligações · 31 min')
   })
 
   it('Comercial: tarefas', () => {

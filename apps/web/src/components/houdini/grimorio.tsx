@@ -493,6 +493,22 @@ export function describe(entry: GrimorioEntry): Phrase {
       return phrase('editou o compromisso', label)
     case 'crm.event_delete':
       return phrase('apagou o compromisso', label)
+,
+    case 'crm.task_done':
+      return phrase(
+        detail.done === false ? 'reabriu a tarefa' : 'concluiu a tarefa',
+        label
+      ),
+    case 'crm.call_session': {
+      const calls = Number(detail.calls) || 0
+      const minutes = Math.round((Number(detail.durationSeconds) || 0) / 60)
+      return phrase(
+        'salvou uma sessão de chamada',
+        null,
+        '',
+        `${calls} ${calls === 1 ? 'ligação' : 'ligações'} · ${minutes} min`
+      )
+    }
     case 'crm.config_set':
       return detail.rotated
         ? phrase('trocou o link da agenda do Comercial', null)
