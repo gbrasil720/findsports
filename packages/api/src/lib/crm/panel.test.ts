@@ -2,7 +2,6 @@ import { describe, expect, test } from 'bun:test'
 import {
   isoWeek,
   monthRange,
-  paidSince,
   panelHeader,
   perWeek,
   progress,
@@ -73,42 +72,4 @@ test('progresso contra a meta', () => {
   expect(progress(25, 50)).toBe(50)
   expect(progress(3, 0)).toBeNull()
   expect(progress(120, 100)).toBe(120)
-})
-
-describe('quando a assinatura começou a pagar', () => {
-  const createdAt = new Date('2026-08-01T12:00:00Z')
-  const trialEnd = new Date('2026-10-30T12:00:00Z')
-
-  test('pagou no fim do teste e renovou: fica no fim do teste', () => {
-    expect(
-      paidSince({
-        createdAt,
-        currentPeriodEnd: new Date('2027-01-30T12:00:00Z'),
-        interval: 'month'
-      })
-    ).toEqual(trialEnd)
-  })
-
-  test('contratou antes do fim do teste: começo do ciclo', () => {
-    expect(
-      paidSince({
-        createdAt,
-        currentPeriodEnd: new Date('2026-09-20T12:00:00Z'),
-        interval: 'month'
-      })
-    ).toEqual(new Date('2026-08-20T12:00:00Z'))
-    expect(
-      paidSince({
-        createdAt,
-        currentPeriodEnd: new Date('2027-09-01T12:00:00Z'),
-        interval: 'year'
-      })
-    ).toEqual(new Date('2026-09-01T12:00:00Z'))
-  })
-
-  test('sem fim de período: fim do teste', () => {
-    expect(
-      paidSince({ createdAt, currentPeriodEnd: null, interval: 'month' })
-    ).toEqual(trialEnd)
-  })
 })

@@ -22,12 +22,11 @@ import { readCrmConfig } from '../lib/crm/config'
 import {
   addDays,
   monthRange,
-  paidSince,
   perWeek,
   weekStart,
   weeksOfMonth
 } from '../lib/crm/panel'
-import { intervalOf, isPaying, mrrOf, payingColumns } from './houdini-numbers'
+import { isPaying, mrrOf, payingColumns } from './houdini-numbers'
 
 /*
  * Painel, metas e sessões de chamada do Comercial
@@ -92,8 +91,7 @@ export const houdiniCrmPanelRouter = router({
           .select({
             barId: bar.id,
             barName: bar.name,
-            createdAt: subscription.createdAt,
-            currentPeriodEnd: subscription.currentPeriodEnd,
+            paidSince: subscription.paidSince,
             ...payingColumns
           })
           .from(subscription)
@@ -169,13 +167,8 @@ export const houdiniCrmPanelRouter = router({
       const bars = paying.map((p) => ({
         ...p,
         mrr: mrrOf(p),
-        since: brasiliaDay(
-          paidSince({
-            createdAt: p.createdAt,
-            currentPeriodEnd: p.currentPeriodEnd,
-            interval: intervalOf(p) === 'year' ? 'year' : 'month'
-          })
-        )
+        // Gravada no primeiro pagamento (webhook); nula não conta como nova.
+        since: p.paidSince ? brasiliaDay(p.paidSince) : ''
       }))
       const sumMrr = (rows: typeof bars) =>
         Math.round(rows.reduce((a, b) => a + b.mrr, 0))

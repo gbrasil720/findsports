@@ -63,26 +63,24 @@ integrationTest(
       const beforeMarch = await admin.houdiniCrmPanel.overview(march)
       const before = await admin.houdiniCrmPanel.overview(thisMonth)
 
-      // Cartão: teste do cadastro até 15/3, pago desde então.
+      // Cartão: pago desde 15/3 (`paid_since`, gravada pelo webhook).
       await db
         .update(subscription)
         .set({
           provider: 'stripe',
           externalSubscriptionId: `sub_${crypto.randomUUID()}`,
           monthlyDiscountReais: 0,
-          createdAt: new Date('2025-12-15T15:00:00Z'),
-          currentPeriodEnd: new Date('2027-04-15T15:00:00Z')
+          paidSince: new Date('2026-03-15T15:00:00Z')
         })
         .where(eq(subscription.barId, card.barId))
-      // Pix de fundador que autorizou antes do fim do teste: ciclo de 10/3.
+      // Pix de fundador, pago desde 10/3.
       await db
         .update(subscription)
         .set({
           provider: 'abacatepay',
           externalSubscriptionId: `pix_${crypto.randomUUID()}`,
           monthlyDiscountReais: 28,
-          createdAt: new Date('2026-02-01T15:00:00Z'),
-          currentPeriodEnd: new Date('2026-04-10T15:00:00Z')
+          paidSince: new Date('2026-03-10T15:00:00Z')
         })
         .where(eq(subscription.barId, pix.barId))
       // Pago, mas sem lead ligado: fora do Comercial.
@@ -91,7 +89,7 @@ integrationTest(
         .set({
           provider: 'stripe',
           externalSubscriptionId: `sub_${crypto.randomUUID()}`,
-          createdAt: new Date('2025-12-15T15:00:00Z')
+          paidSince: new Date('2026-03-15T15:00:00Z')
         })
         .where(eq(subscription.barId, loose.barId))
 
