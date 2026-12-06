@@ -1,5 +1,6 @@
 import { sql } from 'drizzle-orm'
 import {
+  boolean,
   check,
   index,
   integer,
@@ -42,7 +43,8 @@ export const crmLead = pgTable(
       .primaryKey()
       .$defaultFn(() => crypto.randomUUID()),
     companyName: text('company_name').notNull(),
-    contactName: text('contact_name').notNull(),
+    /** Nulo: o lead só tem a empresa (os do Accorise guardavam o bairro aqui). */
+    contactName: text('contact_name'),
     role: text('role'),
     email: text('email'),
     phone: text('phone'),
@@ -111,6 +113,8 @@ export const crmTask = pgTable(
       .default('medium')
       .notNull(),
     dueAt: timestamp('due_at'),
+    /** Só data: `due_at` é o início do dia de Brasília e vence no fim dele. */
+    dueAllDay: boolean('due_all_day').default(false).notNull(),
     description: text('description'),
     doneAt: timestamp('done_at'),
     createdBy: text('created_by').references(() => user.id, {

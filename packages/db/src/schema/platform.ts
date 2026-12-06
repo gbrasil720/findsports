@@ -635,6 +635,12 @@ export const subscription = pgTable(
     monthlyDiscountReais: integer('monthly_discount_reais'),
     currentPeriodEnd: timestamp('current_period_end'),
     /**
+     * Quando o bar começou a pagar de verdade, gravada uma vez no primeiro
+     * pagamento confirmado (`stripe-sync.ts`, `pix-sync.ts`) e nunca trocada:
+     * cancelar e voltar não muda. Nula enquanto não pagou.
+     */
+    paidSince: timestamp('paid_since'),
+    /**
      * Cancelamento agendado no Stripe (WEB-335): quando a assinatura acaba. Null
      * sem cancelamento marcado, e volta a null se o dono reativar. O status
      * segue `active` até lá.
