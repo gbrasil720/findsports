@@ -166,8 +166,10 @@ function PainelPage() {
                     Pipeline aberto
                   </h2>
                   <p className="hd-num-sub">
-                    {num.format(o.pipeline.reduce((a, p) => a + p.n, 0))} leads
-                    fora de Fechado e Perdido
+                    {(() => {
+                      const open = o.pipeline.reduce((a, p) => a + p.n, 0)
+                      return `${num.format(open)} ${open === 1 ? 'lead' : 'leads'}`
+                    })()} fora de Fechado e Perdido
                   </p>
                 </div>
                 <Link to={CLIENTES} className="hd-link-quiet">
