@@ -149,7 +149,8 @@ export function BarChart({
   format = (n) => num.format(n),
   tip,
   name,
-  marked
+  marked,
+  onPick
 }: {
   points: DayPoint[]
   /** "torcedores", para a dica: "17 torcedores". */
@@ -165,6 +166,8 @@ export function BarChart({
   name?: (day: string) => string
   /** O ponto em destaque (o mês escolhido), em tinta sem o ponteiro. */
   marked?: string
+  /** Tocar numa coluna escolhe o ponto (a tabela ao lado faz o mesmo no teclado). */
+  onPick?: (day: string) => void
 }) {
   const { points, unit } = name
     ? { points: raw, unit: 'dia' as const }
@@ -214,6 +217,11 @@ export function BarChart({
         role="group"
         aria-label={`${label}: use as setas para ver cada ${unit}`}
         {...plot}
+        onClick={onPick && current ? () => onPick(current.day) : undefined}
+        onKeyDown={(e) => {
+          if (onPick && current && e.key === 'Enter') onPick(current.day)
+          else plot.onKeyDown(e)
+        }}
       >
         {ticks.map((t) => (
           <i
@@ -230,6 +238,7 @@ export function BarChart({
               hover === i || (hover === null && p.day === marked) || undefined
             }
             data-partial={(live && i === points.length - 1) || undefined}
+            data-pick={onPick ? true : undefined}
             onPointerEnter={() => setHover(i)}
           >
             {p.n > 0 ? (
