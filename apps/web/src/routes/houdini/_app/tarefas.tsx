@@ -363,14 +363,19 @@ function TaskRow({
           {task.lead.contactName ? (
             <span> · {task.lead.contactName}</span>
           ) : null}
-          {task.type ? <span> · {task.type}</span> : null}
+          {task.type ? (
+            <span>
+              {' · '}
+              <span className="hd-tk-kind">{task.type}</span>
+            </span>
+          ) : null}
         </span>
       </div>
       <div className="hd-tk-meta">
         {task.priority !== 'medium' ? (
           <span
             className="hd-pill"
-            data-tone={task.priority === 'high' ? 'live' : undefined}
+            data-tone={task.priority === 'high' ? 'ink' : undefined}
           >
             {task.priority === 'high' ? 'Alta' : 'Baixa'}
           </span>
@@ -761,6 +766,7 @@ function TaskForm({
         <Confirm
           text={`Apagar “${task.title}”? Não tem volta.`}
           confirmLabel="Apagar tarefa"
+          danger
           busy={remove.isPending}
           onConfirm={() => remove.mutate({ id: task.id })}
           onCancel={() => setConfirmDelete(false)}
@@ -819,7 +825,11 @@ function LeadPicker({
       <div className={compact ? 'hd-tk-picked is-compact' : 'hd-label'}>
         {compact ? null : <span>{label}</span>}
         <div className="hd-tk-picked-row">
-          <span className="hd-tk-picked-name">
+          <span
+            className="hd-tk-picked-name"
+            title={compact ? leadName(value) : undefined}
+            data-polish-inteiro
+          >
             <b>{value.companyName}</b>
             {value.contactName ? ` · ${value.contactName}` : ''}
           </span>
