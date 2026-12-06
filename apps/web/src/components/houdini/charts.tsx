@@ -1,7 +1,15 @@
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { type KeyboardEvent, useState } from 'react'
 
-export type DayPoint = { day: string; n: number }
+export type DayPoint = {
+  day: string
+  n: number
+  /**
+   * Só no `BarChart`: a parte da barra que já aconteceu (o resto sai
+   * tracejado, como projeção). Sem ele, a barra é inteira sólida.
+   */
+  done?: number
+}
 
 const num = new Intl.NumberFormat('pt-BR')
 
@@ -244,8 +252,16 @@ export function BarChart({
             {p.n > 0 ? (
               <span
                 className="hd-chart-bar"
+                data-proj={(p.done !== undefined && p.done < p.n) || undefined}
                 style={{ height: `${(p.n / top) * 100}%` }}
-              />
+              >
+                {p.done !== undefined && p.done > 0 && p.done < p.n ? (
+                  <span
+                    className="hd-chart-done"
+                    style={{ height: `${(p.done / p.n) * 100}%` }}
+                  />
+                ) : null}
+              </span>
             ) : null}
           </span>
         ))}
