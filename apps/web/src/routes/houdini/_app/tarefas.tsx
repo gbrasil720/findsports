@@ -504,9 +504,10 @@ function TaskForm({
   const initialDue = dueParts(task?.dueAt ?? null, task?.dueAllDay)
   const [title, setTitle] = useState(task?.title ?? '')
   const [lead, setLead] = useState<Lead | null>(task?.lead ?? null)
-  const [type, setType] = useState(
-    task?.type ?? config?.values['crm.task_types'][0] ?? ''
-  )
+  // Nula até escolher: o padrão sai do primeiro tipo da config, que pode
+  // chegar depois de o formulário abrir.
+  const [pickedType, setType] = useState<string | null>(task?.type ?? null)
+  const type = pickedType ?? config?.values['crm.task_types'][0] ?? ''
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium')
   const [day, setDay] = useState(initialDue.day)
   const [time, setTime] = useState(initialDue.time)
