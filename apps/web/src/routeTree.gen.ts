@@ -57,9 +57,11 @@ import { Route as ApiAppStatusRouteImport } from './routes/api/app/status'
 import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBarCommercialEventRouteImport } from './routes/api/bar/commercial-event'
 import { Route as ApiBarPhotoRouteImport } from './routes/api/bar/photo'
+import { Route as ApiHoudiniAgendaDoticsRouteImport } from './routes/api/houdini/agenda[.ics]'
 import { Route as ApiTrpcSplatRouteImport } from './routes/api/trpc/$'
 import { Route as ApiUserAvatarRouteImport } from './routes/api/user/avatar'
 import { Route as HoudiniAppIndexRouteImport } from './routes/houdini/_app/index'
+import { Route as HoudiniAppAgendaRouteImport } from './routes/houdini/_app/agenda'
 import { Route as HoudiniAppAmpulhetaRouteImport } from './routes/houdini/_app/ampulheta'
 import { Route as HoudiniAppAnunciosRouteImport } from './routes/houdini/_app/anuncios'
 import { Route as HoudiniAppBaresRouteImport } from './routes/houdini/_app/bares'
@@ -325,6 +327,11 @@ const ApiBarPhotoRoute = ApiBarPhotoRouteImport.update({
   path: '/api/bar/photo',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiHoudiniAgendaDoticsRoute = ApiHoudiniAgendaDoticsRouteImport.update({
+  id: '/api/houdini/agenda.ics',
+  path: '/api/houdini/agenda.ics',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
   id: '/api/trpc/$',
   path: '/api/trpc/$',
@@ -338,6 +345,11 @@ const ApiUserAvatarRoute = ApiUserAvatarRouteImport.update({
 const HoudiniAppIndexRoute = HoudiniAppIndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => HoudiniAppRoute,
+} as any)
+const HoudiniAppAgendaRoute = HoudiniAppAgendaRouteImport.update({
+  id: '/agenda',
+  path: '/agenda',
   getParentRoute: () => HoudiniAppRoute,
 } as any)
 const HoudiniAppAmpulhetaRoute = HoudiniAppAmpulhetaRouteImport.update({
@@ -492,8 +504,10 @@ export interface FileRoutesByFullPath {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
+  '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
+  '/houdini/agenda': typeof HoudiniAppAgendaRoute
   '/houdini/ampulheta': typeof HoudiniAppAmpulhetaRoute
   '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
@@ -563,8 +577,10 @@ export interface FileRoutesByTo {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
+  '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
+  '/houdini/agenda': typeof HoudiniAppAgendaRoute
   '/houdini/ampulheta': typeof HoudiniAppAmpulhetaRoute
   '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
@@ -636,8 +652,10 @@ export interface FileRoutesById {
   '/api/auth/$': typeof ApiAuthSplatRoute
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
+  '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
+  '/houdini/_app/agenda': typeof HoudiniAppAgendaRoute
   '/houdini/_app/ampulheta': typeof HoudiniAppAmpulhetaRoute
   '/houdini/_app/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/_app/bares': typeof HoudiniAppBaresRoute
@@ -710,8 +728,10 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
+    | '/api/houdini/agenda.ics'
     | '/api/trpc/$'
     | '/api/user/avatar'
+    | '/houdini/agenda'
     | '/houdini/ampulheta'
     | '/houdini/anuncios'
     | '/houdini/bares'
@@ -781,8 +801,10 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
+    | '/api/houdini/agenda.ics'
     | '/api/trpc/$'
     | '/api/user/avatar'
+    | '/houdini/agenda'
     | '/houdini/ampulheta'
     | '/houdini/anuncios'
     | '/houdini/bares'
@@ -853,8 +875,10 @@ export interface FileRouteTypes {
     | '/api/auth/$'
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
+    | '/api/houdini/agenda.ics'
     | '/api/trpc/$'
     | '/api/user/avatar'
+    | '/houdini/_app/agenda'
     | '/houdini/_app/ampulheta'
     | '/houdini/_app/anuncios'
     | '/houdini/_app/bares'
@@ -916,6 +940,7 @@ export interface RootRouteChildren {
   ApiAuthSplatRoute: typeof ApiAuthSplatRoute
   ApiBarCommercialEventRoute: typeof ApiBarCommercialEventRoute
   ApiBarPhotoRoute: typeof ApiBarPhotoRoute
+  ApiHoudiniAgendaDoticsRoute: typeof ApiHoudiniAgendaDoticsRoute
   ApiTrpcSplatRoute: typeof ApiTrpcSplatRoute
   ApiUserAvatarRoute: typeof ApiUserAvatarRoute
   dashboardDashboardAvaliarEventIdRoute: typeof dashboardDashboardAvaliarEventIdRoute
@@ -1261,6 +1286,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBarPhotoRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/houdini/agenda.ics': {
+      id: '/api/houdini/agenda.ics'
+      path: '/api/houdini/agenda.ics'
+      fullPath: '/api/houdini/agenda.ics'
+      preLoaderRoute: typeof ApiHoudiniAgendaDoticsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/trpc/$': {
       id: '/api/trpc/$'
       path: '/api/trpc/$'
@@ -1280,6 +1312,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/houdini/'
       preLoaderRoute: typeof HoudiniAppIndexRouteImport
+      parentRoute: typeof HoudiniAppRoute
+    }
+    '/houdini/_app/agenda': {
+      id: '/houdini/_app/agenda'
+      path: '/agenda'
+      fullPath: '/houdini/agenda'
+      preLoaderRoute: typeof HoudiniAppAgendaRouteImport
       parentRoute: typeof HoudiniAppRoute
     }
     '/houdini/_app/ampulheta': {
@@ -1452,6 +1491,7 @@ const AdminRouteChildren: AdminRouteChildren = {
 const AdminRouteWithChildren = AdminRoute._addFileChildren(AdminRouteChildren)
 
 interface HoudiniAppRouteChildren {
+  HoudiniAppAgendaRoute: typeof HoudiniAppAgendaRoute
   HoudiniAppAmpulhetaRoute: typeof HoudiniAppAmpulhetaRoute
   HoudiniAppAnunciosRoute: typeof HoudiniAppAnunciosRoute
   HoudiniAppBaresRoute: typeof HoudiniAppBaresRoute
@@ -1473,6 +1513,7 @@ interface HoudiniAppRouteChildren {
 }
 
 const HoudiniAppRouteChildren: HoudiniAppRouteChildren = {
+  HoudiniAppAgendaRoute: HoudiniAppAgendaRoute,
   HoudiniAppAmpulhetaRoute: HoudiniAppAmpulhetaRoute,
   HoudiniAppAnunciosRoute: HoudiniAppAnunciosRoute,
   HoudiniAppBaresRoute: HoudiniAppBaresRoute,
@@ -1548,6 +1589,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAuthSplatRoute: ApiAuthSplatRoute,
   ApiBarCommercialEventRoute: ApiBarCommercialEventRoute,
   ApiBarPhotoRoute: ApiBarPhotoRoute,
+  ApiHoudiniAgendaDoticsRoute: ApiHoudiniAgendaDoticsRoute,
   ApiTrpcSplatRoute: ApiTrpcSplatRoute,
   ApiUserAvatarRoute: ApiUserAvatarRoute,
   dashboardDashboardAvaliarEventIdRoute: dashboardDashboardAvaliarEventIdRoute,

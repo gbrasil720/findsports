@@ -63,6 +63,19 @@
   --hd-mono: "Geist Mono", ui-monospace, Consolas, monospace;
   --hd-ease: cubic-bezier(0.23, 1, 0.32, 1);
   --hd-env-h: 0px;
+  /* As seis cores da Agenda do Comercial: traço e fundo de cada uma. */
+  --hd-cal-blue: #2563c9;
+  --hd-cal-blue-bg: #e4ecfa;
+  --hd-cal-green: #2f7d32;
+  --hd-cal-green-bg: #e3f1e1;
+  --hd-cal-yellow: #9a6200;
+  --hd-cal-yellow-bg: #fbefd2;
+  --hd-cal-red: #c92b0c;
+  --hd-cal-red-bg: #fbe3dc;
+  --hd-cal-purple: #7b4fc9;
+  --hd-cal-purple-bg: #eee6fa;
+  --hd-cal-gray: #6b6b64;
+  --hd-cal-gray-bg: #ecebe6;
 
   min-height: 100dvh;
   background: var(--hd-bg);
@@ -120,6 +133,18 @@
     --hd-glass: rgb(28 28 24 / 0.86);
     --hd-shadow-live: inset 0 0 0 1px rgb(243 66 29 / 0.5);
     --hd-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 16px 40px -12px rgb(0 0 0 / 0.7);
+    --hd-cal-blue: #7aa7ff;
+    --hd-cal-blue-bg: rgb(122 167 255 / 0.16);
+    --hd-cal-green: #7fd18a;
+    --hd-cal-green-bg: rgb(127 209 138 / 0.15);
+    --hd-cal-yellow: #f0c75e;
+    --hd-cal-yellow-bg: rgb(240 199 94 / 0.15);
+    --hd-cal-red: #ff6a47;
+    --hd-cal-red-bg: rgb(255 106 71 / 0.15);
+    --hd-cal-purple: #b99cff;
+    --hd-cal-purple-bg: rgb(185 156 255 / 0.16);
+    --hd-cal-gray: #b5b4ae;
+    --hd-cal-gray-bg: rgb(181 180 174 / 0.14);
 
     color-scheme: dark;
   }
@@ -9292,6 +9317,35 @@ button.hd-link-quiet {
 }
 
 .hd-tk-form-foot {
+/* ---------- Agenda do Comercial (/houdini/agenda) ---------- */
+
+.hd-ag [data-color="blue"] {
+  --c: var(--hd-cal-blue);
+  --c-bg: var(--hd-cal-blue-bg);
+}
+.hd-ag [data-color="green"] {
+  --c: var(--hd-cal-green);
+  --c-bg: var(--hd-cal-green-bg);
+}
+.hd-ag [data-color="yellow"] {
+  --c: var(--hd-cal-yellow);
+  --c-bg: var(--hd-cal-yellow-bg);
+}
+.hd-ag [data-color="red"] {
+  --c: var(--hd-cal-red);
+  --c-bg: var(--hd-cal-red-bg);
+}
+.hd-ag [data-color="purple"] {
+  --c: var(--hd-cal-purple);
+  --c-bg: var(--hd-cal-purple-bg);
+}
+.hd-ag [data-color="gray"] {
+  --c: var(--hd-cal-gray);
+  --c-bg: var(--hd-cal-gray-bg);
+}
+
+.hd-ag-bar,
+.hd-ag-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -9359,6 +9413,518 @@ button.hd-link-quiet {
   .hd-tk-title:hover,
   .hd-tk-sub a:hover {
     text-decoration: underline;
+  gap: 12px;
+}
+
+.hd-ag-nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hd-ag-icon {
+  width: 34px;
+  padding: 0;
+}
+
+.hd-ag-title {
+  margin-left: 8px;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.hd-ag-filters .hd-search {
+  flex: 1 1 260px;
+}
+
+.hd-ag-cat {
+  flex: 0 1 220px;
+  width: auto;
+}
+
+.hd-ag-chips {
+  flex-wrap: wrap;
+}
+
+.hd-ag-chips button {
+  min-width: 36px;
+}
+
+.hd-ag-chips .hd-ag-custom {
+  box-shadow: none;
+  background: transparent;
+  color: var(--hd-muted);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.hd-ag-dot {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--c);
+}
+
+.hd-chips button[aria-pressed="true"] .hd-ag-dot {
+  box-shadow: 0 0 0 2px var(--hd-bg);
+}
+
+/* Compromisso: fundo da cor e o traço à esquerda. */
+.hd-ag-ev {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  min-width: 0;
+  padding: 4px 6px 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: var(--c-bg);
+  box-shadow: inset 3px 0 0 var(--c);
+  color: var(--hd-fg);
+  font: 600 12.5px / 1.25 var(--hd-sans);
+  text-align: left;
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 120ms var(--hd-ease);
+}
+
+.hd-ag-ev b {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.hd-ag-ev small {
+  font-size: 11px;
+  color: var(--hd-body);
+}
+
+.hd-ag-ev:active {
+  transform: scale(0.98);
+}
+
+/* Tarefa: tracejada, com a caixa de marcar. */
+.hd-ag-task {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  padding: 4px 6px;
+  border: 1px dashed var(--hd-line2);
+  border-radius: 5px;
+  background: var(--hd-card);
+  font-size: 12.5px;
+  line-height: 1.25;
+}
+
+.hd-ag-task .txt {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hd-ag-task b {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.hd-ag-task small {
+  font-size: 12px;
+  color: var(--hd-muted);
+}
+
+.hd-ag-task[data-done] b {
+  color: var(--hd-muted);
+  text-decoration: line-through;
+}
+
+.hd-ag-check {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  margin-top: 1px;
+  padding: 0;
+  border: 1.5px solid var(--hd-muted);
+  border-radius: 4px;
+  background: var(--hd-field);
+  color: var(--hd-on-acid);
+  cursor: pointer;
+}
+
+.hd-ag-check::before {
+  content: "";
+  position: absolute;
+  inset: -14px;
+}
+
+.hd-ag-check[aria-pressed="true"] {
+  border-color: var(--hd-acid);
+  background: var(--hd-acid);
+}
+
+/* Mês */
+.hd-ag-month {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-radius: 8px;
+  background: var(--hd-line);
+  gap: 1px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--hd-line);
+}
+
+.hd-ag-wd {
+  padding: 8px 10px;
+  background: var(--hd-card-2);
+  color: var(--hd-muted);
+  font: 600 11px / 1 var(--hd-mono);
+  text-transform: uppercase;
+}
+
+.hd-ag-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+  min-height: 108px;
+  padding: 6px;
+  background: var(--hd-card);
+  cursor: cell;
+}
+
+.hd-ag-cell[data-out] {
+  background: var(--hd-card-2);
+}
+
+.hd-ag-cell[data-out] .hd-ag-num {
+  color: var(--hd-muted);
+}
+
+.hd-ag-num {
+  align-self: flex-start;
+  min-width: 26px;
+  height: 26px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--hd-fg);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.hd-ag-cell[data-today] .hd-ag-num {
+  background: var(--hd-fg);
+  color: var(--hd-bg);
+}
+
+.hd-ag-more {
+  align-self: flex-start;
+  padding: 2px 4px;
+  border: 0;
+  background: none;
+  color: var(--hd-muted);
+  font: 600 12px var(--hd-sans);
+  cursor: pointer;
+}
+
+/* Semana e Dia: horas à esquerda, um quadro por dia. */
+.hd-ag-grid-wrap {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--hd-line);
+  background: var(--hd-card);
+}
+
+.hd-ag-grid {
+  display: grid;
+  grid-template-columns: 52px repeat(var(--days), minmax(96px, 1fr));
+  min-width: calc(52px + var(--days) * 96px);
+}
+
+.hd-ag-grid[data-single] {
+  grid-template-columns: 52px minmax(0, 1fr);
+  min-width: 0;
+}
+
+.hd-ag-corner,
+.hd-ag-colhead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 10px 8px;
+  border-bottom: 1px solid var(--hd-line);
+  background: var(--hd-card-2);
+}
+
+.hd-ag-colhead {
+  color: var(--hd-muted);
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.hd-ag-colhead b {
+  margin-left: 2px;
+  color: var(--hd-fg);
+}
+
+.hd-ag-colhead[data-today] b {
+  padding: 2px 6px;
+  border-radius: 999px;
+  background: var(--hd-fg);
+  color: var(--hd-bg);
+}
+
+.hd-ag-hours {
+  display: flex;
+  flex-direction: column;
+}
+
+.hd-ag-hours span {
+  height: 48px;
+  padding: 2px 8px 0 0;
+  color: var(--hd-muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.hd-ag-col {
+  position: relative;
+  border-left: 1px solid var(--hd-line);
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--hd-line) 0 1px,
+    transparent 1px 48px
+  );
+  cursor: cell;
+}
+
+.hd-ag-col[data-today] {
+  background-color: var(--hd-hover);
+}
+
+.hd-ag-col > * {
+  position: absolute;
+}
+
+/* Lista */
+.hd-ag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.hd-ag-day {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.hd-ag-day::first-letter {
+  text-transform: uppercase;
+}
+
+.hd-ag-list .hd-list {
+  border-radius: 8px;
+  background: var(--hd-card);
+  box-shadow: 0 0 0 1px var(--hd-line);
+}
+
+.hd-ag-list .hd-list > li + li {
+  border-top: 1px solid var(--hd-line);
+}
+
+.hd-ag-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 0;
+  background: transparent;
+  color: var(--hd-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.hd-ag-row.is-task {
+  cursor: default;
+}
+
+.hd-ag-row .when {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  width: 44px;
+  font-size: 13px;
+}
+
+.hd-ag-row .when small {
+  font-size: 11px;
+  color: var(--hd-muted);
+}
+
+.hd-ag-row .what {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.hd-ag-row .what b {
+  font-weight: 600;
+}
+
+.hd-ag-row .what small {
+  color: var(--hd-muted);
+  font-size: 12.5px;
+}
+
+.hd-ag-row .hd-ag-task {
+  flex: 1;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 14px;
+}
+
+.hd-ag-row .hd-ag-task b {
+  white-space: normal;
+}
+
+/* Formulário */
+.hd-ag-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.hd-ag-colors {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hd-ag-colors legend {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.hd-ag-colors label {
+  position: relative;
+  display: inline-flex;
+  padding: 4px;
+  cursor: pointer;
+}
+
+.hd-ag-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--c);
+  transition: box-shadow 150ms ease;
+}
+
+.hd-ag-colors input:checked + .hd-ag-swatch {
+  box-shadow:
+    0 0 0 2px var(--hd-bg),
+    0 0 0 4px var(--hd-fg);
+}
+
+.hd-ag-colors input:focus-visible + .hd-ag-swatch {
+  outline: 3px solid var(--hd-acid);
+  outline-offset: 5px;
+}
+
+.hd-ag-error {
+  margin: 0;
+  color: var(--hd-live-text);
+  font-size: 13px;
+}
+
+.hd-ag-link {
+  font-size: 12.5px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hd-ag-ev:hover {
+    filter: brightness(0.97);
+  }
+
+  .hd-ag-row:not(.is-task):hover,
+  .hd-ag-num:hover,
+  .hd-ag-more:hover {
+    background: var(--hd-hover);
+  }
+}
+
+@media (max-width: 760px) {
+  .hd-ag .hd-head .hd-actions {
+    width: 100%;
+  }
+
+  .hd-ag .hd-head .hd-actions .hd-btn {
+    flex: 1;
+  }
+
+  .hd-ag-bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .hd-ag-title {
+    font-size: 16px;
+  }
+
+  .hd-ag-cat {
+    flex: 1 1 100%;
+  }
+
+  .hd-ag-cell {
+    min-height: 64px;
+    padding: 4px;
+  }
+
+  /* No celular, o mês mostra só o ponto da cor. */
+  .hd-ag-month .hd-ag-ev {
+    min-height: 6px;
+    padding: 0;
+    background: var(--c);
+  }
+
+  .hd-ag-month .hd-ag-ev b {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  .hd-ag-fields {
+    grid-template-columns: minmax(0, 1fr);
   }
 }
 
