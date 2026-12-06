@@ -62,6 +62,12 @@ export const HOUDINI_NAV_GROUPS = [
         icon: 'funnel',
         hint: 'faturamento, funil e ligações'
       },
+      {
+        to: '/houdini/faturamento',
+        label: 'Faturamento',
+        icon: 'cash',
+        hint: 'caixa por mês e imposto'
+      },
       { to: '/houdini/clientes', label: 'Clientes', icon: 'briefcase' },
       { to: '/houdini/tarefas', label: 'Tarefas', icon: 'tasks' },
       {

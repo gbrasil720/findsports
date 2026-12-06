@@ -331,14 +331,21 @@ function Faturamento({ o, monthName }: { o: Overview; monthName: string }) {
   const done = progress(r.newRevenue, goal)
   return (
     <section className="hd-card" aria-labelledby="cm-rev-h">
-      <div>
-        <h2 id="cm-rev-h" className="hd-num-title">
-          Faturamento
-        </h2>
-        <p className="hd-num-total">
-          <b>{brl.format(r.mrr)}</b> por mês hoje · {num.format(r.payingBars)}{' '}
-          {r.payingBars === 1 ? 'bar ligado pagando' : 'bares ligados pagando'}
-        </p>
+      <div className="hd-card-hd">
+        <div>
+          <h2 id="cm-rev-h" className="hd-num-title">
+            Faturamento
+          </h2>
+          <p className="hd-num-total">
+            <b>{brl.format(r.mrr)}</b> por mês hoje · {num.format(r.payingBars)}{' '}
+            {r.payingBars === 1
+              ? 'bar ligado pagando'
+              : 'bares ligados pagando'}
+          </p>
+        </div>
+        <Link to="/houdini/faturamento" className="hd-link-quiet">
+          Ver faturamento
+        </Link>
       </div>
       <div className="hd-cm-goal">
         <span className="lbl">Faturamento novo em {monthName}</span>

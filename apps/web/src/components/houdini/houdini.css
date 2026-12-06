@@ -1447,6 +1447,116 @@ a.hd-kpi:active {
   }
 }
 
+/* ---------- Faturamento do Comercial ---------- */
+
+.hd-fat-fail {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.hd-fat-note {
+  margin: 0;
+}
+
+.hd-fat-tax {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+}
+
+.hd-fat-tax .hd-label {
+  flex: 1 1 auto;
+}
+
+.hd-fat-tax .hd-btn {
+  min-height: 42px;
+}
+
+.hd-fat-table th[scope="row"] {
+  font: 400 14px var(--hd-sans);
+  text-align: left;
+  color: var(--hd-fg);
+  border-bottom: 1px solid var(--hd-line);
+  padding: 8px 14px;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: normal;
+}
+
+.hd-fat-table td.hd-mono {
+  text-align: right;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.hd-fat-table thead th:not(:first-child) {
+  text-align: right;
+}
+
+.hd-fat-table tfoot :is(th, td) {
+  border-top: 1px solid var(--hd-line2);
+  border-bottom: 0;
+  font-weight: 600;
+}
+
+.hd-fat-table tr[aria-selected="true"] th {
+  background: var(--hd-sel);
+}
+
+.hd-fat-months {
+  min-width: 0;
+}
+
+.hd-fat-month {
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--hd-fg);
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-decoration-color: var(--hd-line2);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.hd-fat-month[aria-pressed="true"] {
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.hd-fat-bar,
+.hd-fat-plan {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+}
+
+.hd-chart-col[data-pick] {
+  cursor: pointer;
+}
+
+@media (max-width: 560px) {
+  .hd-fat-months :is(th, td) {
+    padding: 6px 8px;
+  }
+
+  .hd-fat-months :is(th, td):nth-child(5) {
+    display: none;
+  }
+
+  .hd-fat-tax {
+    flex-wrap: wrap;
+  }
+
+  .hd-fat-tax .hd-btn {
+    min-height: 44px;
+  }
+}
+
 /* ---------- botões ---------- */
 
 .hd-btn {
