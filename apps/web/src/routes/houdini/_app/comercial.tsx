@@ -302,7 +302,10 @@ function Falhou({ onRetry }: { onRetry: () => void }) {
   )
 }
 
-/** Barra fina: `value` em % (até 100 na tela). */
+/**
+ * Barra fina: `value` em %. Em 100 ou mais fica cheia em acid; acima de 100
+ * mostra a marca de onde a meta ficou.
+ */
 function Track({ value, label }: { value: number; label: string }) {
   return (
     <span
@@ -310,12 +313,14 @@ function Track({ value, label }: { value: number; label: string }) {
       role="progressbar"
       aria-label={label}
       aria-valuemin={0}
-      aria-valuemax={100}
-      aria-valuenow={Math.min(100, value)}
+      aria-valuemax={Math.max(100, value)}
+      aria-valuenow={value}
+      data-over={value >= 100 || undefined}
     >
       {value > 0 ? (
         <span style={{ width: `${Math.min(100, value)}%` }} />
       ) : null}
+      {value > 100 ? <i style={{ left: `${(100 / value) * 100}%` }} /> : null}
     </span>
   )
 }
@@ -350,7 +355,9 @@ function Faturamento({ o, monthName }: { o: Overview; monthName: string }) {
           </span>
         ) : (
           <>
-            <span className="hd-mono pct">{done}%</span>
+            <span className="hd-mono pct" data-over={done >= 100 || undefined}>
+              {done}%
+            </span>
             <Track value={done} label="Faturamento novo contra a meta" />
           </>
         )}
@@ -444,7 +451,10 @@ function Metas({ o, monthName }: { o: Overview; monthName: string }) {
               {num.format(r.n)}
               {r.goal ? ` / ${num.format(r.goal)}` : ''}
             </span>
-            <span className="hd-mono pct">
+            <span
+              className="hd-mono pct"
+              data-over={(done ?? 0) >= 100 || undefined}
+            >
               {done === null ? 'sem meta' : `${done}%`}
             </span>
             <Track value={done ?? 0} label={r.label} />
@@ -689,7 +699,10 @@ function SessaoDeChamada({
           {num.format(week)}
           {goal ? ` / ${num.format(goal)}` : ''}
         </span>
-        <span className="hd-mono pct">
+        <span
+          className="hd-mono pct"
+          data-over={(done ?? 0) >= 100 || undefined}
+        >
           {done === null ? 'sem meta' : `${done}%`}
         </span>
         <Track value={done ?? 0} label="Ligações na semana contra a meta" />
