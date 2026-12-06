@@ -74,6 +74,7 @@ import { Route as HoudiniAppJogosDaSemanaRouteImport } from './routes/houdini/_a
 import { Route as HoudiniAppNumerosRouteImport } from './routes/houdini/_app/numeros'
 import { Route as HoudiniAppPessoasRouteImport } from './routes/houdini/_app/pessoas'
 import { Route as HoudiniAppRevisaoRouteImport } from './routes/houdini/_app/revisao'
+import { Route as HoudiniAppTarefasRouteImport } from './routes/houdini/_app/tarefas'
 import { Route as dashboardDashboardAvaliarEventIdRouteImport } from './routes/(dashboard)/dashboard_.avaliar.$eventId'
 import { Route as dashboardDashboardCodigoEventIdRouteImport } from './routes/(dashboard)/dashboard_.codigo.$eventId'
 import { Route as onboardingOnboardingPubNoArRouteImport } from './routes/(onboarding)/onboarding.pub_.no-ar'
@@ -409,6 +410,11 @@ const HoudiniAppRevisaoRoute = HoudiniAppRevisaoRouteImport.update({
   path: '/revisao',
   getParentRoute: () => HoudiniAppRoute,
 } as any)
+const HoudiniAppTarefasRoute = HoudiniAppTarefasRouteImport.update({
+  id: '/tarefas',
+  path: '/tarefas',
+  getParentRoute: () => HoudiniAppRoute,
+} as any)
 const dashboardDashboardAvaliarEventIdRoute =
   dashboardDashboardAvaliarEventIdRouteImport.update({
     id: '/(dashboard)/dashboard_/avaliar/$eventId',
@@ -502,6 +508,7 @@ export interface FileRoutesByFullPath {
   '/houdini/numeros': typeof HoudiniAppNumerosRoute
   '/houdini/pessoas': typeof HoudiniAppPessoasRoute
   '/houdini/revisao': typeof HoudiniAppRevisaoRoute
+  '/houdini/tarefas': typeof HoudiniAppTarefasRoute
   '/houdini/': typeof HoudiniAppIndexRoute
   '/dashboard/avaliar/$eventId': typeof dashboardDashboardAvaliarEventIdRoute
   '/dashboard/codigo/$eventId': typeof dashboardDashboardCodigoEventIdRoute
@@ -572,6 +579,7 @@ export interface FileRoutesByTo {
   '/houdini/numeros': typeof HoudiniAppNumerosRoute
   '/houdini/pessoas': typeof HoudiniAppPessoasRoute
   '/houdini/revisao': typeof HoudiniAppRevisaoRoute
+  '/houdini/tarefas': typeof HoudiniAppTarefasRoute
   '/dashboard/avaliar/$eventId': typeof dashboardDashboardAvaliarEventIdRoute
   '/dashboard/codigo/$eventId': typeof dashboardDashboardCodigoEventIdRoute
   '/onboarding/pub/no-ar': typeof onboardingOnboardingPubNoArRoute
@@ -644,6 +652,7 @@ export interface FileRoutesById {
   '/houdini/_app/numeros': typeof HoudiniAppNumerosRoute
   '/houdini/_app/pessoas': typeof HoudiniAppPessoasRoute
   '/houdini/_app/revisao': typeof HoudiniAppRevisaoRoute
+  '/houdini/_app/tarefas': typeof HoudiniAppTarefasRoute
   '/houdini/_app/': typeof HoudiniAppIndexRoute
   '/(dashboard)/dashboard_/avaliar/$eventId': typeof dashboardDashboardAvaliarEventIdRoute
   '/(dashboard)/dashboard_/codigo/$eventId': typeof dashboardDashboardCodigoEventIdRoute
@@ -717,6 +726,7 @@ export interface FileRouteTypes {
     | '/houdini/numeros'
     | '/houdini/pessoas'
     | '/houdini/revisao'
+    | '/houdini/tarefas'
     | '/houdini/'
     | '/dashboard/avaliar/$eventId'
     | '/dashboard/codigo/$eventId'
@@ -787,6 +797,7 @@ export interface FileRouteTypes {
     | '/houdini/numeros'
     | '/houdini/pessoas'
     | '/houdini/revisao'
+    | '/houdini/tarefas'
     | '/dashboard/avaliar/$eventId'
     | '/dashboard/codigo/$eventId'
     | '/onboarding/pub/no-ar'
@@ -858,6 +869,7 @@ export interface FileRouteTypes {
     | '/houdini/_app/numeros'
     | '/houdini/_app/pessoas'
     | '/houdini/_app/revisao'
+    | '/houdini/_app/tarefas'
     | '/houdini/_app/'
     | '/(dashboard)/dashboard_/avaliar/$eventId'
     | '/(dashboard)/dashboard_/codigo/$eventId'
@@ -1368,6 +1380,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HoudiniAppRevisaoRouteImport
       parentRoute: typeof HoudiniAppRoute
     }
+    '/houdini/_app/tarefas': {
+      id: '/houdini/_app/tarefas'
+      path: '/tarefas'
+      fullPath: '/houdini/tarefas'
+      preLoaderRoute: typeof HoudiniAppTarefasRouteImport
+      parentRoute: typeof HoudiniAppRoute
+    }
     '/(dashboard)/dashboard_/avaliar/$eventId': {
       id: '/(dashboard)/dashboard_/avaliar/$eventId'
       path: '/dashboard/avaliar/$eventId'
@@ -1447,6 +1466,7 @@ interface HoudiniAppRouteChildren {
   HoudiniAppNumerosRoute: typeof HoudiniAppNumerosRoute
   HoudiniAppPessoasRoute: typeof HoudiniAppPessoasRoute
   HoudiniAppRevisaoRoute: typeof HoudiniAppRevisaoRoute
+  HoudiniAppTarefasRoute: typeof HoudiniAppTarefasRoute
   HoudiniAppIndexRoute: typeof HoudiniAppIndexRoute
   HoudiniAppBaresBarIdRoute: typeof HoudiniAppBaresBarIdRoute
   HoudiniAppPessoasUserIdRoute: typeof HoudiniAppPessoasUserIdRoute
@@ -1467,6 +1487,7 @@ const HoudiniAppRouteChildren: HoudiniAppRouteChildren = {
   HoudiniAppNumerosRoute: HoudiniAppNumerosRoute,
   HoudiniAppPessoasRoute: HoudiniAppPessoasRoute,
   HoudiniAppRevisaoRoute: HoudiniAppRevisaoRoute,
+  HoudiniAppTarefasRoute: HoudiniAppTarefasRoute,
   HoudiniAppIndexRoute: HoudiniAppIndexRoute,
   HoudiniAppBaresBarIdRoute: HoudiniAppBaresBarIdRoute,
   HoudiniAppPessoasUserIdRoute: HoudiniAppPessoasUserIdRoute,
