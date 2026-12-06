@@ -116,18 +116,29 @@ function AgendaPage() {
   const needle = fold(q.trim())
   const matches = (...texts: Array<string | null>) =>
     !needle || texts.some((t) => t && fold(t).includes(needle))
-  const events = (range.data?.events ?? []).filter(
-    (e) =>
-      (!colors.size || colors.has(colorOf(e.color))) &&
-      (!category || e.category === category) &&
-      matches(e.title, e.leadName, e.location, e.description, e.category)
-  )
+  // Pela hora, e o nome desempata: a ordem não muda a cada leitura.
+  const events = (range.data?.events ?? [])
+    .filter(
+      (e) =>
+        (!colors.size || colors.has(colorOf(e.color))) &&
+        (!category || e.category === category) &&
+        matches(e.title, e.leadName, e.location, e.description, e.category)
+    )
+    .sort(
+      (a, b) =>
+        +new Date(a.startsAt) - +new Date(b.startsAt) ||
+        a.title.localeCompare(b.title, 'pt-BR', { numeric: true })
+    )
   // Tarefa não tem cor nem categoria: com esses filtros ligados, sai.
   const tasks =
     showTasks && !colors.size && !category
-      ? (range.data?.tasks ?? []).filter((t) =>
-          matches(t.title, t.leadName, t.description, t.type)
-        )
+      ? (range.data?.tasks ?? [])
+          .filter((t) => matches(t.title, t.leadName, t.description, t.type))
+          .sort(
+            (a, b) =>
+              +new Date(a.dueAt) - +new Date(b.dueAt) ||
+              a.title.localeCompare(b.title, 'pt-BR', { numeric: true })
+          )
       : []
 
   const openNew = (start?: Date) => setDialog({ kind: 'event', start })
@@ -183,6 +194,10 @@ function AgendaPage() {
       tasks={tasks}
       onNew={openNew}
       onEvent={openEvent}
+      onMore={(day) => {
+        setCursor(day)
+        setView(view === 'day' ? 'list' : 'day')
+      }}
     />
   )
 
@@ -315,7 +330,13 @@ function AgendaPage() {
         </fieldset>
       </div>
 
-      {body}
+      {/* Trocando de período, o anterior fica apagado até o novo chegar. */}
+      <div
+        className="hd-ag-body"
+        aria-busy={range.isPlaceholderData || undefined}
+      >
+        {body}
+      </div>
 
       {dialog?.kind === 'event' ? (
         <Sheet
@@ -388,7 +409,9 @@ function TaskItem({
         {isDone ? <Icon name="check" size={12} strokeWidth={3} /> : null}
       </button>
       <span className="txt">
-        <b>{task.title}</b>
+        <b title={task.title} data-polish-inteiro>
+          {task.title}
+        </b>
         {compact ? null : <small>{task.leadName}</small>}
       </span>
     </div>
@@ -424,7 +447,9 @@ function EventChip({
       {short ? (
         <small className="hd-mono">{formatTime(event.startsAt)}</small>
       ) : null}
-      <b>{event.title}</b>
+      <b title={event.title} data-polish-inteiro>
+        {event.title}
+      </b>
       {showTime && !short ? (
         <small className="hd-mono">
           {formatTime(event.startsAt)}–{formatTime(event.endsAt)}
@@ -528,7 +553,8 @@ function TimeGrid({
   events,
   tasks,
   onNew,
-  onEvent
+  onEvent,
+  onMore
 }: {
   days: string[]
   today: string
@@ -536,7 +562,11 @@ function TimeGrid({
   tasks: CrmTask[]
   onNew: (start: Date) => void
   onEvent: (e: CrmEvent) => void
+  /** O "+N" de faixas demais: abre o dia (da Semana) ou a lista (do Dia). */
+  onMore: (day: string) => void
 }) {
+  // Faixas por coluna antes do "+N": a semana tem ~120 px por dia.
+  const maxLanes = days.length === 1 ? 4 : 2
   const hours = Array.from(
     { length: (GRID_END - GRID_START) / 60 },
     (_, i) => GRID_START / 60 + i
@@ -609,7 +639,7 @@ function TimeGrid({
                 }
               })
           ]
-          const placed = lanes(items)
+          const placed = lanes(items, maxLanes)
           return (
             // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: clicar no horário vazio é atalho; pelo teclado, "Novo compromisso".
             <div
@@ -625,19 +655,23 @@ function TimeGrid({
               }}
             >
               {placed.map(({ item, lane, total }) => {
-                const top = px(item.start)
-                const style = {
-                  top,
-                  height: Math.max(px(item.end) - top, 22),
-                  left: `calc(${(lane / total) * 100}% + 2px)`,
-                  width: `calc(${100 / total}% - 4px)`
-                }
+                const style = boxStyle(item.start, item.end, lane, total)
                 return item.kind === 'event' ? (
                   <EventChip
                     key={item.e.id}
                     event={item.e}
                     onEvent={onEvent}
-                    style={style}
+                    style={
+                      {
+                        ...style,
+                        // Linhas do título que cabem com a hora embaixo: sem
+                        // isso, o de uma hora saía cortado no meio da letra.
+                        '--lines': Math.max(
+                          1,
+                          Math.min(6, Math.floor((style.height - 24) / 16))
+                        )
+                      } as React.CSSProperties
+                    }
                     short={item.end - item.start <= 45}
                   />
                 ) : (
@@ -649,12 +683,34 @@ function TimeGrid({
                   />
                 )
               })}
+              {placed.overflow.map((o) => (
+                <button
+                  key={`more-${o.start}`}
+                  type="button"
+                  className="hd-ag-lanemore hd-mono"
+                  aria-label={`Mais ${o.n} em ${dayLabel(day, { day: 'numeric', month: 'long' })}`}
+                  style={boxStyle(o.start, o.end, o.lane, o.total)}
+                  onClick={() => onMore(day)}
+                >
+                  +{o.n}
+                </button>
+              ))}
             </div>
           )
         })}
       </div>
     </div>
   )
+
+  function boxStyle(start: number, end: number, lane: number, total: number) {
+    const top = px(start)
+    return {
+      top,
+      height: Math.max(px(end) - top, 22),
+      left: `calc(${(lane / total) * 100}% + 2px)`,
+      width: `calc(${100 / total}% - 4px)`
+    }
+  }
 }
 
 function ListView({
@@ -672,13 +728,29 @@ function ListView({
   tasks: CrmTask[]
   onEvent: (e: CrmEvent) => void
 }) {
+  // Dia todo primeiro, depois compromissos e tarefas juntos pela hora.
   const groups = days
     .map((day) => ({
       day,
-      events: events.filter((e) => eventOnDay(day, e)),
-      tasks: tasks.filter((t) => onDay(day, t.dueAt))
+      rows: [
+        ...tasks
+          .filter((t) => t.dueAllDay && onDay(day, t.dueAt))
+          .map((t) => ({ kind: 'task' as const, t, at: 0 })),
+        ...[
+          ...events
+            .filter((e) => eventOnDay(day, e))
+            .map((e) => ({
+              kind: 'event' as const,
+              e,
+              at: +new Date(e.startsAt)
+            })),
+          ...tasks
+            .filter((t) => !t.dueAllDay && onDay(day, t.dueAt))
+            .map((t) => ({ kind: 'task' as const, t, at: +new Date(t.dueAt) }))
+        ].sort((a, b) => a.at - b.at)
+      ]
     }))
-    .filter((g) => g.events.length || g.tasks.length)
+    .filter((g) => g.rows.length)
   if (!groups.length) {
     return (
       <p className="hd-empty">
@@ -703,37 +775,43 @@ function ListView({
             {g.day === today ? <span className="hd-pill">hoje</span> : null}
           </h3>
           <ul className="hd-list">
-            {g.events.map((e) => (
-              <li key={e.id}>
-                <button
-                  type="button"
-                  className="hd-ag-row"
-                  onClick={() => onEvent(e)}
-                >
-                  <span className="hd-mono when">
-                    {formatTime(e.startsAt)}
-                    <small>{formatTime(e.endsAt)}</small>
-                  </span>
-                  <span className="hd-ag-dot" data-color={colorOf(e.color)} />
-                  <span className="what">
-                    <b>{e.title}</b>
-                    <small>
-                      {[e.category, e.leadName, e.location]
-                        .filter(Boolean)
-                        .join(' · ') || 'Sem lead'}
-                    </small>
-                  </span>
-                </button>
-              </li>
-            ))}
-            {g.tasks.map((t) => (
-              <li key={t.id} className="hd-ag-row is-task">
-                <span className="hd-mono when">
-                  {t.dueAllDay ? 'dia todo' : formatTime(t.dueAt)}
-                </span>
-                <TaskItem task={t} />
-              </li>
-            ))}
+            {g.rows.map((r) => {
+              if (r.kind === 'task') {
+                const t = r.t
+                return (
+                  <li key={t.id} className="hd-ag-row is-task">
+                    <span className="hd-mono when">
+                      {t.dueAllDay ? 'dia todo' : formatTime(t.dueAt)}
+                    </span>
+                    <TaskItem task={t} />
+                  </li>
+                )
+              }
+              const e = r.e
+              return (
+                <li key={e.id}>
+                  <button
+                    type="button"
+                    className="hd-ag-row"
+                    onClick={() => onEvent(e)}
+                  >
+                    <span className="hd-mono when">
+                      {formatTime(e.startsAt)}
+                      <small>{formatTime(e.endsAt)}</small>
+                    </span>
+                    <span className="hd-ag-dot" data-color={colorOf(e.color)} />
+                    <span className="what">
+                      <b>{e.title}</b>
+                      <small>
+                        {[e.category, e.leadName, e.location]
+                          .filter(Boolean)
+                          .join(' · ') || 'Sem lead'}
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              )
+            })}
           </ul>
         </section>
       ))}
