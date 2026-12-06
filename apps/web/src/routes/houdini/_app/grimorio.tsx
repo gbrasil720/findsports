@@ -95,6 +95,7 @@ const FILTERS: readonly Filter[] = [
       'crm.lead_create',
       'crm.lead_update',
       'crm.lead_delete',
+      'crm.lead_import',
       'crm.interaction_add',
       'crm.config_set'
     ]

@@ -451,6 +451,13 @@ export function describe(entry: GrimorioEntry): Phrase {
       return phrase('editou o lead', label)
     case 'crm.lead_delete':
       return phrase('apagou o lead', label)
+    case 'crm.lead_import':
+      return phrase(
+        'importou',
+        label,
+        '',
+        detail.source === 'accorise' ? 'do Accorise' : 'de uma planilha'
+      )
     case 'crm.interaction_add':
       return phrase(
         `registrou ${CRM_INTERACTIONS[String(detail.kind)] ?? 'uma interação em'}`,
