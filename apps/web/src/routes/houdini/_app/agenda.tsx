@@ -1,3 +1,4 @@
+import { MEETING_CATEGORY } from '@findsports_oficial/api/lib/crm/text'
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import {
@@ -28,6 +29,7 @@ import { Confirm } from '@/components/houdini/confirm'
 import { leadName } from '@/components/houdini/crm'
 import { formatTime } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
+import { RemovableList } from '@/components/houdini/removable-list'
 import { PageHead } from '@/components/houdini/shell'
 import { appHref } from '@/lib/houdini-host'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
@@ -1124,66 +1126,83 @@ function CategoriesForm({
 }) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
-  const [text, setText] = useState(categories.join('\n'))
+  const [name, setName] = useState('')
   const save = useMutation(
     trpc.houdiniCrm.config.set.mutationOptions({
       onSuccess: () => {
         toast.success('Categorias salvas.')
+        setName('')
         void queryClient.invalidateQueries({
           queryKey: trpc.houdiniCrm.config.get.queryKey()
         })
-        onDone()
       },
       onError: (error) =>
         toast.error(getUserFacingMessage(error, 'Não deu para salvar.'))
     })
   )
+  const write = (value: string[]) =>
+    save.mutate({ key: 'crm.event_categories', value })
+  const sameAsDefault = categories.join('\n') === defaults.join('\n')
   return (
     <form
       method="post"
       className="hd-ad-form"
       onSubmit={(e) => {
         e.preventDefault()
-        const value = [
-          ...new Set(
-            text
-              .split('\n')
-              .map((l) => l.trim())
-              .filter(Boolean)
-          )
-        ]
-        save.mutate({ key: 'crm.event_categories', value })
+        const next = name.trim()
+        if (!next) return
+        if (categories.includes(next)) setName('')
+        else write([...categories, next])
       }}
     >
       <h2 className="hd-ad-dialog-title">Categorias da agenda</h2>
-      <label className="hd-label">
-        Uma por linha
-        <textarea
-          className="hd-input hd-textarea"
-          rows={8}
-          value={text}
+      <RemovableList
+        label="Categorias"
+        items={categories}
+        kept={{
+          item: MEETING_CATEGORY,
+          note: 'Fica: o Painel conta as reuniões por ela.'
+        }}
+        confirmText={(c) =>
+          `Remover a categoria “${c}”? Os compromissos que já têm essa categoria continuam com ela.`
+        }
+        busy={save.isPending}
+        onRemove={(c) => write(categories.filter((x) => x !== c))}
+      />
+      <div className="hd-tk-type">
+        <input
+          className="hd-input"
+          aria-label="Categoria nova"
+          placeholder="Almoço, Degustação…"
+          maxLength={40}
+          autoComplete="off"
           disabled={save.isPending}
-          onChange={(e) => setText(e.target.value)}
+          value={name}
+          onChange={(e) => setName(e.target.value)}
         />
-      </label>
-      <p className="hd-small" style={{ margin: 0 }}>
-        Compromisso com uma categoria que sair da lista continua com ela.
-      </p>
-      <div className="hd-ad-form-foot">
-        <button
-          type="button"
-          className="hd-btn"
-          disabled={save.isPending}
-          onClick={() => setText(defaults.join('\n'))}
-        >
-          Restaurar padrão
-        </button>
         <button
           type="submit"
-          className="hd-btn hd-btn-ink"
-          disabled={save.isPending}
+          className="hd-btn"
+          disabled={!name.trim() || save.isPending}
         >
-          {save.isPending ? 'Salvando…' : 'Salvar categorias'}
+          Acrescentar
+        </button>
+      </div>
+      <div className="hd-ad-form-foot">
+        {sameAsDefault ? (
+          <span className="hd-small">São as categorias padrão.</span>
+        ) : (
+          <button
+            type="button"
+            className="hd-btn"
+            disabled={save.isPending}
+            onClick={() => write([...defaults])}
+          >
+            Restaurar padrão
+          </button>
+        )}
+        <button type="button" className="hd-btn hd-btn-ink" onClick={onDone}>
+          Pronto
         </button>
       </div>
     </form>

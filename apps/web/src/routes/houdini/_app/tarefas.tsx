@@ -15,6 +15,7 @@ import { toast } from 'sonner'
 import { Confirm } from '@/components/houdini/confirm'
 import { leadName } from '@/components/houdini/crm'
 import { Icon } from '@/components/houdini/icons'
+import { RemovableList } from '@/components/houdini/removable-list'
 import { PageHead } from '@/components/houdini/shell'
 import {
   dueFromParts,
@@ -557,6 +558,17 @@ function TaskForm({
       onError: onError('Não deu para acrescentar o tipo.')
     })
   )
+  const removeType = useMutation(
+    trpc.houdiniCrm.config.set.mutationOptions({
+      onSuccess: () => {
+        toast.success('Tipo removido.')
+        void queryClient.invalidateQueries(
+          trpc.houdiniCrm.config.get.pathFilter()
+        )
+      },
+      onError: onError('Não deu para remover o tipo.')
+    })
+  )
   const types = config?.values['crm.task_types'] ?? []
   // O tipo de uma tarefa antiga pode ter saído da lista: continua escolhível.
   const typeOptions = type && !types.includes(type) ? [...types, type] : types
@@ -633,6 +645,22 @@ function TaskForm({
             Personalizar
           </button>
         </div>
+        {customizing ? (
+          <RemovableList
+            label="Tipos de tarefa"
+            items={types}
+            confirmText={(t) =>
+              `Remover o tipo “${t}”? O script dele sai junto; as tarefas que já têm esse tipo continuam com ele.`
+            }
+            busy={removeType.isPending}
+            onRemove={(t) =>
+              removeType.mutate({
+                key: 'crm.task_types',
+                value: types.filter((x) => x !== t)
+              })
+            }
+          />
+        ) : null}
         {customizing ? (
           <div className="hd-tk-type">
             <input
