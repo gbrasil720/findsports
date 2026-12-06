@@ -26,11 +26,13 @@ export function phoneDigits(value: string | null | undefined): string | null {
 
 /**
  * As chaves que fazem dois leads serem o mesmo: telefone (só dígitos), e-mail
- * (minúsculo) ou empresa + contato (normalizados). Bate uma, é repetido.
+ * (minúsculo) ou empresa + contato (normalizados). Bate uma, é repetido. Sem
+ * contato, empresa + contato não vale: duas filiais com o mesmo nome e sem
+ * contato não são o mesmo lead por isso.
  */
 export function duplicateKeys(lead: {
   companyName: string
-  contactName: string
+  contactName?: string | null
   email?: string | null
   phone?: string | null
 }): string[] {
@@ -56,8 +58,16 @@ export type ScriptVars = {
   myCompany?: string | null
 }
 
-/** Preenche as variáveis; a que não tem valor fica escrita, para se ver. */
+/**
+ * Preenche as variáveis; a que não tem valor fica escrita, para se ver. A
+ * exceção é `[NOME]`: lead sem contato é comum (os do Accorise), e o nome
+ * some com a vírgula e o espaço da frente ("Oi, [NOME], tudo bem?" vira
+ * "Oi, tudo bem?").
+ */
 export function fillScript(text: string, vars: ScriptVars): string {
+  const named = vars.name?.trim()
+    ? text
+    : text.replace(/,?[ \t]*\[NOME\]/g, '')
   const pairs: [string, string | null | undefined][] = [
     ['[NOME]', vars.name],
     ['[EMPRESA]', vars.company],
@@ -66,6 +76,6 @@ export function fillScript(text: string, vars: ScriptVars): string {
   ]
   return pairs.reduce(
     (out, [tag, value]) => (value?.trim() ? out.replaceAll(tag, value) : out),
-    text
+    named
   )
 }

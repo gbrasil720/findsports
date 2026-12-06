@@ -44,7 +44,8 @@ const optText = (max: number) =>
 
 const leadFields = {
   companyName: z.string().trim().min(1).max(200),
-  contactName: z.string().trim().min(1).max(200),
+  /** Opcional: os do Accorise têm só a empresa. */
+  contactName: optText(200),
   role: optText(120),
   email: optText(254),
   phone: optText(40),
@@ -106,8 +107,8 @@ function action(
   )
 }
 
-const leadLabel = (l: { companyName: string; contactName: string }) =>
-  `${l.companyName} · ${l.contactName}`
+const leadLabel = (l: { companyName: string; contactName: string | null }) =>
+  l.contactName ? `${l.companyName} · ${l.contactName}` : l.companyName
 
 async function lockLead(tx: Tx, id: string) {
   const [lead] = await tx

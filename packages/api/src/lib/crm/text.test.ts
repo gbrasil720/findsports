@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'bun:test'
+import { CRM_CONFIG } from './config'
 import { duplicateKeys, fillScript, normalizeText, phoneDigits } from './text'
 
 describe('normalizeText', () => {
@@ -39,6 +40,10 @@ describe('duplicateKeys', () => {
 
   it('sem telefone, e-mail nem contato, nenhuma chave', () => {
     expect(duplicateKeys({ companyName: 'X', contactName: '' })).toEqual([])
+    expect(duplicateKeys({ companyName: 'X', contactName: null })).toEqual([])
+    expect(duplicateKeys({ companyName: 'X', phone: '11 3333-4444' })).toEqual(
+      ['phone:1133334444']
+    )
   })
 })
 
@@ -57,6 +62,24 @@ describe('fillScript', () => {
   })
 
   it('sem valor, a variável fica', () => {
-    expect(fillScript('Oi [NOME]', { name: ' ' })).toBe('Oi [NOME]')
+    expect(fillScript('Oi, [EMPRESA]', { company: ' ' })).toBe('Oi, [EMPRESA]')
+  })
+
+  it('sem contato, [NOME] some com a vírgula, sem espaço duplo', () => {
+    expect(fillScript('Oi, [NOME], tudo bem?', { name: null })).toBe(
+      'Oi, tudo bem?'
+    )
+    expect(fillScript('Oi, [NOME]! É a Onside.', {})).toBe('Oi! É a Onside.')
+    expect(fillScript('Oi [NOME], da [EMPRESA]?', { company: 'Bar' })).toBe(
+      'Oi, da Bar?'
+    )
+  })
+
+  it('os scripts padrão sem contato não ficam estranhos', () => {
+    for (const text of Object.values(CRM_CONFIG['crm.scripts'].padrao)) {
+      const out = fillScript(text, { company: 'Bar do Zé', myName: 'Gui' })
+      expect(out).not.toContain('[')
+      expect(out).not.toMatch(/ {2}|, ,|,!| ,/)
+    }
   })
 })

@@ -285,3 +285,42 @@ integrationTest(
     }
   }
 )
+
+integrationTest(
+  'Comercial: lead sem contato, criado e importado só com a empresa',
+  async () => {
+    const { db, admin, adminId } = await adminCaller()
+    const tag = crypto.randomUUID().slice(0, 8)
+    try {
+      const { id } = await admin.houdiniCrm.create({
+        companyName: `Bar da Esquina ${tag}`,
+        contactName: ''
+      })
+      expect((await admin.houdiniCrm.get({ id })).contactName).toBeNull()
+
+      // Sem contato, empresa + contato não acha repetido: duas filiais com o
+      // mesmo nome entram. Telefone segue valendo.
+      const preview = await admin.houdiniCrm.import({
+        leads: [
+          { companyName: `Bar da Esquina ${tag}` },
+          { companyName: `Bar da Esquina ${tag}`, phone: '11 3333-0000' },
+          { companyName: `Outro ${tag}`, phone: '(11) 3333-0000' }
+        ],
+        source: 'accorise'
+      })
+      expect(preview).toEqual({ rows: ['new', 'new', 'file'], inserted: 2 })
+      const imported = await admin.houdiniCrm.list({ q: tag })
+      expect(imported.total).toBe(3)
+      expect(imported.leads.every((l) => l.contactName === null)).toBe(true)
+
+      // Preencher o contato depois e tirar de novo.
+      await admin.houdiniCrm.update({ id, contactName: 'Rita' })
+      expect((await admin.houdiniCrm.get({ id })).contactName).toBe('Rita')
+      await admin.houdiniCrm.update({ id, contactName: '' })
+      expect((await admin.houdiniCrm.get({ id })).contactName).toBeNull()
+    } finally {
+      await db.delete(crmLead).where(like(crmLead.companyName, `%${tag}%`))
+      await db.delete(user).where(eq(user.id, adminId))
+    }
+  }
+)
