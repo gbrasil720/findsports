@@ -138,16 +138,20 @@ puras em `lib/crm/billing.ts`. O Painel tem "Ver faturamento" no cartão Faturam
 - **Base: todos os bares que pagam**, cartão e Pix, não só os ligados a leads (é o
   caixa da empresa). A linha mostra "Ver no Comercial" quando o bar está ligado a
   um lead (o mais antigo).
-- **Projeção com as assinaturas de hoje**: mês atual e os 11 seguintes. Não há
-  fatura guardada, então nenhum mês passado aparece, e bar novo, troca de plano ou
-  cancelamento mudam os números (a tela diz isso).
+- **Realizado (Stripe e AbacatePay)**: os 12 meses passados e o que já entrou no
+  mês atual, lidos na hora dos provedores (`houdiniCrmBilling.received`,
+  `lib/crm/received.ts`), sem tabela nova. Ver "De onde vem o realizado" abaixo.
+- **Projeção com as assinaturas de hoje**: de hoje até o fim do 11º mês seguinte.
+  Bar novo, troca de plano ou cancelamento mudam os números (a tela diz isso).
+- **Mês atual sem dupla contagem**: a projeção do mês atual só conta cobranças de
+  hoje em diante (`cashByMonth` parte de hoje), e o que caiu antes é o realizado.
+  Pago, o webhook já levou o `current_period_end` ao ciclo seguinte, então a
+  cobrança paga hoje sai da projeção. Fica a janela entre o pagamento e o webhook,
+  em que a mesma cobrança pode aparecer nos dois por alguns segundos.
 - **Regime de caixa, dia de Brasília**: a cobrança entra no mês em que cai.
   - A próxima cobrança é o `current_period_end` (fim do ciclo pago, ou do teste).
     Mensal repete todo mês, anual a cada 12 meses no aniversário, sempre no dia do
     ciclo (dia 31 vira o último dia do mês curto).
-  - A cobrança anterior (fim do ciclo menos um mês ou um ano) também entra se cair
-    no mês atual e o bar já pagava nela (`paid_since` até esse dia): é o que caiu no
-    começo do mês.
   - Valor: o que o bar paga de fato, `mrrOf` (com o desconto gravado: fundador R$ 28
     no mensal, R$ 280 no anual) vezes 1 ou 12. Fundador = desconto igual a esses.
   - `cancel_at` agendado: nada no dia do cancelamento nem depois.
@@ -161,11 +165,49 @@ puras em `lib/crm/billing.ts`. O Painel tem "Ver faturamento" no cartão Faturam
   `crm.config_set`, "mudou o imposto do Comercial", "6% → 8,5%"). Imposto do mês =
   bruto do mês × taxa, arredondado em centavos; líquido = bruto − imposto. Com 0%, a
   tela avisa "Imposto em 0%. Defina para ver o líquido.".
-- Tela: resumo do mês atual, campo do imposto, gráfico de barras do líquido nos 12
-  meses (o `BarChart` do Painel, que escolhe o mês no toque) com a tabela bruto,
-  imposto e líquido, e o detalhe do mês escolhido: uma linha por cobrança (bar,
-  plano, mensal ou anual, cartão ou Pix, fundador, dia, valor, pago desde). No
-  celular cada cobrança vira um bloco.
+- Tela: resumo do mês atual ("já entrou" e "a entrar"), campo do imposto, gráfico
+  de barras do líquido nos 24 meses (o `BarChart` do Painel, que escolhe o mês no
+  toque: realizado sólido, projeção tracejada, o mês atual com as duas partes,
+  `done` no ponto) com a tabela bruto, imposto e líquido em duas partes, e o
+  detalhe do mês escolhido. Mês passado: um pagamento por linha (bar ou "Bar não
+  encontrado", cartão ou Pix, dia do pagamento, valor, "Ver no Stripe" para a
+  fatura no painel). Mês atual: "Já entrou" e "A entrar". Meses seguintes: uma
+  cobrança por linha (bar, plano, mensal ou anual, cartão ou Pix, fundador, dia,
+  valor, pago desde). No celular cada linha vira um bloco, e o gráfico mostra o
+  nome de um mês a cada três.
+
+### De onde vem o realizado
+
+- **Stripe**: `invoices.list` com `status: 'paid'` e `created` desde 45 dias antes
+  da janela (fatura cobrada de novo depois de emitida), paginado com
+  `autoPagingToArray` (teto de mil). Vale o dia de Brasília de
+  `status_transitions.paid_at`, e o valor é `amount_paid` menos
+  `post_payment_credit_notes_amount` (nota de crédito depois do pagamento, que é
+  como o Stripe registra o reembolso de fatura; reembolso direto na cobrança, sem
+  nota, não desconta). O bar sai da assinatura (`parent.subscription_details.
+  subscription` contra `subscription.external_subscription_id`) ou, se ela já não é
+  a do bar, do cliente (`user.stripe_customer_id`), como o `findBarOf` do
+  `stripe-sync.ts`. Fatura sem bar conhecido conta no total como "Bar não
+  encontrado". O link é `dashboard.stripe.com/(test/)invoices/<id>`.
+- **AbacatePay**: a API não lista as cobranças de uma assinatura, então a fonte é o
+  extrato, `GET /v2/bank-statement/list` (`listBankStatement`, com `startDate` e
+  `endDate` em dias de Brasília, sem os pendentes). Cada lançamento com
+  `checkoutId` vale a entrada (`transaction` com `credit`) menos estorno (`refund`
+  ou `reversal` com `debit`), sem a taxa: o caixa bruto, como no Stripe. O estorno
+  desconta no dia em que saiu. Saque e taxa sem checkout ficam fora. O bar sai do
+  `externalId` do checkout da assinatura (`getSubscriptionCheckout` +
+  `parsePixExternalId`, como o `trustedPixRef`), guardado por isolate (o checkout
+  não muda de bar).
+- **Janela**: do dia 1º de 12 meses atrás até hoje (`receivedWindow`), agrupada por
+  mês de Brasília (`receivedByMonth`), com o mesmo imposto da projeção.
+- **Cache**: cada leitura fica 5 minutos em memória no isolate, por provedor e
+  janela. "Atualizar" manda `fresh: true` e lê de novo.
+- **Falhas**: provedor sem chave (`STRIPE_SECRET_KEY`, `ABACATE_PAY_API_KEY`) fica
+  de fora e a tela diz qual (`missing`). Provedor configurado que falha derruba a
+  leitura inteira (para não mostrar meio caixa como se fosse tudo), vai ao log como
+  `crm_received_failed` e a tela troca o realizado pelo bloco de erro com "Tentar de
+  novo", com a projeção no lugar. Sem pagamento nenhum: "Nenhum pagamento recebido
+  ainda." e só a projeção.
 
 ### Quando o bar começou a pagar (`subscription.paid_since`)
 
@@ -236,3 +278,6 @@ as regras puras (dedupe, variáveis do script, metas, ICS).
    com `source = 'accorise'`), só com o ok do dono.
 9. Faturamento: caixa por mês de todos os bares pagantes, imposto editável
    (`crm.tax_rate`) e as cobranças de cada mês.
+10. Faturamento realizado: os 12 meses passados lidos do Stripe (faturas pagas) e da
+    AbacatePay (extrato), o mês atual dividido em "já entrou" e "a entrar", e os
+    pagamentos de cada mês.
