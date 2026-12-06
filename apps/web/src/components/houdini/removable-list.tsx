@@ -25,14 +25,11 @@ export function RemovableList({
   const [asking, setAsking] = useState<string | null>(null)
   return (
     <>
-      <ul
-        aria-label={label}
-        style={{ margin: 0, padding: 0, listStyle: 'none' }}
-      >
+      <ul aria-label={label} className="hd-rm-list">
         {items.map((item) => (
-          <li key={item} className="hd-row">
-            <span className="what">{item}</span>
-            <span className="end">
+          <li key={item}>
+            <span className="hd-rm-name">{item}</span>
+            <span className="hd-rm-end">
               {item === kept?.item ? (
                 <span className="hd-small">{kept.note}</span>
               ) : items.length > 1 ? (
@@ -54,6 +51,7 @@ export function RemovableList({
         <Confirm
           text={confirmText(asking)}
           confirmLabel={`Remover ${asking}`}
+          danger
           busy={busy}
           onConfirm={() => {
             onRemove(asking)
