@@ -16,6 +16,7 @@ import { feedbackRouter } from './feedback'
 import { friendsRouter } from './friends'
 import { grimorioRouter } from './grimorio'
 import { houdiniRouter } from './houdini'
+import { houdiniCrmRouter } from './houdini-crm'
 import { onboardingRouter } from './onboarding'
 import { postGameRouter } from './post-game'
 import { pubRouter } from './pub'
@@ -61,6 +62,7 @@ export const appRouter = router({
   ranking: rankingRouter,
   feedback: feedbackRouter,
   grimorio: grimorioRouter,
-  houdini: houdiniRouter
+  houdini: houdiniRouter,
+  houdiniCrm: houdiniCrmRouter
 })
 export type AppRouter = typeof appRouter

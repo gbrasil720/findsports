@@ -28,7 +28,7 @@ export const adminAction = pgTable(
     actorName: text('actor_name').notNull(),
     /** O truque: `user.impersonate`, `user.ban`, `config.set`, … */
     kind: text('kind').notNull(),
-    /** `user`, `bar`, `event`, `config`, `job`. */
+    /** `user`, `bar`, `event`, `config`, `job`, `crm`. */
     targetType: text('target_type').notNull(),
     targetId: text('target_id').notNull(),
     /** Como o alvo se chamava na hora: e-mail, nome do bar, chave. */

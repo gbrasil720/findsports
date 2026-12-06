@@ -33,7 +33,12 @@ export const ADMIN_ACTION_KINDS = [
   'bar.export_contacts',
   'ad.set_numbers',
   'weekly_game.confirm_channels',
-  'ai.override'
+  'ai.override',
+  'crm.lead_create',
+  'crm.lead_update',
+  'crm.lead_delete',
+  'crm.interaction_add',
+  'crm.config_set'
 ] as const
 
 export type AdminActionKind = (typeof ADMIN_ACTION_KINDS)[number]

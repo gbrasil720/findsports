@@ -34,7 +34,7 @@ export const grimorioRouter = router({
       z.object({
         kinds: z.array(z.enum(ADMIN_ACTION_KINDS)).max(20).optional(),
         targetType: z
-          .enum(['user', 'bar', 'event', 'config', 'job', 'weekly_game'])
+          .enum(['user', 'bar', 'event', 'config', 'job', 'weekly_game', 'crm'])
           .optional(),
         targetId: z.string().max(255).optional(),
         /** Alvos dos feitiços: o filtro IA são as chaves `ai.*`. Outros tipos passam. */

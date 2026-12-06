@@ -1,0 +1,214 @@
+import { expect, test } from 'bun:test'
+import { and, eq, inArray, like } from '@findsports_oficial/db'
+import { user } from '@findsports_oficial/db/schema/auth'
+import { appConfig } from '@findsports_oficial/db/schema/config'
+import { crmInteraction, crmLead } from '@findsports_oficial/db/schema/crm'
+import { adminAction } from '@findsports_oficial/db/schema/houdini'
+import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
+import { CRM_CONFIG } from '../lib/crm/config'
+import { contextFor, load, refusal, seedBar } from './integration-seed'
+
+const integrationTest = isDisposableTestDatabase() ? test : test.skip
+
+async function adminCaller() {
+  const { db, appRouter } = await load()
+  const adminId = crypto.randomUUID()
+  await db.insert(user).values({
+    id: adminId,
+    name: 'Admin do Comercial',
+    email: `${adminId}@integration.invalid`,
+    emailVerified: true,
+    role: 'admin'
+  })
+  return {
+    db,
+    appRouter,
+    adminId,
+    admin: appRouter.createCaller(contextFor(adminId, 'admin'))
+  }
+}
+
+integrationTest('Comercial: só admin entra', async () => {
+  const { appRouter } = await load()
+  const fan = appRouter.createCaller(contextFor(crypto.randomUUID(), 'fan'))
+  const pub = appRouter.createCaller(contextFor(crypto.randomUUID(), 'pub'))
+  expect((await refusal(fan.houdiniCrm.list({}))).code).toBe('FORBIDDEN')
+  expect(
+    (
+      await refusal(
+        pub.houdiniCrm.create({ companyName: 'X', contactName: 'Y' })
+      )
+    ).code
+  ).toBe('FORBIDDEN')
+  expect((await refusal(fan.houdiniCrm.config.get())).code).toBe('FORBIDDEN')
+})
+
+integrationTest(
+  'Comercial: lead, etapa na linha do tempo, busca e bar ligado',
+  async () => {
+    const { db, admin, adminId } = await adminCaller()
+    const seeded = await seedBar('pro', 'active', null)
+    const tag = crypto.randomUUID().slice(0, 8)
+    const created: string[] = []
+    try {
+      const { id } = await admin.houdiniCrm.create({
+        companyName: `Boteco São João ${tag}`,
+        contactName: 'Márcia Antônia',
+        email: 'marcia@boteco.invalid',
+        phone: '+55 (11) 98765-4321',
+        neighborhood: 'Pinheiros',
+        role: ''
+      })
+      created.push(id)
+
+      const fresh = await admin.houdiniCrm.get({ id })
+      expect(fresh).toMatchObject({
+        status: 'lead',
+        phoneDigits: '11987654321',
+        role: null,
+        source: 'manual',
+        createdBy: adminId,
+        createdByName: 'Admin do Comercial',
+        bar: null
+      })
+
+      // Busca sem acento, sem caixa, e pelo telefone em dígitos.
+      for (const q of [`sao joao ${tag}`, 'MARCIA ANTONIA', '98765-4321']) {
+        const found = await admin.houdiniCrm.list({ q })
+        expect(found.leads.map((l) => l.id)).toContain(id)
+      }
+      const tagged = await admin.houdiniCrm.list({ q: tag })
+      expect(tagged.counts).toMatchObject({ all: 1, lead: 1, closed: 0 })
+
+      // Troca de etapa grava a interação `stage` sozinha.
+      await admin.houdiniCrm.update({ id, status: 'negotiation', notes: 'ok' })
+      const again = await admin.houdiniCrm.update({ id, status: 'negotiation' })
+      expect(again.changed).toBe(false)
+      await admin.houdiniCrm.interactions.add({
+        leadId: id,
+        kind: 'call',
+        body: 'Ligou, pediu proposta'
+      })
+      const timeline = await admin.houdiniCrm.interactions.list({ leadId: id })
+      expect(timeline.map((i) => i.kind)).toEqual(['call', 'stage'])
+      expect(timeline[1]).toMatchObject({
+        fromStatus: 'lead',
+        toStatus: 'negotiation',
+        createdByName: 'Admin do Comercial'
+      })
+      const byStage = await admin.houdiniCrm.list({
+        q: tag,
+        status: 'negotiation'
+      })
+      expect(byStage.total).toBe(1)
+      expect(byStage.leads[0]?.lastInteractionAt).toBeInstanceOf(Date)
+
+      // Bar ligado: nome, plano e situação da assinatura.
+      const bars = await admin.houdiniCrm.searchBars({ q: 'bar de integracao' })
+      expect(bars.map((b) => b.id)).toContain(seeded.barId)
+      await admin.houdiniCrm.linkBar({ id, barId: seeded.barId })
+      expect((await admin.houdiniCrm.get({ id })).bar).toMatchObject({
+        id: seeded.barId,
+        name: 'Bar de integração',
+        plan: 'pro',
+        subscriptionStatus: 'active'
+      })
+      expect(
+        (
+          await refusal(
+            admin.houdiniCrm.linkBar({ id, barId: crypto.randomUUID() })
+          )
+        ).code
+      ).toBe('NOT_FOUND')
+      await admin.houdiniCrm.unlinkBar({ id })
+      expect((await admin.houdiniCrm.get({ id })).bar).toBeNull()
+
+      const kinds = await db
+        .select({ kind: adminAction.kind, targetType: adminAction.targetType })
+        .from(adminAction)
+        .where(eq(adminAction.targetId, id))
+      expect(kinds.every((k) => k.targetType === 'crm')).toBe(true)
+      expect(kinds.map((k) => k.kind).sort()).toEqual([
+        'crm.interaction_add',
+        'crm.lead_create',
+        'crm.lead_update',
+        'crm.lead_update',
+        'crm.lead_update'
+      ])
+
+      // Apagar leva a linha do tempo junto.
+      await admin.houdiniCrm.delete({ id })
+      expect((await refusal(admin.houdiniCrm.get({ id }))).code).toBe(
+        'NOT_FOUND'
+      )
+      const left = await db
+        .select()
+        .from(crmInteraction)
+        .where(eq(crmInteraction.leadId, id))
+      expect(left).toHaveLength(0)
+      const [deleted] = await db
+        .select({ kind: adminAction.kind })
+        .from(adminAction)
+        .where(
+          and(
+            eq(adminAction.targetId, id),
+            eq(adminAction.kind, 'crm.lead_delete')
+          )
+        )
+      expect(deleted).toBeDefined()
+    } finally {
+      if (created.length) {
+        await db.delete(crmLead).where(inArray(crmLead.id, created))
+      }
+      await seeded.cleanup()
+      await db.delete(user).where(eq(user.id, adminId))
+    }
+  }
+)
+
+integrationTest('Comercial: configuração com padrão', async () => {
+  const { db, admin, adminId } = await adminCaller()
+  await db.delete(appConfig).where(like(appConfig.key, 'crm.%'))
+  try {
+    const initial = await admin.houdiniCrm.config.get()
+    expect(initial.values['crm.task_types']).toEqual(
+      CRM_CONFIG['crm.task_types'].padrao
+    )
+    expect(initial.values['crm.goals'].weeklyCalls).toBe(80)
+    expect(initial.values['crm.ics_token']).toBeNull()
+
+    await admin.houdiniCrm.config.set({
+      key: 'crm.task_types',
+      value: ['Cold Call', 'Visita']
+    })
+    expect(
+      (
+        await refusal(
+          admin.houdiniCrm.config.set({ key: 'crm.goals', value: { x: 1 } })
+        )
+      ).code
+    ).toBe('BAD_REQUEST')
+
+    const { token } = await admin.houdiniCrm.config.newIcsToken()
+    const after = await admin.houdiniCrm.config.get()
+    expect(after.values['crm.task_types']).toEqual(['Cold Call', 'Visita'])
+    expect(after.values['crm.ics_token']).toBe(token)
+    expect(after.defaults['crm.task_types']).toEqual(
+      CRM_CONFIG['crm.task_types'].padrao
+    )
+
+    const logged = await db
+      .select()
+      .from(adminAction)
+      .where(eq(adminAction.actorId, adminId))
+    expect(logged.map((l) => l.kind)).toEqual([
+      'crm.config_set',
+      'crm.config_set'
+    ])
+    // O segredo do feed não vai ao Grimório.
+    expect(JSON.stringify(logged)).not.toContain(token)
+  } finally {
+    await db.delete(appConfig).where(like(appConfig.key, 'crm.%'))
+    await db.delete(user).where(eq(user.id, adminId))
+  }
+})
