@@ -321,11 +321,14 @@ function ClientesPage() {
                           setOpen(true)
                         }}
                       >
-                        <span className="hd-bares-name hd-cli-contact">
+                        <span
+                          className="hd-bares-name hd-cli-contact"
+                          data-polish-inteiro
+                        >
                           {/* Sem contato, a empresa vem no lugar dele. */}
                           <b>{lead.contactName ?? lead.companyName}</b>
                         </span>
-                        <span className="hd-cli-company">
+                        <span className="hd-cli-company" data-polish-inteiro>
                           {lead.contactName ? lead.companyName : 'Sem contato'}
                         </span>
                         <span className="hd-cli-email">{lead.email ?? ''}</span>
@@ -622,7 +625,7 @@ function SideLead({ id, onDeleted }: { id: string; onDeleted: () => void }) {
         </label>
         <button
           type="button"
-          className="hd-link-quiet"
+          className="hd-link-quiet hd-cli-edit"
           onClick={() => setEditing(true)}
         >
           Editar
@@ -664,7 +667,9 @@ function SideLead({ id, onDeleted }: { id: string; onDeleted: () => void }) {
       <dl className="hd-rv-dl hd-bares-dl">
         <div>
           <dt>Telefone</dt>
-          <dd className="hd-mono">{lead.phone ?? '—'}</dd>
+          <dd className={lead.phone ? 'hd-mono' : undefined}>
+            {lead.phone ?? '—'}
+          </dd>
         </div>
         <div>
           <dt>E-mail</dt>
@@ -698,6 +703,7 @@ function SideLead({ id, onDeleted }: { id: string; onDeleted: () => void }) {
         <Confirm
           text={`Apagar ${lead.companyName}? A linha do tempo e as tarefas dele somem junto. Fica no Grimório com o seu nome.`}
           confirmLabel="Apagar cliente"
+          danger
           busy={remove.isPending}
           onConfirm={() => remove.mutate({ id: lead.id })}
           onCancel={() => setDeleting(false)}
