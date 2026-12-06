@@ -60,7 +60,7 @@ test('Painel abre com faturamento, pipeline e o bar ligado', async ({
       .getByRole('link')
       .first()
   ).toHaveAttribute('href', /\/bares\//)
-  await expect(page.getByText(/bares? ligados? pagando/)).toBeVisible()
+  await expect(page.getByText(/bar(es)? ligados? pagando/)).toBeVisible()
 
   const chart = page.locator('section[aria-labelledby="cm-chart-h"]')
   await chart.getByRole('button', { name: 'Prospecção' }).click()
