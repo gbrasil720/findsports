@@ -27,8 +27,8 @@ export const Route = createFileRoute('/houdini/_app/comercial')({
 type Overview = inferRouterOutputs<AppRouter>['houdiniCrmPanel']['overview']
 
 // Telas dos PRs de Clientes e Tarefas: o tipo da rota chega com eles.
-const CLIENTES = '/houdini/clientes' as '/houdini'
-const TAREFAS = '/houdini/tarefas' as '/houdini'
+const CLIENTES = '/houdini/clientes'
+const TAREFAS = '/houdini/tarefas'
 
 const num = new Intl.NumberFormat('pt-BR')
 const brl = new Intl.NumberFormat('pt-BR', {

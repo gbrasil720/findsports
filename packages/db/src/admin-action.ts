@@ -48,8 +48,6 @@ export const ADMIN_ACTION_KINDS = [
   'crm.event_create',
   'crm.event_update',
   'crm.event_delete',
-  'crm.event_delete',
-  'crm.task_done',
   'crm.call_session'
 ] as const
 

@@ -377,6 +377,8 @@ const HoudiniAppBastidoresRoute = HoudiniAppBastidoresRouteImport.update({
 const HoudiniAppClientesRoute = HoudiniAppClientesRouteImport.update({
   id: '/clientes',
   path: '/clientes',
+  getParentRoute: () => HoudiniAppRoute,
+} as any)
 const HoudiniAppComercialRoute = HoudiniAppComercialRouteImport.update({
   id: '/comercial',
   path: '/comercial',
@@ -522,7 +524,7 @@ export interface FileRoutesByFullPath {
   '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
   '/houdini/bastidores': typeof HoudiniAppBastidoresRoute
-  '/houdini/clientes': typeof HoudiniAppClientesRoute,
+  '/houdini/clientes': typeof HoudiniAppClientesRoute
   '/houdini/comercial': typeof HoudiniAppComercialRoute
   '/houdini/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/feiticos': typeof HoudiniAppFeiticosRoute
@@ -597,7 +599,7 @@ export interface FileRoutesByTo {
   '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
   '/houdini/bastidores': typeof HoudiniAppBastidoresRoute
-  '/houdini/clientes': typeof HoudiniAppClientesRoute,
+  '/houdini/clientes': typeof HoudiniAppClientesRoute
   '/houdini/comercial': typeof HoudiniAppComercialRoute
   '/houdini/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/feiticos': typeof HoudiniAppFeiticosRoute
@@ -674,7 +676,7 @@ export interface FileRoutesById {
   '/houdini/_app/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/_app/bares': typeof HoudiniAppBaresRoute
   '/houdini/_app/bastidores': typeof HoudiniAppBastidoresRoute
-  '/houdini/_app/clientes': typeof HoudiniAppClientesRoute,
+  '/houdini/_app/clientes': typeof HoudiniAppClientesRoute
   '/houdini/_app/comercial': typeof HoudiniAppComercialRoute
   '/houdini/_app/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/_app/feiticos': typeof HoudiniAppFeiticosRoute
@@ -752,7 +754,7 @@ export interface FileRouteTypes {
     | '/houdini/anuncios'
     | '/houdini/bares'
     | '/houdini/bastidores'
-    | '/houdini/clientes',
+    | '/houdini/clientes'
     | '/houdini/comercial'
     | '/houdini/fantasmas'
     | '/houdini/feiticos'
@@ -827,7 +829,7 @@ export interface FileRouteTypes {
     | '/houdini/anuncios'
     | '/houdini/bares'
     | '/houdini/bastidores'
-    | '/houdini/clientes',
+    | '/houdini/clientes'
     | '/houdini/comercial'
     | '/houdini/fantasmas'
     | '/houdini/feiticos'
@@ -903,7 +905,7 @@ export interface FileRouteTypes {
     | '/houdini/_app/anuncios'
     | '/houdini/_app/bares'
     | '/houdini/_app/bastidores'
-    | '/houdini/_app/clientes',
+    | '/houdini/_app/clientes'
     | '/houdini/_app/comercial'
     | '/houdini/_app/fantasmas'
     | '/houdini/_app/feiticos'
@@ -1375,7 +1377,9 @@ declare module '@tanstack/react-router' {
       id: '/houdini/_app/clientes'
       path: '/clientes'
       fullPath: '/houdini/clientes'
-      preLoaderRoute: typeof HoudiniAppClientesRouteImport,
+      preLoaderRoute: typeof HoudiniAppClientesRouteImport
+      parentRoute: typeof HoudiniAppRoute
+    }
     '/houdini/_app/comercial': {
       id: '/houdini/_app/comercial'
       path: '/comercial'
@@ -1530,7 +1534,7 @@ interface HoudiniAppRouteChildren {
   HoudiniAppAnunciosRoute: typeof HoudiniAppAnunciosRoute
   HoudiniAppBaresRoute: typeof HoudiniAppBaresRoute
   HoudiniAppBastidoresRoute: typeof HoudiniAppBastidoresRoute
-  HoudiniAppClientesRoute: typeof HoudiniAppClientesRoute,
+  HoudiniAppClientesRoute: typeof HoudiniAppClientesRoute
   HoudiniAppComercialRoute: typeof HoudiniAppComercialRoute
   HoudiniAppFantasmasRoute: typeof HoudiniAppFantasmasRoute
   HoudiniAppFeiticosRoute: typeof HoudiniAppFeiticosRoute

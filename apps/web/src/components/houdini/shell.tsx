@@ -56,6 +56,12 @@ export const HOUDINI_NAV_GROUPS = [
   {
     label: 'Comercial',
     items: [
+      {
+        to: '/houdini/comercial',
+        label: 'Painel',
+        icon: 'funnel',
+        hint: 'faturamento, funil e ligações'
+      },
       { to: '/houdini/clientes', label: 'Clientes', icon: 'briefcase' },
       { to: '/houdini/tarefas', label: 'Tarefas', icon: 'tasks' },
       {
@@ -63,12 +69,6 @@ export const HOUDINI_NAV_GROUPS = [
         label: 'Agenda',
         icon: 'cal',
         hint: 'compromissos e tarefas'
-      },
-      {
-        to: '/houdini/comercial',
-        label: 'Painel',
-        icon: 'funnel',
-        hint: 'faturamento, funil e ligações'
       },
       { to: '/houdini/metas', label: 'Metas', icon: 'target' }
     ]
