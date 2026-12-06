@@ -18,7 +18,10 @@ import { buildIcs } from './ics'
  * (`houdiniCrmAgenda.range`) e pelo feed ICS.
  */
 
-/** Tarefa ocupa meia hora na agenda e no feed: só o vencimento é gravado. */
+/**
+ * Tarefa com hora ocupa meia hora na agenda e no feed: só o vencimento é
+ * gravado. Tarefa só data é um dia inteiro.
+ */
 export const TASK_SLOT_MS = 30 * 60 * 1000
 
 /** `to` ausente = daqui em diante, sem fim (o feed). */
@@ -54,6 +57,7 @@ export async function readAgenda({ from, to }: { from: Date; to?: Date }) {
         priority: crmTask.priority,
         description: crmTask.description,
         dueAt: crmTask.dueAt,
+        dueAllDay: crmTask.dueAllDay,
         doneAt: crmTask.doneAt,
         leadId: crmTask.leadId,
         leadName: crmLead.companyName
@@ -127,7 +131,8 @@ export async function agendaIcsResponse(
           .filter(Boolean)
           .join('\n'),
         start: t.dueAt,
-        end: new Date(t.dueAt.getTime() + TASK_SLOT_MS)
+        end: new Date(t.dueAt.getTime() + TASK_SLOT_MS),
+        allDay: t.dueAllDay
       }))
     ],
     now

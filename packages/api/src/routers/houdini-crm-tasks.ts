@@ -10,6 +10,10 @@ import {
 import { recordAdminAction } from '@findsports_oficial/db/admin-action'
 import { user } from '@findsports_oficial/db/schema/auth'
 import { crmLead, crmTask } from '@findsports_oficial/db/schema/crm'
+import {
+  brasiliaDay,
+  brasiliaDayStart
+} from '@findsports_oficial/db/event-window'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
@@ -41,13 +45,27 @@ const taskFields = {
   title: z.string().trim().min(1).max(200),
   type: optText(40),
   priority: z.enum(['low', 'medium', 'high']).default('medium'),
-  /** ISO; a tela manda 00:00 de Brasília quando não tem hora. */
+  /** ISO. Com `dueAllDay`, vale só o dia de Brasília. */
   dueAt: z
     .string()
     .datetime()
     .nullish()
     .transform((v) => (v ? new Date(v) : null)),
+  /** Só data: vence no fim do dia, não numa hora. */
+  dueAllDay: z.boolean().default(false),
   description: optText(5000)
+}
+
+/**
+ * Tarefa só data guarda o início do dia de Brasília em `due_at`; sem
+ * vencimento não há "dia todo".
+ */
+function normalizeDue(dueAt: Date | null, dueAllDay: boolean) {
+  if (!dueAt) return { dueAt: null, dueAllDay: false }
+  return {
+    dueAt: dueAllDay ? brasiliaDayStart(brasiliaDay(dueAt)) : dueAt,
+    dueAllDay
+  }
 }
 
 const actorOf = (ctx: { session: { user: { id: string; name: string } } }) => ({
@@ -110,6 +128,7 @@ const TASK_COLUMNS = [
   'type',
   'priority',
   'dueAt',
+  'dueAllDay',
   'description'
 ] as const
 
@@ -157,6 +176,7 @@ export const houdiniCrmTasksRouter = router({
           type: crmTask.type,
           priority: crmTask.priority,
           dueAt: crmTask.dueAt,
+          dueAllDay: crmTask.dueAllDay,
           description: crmTask.description,
           doneAt: crmTask.doneAt,
           createdAt: crmTask.createdAt,
@@ -194,6 +214,7 @@ export const houdiniCrmTasksRouter = router({
     .mutation(({ ctx, input }) =>
       db.transaction(async (tx) => {
         const lead = await assertLead(tx, input.leadId)
+        Object.assign(input, normalizeDue(input.dueAt, input.dueAllDay))
         const [task] = await tx
           .insert(crmTask)
           .values({ ...input, createdBy: ctx.session.user.id })
@@ -212,12 +233,22 @@ export const houdiniCrmTasksRouter = router({
         id,
         ...z.object(taskFields).partial().shape,
         // Sem o `.default` do create: no `partial` ele ainda valeria.
-        priority: z.enum(['low', 'medium', 'high']).optional()
+        priority: z.enum(['low', 'medium', 'high']).optional(),
+        dueAllDay: z.boolean().optional()
       })
     )
     .mutation(({ ctx, input }) =>
       db.transaction(async (tx) => {
         const task = await lockTask(tx, input.id)
+        if (input.dueAt !== undefined || input.dueAllDay !== undefined) {
+          Object.assign(
+            input,
+            normalizeDue(
+              input.dueAt === undefined ? task.dueAt : input.dueAt,
+              input.dueAllDay ?? task.dueAllDay
+            )
+          )
+        }
         const before: Record<string, unknown> = {}
         const after: Record<string, unknown> = {}
         for (const key of TASK_COLUMNS) {

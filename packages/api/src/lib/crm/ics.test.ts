@@ -49,4 +49,20 @@ describe('feed ICS do Comercial', () => {
     expect(ics).not.toContain('DESCRIPTION')
     expect(ics.replace(/\r\n/g, '')).not.toContain('\n')
   })
+
+  it('tarefa só data vira dia inteiro, no dia de Brasília', () => {
+    const ics = buildIcs([
+      {
+        uid: 'task-1@onside.sh',
+        title: 'Tarefa: passar no bar',
+        // Início do dia 31/12 em Brasília (03:00 UTC).
+        start: new Date('2026-12-31T03:00:00Z'),
+        end: new Date('2026-12-31T03:30:00Z'),
+        allDay: true
+      }
+    ])
+    expect(ics).toContain('DTSTART;VALUE=DATE:20261231\r\n')
+    expect(ics).toContain('DTEND;VALUE=DATE:20270101\r\n')
+    expect(ics).not.toContain('DTSTART:')
+  })
 })

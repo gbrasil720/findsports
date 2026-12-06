@@ -186,3 +186,41 @@ integrationTest(
     }
   }
 )
+
+integrationTest('Tarefas: só data guarda o início do dia de Brasília', async () => {
+  const { admin, a, cleanup } = await setup()
+  try {
+    // 23:30 de Brasília do dia 7 (02:30 UTC do dia 8) vira o dia 7.
+    const { id } = await admin.houdiniCrmTasks.create({
+      leadId: a,
+      title: 'Passar no bar',
+      dueAt: '2026-12-08T02:30:00.000Z',
+      dueAllDay: true
+    })
+    const [row] = await admin.houdiniCrmTasks.list({ leadId: a })
+    expect(row?.dueAllDay).toBe(true)
+    expect(row?.dueAt?.toISOString()).toBe('2026-12-07T03:00:00.000Z')
+
+    // Pôr hora tira o "dia todo"; voltar a ele trunca de novo.
+    await admin.houdiniCrmTasks.update({
+      id,
+      dueAt: '2026-12-09T13:00:00.000Z',
+      dueAllDay: false
+    })
+    const [timed] = await admin.houdiniCrmTasks.list({ leadId: a })
+    expect(timed?.dueAllDay).toBe(false)
+    expect(timed?.dueAt?.toISOString()).toBe('2026-12-09T13:00:00.000Z')
+    await admin.houdiniCrmTasks.update({ id, dueAllDay: true })
+    const [allDay] = await admin.houdiniCrmTasks.list({ leadId: a })
+    expect(allDay?.dueAt?.toISOString()).toBe('2026-12-09T03:00:00.000Z')
+
+    // Sem vencimento não há dia todo.
+    await admin.houdiniCrmTasks.update({ id, dueAt: null })
+    expect((await admin.houdiniCrmTasks.list({ leadId: a }))[0]).toMatchObject({
+      dueAt: null,
+      dueAllDay: false
+    })
+  } finally {
+    await cleanup()
+  }
+})

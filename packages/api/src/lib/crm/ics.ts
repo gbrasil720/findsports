@@ -1,3 +1,5 @@
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
+
 /**
  * O feed da agenda do Comercial em iCalendar (RFC 5545), para assinar no
  * Google Agenda por URL. Puro: quem lê o banco é `agenda-feed.ts`.
@@ -11,7 +13,13 @@ export type IcsItem = {
   location?: string | null
   start: Date
   end: Date
+  /** Só data: o dia de Brasília de `start`, sem hora (`end` é ignorado). */
+  allDay?: boolean
 }
+
+/** `20261207`: o dia de Brasília, para `VALUE=DATE`. */
+const icsDate = (date: Date, plus = 0) =>
+  brasiliaDay(date, plus).replace(/-/g, '')
 
 /** `20261206T150000Z`: sempre em UTC, sem fuso para o cliente adivinhar. */
 export function icsUtc(date: Date): string {
@@ -72,8 +80,13 @@ export function buildIcs(items: IcsItem[], now = new Date()): string {
       'BEGIN:VEVENT',
       `UID:${item.uid}`,
       `DTSTAMP:${stamp}`,
-      `DTSTART:${icsUtc(item.start)}`,
-      `DTEND:${icsUtc(item.end)}`,
+      ...(item.allDay
+        ? [
+            `DTSTART;VALUE=DATE:${icsDate(item.start)}`,
+            // O fim de um dia inteiro é o dia seguinte, exclusivo.
+            `DTEND;VALUE=DATE:${icsDate(item.start, 1)}`
+          ]
+        : [`DTSTART:${icsUtc(item.start)}`, `DTEND:${icsUtc(item.end)}`]),
       `SUMMARY:${icsText(item.title)}`
     )
     if (item.description) lines.push(`DESCRIPTION:${icsText(item.description)}`)

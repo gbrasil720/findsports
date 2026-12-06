@@ -153,6 +153,7 @@ export const houdiniCrmPanelRouter = router({
             id: crmTask.id,
             title: crmTask.title,
             dueAt: crmTask.dueAt,
+            dueAllDay: crmTask.dueAllDay,
             type: crmTask.type,
             leadId: crmLead.id,
             company: crmLead.companyName
