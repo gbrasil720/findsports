@@ -4,6 +4,9 @@ import {
   type BillingSub,
   cashByMonth,
   chargesOf,
+  type Payment,
+  receivedByMonth,
+  receivedWindow,
   taxCents
 } from './billing'
 
@@ -42,18 +45,15 @@ describe('cobranças no caixa', () => {
     expect(months[1]?.charges[0]?.day).toBe('2027-01-20')
   })
 
-  test('a cobrança do começo do mês atual entra', () => {
+  test('o mês atual só projeta de hoje em diante: o que caiu é realizado', () => {
+    // Pagou no dia 2: o ciclo já virou para 2 de janeiro.
     const s = sub({ currentPeriodEnd: at('2027-01-02') })
-    expect(days(s)[0]).toBe('2026-12-02')
-    expect(days(s)).toHaveLength(12)
-  })
-
-  test('a anterior não entra se o bar ainda não pagava', () => {
-    const s = sub({
-      currentPeriodEnd: at('2027-01-04'),
-      paidSince: at('2026-12-05')
-    })
-    expect(days(s)[0]).toBe('2027-01-04')
+    expect(days(s)[0]).toBe('2027-01-02')
+    expect(days(s)).toHaveLength(11)
+    // Cobra hoje e ainda não pagou: entra.
+    expect(days(sub({ currentPeriodEnd: at('2026-12-06') }))[0]).toBe(
+      '2026-12-06'
+    )
   })
 
   test('dia 31 cai no último dia do mês curto', () => {
@@ -121,5 +121,60 @@ describe('cobranças no caixa', () => {
     expect(taxCents(14_700, 0)).toBe(0)
     const [dec] = cashByMonth([sub()], 8.5, NOW)
     expect(dec).toMatchObject({ gross: 14_700, tax: 1250, net: 13_450 })
+  })
+})
+
+const pay = (day: string, cents: number, over: Partial<Payment> = {}) => ({
+  id: `in_${day}_${cents}`,
+  barId: 'b1',
+  barName: 'Bar do Zé',
+  pix: false,
+  day,
+  cents,
+  url: null,
+  ...over
+})
+
+describe('realizado por mês', () => {
+  test('janela: do dia 1º de 12 meses atrás até hoje', () => {
+    expect(receivedWindow(NOW)).toEqual({
+      from: '2025-12-01',
+      to: '2026-12-06'
+    })
+    // 01:00 UTC do dia 1º ainda é o dia 31 em Brasília.
+    expect(receivedWindow(new Date('2027-01-01T01:00:00Z')).to).toBe(
+      '2026-12-31'
+    )
+  })
+
+  test('12 meses passados e o atual, cada pagamento no seu mês', () => {
+    const months = receivedByMonth(
+      [
+        pay('2026-11-20', 14_700),
+        pay('2026-12-02', 11_900, { pix: true }),
+        pay('2026-12-02', 14_700),
+        pay('2025-11-30', 9_900) // fora da janela
+      ],
+      0,
+      NOW
+    )
+    expect(months).toHaveLength(13)
+    expect(months[0]?.month).toBe('2025-12')
+    expect(months[12]?.month).toBe('2026-12')
+    expect(months[11]).toMatchObject({ month: '2026-11', gross: 14_700 })
+    expect(months[12]?.gross).toBe(26_600)
+    // Mesmo dia: o maior primeiro.
+    expect(months[12]?.payments.map((p) => p.cents)).toEqual([14_700, 11_900])
+    expect(months.reduce((a, m) => a + m.gross, 0)).toBe(41_300)
+  })
+
+  test('estorno desconta no mês em que saiu, e o imposto vale igual', () => {
+    const months = receivedByMonth(
+      [pay('2026-11-20', 14_700), pay('2026-11-25', -4_700)],
+      8.5,
+      NOW
+    )
+    expect(months[11]).toMatchObject({ gross: 10_000, tax: 850, net: 9_150 })
+    expect(months[12]?.gross).toBe(0)
   })
 })

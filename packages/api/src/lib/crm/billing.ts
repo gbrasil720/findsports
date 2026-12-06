@@ -6,10 +6,11 @@ import { brasiliaDay } from '@findsports_oficial/db/event-window'
 
 /*
  * Faturamento do Comercial (`docs/houdini-comercial.md`, Faturamento): o
- * caixa que as assinaturas de hoje devem trazer no mês atual e nos 11
- * seguintes, em regime de caixa (a cobrança entra no mês de Brasília em que
- * cai). Sem banco: o router lê as linhas e passa o valor mensal já contado
- * por `mrrOf`.
+ * caixa que as assinaturas de hoje devem trazer de hoje até o fim do 11º mês
+ * seguinte, em regime de caixa (a cobrança entra no mês de Brasília em que
+ * cai), e o que já entrou (`receivedByMonth`), lido do Stripe e da
+ * AbacatePay. Sem banco: o router lê as linhas e passa o valor mensal já
+ * contado por `mrrOf`.
  */
 
 export type BillingSub = {
@@ -75,9 +76,9 @@ export const isFounder = (sub: Pick<BillingSub, 'discount' | 'annual'>) =>
 /**
  * As cobranças de uma assinatura com dia em `[from, to)` (dias de Brasília).
  * Partem do fim do ciclo (a próxima cobrança), de mês em mês ou de ano em
- * ano. A anterior também entra se cair na janela e o bar já pagava nela (o
- * que caiu no começo do mês atual). Nada no dia do cancelamento agendado ou
- * depois. Teste com cartão só a partir do fim dele; atrasada fica fora.
+ * ano. O que já foi cobrado não entra: é o realizado, lido do provedor. Nada
+ * no dia do cancelamento agendado ou depois. Teste com cartão só a partir do
+ * fim dele; atrasada fica fora.
  */
 export function chargesOf(sub: BillingSub, from: string, to: string): Charge[] {
   if (!sub.currentPeriodEnd) return []
@@ -85,7 +86,6 @@ export function chargesOf(sub: BillingSub, from: string, to: string): Charge[] {
   const anchor = brasiliaDay(sub.currentPeriodEnd)
   const step = sub.annual ? 12 : 1
   const cancel = sub.cancelAt ? brasiliaDay(sub.cancelAt) : null
-  const since = sub.paidSince ? brasiliaDay(sub.paidSince) : null
   const base = {
     barId: sub.barId,
     barName: sub.barName,
@@ -94,18 +94,10 @@ export function chargesOf(sub: BillingSub, from: string, to: string): Charge[] {
     pix: sub.provider === 'abacatepay',
     founder: isFounder(sub),
     cents: chargeCents(sub),
-    paidSince: since,
+    paidSince: sub.paidSince ? brasiliaDay(sub.paidSince) : null,
     leadId: sub.leadId
   }
   const out: Charge[] = []
-  const prev = addMonths(anchor, -step)
-  if (
-    sub.status === 'active' &&
-    prev >= from &&
-    (since === null || prev >= since)
-  ) {
-    out.push({ ...base, day: prev })
-  }
   for (let k = 0; ; k++) {
     const day = addMonths(anchor, k * step)
     if (day >= to || (cancel !== null && day >= cancel)) break
@@ -118,17 +110,22 @@ export function chargesOf(sub: BillingSub, from: string, to: string): Charge[] {
 export const taxCents = (grossCents: number, rate: number) =>
   Math.round((grossCents * Math.round(rate * 100)) / 10_000)
 
-/** O mês atual de Brasília e os 11 seguintes, com bruto, imposto e líquido. */
+/**
+ * A projeção do mês atual de Brasília e dos 11 seguintes, com bruto, imposto
+ * e líquido. O mês atual só de hoje em diante: o que caiu antes é o
+ * realizado, e somar os dois contaria a mesma cobrança duas vezes.
+ */
 export function cashByMonth(
   subs: BillingSub[],
   rate: number,
   now = new Date()
 ) {
-  const first = monthOf(brasiliaDay(now))
+  const today = brasiliaDay(now)
+  const first = monthOf(today)
   const months = Array.from({ length: 12 }, (_, i) =>
     addMonthsToMonth(first, i)
   )
-  const from = `${first}-01`
+  const from = today
   const to = `${addMonthsToMonth(first, 12)}-01`
   const charges = subs
     .flatMap((s) => chargesOf(s, from, to))
@@ -138,5 +135,44 @@ export function cashByMonth(
     const gross = list.reduce((a, c) => a + c.cents, 0)
     const tax = taxCents(gross, rate)
     return { month, gross, tax, net: gross - tax, charges: list }
+  })
+}
+
+/** Um pagamento que entrou de fato, no Stripe (fatura) ou na AbacatePay. */
+export type Payment = {
+  id: string
+  /** Nulo quando a cobrança não liga a nenhum bar da Onside. */
+  barId: string | null
+  barName: string | null
+  pix: boolean
+  /** "AAAA-MM-DD" de Brasília do pagamento. */
+  day: string
+  /** Já sem o reembolso; negativo é um estorno que saiu neste dia. */
+  cents: number
+  /** A fatura no painel do Stripe. */
+  url: string | null
+}
+
+/** Os dias de Brasília que o realizado lê: o 1º de 12 meses atrás até hoje. */
+export function receivedWindow(now = new Date()) {
+  const today = brasiliaDay(now)
+  return { from: `${addMonthsToMonth(monthOf(today), -12)}-01`, to: today }
+}
+
+/** Os 12 meses passados e o atual, com o que entrou em cada um. */
+export function receivedByMonth(
+  payments: Payment[],
+  rate: number,
+  now = new Date()
+) {
+  const current = monthOf(brasiliaDay(now))
+  return Array.from({ length: 13 }, (_, i) => {
+    const month = addMonthsToMonth(current, i - 12)
+    const list = payments
+      .filter((p) => monthOf(p.day) === month)
+      .sort((a, b) => a.day.localeCompare(b.day) || b.cents - a.cents)
+    const gross = list.reduce((a, p) => a + p.cents, 0)
+    const tax = taxCents(gross, rate)
+    return { month, gross, tax, net: gross - tax, payments: list }
   })
 }
