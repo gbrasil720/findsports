@@ -131,8 +131,10 @@ Definições, iguais no Painel:
 
 ## Servidor
 
-Um router `houdiniCrm` (`packages/api/src/routers/houdini-crm.ts`, montado em
-`routers/index.ts`), todo em `adminProcedure`, com as regras puras em
+Um router por parte, todos em `adminProcedure` e montados em `routers/index.ts`:
+`houdiniCrm` (leads, interações, ligação ao bar, configuração `crm.*`;
+`routers/houdini-crm.ts`), `houdiniCrmTasks`, `houdiniCrmAgenda` e `houdiniCrmPanel`
+(metas, sessões e painel), cada um no seu `routers/houdini-crm-<parte>.ts`, com as regras puras em
 `packages/api/src/lib/crm/`. Toda escrita grava no Grimório (`admin_action`) com
 `kind` `crm.*` (`crm.lead_create`, `crm.lead_update`, `crm.lead_delete`,
 `crm.lead_import`, `crm.task_*`, `crm.event_*`, `crm.config_set`) e `targetType` `crm`.
