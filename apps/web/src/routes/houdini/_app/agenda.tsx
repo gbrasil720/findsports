@@ -565,8 +565,9 @@ function TimeGrid({
   /** O "+N" de faixas demais: abre o dia (da Semana) ou a lista (do Dia). */
   onMore: (day: string) => void
 }) {
-  // Faixas por coluna antes do "+N": a semana tem ~120 px por dia.
-  const maxLanes = days.length === 1 ? 4 : 2
+  // Faixas por coluna antes do "+N": a semana tem ~120 px por dia, então
+  // três (duas e o "+N"); o Dia, cinco.
+  const maxLanes = days.length === 1 ? 5 : 3
   const hours = Array.from(
     { length: (GRID_END - GRID_START) / 60 },
     (_, i) => GRID_START / 60 + i
