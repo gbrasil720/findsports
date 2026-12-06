@@ -35,6 +35,9 @@ test('marca um compromisso e o vê na semana, no dia, no mês e na lista', async
   await form.getByRole('button', { name: 'Marcar compromisso' }).click()
   await expect(form).toBeHidden()
 
+  // Só ele na tela: com os de outras rodadas no mesmo horário, a semana
+  // juntaria o excedente no "+N".
+  await page.getByPlaceholder('Buscar compromisso, lead ou local').fill(title)
   const chip = page.getByRole('button', { name: new RegExp(title) })
   await expect(chip).toBeVisible()
 
