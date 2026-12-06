@@ -9694,6 +9694,15 @@ button.hd-cli-row:active,
   --c-bg: var(--hd-cal-gray-bg);
 }
 
+.hd-ag-body {
+  min-width: 0;
+  transition: opacity 160ms var(--hd-ease);
+}
+
+.hd-ag-body[aria-busy="true"] {
+  opacity: 0.6;
+}
+
 .hd-ag-bar,
 .hd-ag-filters {
   display: flex;
@@ -9767,7 +9776,7 @@ button.hd-cli-row:active,
   min-width: 0;
   padding: 4px 6px 4px 8px;
   border: 0;
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--c-bg);
   box-shadow: inset 3px 0 0 var(--c);
   color: var(--hd-fg);
@@ -9784,7 +9793,8 @@ button.hd-cli-row:active,
   max-width: 100%;
   overflow: hidden;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  /* A grade manda quantas linhas cabem com a hora embaixo. */
+  -webkit-line-clamp: var(--lines, 2);
   overflow-wrap: anywhere;
   font-weight: 600;
 }
@@ -9816,7 +9826,7 @@ button.hd-cli-row:active,
   min-width: 0;
   padding: 4px 6px;
   border: 1px dashed var(--hd-line2);
-  border-radius: 5px;
+  border-radius: 6px;
   background: var(--hd-card);
   font-size: 12.5px;
   line-height: 1.25;
@@ -9861,6 +9871,11 @@ button.hd-cli-row:active,
   background: var(--hd-field);
   color: var(--hd-on-acid);
   cursor: pointer;
+  transition: transform 120ms var(--hd-ease);
+}
+
+.hd-ag-check:active:not(:disabled) {
+  transform: scale(0.9);
 }
 
 .hd-ag-check::before {
@@ -9878,7 +9893,7 @@ button.hd-cli-row:active,
 .hd-ag-month {
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--hd-line);
   gap: 1px;
   overflow: hidden;
@@ -9923,6 +9938,13 @@ button.hd-cli-row:active,
   color: var(--hd-fg);
   font-size: 12.5px;
   cursor: pointer;
+  transition: transform 120ms var(--hd-ease);
+}
+
+.hd-ag-num:active,
+.hd-ag-more:active,
+.hd-ag-lanemore:active {
+  transform: scale(0.96);
 }
 
 .hd-ag-cell[data-today] .hd-ag-num {
@@ -9935,16 +9957,35 @@ button.hd-cli-row:active,
   padding: 2px 4px;
   border: 0;
   background: none;
+  border-radius: 6px;
   color: var(--hd-muted);
   font: 600 12px var(--hd-sans);
   cursor: pointer;
+  transition: transform 120ms var(--hd-ease);
+}
+
+/* Faixas demais no mesmo horário: "+N" na última, abre o dia. */
+.hd-ag-lanemore {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 4px 0 0;
+  border: 0;
+  border-radius: 6px;
+  background: var(--hd-sub);
+  box-shadow: inset 0 0 0 1px var(--hd-line2);
+  color: var(--hd-fg);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: transform 120ms var(--hd-ease);
 }
 
 /* Semana e Dia: horas à esquerda, um quadro por dia. */
 .hd-ag-grid-wrap {
   overflow-x: auto;
   overscroll-behavior-x: contain;
-  border-radius: 8px;
+  border-radius: 14px;
   box-shadow: 0 0 0 1px var(--hd-line);
   background: var(--hd-card);
 }
@@ -10054,23 +10095,16 @@ button.hd-cli-row:active,
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-bottom: 6px;
+  margin-bottom: 8px;
   font-size: 14px;
   font-weight: 600;
 }
 
+/* A lista é a de sempre do Houdini (.hd-list): linhas com 2 px entre elas. */
 .hd-ag-list .hd-list {
-  border-radius: 8px;
-  background: var(--hd-card);
-  box-shadow: 0 0 0 1px var(--hd-line);
-}
-
-.hd-ag-list .hd-list > li {
-  border-radius: 0;
-}
-
-.hd-ag-list .hd-list > li + li {
-  border-top: 1px solid var(--hd-line);
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 
 .hd-ag-row {
@@ -10085,7 +10119,12 @@ button.hd-cli-row:active,
   color: var(--hd-fg);
   font: inherit;
   text-align: left;
+  border-radius: inherit;
   cursor: pointer;
+}
+
+button.hd-ag-row:active {
+  background: var(--hd-active);
 }
 
 .hd-ag-row.is-task {
@@ -10167,7 +10206,7 @@ button.hd-cli-row:active,
   height: 28px;
   border-radius: 999px;
   background: var(--c);
-  transition: box-shadow 150ms ease;
+  transition: box-shadow 150ms var(--hd-ease);
 }
 
 .hd-ag-colors input:checked + .hd-ag-swatch {
@@ -10201,6 +10240,10 @@ button.hd-cli-row:active,
   .hd-ag-more:hover {
     background: var(--hd-hover);
   }
+
+  .hd-ag-lanemore:hover {
+    background: var(--hd-active);
+  }
 }
 
 @media (max-width: 760px) {
@@ -10226,6 +10269,22 @@ button.hd-cli-row:active,
   .hd-ag-cell {
     min-height: 64px;
     padding: 4px;
+  }
+
+  /* No celular o dia inteiro é o alvo: o número abre o dia, e os pontos e
+     o "+N" (pequenos demais para o dedo) só mostram. */
+  .hd-ag-cell {
+    position: relative;
+  }
+
+  .hd-ag-month .hd-ag-num::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+
+  .hd-ag-month :is(.hd-ag-ev, .hd-ag-more) {
+    pointer-events: none;
   }
 
   /* No celular, o mês mostra só o ponto da cor. */
