@@ -67,12 +67,14 @@ import { Route as HoudiniAppAnunciosRouteImport } from './routes/houdini/_app/an
 import { Route as HoudiniAppBaresRouteImport } from './routes/houdini/_app/bares'
 import { Route as HoudiniAppBastidoresRouteImport } from './routes/houdini/_app/bastidores'
 import { Route as HoudiniAppClientesRouteImport } from './routes/houdini/_app/clientes'
+import { Route as HoudiniAppComercialRouteImport } from './routes/houdini/_app/comercial'
 import { Route as HoudiniAppFantasmasRouteImport } from './routes/houdini/_app/fantasmas'
 import { Route as HoudiniAppFeiticosRouteImport } from './routes/houdini/_app/feiticos'
 import { Route as HoudiniAppGrimorioRouteImport } from './routes/houdini/_app/grimorio'
 import { Route as HoudiniAppIaRouteImport } from './routes/houdini/_app/ia'
 import { Route as HoudiniAppJogosRouteImport } from './routes/houdini/_app/jogos'
 import { Route as HoudiniAppJogosDaSemanaRouteImport } from './routes/houdini/_app/jogos-da-semana'
+import { Route as HoudiniAppMetasRouteImport } from './routes/houdini/_app/metas'
 import { Route as HoudiniAppNumerosRouteImport } from './routes/houdini/_app/numeros'
 import { Route as HoudiniAppPessoasRouteImport } from './routes/houdini/_app/pessoas'
 import { Route as HoudiniAppRevisaoRouteImport } from './routes/houdini/_app/revisao'
@@ -375,6 +377,9 @@ const HoudiniAppBastidoresRoute = HoudiniAppBastidoresRouteImport.update({
 const HoudiniAppClientesRoute = HoudiniAppClientesRouteImport.update({
   id: '/clientes',
   path: '/clientes',
+const HoudiniAppComercialRoute = HoudiniAppComercialRouteImport.update({
+  id: '/comercial',
+  path: '/comercial',
   getParentRoute: () => HoudiniAppRoute,
 } as any)
 const HoudiniAppFantasmasRoute = HoudiniAppFantasmasRouteImport.update({
@@ -405,6 +410,11 @@ const HoudiniAppJogosRoute = HoudiniAppJogosRouteImport.update({
 const HoudiniAppJogosDaSemanaRoute = HoudiniAppJogosDaSemanaRouteImport.update({
   id: '/jogos-da-semana',
   path: '/jogos-da-semana',
+  getParentRoute: () => HoudiniAppRoute,
+} as any)
+const HoudiniAppMetasRoute = HoudiniAppMetasRouteImport.update({
+  id: '/metas',
+  path: '/metas',
   getParentRoute: () => HoudiniAppRoute,
 } as any)
 const HoudiniAppNumerosRoute = HoudiniAppNumerosRouteImport.update({
@@ -512,13 +522,15 @@ export interface FileRoutesByFullPath {
   '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
   '/houdini/bastidores': typeof HoudiniAppBastidoresRoute
-  '/houdini/clientes': typeof HoudiniAppClientesRoute
+  '/houdini/clientes': typeof HoudiniAppClientesRoute,
+  '/houdini/comercial': typeof HoudiniAppComercialRoute
   '/houdini/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/feiticos': typeof HoudiniAppFeiticosRoute
   '/houdini/grimorio': typeof HoudiniAppGrimorioRoute
   '/houdini/ia': typeof HoudiniAppIaRoute
   '/houdini/jogos': typeof HoudiniAppJogosRoute
   '/houdini/jogos-da-semana': typeof HoudiniAppJogosDaSemanaRoute
+  '/houdini/metas': typeof HoudiniAppMetasRoute
   '/houdini/numeros': typeof HoudiniAppNumerosRoute
   '/houdini/pessoas': typeof HoudiniAppPessoasRoute
   '/houdini/revisao': typeof HoudiniAppRevisaoRoute
@@ -585,13 +597,15 @@ export interface FileRoutesByTo {
   '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
   '/houdini/bastidores': typeof HoudiniAppBastidoresRoute
-  '/houdini/clientes': typeof HoudiniAppClientesRoute
+  '/houdini/clientes': typeof HoudiniAppClientesRoute,
+  '/houdini/comercial': typeof HoudiniAppComercialRoute
   '/houdini/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/feiticos': typeof HoudiniAppFeiticosRoute
   '/houdini/grimorio': typeof HoudiniAppGrimorioRoute
   '/houdini/ia': typeof HoudiniAppIaRoute
   '/houdini/jogos': typeof HoudiniAppJogosRoute
   '/houdini/jogos-da-semana': typeof HoudiniAppJogosDaSemanaRoute
+  '/houdini/metas': typeof HoudiniAppMetasRoute
   '/houdini/numeros': typeof HoudiniAppNumerosRoute
   '/houdini/pessoas': typeof HoudiniAppPessoasRoute
   '/houdini/revisao': typeof HoudiniAppRevisaoRoute
@@ -660,13 +674,15 @@ export interface FileRoutesById {
   '/houdini/_app/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/_app/bares': typeof HoudiniAppBaresRoute
   '/houdini/_app/bastidores': typeof HoudiniAppBastidoresRoute
-  '/houdini/_app/clientes': typeof HoudiniAppClientesRoute
+  '/houdini/_app/clientes': typeof HoudiniAppClientesRoute,
+  '/houdini/_app/comercial': typeof HoudiniAppComercialRoute
   '/houdini/_app/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/_app/feiticos': typeof HoudiniAppFeiticosRoute
   '/houdini/_app/grimorio': typeof HoudiniAppGrimorioRoute
   '/houdini/_app/ia': typeof HoudiniAppIaRoute
   '/houdini/_app/jogos': typeof HoudiniAppJogosRoute
   '/houdini/_app/jogos-da-semana': typeof HoudiniAppJogosDaSemanaRoute
+  '/houdini/_app/metas': typeof HoudiniAppMetasRoute
   '/houdini/_app/numeros': typeof HoudiniAppNumerosRoute
   '/houdini/_app/pessoas': typeof HoudiniAppPessoasRoute
   '/houdini/_app/revisao': typeof HoudiniAppRevisaoRoute
@@ -736,13 +752,15 @@ export interface FileRouteTypes {
     | '/houdini/anuncios'
     | '/houdini/bares'
     | '/houdini/bastidores'
-    | '/houdini/clientes'
+    | '/houdini/clientes',
+    | '/houdini/comercial'
     | '/houdini/fantasmas'
     | '/houdini/feiticos'
     | '/houdini/grimorio'
     | '/houdini/ia'
     | '/houdini/jogos'
     | '/houdini/jogos-da-semana'
+    | '/houdini/metas'
     | '/houdini/numeros'
     | '/houdini/pessoas'
     | '/houdini/revisao'
@@ -809,13 +827,15 @@ export interface FileRouteTypes {
     | '/houdini/anuncios'
     | '/houdini/bares'
     | '/houdini/bastidores'
-    | '/houdini/clientes'
+    | '/houdini/clientes',
+    | '/houdini/comercial'
     | '/houdini/fantasmas'
     | '/houdini/feiticos'
     | '/houdini/grimorio'
     | '/houdini/ia'
     | '/houdini/jogos'
     | '/houdini/jogos-da-semana'
+    | '/houdini/metas'
     | '/houdini/numeros'
     | '/houdini/pessoas'
     | '/houdini/revisao'
@@ -883,13 +903,15 @@ export interface FileRouteTypes {
     | '/houdini/_app/anuncios'
     | '/houdini/_app/bares'
     | '/houdini/_app/bastidores'
-    | '/houdini/_app/clientes'
+    | '/houdini/_app/clientes',
+    | '/houdini/_app/comercial'
     | '/houdini/_app/fantasmas'
     | '/houdini/_app/feiticos'
     | '/houdini/_app/grimorio'
     | '/houdini/_app/ia'
     | '/houdini/_app/jogos'
     | '/houdini/_app/jogos-da-semana'
+    | '/houdini/_app/metas'
     | '/houdini/_app/numeros'
     | '/houdini/_app/pessoas'
     | '/houdini/_app/revisao'
@@ -1353,7 +1375,12 @@ declare module '@tanstack/react-router' {
       id: '/houdini/_app/clientes'
       path: '/clientes'
       fullPath: '/houdini/clientes'
-      preLoaderRoute: typeof HoudiniAppClientesRouteImport
+      preLoaderRoute: typeof HoudiniAppClientesRouteImport,
+    '/houdini/_app/comercial': {
+      id: '/houdini/_app/comercial'
+      path: '/comercial'
+      fullPath: '/houdini/comercial'
+      preLoaderRoute: typeof HoudiniAppComercialRouteImport
       parentRoute: typeof HoudiniAppRoute
     }
     '/houdini/_app/fantasmas': {
@@ -1396,6 +1423,13 @@ declare module '@tanstack/react-router' {
       path: '/jogos-da-semana'
       fullPath: '/houdini/jogos-da-semana'
       preLoaderRoute: typeof HoudiniAppJogosDaSemanaRouteImport
+      parentRoute: typeof HoudiniAppRoute
+    }
+    '/houdini/_app/metas': {
+      id: '/houdini/_app/metas'
+      path: '/metas'
+      fullPath: '/houdini/metas'
+      preLoaderRoute: typeof HoudiniAppMetasRouteImport
       parentRoute: typeof HoudiniAppRoute
     }
     '/houdini/_app/numeros': {
@@ -1496,13 +1530,15 @@ interface HoudiniAppRouteChildren {
   HoudiniAppAnunciosRoute: typeof HoudiniAppAnunciosRoute
   HoudiniAppBaresRoute: typeof HoudiniAppBaresRoute
   HoudiniAppBastidoresRoute: typeof HoudiniAppBastidoresRoute
-  HoudiniAppClientesRoute: typeof HoudiniAppClientesRoute
+  HoudiniAppClientesRoute: typeof HoudiniAppClientesRoute,
+  HoudiniAppComercialRoute: typeof HoudiniAppComercialRoute
   HoudiniAppFantasmasRoute: typeof HoudiniAppFantasmasRoute
   HoudiniAppFeiticosRoute: typeof HoudiniAppFeiticosRoute
   HoudiniAppGrimorioRoute: typeof HoudiniAppGrimorioRoute
   HoudiniAppIaRoute: typeof HoudiniAppIaRoute
   HoudiniAppJogosRoute: typeof HoudiniAppJogosRoute
   HoudiniAppJogosDaSemanaRoute: typeof HoudiniAppJogosDaSemanaRoute
+  HoudiniAppMetasRoute: typeof HoudiniAppMetasRoute
   HoudiniAppNumerosRoute: typeof HoudiniAppNumerosRoute
   HoudiniAppPessoasRoute: typeof HoudiniAppPessoasRoute
   HoudiniAppRevisaoRoute: typeof HoudiniAppRevisaoRoute
@@ -1519,12 +1555,14 @@ const HoudiniAppRouteChildren: HoudiniAppRouteChildren = {
   HoudiniAppBaresRoute: HoudiniAppBaresRoute,
   HoudiniAppBastidoresRoute: HoudiniAppBastidoresRoute,
   HoudiniAppClientesRoute: HoudiniAppClientesRoute,
+  HoudiniAppComercialRoute: HoudiniAppComercialRoute,
   HoudiniAppFantasmasRoute: HoudiniAppFantasmasRoute,
   HoudiniAppFeiticosRoute: HoudiniAppFeiticosRoute,
   HoudiniAppGrimorioRoute: HoudiniAppGrimorioRoute,
   HoudiniAppIaRoute: HoudiniAppIaRoute,
   HoudiniAppJogosRoute: HoudiniAppJogosRoute,
   HoudiniAppJogosDaSemanaRoute: HoudiniAppJogosDaSemanaRoute,
+  HoudiniAppMetasRoute: HoudiniAppMetasRoute,
   HoudiniAppNumerosRoute: HoudiniAppNumerosRoute,
   HoudiniAppPessoasRoute: HoudiniAppPessoasRoute,
   HoudiniAppRevisaoRoute: HoudiniAppRevisaoRoute,
