@@ -63,7 +63,14 @@ export const HOUDINI_NAV_GROUPS = [
         label: 'Agenda',
         icon: 'cal',
         hint: 'compromissos e tarefas'
-      }
+      },
+      {
+        to: '/houdini/comercial',
+        label: 'Painel',
+        icon: 'funnel',
+        hint: 'faturamento, funil e ligações'
+      },
+      { to: '/houdini/metas', label: 'Metas', icon: 'target' }
     ]
   },
   {
