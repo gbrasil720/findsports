@@ -95,29 +95,34 @@ export function whenLabel(
 function XLabels({
   points,
   unit,
-  live
+  live,
+  name
 }: {
   points: DayPoint[]
   unit: 'dia' | 'semana'
   /** A série chega a hoje: o último rótulo diz "hoje". */
   live: boolean
+  /** Rótulo próprio de cada ponto (mês, semana): todos aparecem. */
+  name?: (day: string) => string
 }) {
   const every = Math.max(1, Math.ceil(points.length / 5))
   return (
     <div className="hd-chart-x" aria-hidden="true">
       {points.map((p, i) => (
         <span key={p.day}>
-          {i === points.length - 1
-            ? unit === 'dia'
-              ? live
-                ? 'hoje'
-                : short(p.day)
-              : live
-                ? `${short(p.day)}–hoje`
-                : short(p.day)
-            : i % every === 0 && i < points.length - every / 2
-              ? short(p.day)
-              : ''}
+          {name
+            ? name(p.day)
+            : i === points.length - 1
+              ? unit === 'dia'
+                ? live
+                  ? 'hoje'
+                  : short(p.day)
+                : live
+                  ? `${short(p.day)}–hoje`
+                  : short(p.day)
+              : i % every === 0 && i < points.length - every / 2
+                ? short(p.day)
+                : ''}
         </span>
       ))}
     </div>
@@ -142,7 +147,9 @@ export function BarChart({
   height = 160,
   label,
   format = (n) => num.format(n),
-  tip
+  tip,
+  name,
+  marked
 }: {
   points: DayPoint[]
   /** "torcedores", para a dica: "17 torcedores". */
@@ -154,9 +161,15 @@ export function BarChart({
   format?: (n: number) => string
   /** O número da dica inteiro, com a unidade ("US$ 0,55"). */
   tip?: (n: number) => string
+  /** Pontos que não são dias (mês, semana): o nome de cada um. */
+  name?: (day: string) => string
+  /** O ponto em destaque (o mês escolhido), em tinta sem o ponteiro. */
+  marked?: string
 }) {
-  const { points, unit } = bucket(raw)
-  const live = endsToday(raw)
+  const { points, unit } = name
+    ? { points: raw, unit: 'dia' as const }
+    : bucket(raw)
+  const live = !name && endsToday(raw)
   const { hover, setHover, plot } = usePlotHover(points.length)
   const top = niceMax(Math.max(...points.map((p) => p.n)))
   const ticks = [top, top / 2, 0]
@@ -171,15 +184,17 @@ export function BarChart({
       <table className="hd-sr">
         <thead>
           <tr>
-            <th scope="col">{unit === 'semana' ? 'Semana de' : 'Dia'}</th>
+            <th scope="col">
+              {name ? 'Período' : unit === 'semana' ? 'Semana de' : 'Dia'}
+            </th>
             <th scope="col">{noun}</th>
           </tr>
         </thead>
         <tbody>
           {points.map((p) => (
             <tr key={p.day}>
-              <th scope="row">{longDay(p.day)}</th>
-              <td>{num.format(p.n)}</td>
+              <th scope="row">{name ? name(p.day) : longDay(p.day)}</th>
+              <td>{format(p.n)}</td>
             </tr>
           ))}
         </tbody>
@@ -211,7 +226,9 @@ export function BarChart({
           <span
             key={p.day}
             className="hd-chart-col"
-            data-on={hover === i || undefined}
+            data-on={
+              hover === i || (hover === null && p.day === marked) || undefined
+            }
             data-partial={(live && i === points.length - 1) || undefined}
             onPointerEnter={() => setHover(i)}
           >
@@ -234,17 +251,19 @@ export function BarChart({
             }}
           >
             <span>
-              {whenLabel(
-                current.day,
-                unit,
-                live && hover === points.length - 1
-              )}
+              {name
+                ? name(current.day)
+                : whenLabel(
+                    current.day,
+                    unit,
+                    live && hover === points.length - 1
+                  )}
             </span>
             <b>{tip ? tip(current.n) : `${format(current.n)} ${noun}`}</b>
           </span>
         ) : null}
       </div>
-      <XLabels points={points} unit={unit} live={live} />
+      <XLabels points={points} unit={unit} live={live} name={name} />
     </figure>
   )
 }
