@@ -1331,6 +1331,13 @@ a.hd-kpi:active {
   justify-content: start;
 }
 
+/* Rótulo que quebra em duas linhas não tira o número da linha dos outros. */
+.hd-cm-kpis > div {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
 .hd-cm-timer {
   display: flex;
   flex-wrap: wrap;
