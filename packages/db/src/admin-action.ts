@@ -39,7 +39,12 @@ export const ADMIN_ACTION_KINDS = [
   'crm.lead_delete',
   'crm.lead_import',
   'crm.interaction_add',
-  'crm.config_set'
+  'crm.config_set',
+  'crm.task_create',
+  'crm.task_update',
+  'crm.task_complete',
+  'crm.task_reopen',
+  'crm.task_delete'
 ] as const
 
 export type AdminActionKind = (typeof ADMIN_ACTION_KINDS)[number]
