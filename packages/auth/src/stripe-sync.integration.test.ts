@@ -858,7 +858,9 @@ integrationTest(
 // Comercial do Houdini: `paid_since` é o primeiro pagamento, gravado uma vez.
 async function paidSinceIn(barId: string) {
   const { db, eq } = await import('@findsports_oficial/db')
-  const { subscription } = await import('@findsports_oficial/db/schema/platform')
+  const { subscription } = await import(
+    '@findsports_oficial/db/schema/platform'
+  )
   const row = await db.query.subscription.findFirst({
     where: eq(subscription.barId, barId)
   })
@@ -903,19 +905,22 @@ integrationTest(
   }
 )
 
-integrationTest('pago sem teste: paid_since é o começo da assinatura', async () => {
-  const { applyStripeSubscription, createBar } = ready()
-  const owner = await createBar(null)
-  await applyStripeSubscription({
-    ...stripeSubscription({
-      id: `sub_${owner.barId}`,
-      status: 'active',
-      lookupKey: 'starter_monthly',
-      customerId: owner.customerId,
-      userId: owner.userId
-    }),
-    trial_end: null,
-    start_date: Math.floor(Date.parse('2026-12-01T10:00:00Z') / 1000)
-  } as Stripe.Subscription)
-  expect(await paidSinceIn(owner.barId)).toBe('2026-12-01T10:00:00.000Z')
-})
+integrationTest(
+  'pago sem teste: paid_since é o começo da assinatura',
+  async () => {
+    const { applyStripeSubscription, createBar } = ready()
+    const owner = await createBar(null)
+    await applyStripeSubscription({
+      ...stripeSubscription({
+        id: `sub_${owner.barId}`,
+        status: 'active',
+        lookupKey: 'starter_monthly',
+        customerId: owner.customerId,
+        userId: owner.userId
+      }),
+      trial_end: null,
+      start_date: Math.floor(Date.parse('2026-12-01T10:00:00Z') / 1000)
+    } as Stripe.Subscription)
+    expect(await paidSinceIn(owner.barId)).toBe('2026-12-01T10:00:00.000Z')
+  }
+)

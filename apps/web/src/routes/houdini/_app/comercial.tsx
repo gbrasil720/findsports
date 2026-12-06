@@ -460,7 +460,9 @@ function ProximaTarefa({
   task: Overview['nextTask']
   now: Date
 }) {
-  const late = task ? taskGroup({ ...task, doneAt: null }, now) === 'overdue' : false
+  const late = task
+    ? taskGroup({ ...task, doneAt: null }, now) === 'overdue'
+    : false
   return (
     <section className="hd-card" aria-labelledby="cm-task-h">
       <div className="hd-card-hd">
@@ -482,7 +484,9 @@ function ProximaTarefa({
               <small>
                 {task.company}
                 {task.type ? ` · ${task.type}` : ''}
-                {task.dueAt ? ` · ${dueLabel(task.dueAt, task.dueAllDay, now)}` : ''}
+                {task.dueAt
+                  ? ` · ${dueLabel(task.dueAt, task.dueAllDay, now)}`
+                  : ''}
               </small>
             </span>
             {late ? (

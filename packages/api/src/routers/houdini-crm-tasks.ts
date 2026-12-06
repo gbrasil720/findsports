@@ -8,12 +8,12 @@ import {
   sql
 } from '@findsports_oficial/db'
 import { recordAdminAction } from '@findsports_oficial/db/admin-action'
-import { user } from '@findsports_oficial/db/schema/auth'
-import { crmLead, crmTask } from '@findsports_oficial/db/schema/crm'
 import {
   brasiliaDay,
   brasiliaDayStart
 } from '@findsports_oficial/db/event-window'
+import { user } from '@findsports_oficial/db/schema/auth'
+import { crmLead, crmTask } from '@findsports_oficial/db/schema/crm'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 

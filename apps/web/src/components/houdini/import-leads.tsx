@@ -135,9 +135,8 @@ export function ImportLeads({ className = 'hd-btn' }: { className?: string }) {
             <p>
               Um CSV com o cabeçalho na primeira linha: empresa (a única
               obrigatória), contato, cargo, e-mail, telefone, etapa, bairro,
-              cidade e observações. Quem já
-              está cadastrado (mesmo telefone, e-mail ou empresa e contato) não
-              entra de novo.
+              cidade e observações. Quem já está cadastrado (mesmo telefone,
+              e-mail ou empresa e contato) não entra de novo.
             </p>
             <label
               className="hd-imp-drop"

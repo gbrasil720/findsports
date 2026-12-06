@@ -24,9 +24,7 @@ describe('grupos das tarefas', () => {
     // Só data do dia 6: hoje até o fim do dia.
     expect(taskGroup(allDay('2026-12-06'), now)).toBe('today')
     // Meia-noite de verdade do dia 6, com hora: já passou.
-    expect(taskGroup(task(dueFromParts('2026-12-06', '')), now)).toBe(
-      'overdue'
-    )
+    expect(taskGroup(task(dueFromParts('2026-12-06', '')), now)).toBe('overdue')
     // 23:00 do dia 6 em Brasília: hoje, ainda não passou.
     expect(taskGroup(task(dueFromParts('2026-12-06', '23:00')), now)).toBe(
       'today'

@@ -41,9 +41,9 @@ describe('duplicateKeys', () => {
   it('sem telefone, e-mail nem contato, nenhuma chave', () => {
     expect(duplicateKeys({ companyName: 'X', contactName: '' })).toEqual([])
     expect(duplicateKeys({ companyName: 'X', contactName: null })).toEqual([])
-    expect(duplicateKeys({ companyName: 'X', phone: '11 3333-4444' })).toEqual(
-      ['phone:1133334444']
-    )
+    expect(duplicateKeys({ companyName: 'X', phone: '11 3333-4444' })).toEqual([
+      'phone:1133334444'
+    ])
   })
 })
 
