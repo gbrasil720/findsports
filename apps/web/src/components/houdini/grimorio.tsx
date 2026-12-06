@@ -486,7 +486,18 @@ export function describe(entry: GrimorioEntry): Phrase {
     case 'crm.task_reopen':
       return phrase('reabriu a tarefa', label)
     case 'crm.task_delete':
-      return phrase('apagou a tarefa', label)
+      return phrase('apagou a tarefa', label),
+    case 'crm.event_create':
+      return phrase('marcou o compromisso', label)
+    case 'crm.event_update':
+      return phrase('editou o compromisso', label)
+    case 'crm.event_delete':
+      return phrase('apagou o compromisso', label)
+    case 'crm.task_done':
+      return phrase(
+        detail.done === false ? 'reabriu a tarefa' : 'concluiu a tarefa',
+        label
+      )
     case 'crm.config_set':
       return detail.rotated
         ? phrase('trocou o link da agenda do Comercial', null)

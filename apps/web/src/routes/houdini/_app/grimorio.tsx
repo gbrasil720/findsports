@@ -102,7 +102,11 @@ const FILTERS: readonly Filter[] = [
       'crm.task_update',
       'crm.task_complete',
       'crm.task_reopen',
-      'crm.task_delete'
+      'crm.task_delete',
+      'crm.event_create',
+      'crm.event_update',
+      'crm.event_delete',
+      'crm.task_done'
     ]
   }
 ]

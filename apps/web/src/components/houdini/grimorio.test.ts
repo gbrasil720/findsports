@@ -85,6 +85,18 @@ group('frases do Grimório', () => {
     )
   })
 
+  it('Comercial: compromisso e tarefa da agenda', () => {
+    const base = { targetType: 'crm', targetLabel: 'Reunião com a Rita' }
+    expect(describe(entry({ ...base, kind: 'crm.event_create' })).text).toBe(
+      'marcou o compromisso Reunião com a Rita'
+    )
+    expect(
+      describe(
+        entry({ ...base, kind: 'crm.task_done', detail: { done: false } })
+      ).text
+    ).toBe('reabriu a tarefa Reunião com a Rita')
+  })
+
   it('pontuação depois do alvo cola nele', () => {
     const d = describe(
       entry({
