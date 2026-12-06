@@ -50,6 +50,9 @@ import { SAO_PAULO, STUB_PORT, STUB_URL } from '../env'
  * - `GET /v1/invoices?subscription=` e `GET /v1/charges?customer=`: faturas e
  *   cobranças semeadas em `POST /stripe/invoices` (`{ subscription, customer,
  *   invoices, charges }`), ou lista vazia (WEB-443);
+ * - `GET /v1/invoices?status=paid` (sem `subscription`): as faturas pagas da
+ *   conta inteira, semeadas em `POST /stripe/paid-invoices` (`{ invoices }`),
+ *   que o Faturamento do Houdini lê como realizado;
  * - `GET /v1/coupons/{id}`: cupom válido. `POST /stripe/coupon` com
  *   `{ state }` troca a resposta para todo cupom: `exhausted` (`valid: false`,
  *   teto de usos batido), `missing` (404, cupom que não existe nesta conta)
@@ -92,6 +95,8 @@ const stripeBalances = new Map<
 /** Faturas semeadas, por assinatura, e cobranças, por cliente (WEB-443). */
 const stripeInvoices = new Map<string, unknown[]>()
 const stripeCharges = new Map<string, unknown[]>()
+/** Faturas pagas da conta (o realizado do Faturamento), de todos os testes. */
+const stripePaidInvoices: unknown[] = []
 
 /** Documentos (`tax_ids`) de cada cliente (WEB-444). */
 const stripeTaxIds = new Map<
@@ -148,6 +153,14 @@ function abacatepay(path: string, body: unknown, url: URL) {
     })
   }
   if (path === '/subscriptions/checkouts/delete') return reply(200, {})
+  // O extrato (realizado do Faturamento): sem pagamento Pix na suíte.
+  if (path === '/bank-statement/list') {
+    return Response.json({
+      data: [],
+      error: null,
+      pagination: { hasMore: false, next: null }
+    })
+  }
   if (path === '/subscriptions/checkouts/get') {
     const id = url.searchParams.get('id') ?? ''
     const checkout = abacateCheckouts.get(id)
@@ -300,6 +313,11 @@ Bun.serve({
       }
       stripeInvoices.set(seeded.subscription, seeded.invoices)
       stripeCharges.set(seeded.customer, seeded.charges)
+      return Response.json({ ok: true })
+    }
+    if (url.pathname === '/stripe/paid-invoices' && request.method === 'POST') {
+      const { invoices } = (await request.json()) as { invoices: unknown[] }
+      stripePaidInvoices.push(...invoices)
       return Response.json({ ok: true })
     }
     if (
@@ -512,6 +530,7 @@ async function stripe(request: Request, url: URL) {
   }
 
   if (request.method === 'GET' && path === '/invoices') {
+    if (!query.subscription) return list(stripePaidInvoices)
     return list(stripeInvoices.get(query.subscription ?? '') ?? [])
   }
   if (request.method === 'GET' && path === '/charges') {

@@ -1,3 +1,4 @@
+import { STUB_URL } from '../../env'
 import { storageState } from '../../fixtures/auth'
 import { insert } from '../../fixtures/db'
 import { createPub, inDays } from '../../fixtures/pubs'
@@ -18,16 +19,17 @@ const monthOf = (date: Date) =>
 
 /** Assinatura mensal no cartão, que cobra daqui a `days` dias. */
 async function payingPub(days: number) {
+  const subId = `sub_e2e_${crypto.randomUUID()}`
   const pub = await createPub({
     subscription: {
       plan: 'pro',
       status: 'active',
       currentPeriodEnd: inDays(days),
-      externalSubscriptionId: `sub_e2e_${crypto.randomUUID()}`,
+      externalSubscriptionId: subId,
       monthlyDiscountReais: 28
     }
   })
-  return pub
+  return { ...pub, subId }
 }
 
 test('mostra os 12 meses e as cobranças do mês tocado', async ({ page }) => {
@@ -43,11 +45,11 @@ test('mostra os 12 meses e as cobranças do mês tocado', async ({ page }) => {
   await expect(
     page.getByRole('heading', { name: 'Faturamento', level: 1 })
   ).toBeVisible()
-  await expect(
-    page.getByText(/Projeção com as assinaturas de hoje/)
-  ).toBeVisible()
   const months = page.locator('section[aria-labelledby="fat-months-h"]')
-  await expect(months.locator('.hd-fat-months tbody tr')).toHaveCount(12)
+  const projection = months.locator('tbody', {
+    hasText: 'Projeção com as assinaturas de hoje'
+  })
+  await expect(projection.locator('.hd-fat-month')).toHaveCount(12)
   await expect(
     page.locator('section[aria-labelledby="fat-now-h"]').getByRole('heading')
   ).toHaveText(`Caixa de ${monthOf(new Date())}`)
@@ -72,8 +74,8 @@ test('mostra os 12 meses e as cobranças do mês tocado', async ({ page }) => {
 test('imposto muda o líquido e vai ao Grimório', async ({ page }, testInfo) => {
   // O imposto é do time todo: um projeto só, para o outro não salvar junto.
   test.skip(testInfo.project.name !== 'desktop', 'imposto é global')
-  // Daqui a 15 dias: a cobrança deste ciclo ou a anterior cai no mês atual.
-  await payingPub(15)
+  // Cobra hoje: a cobrança cai no mês atual, que é o detalhe aberto.
+  await payingPub(0)
   await page.goto('/houdini/faturamento')
   const field = page.getByLabel('Imposto sobre o faturamento (%)')
   const rate = (await field.inputValue()) === '8,5' ? '6' : '8,5'
@@ -92,4 +94,63 @@ test('imposto muda o líquido e vai ao Grimório', async ({ page }, testInfo) =>
   await expect(
     page.getByText('mudou o imposto do Comercial').first()
   ).toBeVisible()
+})
+
+test('mostra o realizado do Stripe e os pagamentos de um mês passado', async ({
+  page,
+  request
+}) => {
+  const pub = await payingPub(40)
+  const name = `Bar E2E ${pub.barId.slice(0, 8)}`
+  // Dia 10 do mês passado, meio-dia de Brasília.
+  const paidAt = new Date()
+  paidAt.setUTCDate(10)
+  paidAt.setUTCMonth(paidAt.getUTCMonth() - 1)
+  paidAt.setUTCHours(15, 0, 0, 0)
+  const unix = Math.floor(paidAt.getTime() / 1000)
+  const invoiceId = `in_e2e_${crypto.randomUUID().slice(0, 8)}`
+  const seeded = await request.post(`${STUB_URL}/stripe/paid-invoices`, {
+    data: {
+      invoices: [
+        {
+          id: invoiceId,
+          object: 'invoice',
+          status: 'paid',
+          created: unix - 3600,
+          amount_paid: 11_900,
+          post_payment_credit_notes_amount: 0,
+          status_transitions: { paid_at: unix },
+          customer: `cus_e2e_${pub.barId.slice(0, 8)}`,
+          parent: { subscription_details: { subscription: pub.subId } }
+        }
+      ]
+    }
+  })
+  expect(seeded.ok()).toBe(true)
+
+  await page.goto('/houdini/faturamento')
+  const months = page.locator('section[aria-labelledby="fat-months-h"]')
+  // A leitura do servidor vale 5 min: "Atualizar" traz a fatura semeada agora.
+  await months.getByRole('button', { name: 'Atualizar' }).click()
+  await expect(months.getByRole('button', { name: 'Atualizar' })).toBeEnabled()
+  const realized = months.locator('tbody', {
+    hasText: 'Realizado (Stripe e AbacatePay)'
+  })
+  const month = monthOf(paidAt)
+  await realized.getByRole('button', { name: month }).click()
+
+  const detail = page.locator('section[aria-labelledby="fat-detail-h"]')
+  await expect(detail.getByRole('heading')).toHaveText(`Recebido em ${month}`)
+  const row = detail.locator('tr', { hasText: name })
+  await expect(row).toContainText('Cartão')
+  await expect(row).toContainText('R$ 119,00')
+  await expect(row).toContainText(
+    `10/${String(paidAt.getUTCMonth() + 1).padStart(2, '0')}`
+  )
+  await expect(
+    row.getByRole('link', { name: 'Ver no Stripe' })
+  ).toHaveAttribute(
+    'href',
+    `https://dashboard.stripe.com/test/invoices/${invoiceId}`
+  )
 })
