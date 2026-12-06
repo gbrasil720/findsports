@@ -8994,7 +8994,8 @@ button.hd-link-quiet {
 .hd-tk-picker.is-compact,
 .hd-tk-picked.is-compact {
   position: relative;
-  flex: 0 1 300px;
+  flex: 1 1 280px;
+  max-width: 420px;
   min-width: 0;
 }
 
@@ -9079,10 +9080,11 @@ button.hd-link-quiet {
 
 .hd-tk-row {
   display: grid;
-  grid-template-columns: 44px minmax(0, 1fr) auto;
+  grid-template-columns: 44px minmax(0, 1fr);
   grid-template-areas:
-    "check main meta"
-    ". actions actions";
+    "check main"
+    ". meta"
+    ". actions";
   align-items: center;
   column-gap: 10px;
   row-gap: 8px;
@@ -9090,6 +9092,10 @@ button.hd-link-quiet {
 }
 
 @media (min-width: 900px) {
+  .hd-tk-meta {
+    justify-content: flex-end;
+  }
+
   .hd-tk-row {
     grid-template-columns: 44px minmax(0, 1fr) auto auto;
     grid-template-areas: "check main meta actions";
@@ -9188,8 +9194,29 @@ button.hd-link-quiet {
   grid-area: meta;
   display: flex;
   align-items: center;
-  justify-content: flex-end;
   gap: 8px;
+}
+
+.hd-tk-meta:empty {
+  display: none;
+}
+
+/* Alvo de toque maior sem mexer no desenho: o título cresce para cima, o
+   link do cliente para baixo, sem se sobrepor. */
+.hd-tk-title,
+.hd-tk-sub a {
+  position: relative;
+}
+
+.hd-tk-title::before,
+.hd-tk-sub a::before {
+  content: "";
+  position: absolute;
+  inset: -10px -4px 0;
+}
+
+.hd-tk-sub a::before {
+  inset: 0 -4px -10px;
 }
 
 .hd-tk-due {
@@ -9210,8 +9237,15 @@ button.hd-link-quiet {
 }
 
 .hd-tk-done summary {
+  min-height: 44px;
+  align-items: center;
+  padding-bottom: 0;
   cursor: pointer;
   list-style: none;
+}
+
+.hd-tk-done[open] summary {
+  margin-bottom: 8px;
 }
 
 .hd-tk-done summary::-webkit-details-marker {
