@@ -109,24 +109,37 @@ export const fold = (text: string) =>
     .replace(/\p{Diacritic}/gu, '')
     .toLowerCase()
 
-/** Cabeçalho do dia: "dom 6", "segunda-feira, 7 de dez.". */
-export const dayLabel = (day: string, options: Intl.DateTimeFormatOptions) =>
-  fmt(day, options)
+/** Cabeçalho do dia: "Dom 6", "Segunda-feira, 7 de dez.". */
+export const dayLabel = (day: string, options: Intl.DateTimeFormatOptions) => {
+  const text = fmt(day, options)
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
 
 /**
- * Lado a lado quando se encostam: cada item ganha a faixa e o total de faixas
- * do dia. ponytail: o total é do dia inteiro, não do grupo que se encosta;
- * troque por grupos se o dia tiver muitos compromissos.
+ * Lado a lado só quando se encostam: os itens que se cruzam (direta ou
+ * indiretamente) formam um grupo, e cada um ganha a faixa e o total de
+ * faixas do seu grupo.
  */
 export function lanes<T extends { start: number; end: number }>(items: T[]) {
-  const ends: number[] = []
-  const placed = [...items]
-    .sort((a, b) => a.start - b.start || b.end - a.end)
-    .map((item) => {
-      let lane = ends.findIndex((end) => end <= item.start)
-      if (lane < 0) lane = ends.length
-      ends[lane] = item.end
-      return { item, lane }
-    })
-  return { placed, total: Math.max(1, ends.length) }
+  const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end)
+  const placed: Array<{ item: T; lane: number; total: number }> = []
+  let group: Array<{ item: T; lane: number; total: number }> = []
+  let ends: number[] = []
+  let groupEnd = Number.NEGATIVE_INFINITY
+  const close = () => {
+    for (const p of group) p.total = Math.max(1, ends.length)
+    placed.push(...group)
+    group = []
+    ends = []
+  }
+  for (const item of sorted) {
+    if (item.start >= groupEnd) close()
+    let lane = ends.findIndex((end) => end <= item.start)
+    if (lane < 0) lane = ends.length
+    ends[lane] = item.end
+    groupEnd = group.length ? Math.max(groupEnd, item.end) : item.end
+    group.push({ item, lane, total: 1 })
+  }
+  close()
+  return placed
 }

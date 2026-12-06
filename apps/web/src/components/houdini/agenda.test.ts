@@ -46,12 +46,17 @@ describe('contas da Agenda', () => {
 
   it('busca sem acento e faixas lado a lado', () => {
     expect(fold('Reunião ÀS')).toBe('reuniao as')
-    const { placed, total } = lanes([
+    const placed = lanes([
       { start: 0, end: 60 },
       { start: 30, end: 90 },
-      { start: 60, end: 120 }
+      { start: 60, end: 120 },
+      { start: 300, end: 360 }
     ])
-    expect(total).toBe(2)
-    expect(placed.map((p) => p.lane)).toEqual([0, 1, 0])
+    expect(placed.map((p) => [p.lane, p.total])).toEqual([
+      [0, 2],
+      [1, 2],
+      [0, 2],
+      [0, 1]
+    ])
   })
 })

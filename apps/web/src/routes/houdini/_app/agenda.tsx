@@ -386,11 +386,7 @@ function TaskItem({
       </button>
       <span className="txt">
         <b>{task.title}</b>
-        {compact ? null : (
-          <small>
-            {formatTime(task.dueAt)} · {task.leadName}
-          </small>
-        )}
+        {compact ? null : <small>{task.leadName}</small>}
       </span>
     </div>
   )
@@ -400,26 +396,33 @@ function EventChip({
   event,
   onEvent,
   style,
-  showTime = true
+  showTime = true,
+  short
 }: {
   event: CrmEvent
   onEvent: (e: CrmEvent) => void
   style?: React.CSSProperties
   showTime?: boolean
+  /** Meia hora na grade: hora e título na mesma linha. */
+  short?: boolean
 }) {
   return (
     <button
       type="button"
       className="hd-ag-ev"
       data-color={colorOf(event.color)}
+      data-short={short || undefined}
       style={style}
       onClick={(e) => {
         e.stopPropagation()
         onEvent(event)
       }}
     >
+      {short ? (
+        <small className="hd-mono">{formatTime(event.startsAt)}</small>
+      ) : null}
       <b>{event.title}</b>
-      {showTime ? (
+      {showTime && !short ? (
         <small className="hd-mono">
           {formatTime(event.startsAt)}–{formatTime(event.endsAt)}
         </small>
@@ -588,7 +591,7 @@ function TimeGrid({
                 }
               })
           ]
-          const { placed, total } = lanes(items)
+          const placed = lanes(items)
           return (
             // biome-ignore lint/a11y/useKeyWithClickEvents lint/a11y/noStaticElementInteractions: clicar no horário vazio é atalho; pelo teclado, "Novo compromisso".
             <div
@@ -603,7 +606,7 @@ function TimeGrid({
                 onNew(atMinutes(day, GRID_START + slot))
               }}
             >
-              {placed.map(({ item, lane }) => {
+              {placed.map(({ item, lane, total }) => {
                 const top = px(item.start)
                 const style = {
                   top,
@@ -617,6 +620,7 @@ function TimeGrid({
                     event={item.e}
                     onEvent={onEvent}
                     style={style}
+                    short={item.end - item.start <= 45}
                   />
                 ) : (
                   <TaskItem

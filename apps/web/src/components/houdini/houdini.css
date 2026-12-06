@@ -9486,17 +9486,30 @@ button.hd-link-quiet {
   color: var(--hd-fg);
   font: 600 12.5px / 1.25 var(--hd-sans);
   text-align: left;
+  justify-content: flex-start;
   overflow: hidden;
   cursor: pointer;
   transition: transform 120ms var(--hd-ease);
 }
 
 .hd-ag-ev b {
+  display: -webkit-box;
   max-width: 100%;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
   font-weight: 600;
+}
+
+.hd-ag-ev[data-short] {
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.hd-ag-ev[data-short] b {
+  -webkit-line-clamp: 1;
 }
 
 .hd-ag-ev small {
@@ -9737,14 +9750,14 @@ button.hd-link-quiet {
   font-weight: 600;
 }
 
-.hd-ag-day::first-letter {
-  text-transform: uppercase;
-}
-
 .hd-ag-list .hd-list {
   border-radius: 8px;
   background: var(--hd-card);
   box-shadow: 0 0 0 1px var(--hd-line);
+}
+
+.hd-ag-list .hd-list > li {
+  border-radius: 0;
 }
 
 .hd-ag-list .hd-list > li + li {
@@ -9883,11 +9896,9 @@ button.hd-link-quiet {
 
 @media (max-width: 760px) {
   .hd-ag .hd-head .hd-actions {
+    flex-direction: column;
+    align-items: stretch;
     width: 100%;
-  }
-
-  .hd-ag .hd-head .hd-actions .hd-btn {
-    flex: 1;
   }
 
   .hd-ag-bar {
