@@ -118,16 +118,39 @@ export const dayLabel = (day: string, options: Intl.DateTimeFormatOptions) => {
 /**
  * Lado a lado só quando se encostam: os itens que se cruzam (direta ou
  * indiretamente) formam um grupo, e cada um ganha a faixa e o total de
- * faixas do seu grupo.
+ * faixas do seu grupo. Grupo com mais de `max` faixas mostra as primeiras
+ * `max - 1` e junta o resto em `overflow` ("+N" na última faixa).
  */
-export function lanes<T extends { start: number; end: number }>(items: T[]) {
+export function lanes<T extends { start: number; end: number }>(
+  items: T[],
+  max = Number.POSITIVE_INFINITY
+) {
   const sorted = [...items].sort((a, b) => a.start - b.start || b.end - a.end)
   const placed: Array<{ item: T; lane: number; total: number }> = []
+  const overflow: Array<{
+    n: number
+    start: number
+    end: number
+    lane: number
+    total: number
+  }> = []
   let group: Array<{ item: T; lane: number; total: number }> = []
   let ends: number[] = []
   let groupEnd = Number.NEGATIVE_INFINITY
   const close = () => {
-    for (const p of group) p.total = Math.max(1, ends.length)
+    const total = Math.max(1, ends.length)
+    if (total > max) {
+      const over = group.filter((p) => p.lane >= max - 1)
+      overflow.push({
+        n: over.length,
+        start: Math.min(...over.map((p) => p.item.start)),
+        end: Math.max(...over.map((p) => p.item.end)),
+        lane: max - 1,
+        total: max
+      })
+      group = group.filter((p) => p.lane < max - 1)
+    }
+    for (const p of group) p.total = Math.min(total, max)
     placed.push(...group)
     group = []
     ends = []
@@ -141,5 +164,5 @@ export function lanes<T extends { start: number; end: number }>(items: T[]) {
     group.push({ item, lane, total: 1 })
   }
   close()
-  return placed
+  return Object.assign(placed, { overflow })
 }
