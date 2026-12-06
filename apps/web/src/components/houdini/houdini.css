@@ -9317,35 +9317,6 @@ button.hd-link-quiet {
 }
 
 .hd-tk-form-foot {
-/* ---------- Agenda do Comercial (/houdini/agenda) ---------- */
-
-.hd-ag [data-color="blue"] {
-  --c: var(--hd-cal-blue);
-  --c-bg: var(--hd-cal-blue-bg);
-}
-.hd-ag [data-color="green"] {
-  --c: var(--hd-cal-green);
-  --c-bg: var(--hd-cal-green-bg);
-}
-.hd-ag [data-color="yellow"] {
-  --c: var(--hd-cal-yellow);
-  --c-bg: var(--hd-cal-yellow-bg);
-}
-.hd-ag [data-color="red"] {
-  --c: var(--hd-cal-red);
-  --c-bg: var(--hd-cal-red-bg);
-}
-.hd-ag [data-color="purple"] {
-  --c: var(--hd-cal-purple);
-  --c-bg: var(--hd-cal-purple-bg);
-}
-.hd-ag [data-color="gray"] {
-  --c: var(--hd-cal-gray);
-  --c-bg: var(--hd-cal-gray-bg);
-}
-
-.hd-ag-bar,
-.hd-ag-filters {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -9413,6 +9384,42 @@ button.hd-link-quiet {
   .hd-tk-title:hover,
   .hd-tk-sub a:hover {
     text-decoration: underline;
+  }
+}
+
+/* ---------- Agenda do Comercial (/houdini/agenda) ---------- */
+
+.hd-ag [data-color="blue"] {
+  --c: var(--hd-cal-blue);
+  --c-bg: var(--hd-cal-blue-bg);
+}
+.hd-ag [data-color="green"] {
+  --c: var(--hd-cal-green);
+  --c-bg: var(--hd-cal-green-bg);
+}
+.hd-ag [data-color="yellow"] {
+  --c: var(--hd-cal-yellow);
+  --c-bg: var(--hd-cal-yellow-bg);
+}
+.hd-ag [data-color="red"] {
+  --c: var(--hd-cal-red);
+  --c-bg: var(--hd-cal-red-bg);
+}
+.hd-ag [data-color="purple"] {
+  --c: var(--hd-cal-purple);
+  --c-bg: var(--hd-cal-purple-bg);
+}
+.hd-ag [data-color="gray"] {
+  --c: var(--hd-cal-gray);
+  --c-bg: var(--hd-cal-gray-bg);
+}
+
+.hd-ag-bar,
+.hd-ag-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
   gap: 12px;
 }
 
