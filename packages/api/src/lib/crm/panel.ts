@@ -28,8 +28,7 @@ export function isoWeek(day: string) {
   return 1 + Math.floor((thursday.getTime() - jan1) / DAY_MS / 7)
 }
 
-export const quarterOf = (day: string) =>
-  Math.ceil(Number(day.slice(5, 7)) / 3)
+export const quarterOf = (day: string) => Math.ceil(Number(day.slice(5, 7)) / 3)
 
 const pad = (n: number) => String(n).padStart(2, '0')
 

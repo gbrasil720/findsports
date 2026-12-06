@@ -19,6 +19,7 @@ import { houdiniRouter } from './houdini'
 import { houdiniCrmRouter } from './houdini-crm'
 import { houdiniCrmAgendaRouter } from './houdini-crm-agenda'
 import { houdiniCrmTasksRouter } from './houdini-crm-tasks'
+import { houdiniCrmPanelRouter } from './houdini-crm-panel'
 import { onboardingRouter } from './onboarding'
 import { postGameRouter } from './post-game'
 import { pubRouter } from './pub'
@@ -67,6 +68,7 @@ export const appRouter = router({
   houdini: houdiniRouter,
   houdiniCrm: houdiniCrmRouter,
   houdiniCrmTasks: houdiniCrmTasksRouter,
-  houdiniCrmAgenda: houdiniCrmAgendaRouter
+  houdiniCrmAgenda: houdiniCrmAgendaRouter,
+  houdiniCrmPanel: houdiniCrmPanelRouter
 })
 export type AppRouter = typeof appRouter

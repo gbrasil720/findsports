@@ -66,6 +66,25 @@ function perDay(
   )
 }
 
+/** Assinatura paga: ativa e contratada no Stripe ou no Pix (teste não conta). */
+export const isPaying = sql`${subscription.status} = 'active' AND ${subscription.externalSubscriptionId} IS NOT NULL`
+
+/** As colunas de `subscription` que `mrrOf` lê. */
+export const payingColumns = {
+  plan: subscription.plan,
+  provider: subscription.provider,
+  discount: subscription.monthlyDiscountReais,
+  pixInterval: subscription.billingInterval,
+  // Uma linha por assinatura: o plugin pode gravar a mesma
+  // assinatura do Stripe duas vezes (eventos simultâneos).
+  cardInterval: sql<string | null>`${sql`(
+    select ${stripeSubscription.billingInterval} from ${stripeSubscription}
+    where ${stripeSubscription.stripeSubscriptionId} = ${subscription.externalSubscriptionId}
+      and ${stripeSubscription.billingInterval} is not null
+    limit 1
+  )`}`
+}
+
 type Paying = {
   plan: 'starter' | 'pro' | 'elite'
   provider: 'stripe' | 'abacatepay' | null
@@ -75,7 +94,7 @@ type Paying = {
 }
 
 /** Intervalo cobrado: o do plugin do Stripe, senão o da linha da assinatura. */
-const intervalOf = (row: Paying) =>
+export const intervalOf = (row: Paying) =>
   row.provider === 'abacatepay'
     ? row.pixInterval
     : (row.cardInterval ?? row.pixInterval)
@@ -193,25 +212,7 @@ export const houdiniNumbersRouter = router({
           .from(bar)
           .leftJoin(subscription, eq(subscription.barId, bar.id))
           .where(sql`${bar.createdAt} >= ${start}`),
-        db
-          .select({
-            plan: subscription.plan,
-            provider: subscription.provider,
-            discount: subscription.monthlyDiscountReais,
-            pixInterval: subscription.billingInterval,
-            // Uma linha por assinatura: o plugin pode gravar a mesma
-            // assinatura do Stripe duas vezes (eventos simultâneos).
-            cardInterval: sql<string | null>`${sql`(
-              select ${stripeSubscription.billingInterval} from ${stripeSubscription}
-              where ${stripeSubscription.stripeSubscriptionId} = ${subscription.externalSubscriptionId}
-                and ${stripeSubscription.billingInterval} is not null
-              limit 1
-            )`}`
-          })
-          .from(subscription)
-          .where(
-            sql`${subscription.status} = 'active' AND ${subscription.externalSubscriptionId} IS NOT NULL`
-          ),
+        db.select(payingColumns).from(subscription).where(isPaying),
         db
           .select({
             name: user.searchCityName,
