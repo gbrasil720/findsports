@@ -4,7 +4,7 @@ import { BRASILIA_TIME_ZONE } from '@findsports_oficial/db/event-window'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import type { inferRouterOutputs } from '@trpc/server'
-import { type ReactNode, useEffect, useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { toast } from 'sonner'
 
 import { BarChart, LineChart, Spark } from '@/components/houdini/charts'
@@ -13,6 +13,8 @@ import {
   formatDate,
   formatDateTime,
   formatTime,
+  greeting,
+  useClock,
   when
 } from '@/components/houdini/format'
 import {
@@ -31,33 +33,6 @@ export const Route = createFileRoute('/houdini/_app/')({
 })
 
 const TZ = BRASILIA_TIME_ZONE
-
-/** "Boa <em>noite</em>." pela hora de Brasília. */
-function greeting(now = new Date()) {
-  const hour = Number(
-    now.toLocaleString('en-US', {
-      hour: 'numeric',
-      hour12: false,
-      timeZone: TZ
-    })
-  )
-  if (hour < 5 || hour >= 18) return ['Boa', 'noite'] as const
-  if (hour < 12) return ['Bom', 'dia'] as const
-  return ['Boa', 'tarde'] as const
-}
-
-/**
- * A hora do cabeçalho anda sozinha; no servidor e na hidratação sai a mesma
- * (a do render), e o minuto seguinte só chega no cliente.
- */
-function useClock() {
-  const [now, setNow] = useState(() => new Date())
-  useEffect(() => {
-    const timer = setInterval(() => setNow(new Date()), 30_000)
-    return () => clearInterval(timer)
-  }, [])
-  return now
-}
 
 type Coelho = inferRouterOutputs<AppRouter>['houdini']['coelhos'][number]
 type Pede = inferRouterOutputs<AppRouter>['houdini']['pedeAMao']

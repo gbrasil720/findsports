@@ -2,6 +2,7 @@ import {
   BRASILIA_TIME_ZONE,
   brasiliaDay
 } from '@findsports_oficial/db/event-window'
+import { useEffect, useState } from 'react'
 
 // As colunas são `timestamp` sem fuso, em UTC; o Houdini lê no horário de
 // Brasília, que é o de quem opera e o do dono do bar.
@@ -104,4 +105,31 @@ export function shortDay(value: Date | string) {
     .replace('.', '')
   const [y, m, d] = brasiliaDay(date).split('-')
   return y ? `${weekday} ${Number(d)}/${Number(m)}` : weekday
+}
+
+/** "Boa <em>noite</em>." pela hora de Brasília. */
+export function greeting(now = new Date()) {
+  const hour = Number(
+    now.toLocaleString('en-US', {
+      hour: 'numeric',
+      hour12: false,
+      timeZone: TZ
+    })
+  )
+  if (hour < 5 || hour >= 18) return ['Boa', 'noite'] as const
+  if (hour < 12) return ['Bom', 'dia'] as const
+  return ['Boa', 'tarde'] as const
+}
+
+/**
+ * A hora do cabeçalho anda sozinha; no servidor e na hidratação sai a mesma
+ * (a do render), e o minuto seguinte só chega no cliente.
+ */
+export function useClock() {
+  const [now, setNow] = useState(() => new Date())
+  useEffect(() => {
+    const timer = setInterval(() => setNow(new Date()), 30_000)
+    return () => clearInterval(timer)
+  }, [])
+  return now
 }
