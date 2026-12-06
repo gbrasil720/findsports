@@ -854,3 +854,68 @@ integrationTest(
     })
   }
 )
+
+// Comercial do Houdini: `paid_since` é o primeiro pagamento, gravado uma vez.
+async function paidSinceIn(barId: string) {
+  const { db, eq } = await import('@findsports_oficial/db')
+  const { subscription } = await import('@findsports_oficial/db/schema/platform')
+  const row = await db.query.subscription.findFirst({
+    where: eq(subscription.barId, barId)
+  })
+  return row?.paidSince?.toISOString() ?? null
+}
+
+integrationTest(
+  'primeiro pagamento: paid_since pelo fim do teste, e evento repetido ou atrasado não muda',
+  async () => {
+    const { applyStripeSubscription, createBar } = ready()
+    const owner = await createBar({ plan: 'pro', currentPeriodEnd: periodEnd })
+    const trialEnd = Math.floor(Date.parse('2026-11-20T15:00:00Z') / 1000)
+    const trialing = {
+      ...stripeSubscription({
+        id: `sub_${owner.barId}`,
+        status: 'trialing',
+        lookupKey: 'pro_monthly',
+        customerId: owner.customerId,
+        userId: owner.userId
+      }),
+      trial_end: trialEnd,
+      start_date: trialEnd - 86_400 * 30
+    } as Stripe.Subscription
+
+    await applyStripeSubscription(trialing)
+    expect(await paidSinceIn(owner.barId)).toBeNull()
+
+    const active = { ...trialing, status: 'active' } as Stripe.Subscription
+    await applyStripeSubscription(active)
+    expect(await paidSinceIn(owner.barId)).toBe('2026-11-20T15:00:00.000Z')
+
+    // Repetido, atrasado (de volta a `trialing`) e uma assinatura nova do
+    // mesmo bar meses depois: a data fica.
+    await applyStripeSubscription(active)
+    await applyStripeSubscription(trialing)
+    await applyStripeSubscription({
+      ...active,
+      trial_end: null,
+      start_date: trialEnd + 86_400 * 90
+    } as Stripe.Subscription)
+    expect(await paidSinceIn(owner.barId)).toBe('2026-11-20T15:00:00.000Z')
+  }
+)
+
+integrationTest('pago sem teste: paid_since é o começo da assinatura', async () => {
+  const { applyStripeSubscription, createBar } = ready()
+  const owner = await createBar(null)
+  await applyStripeSubscription({
+    ...stripeSubscription({
+      id: `sub_${owner.barId}`,
+      status: 'active',
+      lookupKey: 'starter_monthly',
+      customerId: owner.customerId,
+      userId: owner.userId
+    }),
+    trial_end: null,
+    start_date: Math.floor(Date.parse('2026-12-01T10:00:00Z') / 1000)
+  } as Stripe.Subscription)
+  expect(await paidSinceIn(owner.barId)).toBe('2026-12-01T10:00:00.000Z')
+})

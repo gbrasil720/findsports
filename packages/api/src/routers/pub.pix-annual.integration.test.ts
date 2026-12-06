@@ -175,6 +175,32 @@ integrationTest(
         'year'
       )
 
+      // O primeiro débito grava `paid_since` (Comercial); o aviso repetido
+      // e a renovação não a mudam.
+      const paidSince = async () =>
+        (
+          await ctx.db
+            .select({ at: subscription.paidSince })
+            .from(subscription)
+            .where(eq(subscription.barId, ctx.barId))
+        )[0]?.at
+      const first = await paidSince()
+      expect(first).toBeInstanceOf(Date)
+      expect(Math.abs((first as Date).getTime() - Date.now())).toBeLessThan(
+        60_000
+      )
+      await applyPixSubscription(
+        'subs_anual',
+        checkout?.externalId,
+        'subscription.completed'
+      )
+      await applyPixSubscription(
+        'subs_anual',
+        checkout?.externalId,
+        'subscription.renewed'
+      )
+      expect(await paidSince()).toEqual(first)
+
       // No mesmo plano e intervalo não há o que autorizar de novo; passar
       // para o mensal é uma autorização nova.
       const same = await refusal(

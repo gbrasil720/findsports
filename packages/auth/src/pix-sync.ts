@@ -12,7 +12,7 @@ import {
 import { founderSeatCount, readFounderCoupon } from './stripe-checkout'
 import { stripeClient } from './stripe-client'
 import { ANNUAL_MONTHS } from './stripe-plan'
-import { logBillingError } from './stripe-sync'
+import { firstPaidSince, logBillingError } from './stripe-sync'
 
 /** Desconto do produto de fundador, igual ao cupom do Stripe. */
 export const PIX_FOUNDER_DISCOUNT_REAIS = 28
@@ -352,10 +352,16 @@ export async function applyPixSubscription(
     // Pago: não há checkout pendente a apagar no próximo.
     pixCheckoutId: null
   }
+  // `ACTIVE` na AbacatePay é o primeiro débito confirmado (antes dele fica
+  // `PENDING`, que saiu lá em cima): o primeiro aviso pago grava a data, e o
+  // resto mantém (`firstPaidSince`).
   await db
     .insert(subscription)
-    .values({ barId: ref.barId, ...values })
-    .onConflictDoUpdate({ target: subscription.barId, set: values })
+    .values({ barId: ref.barId, ...values, paidSince: new Date() })
+    .onConflictDoUpdate({
+      target: subscription.barId,
+      set: { ...values, paidSince: firstPaidSince }
+    })
   await db.update(bar).set({ isActive: true }).where(eq(bar.id, ref.barId))
   return ref.barId
 }

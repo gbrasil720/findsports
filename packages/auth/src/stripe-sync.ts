@@ -1,4 +1,4 @@
-import { and, db, desc, eq, gte, lte } from '@findsports_oficial/db'
+import { and, db, desc, eq, gte, lte, sql } from '@findsports_oficial/db'
 import { CANCEL_REASONS } from '@findsports_oficial/db/cancel-reasons'
 import { formatCnpj, normalizeCnpj } from '@findsports_oficial/db/cnpj'
 import { user } from '@findsports_oficial/db/schema/auth'
@@ -256,13 +256,45 @@ export async function applyStripeSubscription(
   }
   await db
     .insert(subscription)
-    .values({ barId: foundBar.id, ...values })
-    .onConflictDoUpdate({ target: subscription.barId, set: values })
+    .values({
+      barId: foundBar.id,
+      ...values,
+      paidSince: paidSinceOf(stripeSubscription)
+    })
+    .onConflictDoUpdate({
+      target: subscription.barId,
+      // Gravada uma vez: o primeiro pagamento não muda com evento repetido,
+      // atrasado nem com uma assinatura nova do mesmo bar.
+      set: { ...values, paidSince: firstPaidSince }
+    })
   await db.update(bar).set({ isActive: !offAir }).where(eq(bar.id, foundBar.id))
   return foundBar.id
 }
 
 type StripeBilling = Pick<Stripe, 'subscriptions'>
+
+/** `paid_since` já gravada fica; senão a do evento (nula se não pagou). */
+export const firstPaidSince = sql`coalesce(${subscription.paidSince}, excluded.paid_since)`
+
+/**
+ * Quando a assinatura começou a pagar, ou `null` se ainda não pagou. `active`
+ * no Stripe é a primeira fatura paga (sem ela fica `incomplete`, e o teste é
+ * `trialing`), e a data sai da própria assinatura, não da hora do aviso: o
+ * fim do teste (`trial_end`, o dia da primeira cobrança) ou, sem teste, o
+ * começo (`start_date`, cobrado no checkout). Assim repetir o evento, ou
+ * recebê-lo fora de ordem, dá a mesma data.
+ */
+export function paidSinceOf(
+  stripeSubscription: Pick<
+    Stripe.Subscription,
+    'status' | 'trial_end' | 'start_date'
+  >
+): Date | null {
+  if (stripeSubscription.status !== 'active') return null
+  const at = stripeSubscription.trial_end ?? stripeSubscription.start_date
+  // Sem as duas (não acontece no Stripe), vale a hora do primeiro aviso.
+  return at ? new Date(at * 1000) : new Date()
+}
 
 /**
  * A assinatura nasceu da sessão do `startCardFromPix`: o marcador, ou a
