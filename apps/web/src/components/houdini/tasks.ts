@@ -8,11 +8,8 @@ import { formatTime } from './format'
 
 /*
  * Contas puras das Tarefas do Comercial: em que grupo cada uma cai, o
- * vencimento em Brasília e os links de contato.
- *
- * Sem coluna de "só data": tarefa sem hora vence às 00:00 de Brasília, e
- * 00:00 é lido como "sem hora". ponytail: quem quiser meia-noite de verdade
- * põe 00:01; coluna própria se isso incomodar.
+ * vencimento em Brasília e os links de contato. Tarefa só data
+ * (`dueAllDay`) guarda o início do dia e vence no fim dele.
  */
 
 export type TaskGroup = 'overdue' | 'today' | 'upcoming' | 'none' | 'done'
@@ -33,10 +30,10 @@ export const GROUP_LABEL: Record<TaskGroup, string> = {
   done: 'Feitas'
 }
 
-type Dated = { dueAt: Date | string | null; doneAt: Date | string | null }
-
-export function hasTime(dueAt: Date | string): boolean {
-  return formatTime(dueAt) !== '00:00'
+type Dated = {
+  dueAt: Date | string | null
+  dueAllDay?: boolean
+  doneAt: Date | string | null
 }
 
 /** Feita, sem data, ou pelo dia de Brasília contra hoje. */
@@ -47,8 +44,8 @@ export function taskGroup(task: Dated, now = new Date()): TaskGroup {
   const today = brasiliaDay(now)
   if (day < today) return 'overdue'
   if (day > today) return 'upcoming'
-  // Hoje com hora que já passou já está atrasada; sem hora, vale o dia todo.
-  return hasTime(task.dueAt) && new Date(task.dueAt) < now ? 'overdue' : 'today'
+  // Hoje com hora que já passou já está atrasada; só data vale o dia todo.
+  return !task.dueAllDay && new Date(task.dueAt) < now ? 'overdue' : 'today'
 }
 
 /** Os grupos na ordem da tela, só os que têm tarefa. Feitas: a mais recente primeiro. */
@@ -82,18 +79,22 @@ export function dueFromParts(day: string, time: string): string | null {
 }
 
 /** O inverso, para editar. */
-export function dueParts(dueAt: Date | string | null) {
+export function dueParts(dueAt: Date | string | null, allDay = false) {
   if (!dueAt) return { day: '', time: '' }
   return {
     day: brasiliaDay(dueAt),
-    time: hasTime(dueAt) ? formatTime(dueAt) : ''
+    time: allDay ? '' : formatTime(dueAt)
   }
 }
 
 /** "hoje 14:00", "amanhã", "ontem 09:30", "12/12 10:00". */
-export function dueLabel(dueAt: Date | string, now = new Date()): string {
+export function dueLabel(
+  dueAt: Date | string,
+  allDay = false,
+  now = new Date()
+): string {
   const day = brasiliaDay(dueAt)
-  const time = hasTime(dueAt) ? ` ${formatTime(dueAt)}` : ''
+  const time = allDay ? '' : ` ${formatTime(dueAt)}`
   const name =
     day === brasiliaDay(now)
       ? 'hoje'
@@ -110,10 +111,12 @@ export const telLink = (phone: string | null) => {
   return digits ? `tel:${digits}` : null
 }
 
-/** `wa.me` com o 55 do Brasil na frente dos dígitos. */
-export const waLink = (phone: string | null) => {
+/** `wa.me` com o 55 do Brasil na frente dos dígitos e, se houver, o texto. */
+export const waLink = (phone: string | null, text?: string | null) => {
   const digits = phoneDigits(phone)
-  return digits ? `https://wa.me/55${digits}` : null
+  if (!digits) return null
+  const url = `https://wa.me/55${digits}`
+  return text ? `${url}?text=${encodeURIComponent(text)}` : url
 }
 
 export const mailtoLink = (

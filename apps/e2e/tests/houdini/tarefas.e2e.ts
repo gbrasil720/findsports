@@ -45,9 +45,12 @@ test('admin cria tarefa, lê o script preenchido, conclui e desfaz', async ({
     'href',
     'tel:11987654321'
   )
+  // O WhatsApp abre com o script do tipo já escrito.
   await expect(row.getByRole('link', { name: 'WhatsApp' })).toHaveAttribute(
     'href',
-    'https://wa.me/5511987654321'
+    new RegExp(
+      `^https://wa\\.me/5511987654321\\?text=${encodeURIComponent('Oi, Márcia Antunes, tudo bem?')}`
+    )
   )
   await expect(row.getByRole('link', { name: 'E-mail' })).toHaveAttribute(
     'href',

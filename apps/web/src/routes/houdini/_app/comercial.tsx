@@ -13,9 +13,10 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { BarChart } from '@/components/houdini/charts'
-import { formatDateTime, greeting, useClock } from '@/components/houdini/format'
+import { greeting, useClock } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
 import { PageHead } from '@/components/houdini/shell'
+import { dueLabel, taskGroup } from '@/components/houdini/tasks'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
@@ -459,7 +460,7 @@ function ProximaTarefa({
   task: Overview['nextTask']
   now: Date
 }) {
-  const late = task?.dueAt ? new Date(task.dueAt) < now : false
+  const late = task ? taskGroup({ ...task, doneAt: null }, now) === 'overdue' : false
   return (
     <section className="hd-card" aria-labelledby="cm-task-h">
       <div className="hd-card-hd">
@@ -481,7 +482,7 @@ function ProximaTarefa({
               <small>
                 {task.company}
                 {task.type ? ` · ${task.type}` : ''}
-                {task.dueAt ? ` · ${formatDateTime(task.dueAt)}` : ''}
+                {task.dueAt ? ` · ${dueLabel(task.dueAt, task.dueAllDay, now)}` : ''}
               </small>
             </span>
             {late ? (

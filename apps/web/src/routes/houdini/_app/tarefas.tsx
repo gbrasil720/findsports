@@ -326,13 +326,10 @@ function TaskRow({
   const { complete, reopen } = useTaskMutations()
   const done = Boolean(task.doneAt)
   const busy = complete.isPending || reopen.isPending
+  const script = useFilledScript(task, config)
   const tel = telLink(task.lead.phone)
-  const wa = waLink(task.lead.phone)
-  const mail = mailtoLink(
-    task.lead.email,
-    task.title,
-    useFilledScript(task, config) ?? ''
-  )
+  const wa = waLink(task.lead.phone, script)
+  const mail = mailtoLink(task.lead.email, task.title, script ?? '')
   return (
     <li className="hd-tk-row" data-done={done || undefined}>
       <button
@@ -379,7 +376,7 @@ function TaskRow({
             className="hd-mono hd-tk-due"
             data-overdue={(!done && taskGroup(task) === 'overdue') || undefined}
           >
-            {dueLabel(task.dueAt)}
+            {dueLabel(task.dueAt, task.dueAllDay)}
           </span>
         ) : null}
       </div>
@@ -495,7 +492,7 @@ function TaskForm({
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const { refresh } = useTaskMutations()
-  const initialDue = dueParts(task?.dueAt ?? null)
+  const initialDue = dueParts(task?.dueAt ?? null, task?.dueAllDay)
   const [title, setTitle] = useState(task?.title ?? '')
   const [lead, setLead] = useState<Lead | null>(task?.lead ?? null)
   const [type, setType] = useState(
@@ -504,6 +501,8 @@ function TaskForm({
   const [priority, setPriority] = useState<Priority>(task?.priority ?? 'medium')
   const [day, setDay] = useState(initialDue.day)
   const [time, setTime] = useState(initialDue.time)
+  // Tarefa nova nasce só data: a hora é o caso de quem combinou um horário.
+  const [allDay, setAllDay] = useState(task ? task.dueAllDay : true)
   const [description, setDescription] = useState(task?.description ?? '')
   const [customizing, setCustomizing] = useState(false)
   const [newType, setNewType] = useState('')
@@ -576,7 +575,8 @@ function TaskForm({
           leadId: lead.id,
           type: type || null,
           priority,
-          dueAt: dueFromParts(day, time),
+          dueAt: dueFromParts(day, allDay ? '' : time),
+          dueAllDay: allDay && Boolean(day),
           description
         }
         if (task) update.mutate({ id: task.id, ...fields })
@@ -690,17 +690,32 @@ function TaskForm({
             onChange={(event) => setDay(event.target.value)}
           />
         </label>
-        <label className="hd-label">
-          Hora (opcional)
-          <input
-            type="time"
-            className="hd-input"
-            disabled={busy || !day}
-            value={time}
-            onChange={(event) => setTime(event.target.value)}
-          />
-        </label>
+        {allDay ? null : (
+          <label className="hd-label">
+            Hora
+            <input
+              type="time"
+              className="hd-input"
+              required={Boolean(day)}
+              disabled={busy || !day}
+              value={time}
+              onChange={(event) => setTime(event.target.value)}
+            />
+          </label>
+        )}
       </div>
+      <span className="hd-ia-switch">
+        <button
+          type="button"
+          role="switch"
+          className="hd-switch"
+          aria-checked={allDay}
+          aria-label="Sem horário"
+          disabled={busy}
+          onClick={() => setAllDay(!allDay)}
+        />
+        Sem horário
+      </span>
       <label className="hd-label">
         Descrição
         <textarea

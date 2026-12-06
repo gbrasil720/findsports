@@ -541,6 +541,9 @@ function TimeGrid({
   const px = (minutes: number) =>
     ((Math.min(Math.max(minutes, GRID_START), GRID_END) - GRID_START) / 60) *
     HOUR_PX
+  // Tarefa só data vai na faixa "Dia todo" do topo, fora da grade de horas.
+  const allDayOn = (day: string) =>
+    tasks.filter((t) => t.dueAllDay && onDay(day, t.dueAt))
   return (
     <div className="hd-ag-grid-wrap">
       <div
@@ -559,6 +562,18 @@ function TimeGrid({
             <b className="hd-mono">{Number(day.slice(8))}</b>
           </span>
         ))}
+        {days.some((day) => allDayOn(day).length) ? (
+          <>
+            <span className="hd-ag-allday-hd hd-mono">Dia todo</span>
+            {days.map((day) => (
+              <div key={day} className="hd-ag-allday">
+                {allDayOn(day).map((t) => (
+                  <TaskItem key={t.id} task={t} compact />
+                ))}
+              </div>
+            ))}
+          </>
+        ) : null}
         <div className="hd-ag-hours" aria-hidden="true">
           {hours.map((h) => (
             <span key={h} className="hd-mono">
@@ -580,7 +595,7 @@ function TimeGrid({
                 end: Math.min(minuteIn(new Date(e.endsAt)), 24 * 60)
               })),
             ...tasks
-              .filter((t) => onDay(day, t.dueAt))
+              .filter((t) => !t.dueAllDay && onDay(day, t.dueAt))
               .map((t) => {
                 const start = minutesOf(new Date(t.dueAt))
                 return {
@@ -710,7 +725,9 @@ function ListView({
             ))}
             {g.tasks.map((t) => (
               <li key={t.id} className="hd-ag-row is-task">
-                <span className="hd-mono when">{formatTime(t.dueAt)}</span>
+                <span className="hd-mono when">
+                  {t.dueAllDay ? 'dia todo' : formatTime(t.dueAt)}
+                </span>
                 <TaskItem task={t} />
               </li>
             ))}

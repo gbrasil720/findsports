@@ -9847,6 +9847,28 @@ button.hd-link-quiet {
   color: var(--hd-bg);
 }
 
+/* Faixa "Dia todo": tarefas só data, acima das horas. */
+.hd-ag-allday-hd,
+.hd-ag-allday {
+  border-bottom: 1px solid var(--hd-line);
+}
+
+.hd-ag-allday-hd {
+  padding: 8px 8px 0 0;
+  color: var(--hd-muted);
+  font-size: 11px;
+  text-align: right;
+}
+
+.hd-ag-allday {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  padding: 4px;
+  border-left: 1px solid var(--hd-line);
+}
+
 .hd-ag-hours {
   display: flex;
   flex-direction: column;
