@@ -117,7 +117,11 @@ function XLabels({
   return (
     <div className="hd-chart-x" aria-hidden="true">
       {points.map((p, i) => (
-        <span key={p.day}>
+        // Mais de 12 nomes não cabem no celular: lá fica um a cada três.
+        <span
+          key={p.day}
+          data-thin={(name && points.length > 12 && i % 3 !== 0) || undefined}
+        >
           {name
             ? name(p.day)
             : i === points.length - 1

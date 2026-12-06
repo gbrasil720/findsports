@@ -697,15 +697,21 @@ a.hd-kpi:active {
 .hd-chart {
   position: relative;
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: 1fr auto;
   column-gap: 10px;
   margin: 0;
+}
+
+/* A legenda do Faturamento fica fora do gráfico e usa a mesma barra. */
+.hd-chart,
+.hd-fat-legend {
   --hd-bar: rgb(18 18 15 / 0.42);
 }
 
 @media (prefers-color-scheme: dark) {
-  .hd-chart {
+  .hd-chart,
+  .hd-fat-legend {
     --hd-bar: rgb(241 238 230 / 0.38);
   }
 }
@@ -837,6 +843,7 @@ a.hd-kpi:active {
 
 .hd-chart-x span {
   flex: 1 1 0;
+  min-width: 0;
   overflow: visible;
   white-space: nowrap;
 }
@@ -1568,6 +1575,8 @@ a.hd-kpi:active {
 }
 
 .hd-fat-legend i {
+  display: block;
+  flex: none;
   width: 14px;
   height: 10px;
   border-radius: 2px 2px 0 0;
@@ -1690,6 +1699,16 @@ a.hd-kpi:active {
 
   .hd-fat-bar {
     row-gap: 0;
+  }
+
+  .hd-fat-paid a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+  }
+
+  .hd-chart-x [data-thin] {
+    visibility: hidden;
   }
 
   /* No celular cada cobrança vira um bloco: bar e valor em cima. */
