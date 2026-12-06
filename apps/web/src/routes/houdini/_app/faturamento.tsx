@@ -30,6 +30,12 @@ const brlRound = new Intl.NumberFormat('pt-BR', {
   maximumFractionDigits: 0
 })
 const money = (cents: number) => brl.format(cents / 100)
+const decimal = new Intl.NumberFormat('pt-BR', {
+  minimumFractionDigits: 2,
+  maximumFractionDigits: 2
+})
+/** Sem o "R$": na tabela dos meses ele está no cabeçalho, e cabe no celular. */
+const reais = (cents: number) => decimal.format(cents / 100)
 
 /** "dezembro de 2026" de "2026-12". */
 const monthName = (month: string) =>
@@ -115,7 +121,7 @@ function Resumo({ o }: { o: Overview }) {
           <b>{money(now.net)}</b> líquido · {money(now.gross)} bruto
         </p>
       </div>
-      <dl className="hd-num-kpis hd-cm-kpis">
+      <dl className="hd-num-kpis hd-cm-kpis hd-fat-kpis">
         <div>
           <dt>MRR hoje</dt>
           <dd>{brlRound.format(o.mrr / 100)}</dd>
@@ -261,10 +267,18 @@ function Meses({
           <thead>
             <tr>
               <th scope="col">Mês</th>
-              <th scope="col">Bruto</th>
-              <th scope="col">Imposto</th>
-              <th scope="col">Líquido</th>
-              <th scope="col">Cobranças</th>
+              <th scope="col" className="is-num">
+                Bruto (R$)
+              </th>
+              <th scope="col" className="is-num">
+                Imposto (R$)
+              </th>
+              <th scope="col" className="is-num">
+                Líquido (R$)
+              </th>
+              <th scope="col" className="is-num">
+                Cobranças
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -280,10 +294,10 @@ function Meses({
                     {monthName(m.month)}
                   </button>
                 </th>
-                <td className="hd-mono">{money(m.gross)}</td>
-                <td className="hd-mono">{money(m.tax)}</td>
+                <td className="hd-mono">{reais(m.gross)}</td>
+                <td className="hd-mono">{reais(m.tax)}</td>
                 <td className="hd-mono">
-                  <b>{money(m.net)}</b>
+                  <b>{reais(m.net)}</b>
                 </td>
                 <td className="hd-mono">{num.format(m.charges.length)}</td>
               </tr>
@@ -292,10 +306,10 @@ function Meses({
           <tfoot>
             <tr>
               <th scope="row">12 meses</th>
-              <td className="hd-mono">{money(total.gross)}</td>
-              <td className="hd-mono">{money(total.tax)}</td>
+              <td className="hd-mono">{reais(total.gross)}</td>
+              <td className="hd-mono">{reais(total.tax)}</td>
               <td className="hd-mono">
-                <b>{money(total.net)}</b>
+                <b>{reais(total.net)}</b>
               </td>
               <td />
             </tr>
@@ -320,14 +334,20 @@ function Detalhe({ month, rate }: { month: Month; rate: number }) {
       </div>
       {month.charges.length ? (
         <div className="hd-table-wrap is-flat">
-          <table className="hd-table hd-fat-table">
+          <table className="hd-table hd-fat-table hd-fat-detail">
             <thead>
               <tr>
                 <th scope="col">Bar</th>
                 <th scope="col">Plano</th>
-                <th scope="col">Dia</th>
-                <th scope="col">Valor</th>
-                <th scope="col">Pago desde</th>
+                <th scope="col" className="is-num">
+                  Dia
+                </th>
+                <th scope="col" className="is-num">
+                  Valor
+                </th>
+                <th scope="col" className="is-num">
+                  Pago desde
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -338,7 +358,7 @@ function Detalhe({ month, rate }: { month: Month; rate: number }) {
                       <Link
                         to="/houdini/bares/$barId"
                         params={{ barId: c.barId }}
-                        className="hd-link"
+                        className="hd-fat-name"
                       >
                         {c.barName}
                       </Link>
@@ -362,9 +382,11 @@ function Detalhe({ month, rate }: { month: Month; rate: number }) {
                       ) : null}
                     </span>
                   </td>
-                  <td className="hd-mono">{dayMonth(c.day)}</td>
+                  <td className="hd-mono" data-label="Dia">
+                    {dayMonth(c.day)}
+                  </td>
                   <td className="hd-mono">{money(c.cents)}</td>
-                  <td className="hd-mono">
+                  <td className="hd-mono" data-label="Pago desde">
                     {c.paidSince
                       ? `${dayMonth(c.paidSince)}/${c.paidSince.slice(0, 4)}`
                       : 'primeira cobrança'}
