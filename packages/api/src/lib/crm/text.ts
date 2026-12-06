@@ -3,6 +3,12 @@
  * telefone, chave de repetido e as variáveis dos scripts.
  */
 
+/**
+ * A categoria da agenda que o Painel conta como reunião agendada: não sai
+ * da lista (`houdiniCrm.config.set` recusa). Aqui, sem banco, para a tela ler.
+ */
+export const MEETING_CATEGORY = 'Reunião'
+
 /** Sem acento e sem caixa, como o `search_normalize` do banco. */
 export function normalizeText(value: string | null | undefined): string {
   return (value ?? '')
@@ -65,9 +71,7 @@ export type ScriptVars = {
  * "Oi, tudo bem?").
  */
 export function fillScript(text: string, vars: ScriptVars): string {
-  const named = vars.name?.trim()
-    ? text
-    : text.replace(/,?[ \t]*\[NOME\]/g, '')
+  const named = vars.name?.trim() ? text : text.replace(/,?[ \t]*\[NOME\]/g, '')
   const pairs: [string, string | null | undefined][] = [
     ['[NOME]', vars.name],
     ['[EMPRESA]', vars.company],

@@ -2,6 +2,7 @@ import { db, like } from '@findsports_oficial/db'
 import { appConfig } from '@findsports_oficial/db/schema/config'
 import { z } from 'zod'
 import { ptBR } from 'zod/locales'
+import { MEETING_CATEGORY } from './text'
 
 /**
  * Configuração do Comercial, na tabela `app_config` com as chaves `crm.*`.
@@ -56,7 +57,7 @@ export const CRM_CONFIG = {
   'crm.event_categories': {
     schema: z.array(label).min(1).max(30),
     padrao: [
-      'Reunião',
+      MEETING_CATEGORY,
       'Follow-up',
       'Cold Call',
       'Orçamento',
@@ -141,6 +142,20 @@ export async function writeCrmConfig<K extends CrmConfigKey>(
     .insert(appConfig)
     .values({ key, ...set })
     .onConflictDoUpdate({ target: appConfig.key, set })
+}
+
+/**
+ * Os scripts sem os dos tipos que saíram da lista, ou `null` se nenhum saiu
+ * (nada a gravar).
+ */
+export function pruneScripts(
+  scripts: Record<string, string>,
+  types: readonly string[]
+): Record<string, string> | null {
+  const kept = Object.fromEntries(
+    Object.entries(scripts).filter(([type]) => types.includes(type))
+  )
+  return Object.keys(kept).length === Object.keys(scripts).length ? null : kept
 }
 
 /** Token novo do feed: 32 bytes aleatórios em hexadecimal. */

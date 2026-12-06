@@ -188,10 +188,23 @@ integrationTest('Comercial: configuração com padrão', async () => {
         )
       ).code
     ).toBe('BAD_REQUEST')
+    // Reunião não sai das categorias: o Painel conta as reuniões por ela.
+    expect(
+      (
+        await refusal(
+          admin.houdiniCrm.config.set({
+            key: 'crm.event_categories',
+            value: ['Visita', 'Outros']
+          })
+        )
+      ).message
+    ).toContain('Reunião não sai')
 
     const { token } = await admin.houdiniCrm.config.newIcsToken()
     const after = await admin.houdiniCrm.config.get()
     expect(after.values['crm.task_types']).toEqual(['Cold Call', 'Visita'])
+    // Os tipos padrão que saíram levaram o script; o de Cold Call fica.
+    expect(Object.keys(after.values['crm.scripts'])).toEqual(['Cold Call'])
     expect(after.values['crm.ics_token']).toBe(token)
     expect(after.defaults['crm.task_types']).toEqual(
       CRM_CONFIG['crm.task_types'].padrao
@@ -201,10 +214,12 @@ integrationTest('Comercial: configuração com padrão', async () => {
       .select()
       .from(adminAction)
       .where(eq(adminAction.actorId, adminId))
-    expect(logged.map((l) => l.kind)).toEqual([
-      'crm.config_set',
-      'crm.config_set'
+    expect(logged.map((l) => l.targetId).sort()).toEqual([
+      'crm.ics_token',
+      'crm.scripts',
+      'crm.task_types'
     ])
+    expect(logged.every((l) => l.kind === 'crm.config_set')).toBe(true)
     // O segredo do feed não vai ao Grimório.
     expect(JSON.stringify(logged)).not.toContain(token)
   } finally {

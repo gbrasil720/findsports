@@ -14,11 +14,12 @@ import { adminProcedure, router } from '../index'
 import {
   CRM_CONFIG,
   newIcsToken,
+  pruneScripts,
   readCrmConfig,
   validateCrmConfig,
   writeCrmConfig
 } from '../lib/crm/config'
-import { duplicateKeys, phoneDigits } from '../lib/crm/text'
+import { duplicateKeys, MEETING_CATEGORY, phoneDigits } from '../lib/crm/text'
 import { escapeLike } from '../lib/escape-like'
 
 /*
@@ -554,8 +555,23 @@ export const houdiniCrmRouter = router({
         if (!valid.ok) {
           throw new TRPCError({ code: 'BAD_REQUEST', message: valid.erro })
         }
+        if (
+          input.key === 'crm.event_categories' &&
+          !(valid.value as string[]).includes(MEETING_CATEGORY)
+        ) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: `${MEETING_CATEGORY} não sai: o Painel conta as reuniões agendadas por ela.`
+          })
+        }
         const actor = actorOf(ctx)
-        const before = (await readCrmConfig())[input.key]
+        const config = await readCrmConfig()
+        const before = config[input.key]
+        // Tipo de tarefa removido leva o script dele; as tarefas ficam com o texto.
+        const scripts =
+          input.key === 'crm.task_types'
+            ? pruneScripts(config['crm.scripts'], valid.value as string[])
+            : null
         await db.transaction(async (tx) => {
           await writeCrmConfig(input.key, valid.value, actor.id, tx)
           await action(
@@ -565,6 +581,19 @@ export const houdiniCrmRouter = router({
             { id: input.key, label: input.key },
             { before: { value: before }, after: { value: valid.value } }
           )
+          if (scripts) {
+            await writeCrmConfig('crm.scripts', scripts, actor.id, tx)
+            await action(
+              tx,
+              actor,
+              'crm.config_set',
+              { id: 'crm.scripts', label: 'crm.scripts' },
+              {
+                before: { value: config['crm.scripts'] },
+                after: { value: scripts }
+              }
+            )
+          }
         })
         return { key: input.key, value: valid.value }
       }),

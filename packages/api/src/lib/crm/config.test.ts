@@ -3,6 +3,7 @@ import {
   CRM_CONFIG,
   CRM_CONFIG_KEYS,
   newIcsToken,
+  pruneScripts,
   validateCrmConfig
 } from './config'
 
@@ -24,6 +25,16 @@ describe('configuração do Comercial', () => {
     expect(validateCrmConfig('crm.task_types', []).ok).toBe(false)
     const goals = { ...CRM_CONFIG['crm.goals'].padrao, weeklyCalls: -1 }
     expect(validateCrmConfig('crm.goals', goals).ok).toBe(false)
+  })
+
+  it('tipo removido leva o script; nada removido, nada a gravar', () => {
+    const scripts = { 'Cold Call': 'a', 'Follow-up': 'b' }
+    expect(pruneScripts(scripts, ['Cold Call', 'Visita'])).toEqual({
+      'Cold Call': 'a'
+    })
+    expect(pruneScripts(scripts, ['Cold Call', 'Follow-up', 'Visita'])).toBe(
+      null
+    )
   })
 
   it('token novo é válido e não se repete', () => {

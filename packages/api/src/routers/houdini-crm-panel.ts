@@ -26,6 +26,7 @@ import {
   weekStart,
   weeksOfMonth
 } from '../lib/crm/panel'
+import { MEETING_CATEGORY } from '../lib/crm/text'
 import { isPaying, mrrOf, payingColumns } from './houdini-numbers'
 
 /*
@@ -33,9 +34,6 @@ import { isPaying, mrrOf, payingColumns } from './houdini-numbers'
  * (`docs/houdini-comercial.md`). Tudo é do time: nada filtra por quem fez.
  * As definições de cada número estão na spec, seção Metas.
  */
-
-/** A categoria da agenda que conta como reunião agendada. */
-const MEETING_CATEGORY = 'Reunião'
 
 const OPEN_STATUSES = CRM_LEAD_STATUSES.filter(
   (s) => s !== 'closed' && s !== 'lost'
