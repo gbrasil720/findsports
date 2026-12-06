@@ -123,6 +123,7 @@ function MetasPage() {
         <div className="hd-skeleton" style={{ height: 360 }} />
       ) : (
         <form
+          method="post"
           className="hd-card hd-cm-form"
           onSubmit={(e) => {
             e.preventDefault()
