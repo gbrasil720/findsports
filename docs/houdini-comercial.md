@@ -9,7 +9,8 @@ comercial passa a morar no Houdini, no grupo novo **Comercial** do trilho
 
 - **Faturamento sai das assinaturas** (Stripe + Pix) dos bares ligados a um lead, pela
   mesma conta do Números (`mrrOf`, `routers/houdini-numbers.ts`). Sem pedido manual,
-  sem nota fiscal, sem comissão, sem imposto.
+  sem nota fiscal, sem comissão. O imposto entra só como taxa editável na tela
+  Faturamento (PR 9), para ver o líquido.
 - **Sem IA** nesta leva: nada de gravar reunião, transcrever, resumir nem assistente de voz.
 - **Google Agenda = feed ICS** assinável por um link secreto (só de ida, sem OAuth).
 - **Tudo é do time**: metas, tarefas, sessões de chamada e leads não têm dono por
@@ -20,6 +21,7 @@ comercial passa a morar no Houdini, no grupo novo **Comercial** do trilho
 | Rota | Tela | O que faz |
 |---|---|---|
 | `/houdini/comercial` | Painel | O "Dashboard" do Accorise (ver abaixo) |
+| `/houdini/faturamento` | Faturamento | Caixa por mês, imposto e cobranças |
 | `/houdini/clientes` | Clientes | Lista + ficha lado a lado, como Bares |
 | `/houdini/tarefas` | Tarefas | Lista de tarefas + scripts |
 | `/houdini/agenda` | Agenda | Compromissos, tarefas e vencimentos |
@@ -127,6 +129,44 @@ Definições, iguais no Painel:
   ligados), assinaturas novas no mês. "Novo no mês" é pelo dia de Brasília de
   `subscription.paid_since`.
 
+### Faturamento (`/houdini/faturamento`)
+
+Pedido do dono: o caixa que deve entrar na empresa em cada mês, com o imposto
+descontado. Router `houdiniCrmBilling` (`routers/houdini-crm-billing.ts`), contas
+puras em `lib/crm/billing.ts`. O Painel tem "Ver faturamento" no cartão Faturamento.
+
+- **Base: todos os bares que pagam**, cartão e Pix, não só os ligados a leads (é o
+  caixa da empresa). A linha mostra "Ver no Comercial" quando o bar está ligado a
+  um lead (o mais antigo).
+- **Projeção com as assinaturas de hoje**: mês atual e os 11 seguintes. Não há
+  fatura guardada, então nenhum mês passado aparece, e bar novo, troca de plano ou
+  cancelamento mudam os números (a tela diz isso).
+- **Regime de caixa, dia de Brasília**: a cobrança entra no mês em que cai.
+  - A próxima cobrança é o `current_period_end` (fim do ciclo pago, ou do teste).
+    Mensal repete todo mês, anual a cada 12 meses no aniversário, sempre no dia do
+    ciclo (dia 31 vira o último dia do mês curto).
+  - A cobrança anterior (fim do ciclo menos um mês ou um ano) também entra se cair
+    no mês atual e o bar já pagava nela (`paid_since` até esse dia): é o que caiu no
+    começo do mês.
+  - Valor: o que o bar paga de fato, `mrrOf` (com o desconto gravado: fundador R$ 28
+    no mensal, R$ 280 no anual) vezes 1 ou 12. Fundador = desconto igual a esses.
+  - `cancel_at` agendado: nada no dia do cancelamento nem depois.
+  - Teste do cadastro sem cartão não entra. `trialing` com assinatura no provedor
+    (cartão guardado) entra a partir do fim do teste, sem cobrança anterior.
+  - `past_due` fica fora da projeção e aparece contado à parte ("N cobranças
+    atrasadas, R$ X", o valor de uma cobrança de cada).
+- MRR atual e bares pagando são os do `isPaying` (o teste com cartão não conta).
+- **Imposto**: `app_config` `crm.tax_rate` (%, 0 a 100, até 2 casas, padrão 0),
+  validado em `lib/crm/config.ts` e gravado por `houdiniCrm.config.set` (Grimório
+  `crm.config_set`, "mudou o imposto do Comercial", "6% → 8,5%"). Imposto do mês =
+  bruto do mês × taxa, arredondado em centavos; líquido = bruto − imposto. Com 0%, a
+  tela avisa "Imposto em 0%. Defina para ver o líquido.".
+- Tela: resumo do mês atual, campo do imposto, gráfico de barras do líquido nos 12
+  meses (o `BarChart` do Painel, que escolhe o mês no toque) com a tabela bruto,
+  imposto e líquido, e o detalhe do mês escolhido: uma linha por cobrança (bar,
+  plano, mensal ou anual, cartão ou Pix, fundador, dia, valor, pago desde). No
+  celular cada cobrança vira um bloco.
+
 ### Quando o bar começou a pagar (`subscription.paid_since`)
 
 `timestamp` sem fuso (UTC), nulo até o primeiro pagamento, gravado uma vez e nunca
@@ -194,3 +234,5 @@ as regras puras (dedupe, variáveis do script, metas, ICS).
    categorias removíveis, contato opcional.
 8. Trazer os clientes do Accorise (exportados pelo navegador, entram pelo importador
    com `source = 'accorise'`), só com o ok do dono.
+9. Faturamento: caixa por mês de todos os bares pagantes, imposto editável
+   (`crm.tax_rate`) e as cobranças de cada mês.
