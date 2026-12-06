@@ -185,6 +185,34 @@ export async function cancelSubscriptionIfActive(id: string): Promise<void> {
   }
 }
 
+export type AbacateStatementItem = {
+  id: string
+  createdAt: string
+  /** O checkout que gerou o pagamento (`bill_…`); nulo em saque. */
+  checkoutId: string | null
+  movements: {
+    /** Centavos, sempre positivo: o sentido vem de `balanceEffect`. */
+    amount: number
+    category: 'transaction' | 'withdrawal' | 'refund' | 'fee' | 'reversal'
+    balanceEffect: 'credit' | 'debit' | 'none'
+  }[]
+}
+
+/**
+ * O extrato da conta (o que mexeu no saldo, sem os pendentes), da data
+ * `from` à `to` inclusive, em dias de Brasília ("AAAA-MM-DD"). É onde cada
+ * débito pago das assinaturas Pix aparece: a API não lista as cobranças da
+ * assinatura.
+ */
+export function listBankStatement(
+  from: string,
+  to: string
+): Promise<AbacateStatementItem[]> {
+  return callAll<AbacateStatementItem>(
+    `/bank-statement/list?limit=100&startDate=${from}&endDate=${to}`
+  )
+}
+
 // ── Configuração da conta: usado por `bun run pix:check` e `pix:setup`. ──
 
 export type AbacateWebhook = {
