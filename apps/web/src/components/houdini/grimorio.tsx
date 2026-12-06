@@ -66,8 +66,43 @@ const FIELD_LABELS: Record<string, string> = {
   teams: 'Times',
   spend: 'Gasto',
   impressions: 'Impressões',
-  clicks: 'Cliques'
+  clicks: 'Cliques',
+  companyName: 'Empresa',
+  contactName: 'Contato',
+  email: 'E-mail',
+  phone: 'Telefone',
+  notes: 'Observações',
+  neighborhood: 'Bairro',
+  city: 'Cidade',
+  status: 'Etapa',
+  barId: 'Bar'
 }
+
+/** Etapas do funil do Comercial (`crm_lead_status`). */
+const CRM_STAGES: Record<string, string> = {
+  lead: 'Lead',
+  cold_call: 'Cold Call',
+  negotiation: 'Em negociação',
+  follow_up: 'Follow-up',
+  closed: 'Fechado',
+  lost: 'Perdido'
+}
+
+const CRM_INTERACTIONS: Record<string, string> = {
+  note: 'uma nota em',
+  call: 'uma ligação com',
+  email: 'um e-mail para',
+  meeting: 'uma reunião com'
+}
+
+const CRM_CONFIG_NAMES: Record<string, string> = {
+  'crm.task_types': 'os tipos de tarefa do Comercial',
+  'crm.scripts': 'os scripts do Comercial',
+  'crm.event_categories': 'as categorias da agenda do Comercial',
+  'crm.goals': 'as metas do Comercial'
+}
+
+const stage = (s: unknown) => CRM_STAGES[String(s)] ?? '?'
 
 const ROLE_NAMES: Record<string, string> = {
   fan: 'torcedor',
@@ -86,6 +121,8 @@ function cell(key: string, value: unknown): string {
     return ROLE_NAMES[value] ?? value
   if (key === 'plan') return planName(value)
   if (key === 'mode') return value === 'act' ? 'agir' : 'só olhar'
+  if (key === 'status' && typeof value === 'string' && value in CRM_STAGES)
+    return CRM_STAGES[value] as string
   if (typeof value === 'boolean') return value ? 'sim' : 'não'
   if (typeof value === 'number') return value.toLocaleString('pt-BR')
   if (typeof value === 'string')
@@ -396,6 +433,33 @@ export function describe(entry: GrimorioEntry): Phrase {
     }
     case 'ad.set_numbers':
       return phrase('anotou os números da campanha', label)
+    case 'crm.lead_create':
+      return phrase('cadastrou o lead', label)
+    case 'crm.lead_update':
+      if ('status' in after)
+        return phrase(
+          'moveu o lead',
+          label,
+          '',
+          `${stage(before.status)} → ${stage(after.status)}`
+        )
+      if ('barId' in after)
+        return phrase(
+          after.barId ? 'ligou um bar ao lead' : 'desligou o bar do lead',
+          label
+        )
+      return phrase('editou o lead', label)
+    case 'crm.lead_delete':
+      return phrase('apagou o lead', label)
+    case 'crm.interaction_add':
+      return phrase(
+        `registrou ${CRM_INTERACTIONS[String(detail.kind)] ?? 'uma interação em'}`,
+        label
+      )
+    case 'crm.config_set':
+      return detail.rotated
+        ? phrase('trocou o link da agenda do Comercial', null)
+        : phrase('mudou', CRM_CONFIG_NAMES[label] ?? label)
     default:
       return phrase(`${entry.kind} em`, label)
   }

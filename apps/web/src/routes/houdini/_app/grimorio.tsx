@@ -88,7 +88,17 @@ const FILTERS: readonly Filter[] = [
       'ai.limits'
     ]
   },
-  { label: 'Rotinas', kinds: ['system.run_job'] }
+  { label: 'Rotinas', kinds: ['system.run_job'] },
+  {
+    label: 'Comercial',
+    kinds: [
+      'crm.lead_create',
+      'crm.lead_update',
+      'crm.lead_delete',
+      'crm.interaction_add',
+      'crm.config_set'
+    ]
+  }
 ]
 
 const TZ = BRASILIA_TIME_ZONE

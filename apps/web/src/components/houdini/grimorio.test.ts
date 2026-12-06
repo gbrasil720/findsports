@@ -42,6 +42,39 @@ group('frases do Grimório', () => {
     expect(describe(entry({ kind: 'event.delete' })).danger).toBe(false)
   })
 
+  it('Comercial: etapa, interação e o token sem valor', () => {
+    const lead = { targetType: 'crm', targetLabel: 'Bar do Zé · José' }
+    const moved = describe(
+      entry({
+        ...lead,
+        kind: 'crm.lead_update',
+        before: { status: 'lead' },
+        after: { status: 'negotiation' }
+      })
+    )
+    expect(moved.text).toBe('moveu o lead Bar do Zé · José')
+    expect(moved.detail).toBe('Lead → Em negociação')
+    expect(
+      describe(
+        entry({
+          ...lead,
+          kind: 'crm.interaction_add',
+          detail: { kind: 'call' }
+        })
+      ).text
+    ).toBe('registrou uma ligação com Bar do Zé · José')
+    expect(
+      describe(
+        entry({
+          kind: 'crm.config_set',
+          targetType: 'crm',
+          targetLabel: 'crm.ics_token',
+          detail: { rotated: true }
+        })
+      ).text
+    ).toBe('trocou o link da agenda do Comercial')
+  })
+
   it('pontuação depois do alvo cola nele', () => {
     const d = describe(
       entry({
