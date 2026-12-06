@@ -87,7 +87,8 @@ export const ICON_PATHS = {
   next: 'M9 6l6 6-6 6',
   prev: 'M15 6l-6 6 6 6',
   help: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14 M12 17v.5',
-  lock: 'M6 11h12v10H6Z M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11'
+  lock: 'M6 11h12v10H6Z M8.5 11V7.5a3.5 3.5 0 0 1 7 0V11',
+  briefcase: 'M4 8h16v11H4Z M9 8V5h6v3 M4 13h16'
 } as const
 
 export type IconName = keyof typeof ICON_PATHS

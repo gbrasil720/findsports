@@ -54,6 +54,10 @@ export const HOUDINI_NAV_GROUPS = [
     ]
   },
   {
+    label: 'Comercial',
+    items: [{ to: '/houdini/clientes', label: 'Clientes', icon: 'briefcase' }]
+  },
+  {
     label: 'Máquina',
     items: [
       {
