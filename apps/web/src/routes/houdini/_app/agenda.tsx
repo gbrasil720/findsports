@@ -25,6 +25,7 @@ import {
   toLocalInput
 } from '@/components/houdini/agenda'
 import { Confirm } from '@/components/houdini/confirm'
+import { leadName } from '@/components/houdini/crm'
 import { formatTime } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
 import { PageHead } from '@/components/houdini/shell'
@@ -930,7 +931,7 @@ function EventForm({
             ) : null}
             {leads.data?.leads.map((l) => (
               <option key={l.id} value={l.id}>
-                {l.companyName} · {l.contactName}
+                {leadName(l)}
               </option>
             ))}
           </select>

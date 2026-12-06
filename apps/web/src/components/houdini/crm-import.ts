@@ -170,7 +170,7 @@ export type ParsedSheet =
   | {
       ok: true
       leads: ImportLead[]
-      /** Linhas sem empresa ou sem contato, que não entram. */
+      /** Linhas sem empresa, que não entram. O contato é opcional. */
       incomplete: number
       columns: Partial<Record<ImportField, number>>
       header: string[]
@@ -190,11 +190,11 @@ export function readSheet(text: string): ParsedSheet {
     }
   }
   const { columns, ignored } = mapHeader(header)
-  if (columns.companyName === undefined || columns.contactName === undefined) {
+  if (columns.companyName === undefined) {
     return {
       ok: false,
       error:
-        'Não achei as colunas de empresa e de contato. O cabeçalho precisa ter "Empresa" e "Contato" (ou "Company" e "Name").'
+        'Não achei a coluna da empresa. O cabeçalho precisa ter "Empresa" (ou "Company").'
     }
   }
   const leads: ImportLead[] = []
@@ -210,7 +210,7 @@ export function readSheet(text: string): ParsedSheet {
     for (const field of Object.keys(MAX) as (keyof typeof MAX)[]) {
       lead[field] = get(field).slice(0, MAX[field])
     }
-    if (!lead.companyName || !lead.contactName) incomplete++
+    if (!lead.companyName) incomplete++
     else leads.push(lead)
   }
   return { ok: true, leads, incomplete, columns, header, ignored }

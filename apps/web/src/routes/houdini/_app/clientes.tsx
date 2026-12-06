@@ -322,10 +322,11 @@ function ClientesPage() {
                         }}
                       >
                         <span className="hd-bares-name hd-cli-contact">
-                          <b>{lead.contactName}</b>
+                          {/* Sem contato, a empresa vem no lugar dele. */}
+                          <b>{lead.contactName ?? lead.companyName}</b>
                         </span>
                         <span className="hd-cli-company">
-                          {lead.companyName}
+                          {lead.contactName ? lead.companyName : 'Sem contato'}
                         </span>
                         <span className="hd-cli-email">{lead.email ?? ''}</span>
                         <span className="hd-cli-stage">
@@ -477,7 +478,7 @@ function LeadForm({
   return (
     <form method="post" className="hd-cli-form" onSubmit={submit}>
       {field('companyName', 'Empresa', { required: true, maxLength: 200 })}
-      {field('contactName', 'Contato', { required: true, maxLength: 200 })}
+      {field('contactName', 'Contato (opcional)', { maxLength: 200 })}
       {field('role', 'Cargo', { maxLength: 120 })}
       {field('email', 'E-mail', {
         type: 'email',
@@ -630,7 +631,7 @@ function SideLead({ id, onDeleted }: { id: string; onDeleted: () => void }) {
       <div>
         <h2 className="hd-bares-title">{lead.companyName}</h2>
         <p className="hd-small" style={{ margin: 0 }}>
-          {lead.contactName}
+          {lead.contactName ?? 'Sem contato'}
           {lead.role ? ` · ${lead.role}` : ''}
         </p>
       </div>

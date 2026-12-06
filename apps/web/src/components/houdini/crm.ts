@@ -57,3 +57,12 @@ export function whatsappUrl(phone: string | null | undefined) {
   const digits = phoneDigits(phone)
   return digits && digits.length >= 10 ? `https://wa.me/55${digits}` : null
 }
+
+/** "Empresa · Contato", ou só a empresa quando o lead não tem contato. */
+export const leadName = (lead: {
+  companyName: string
+  contactName: string | null
+}) =>
+  lead.contactName
+    ? `${lead.companyName} · ${lead.contactName}`
+    : lead.companyName

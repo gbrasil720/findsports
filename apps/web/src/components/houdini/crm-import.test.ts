@@ -44,12 +44,12 @@ test('statusFrom entende os rótulos do Accorise', () => {
   expect(statusFrom('qualquer coisa')).toBe('lead')
 })
 
-test('readSheet separa as linhas sem empresa ou contato', () => {
+test('readSheet deixa de fora só as linhas sem empresa', () => {
   const sheet = readSheet(
     'Empresa;Contato;Telefone;Etapa\nBar do Zé;José;(11) 98765-4321;Fechado\n;Sem empresa;;\nBoteco;;;\n'
   )
   if (!sheet.ok) throw new Error(sheet.error)
-  expect(sheet.incomplete).toBe(2)
+  expect(sheet.incomplete).toBe(1)
   expect(sheet.leads).toEqual([
     {
       companyName: 'Bar do Zé',
@@ -61,8 +61,28 @@ test('readSheet separa as linhas sem empresa ou contato', () => {
       city: '',
       notes: '',
       status: 'closed'
+    },
+    // Só a empresa, como os do Accorise: entra sem contato.
+    {
+      companyName: 'Boteco',
+      contactName: '',
+      role: '',
+      email: '',
+      phone: '',
+      neighborhood: '',
+      city: '',
+      notes: '',
+      status: 'lead'
     }
   ])
+  // Sem a coluna de contato também vale.
+  const onlyCompany = readSheet('Empresa;Bairro\nBar da Esquina;Pinheiros\n')
+  if (!onlyCompany.ok) throw new Error(onlyCompany.error)
+  expect(onlyCompany.leads[0]).toMatchObject({
+    companyName: 'Bar da Esquina',
+    contactName: '',
+    neighborhood: 'Pinheiros'
+  })
 })
 
 test('readSheet recusa sem as colunas obrigatórias e acima do limite', () => {

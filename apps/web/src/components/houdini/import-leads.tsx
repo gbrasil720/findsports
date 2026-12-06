@@ -133,8 +133,9 @@ export function ImportLeads({ className = 'hd-btn' }: { className?: string }) {
         {!sheet ? (
           <>
             <p>
-              Um CSV com o cabeçalho na primeira linha: empresa, contato, cargo,
-              e-mail, telefone, etapa, bairro, cidade e observações. Quem já
+              Um CSV com o cabeçalho na primeira linha: empresa (a única
+              obrigatória), contato, cargo, e-mail, telefone, etapa, bairro,
+              cidade e observações. Quem já
               está cadastrado (mesmo telefone, e-mail ou empresa e contato) não
               entra de novo.
             </p>
@@ -206,8 +207,8 @@ export function ImportLeads({ className = 'hd-btn' }: { className?: string }) {
                 {sheet.incomplete ? (
                   <p className="hd-small" style={{ margin: 0 }}>
                     {sheet.incomplete === 1
-                      ? '1 linha sem empresa ou contato fica de fora.'
-                      : `${sheet.incomplete} linhas sem empresa ou contato ficam de fora.`}
+                      ? '1 linha sem empresa fica de fora.'
+                      : `${sheet.incomplete} linhas sem empresa ficam de fora.`}
                   </p>
                 ) : null}
                 <ul className="hd-imp-rows" aria-label="Prévia">
@@ -218,7 +219,8 @@ export function ImportLeads({ className = 'hd-btn' }: { className?: string }) {
                       data-state={rows[i]}
                     >
                       <span className="hd-imp-name">
-                        <b>{lead.companyName}</b> · {lead.contactName}
+                        <b>{lead.companyName}</b>
+                        {lead.contactName ? ` · ${lead.contactName}` : ''}
                       </span>
                       <span className="hd-imp-tag">
                         {ROW_LABEL[rows[i] ?? 'new']}
@@ -247,7 +249,7 @@ export function ImportLeads({ className = 'hd-btn' }: { className?: string }) {
               </p>
             ) : (
               <p className="hd-imp-error" role="alert">
-                Nenhuma linha tem empresa e contato.
+                Nenhuma linha tem empresa.
               </p>
             )}
           </>

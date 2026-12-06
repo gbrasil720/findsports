@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner'
 
 import { Confirm } from '@/components/houdini/confirm'
+import { leadName } from '@/components/houdini/crm'
 import { Icon } from '@/components/houdini/icons'
 import { PageHead } from '@/components/houdini/shell'
 import {
@@ -358,7 +359,9 @@ function TaskRow({
           <a href={`/houdini/clientes?lead=${task.lead.id}`}>
             {task.lead.companyName}
           </a>
-          <span> · {task.lead.contactName}</span>
+          {task.lead.contactName ? (
+            <span> · {task.lead.contactName}</span>
+          ) : null}
           {task.type ? <span> · {task.type}</span> : null}
         </span>
       </div>
@@ -442,7 +445,7 @@ function ScriptView({
       <div>
         <h2 className="hd-tk-dialog-title">{task.type ?? 'Sem tipo'}</h2>
         <p className="hd-small" style={{ margin: '4px 0 0' }}>
-          {task.lead.companyName} · {task.lead.contactName}
+          {leadName(task.lead)}
         </p>
       </div>
       {text ? (
@@ -789,7 +792,8 @@ function LeadPicker({
         {compact ? null : <span>{label}</span>}
         <div className="hd-tk-picked-row">
           <span className="hd-tk-picked-name">
-            <b>{value.companyName}</b> · {value.contactName}
+            <b>{value.companyName}</b>
+            {value.contactName ? ` · ${value.contactName}` : ''}
           </span>
           <button
             type="button"
@@ -849,7 +853,7 @@ function LeadPicker({
                   onClick={() => onChange(l)}
                 >
                   <b>{l.companyName}</b>
-                  <span>{l.contactName}</span>
+                  <span>{l.contactName ?? 'Sem contato'}</span>
                 </button>
               </li>
             ))
