@@ -18,6 +18,7 @@ import { grimorioRouter } from './grimorio'
 import { houdiniRouter } from './houdini'
 import { houdiniCrmRouter } from './houdini-crm'
 import { houdiniCrmAgendaRouter } from './houdini-crm-agenda'
+import { houdiniCrmBillingRouter } from './houdini-crm-billing'
 import { houdiniCrmPanelRouter } from './houdini-crm-panel'
 import { houdiniCrmTasksRouter } from './houdini-crm-tasks'
 import { onboardingRouter } from './onboarding'
@@ -69,6 +70,7 @@ export const appRouter = router({
   houdiniCrm: houdiniCrmRouter,
   houdiniCrmTasks: houdiniCrmTasksRouter,
   houdiniCrmAgenda: houdiniCrmAgendaRouter,
-  houdiniCrmPanel: houdiniCrmPanelRouter
+  houdiniCrmPanel: houdiniCrmPanelRouter,
+  houdiniCrmBilling: houdiniCrmBillingRouter
 })
 export type AppRouter = typeof appRouter
