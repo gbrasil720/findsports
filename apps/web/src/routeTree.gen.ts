@@ -64,6 +64,7 @@ import { Route as HoudiniAppAmpulhetaRouteImport } from './routes/houdini/_app/a
 import { Route as HoudiniAppAnunciosRouteImport } from './routes/houdini/_app/anuncios'
 import { Route as HoudiniAppBaresRouteImport } from './routes/houdini/_app/bares'
 import { Route as HoudiniAppBastidoresRouteImport } from './routes/houdini/_app/bastidores'
+import { Route as HoudiniAppClientesRouteImport } from './routes/houdini/_app/clientes'
 import { Route as HoudiniAppFantasmasRouteImport } from './routes/houdini/_app/fantasmas'
 import { Route as HoudiniAppFeiticosRouteImport } from './routes/houdini/_app/feiticos'
 import { Route as HoudiniAppGrimorioRouteImport } from './routes/houdini/_app/grimorio'
@@ -358,6 +359,11 @@ const HoudiniAppBastidoresRoute = HoudiniAppBastidoresRouteImport.update({
   path: '/bastidores',
   getParentRoute: () => HoudiniAppRoute,
 } as any)
+const HoudiniAppClientesRoute = HoudiniAppClientesRouteImport.update({
+  id: '/clientes',
+  path: '/clientes',
+  getParentRoute: () => HoudiniAppRoute,
+} as any)
 const HoudiniAppFantasmasRoute = HoudiniAppFantasmasRouteImport.update({
   id: '/fantasmas',
   path: '/fantasmas',
@@ -486,6 +492,7 @@ export interface FileRoutesByFullPath {
   '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
   '/houdini/bastidores': typeof HoudiniAppBastidoresRoute
+  '/houdini/clientes': typeof HoudiniAppClientesRoute
   '/houdini/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/feiticos': typeof HoudiniAppFeiticosRoute
   '/houdini/grimorio': typeof HoudiniAppGrimorioRoute
@@ -555,6 +562,7 @@ export interface FileRoutesByTo {
   '/houdini/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/bares': typeof HoudiniAppBaresRoute
   '/houdini/bastidores': typeof HoudiniAppBastidoresRoute
+  '/houdini/clientes': typeof HoudiniAppClientesRoute
   '/houdini/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/feiticos': typeof HoudiniAppFeiticosRoute
   '/houdini/grimorio': typeof HoudiniAppGrimorioRoute
@@ -626,6 +634,7 @@ export interface FileRoutesById {
   '/houdini/_app/anuncios': typeof HoudiniAppAnunciosRoute
   '/houdini/_app/bares': typeof HoudiniAppBaresRoute
   '/houdini/_app/bastidores': typeof HoudiniAppBastidoresRoute
+  '/houdini/_app/clientes': typeof HoudiniAppClientesRoute
   '/houdini/_app/fantasmas': typeof HoudiniAppFantasmasRoute
   '/houdini/_app/feiticos': typeof HoudiniAppFeiticosRoute
   '/houdini/_app/grimorio': typeof HoudiniAppGrimorioRoute
@@ -698,6 +707,7 @@ export interface FileRouteTypes {
     | '/houdini/anuncios'
     | '/houdini/bares'
     | '/houdini/bastidores'
+    | '/houdini/clientes'
     | '/houdini/fantasmas'
     | '/houdini/feiticos'
     | '/houdini/grimorio'
@@ -767,6 +777,7 @@ export interface FileRouteTypes {
     | '/houdini/anuncios'
     | '/houdini/bares'
     | '/houdini/bastidores'
+    | '/houdini/clientes'
     | '/houdini/fantasmas'
     | '/houdini/feiticos'
     | '/houdini/grimorio'
@@ -837,6 +848,7 @@ export interface FileRouteTypes {
     | '/houdini/_app/anuncios'
     | '/houdini/_app/bares'
     | '/houdini/_app/bastidores'
+    | '/houdini/_app/clientes'
     | '/houdini/_app/fantasmas'
     | '/houdini/_app/feiticos'
     | '/houdini/_app/grimorio'
@@ -1286,6 +1298,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof HoudiniAppBastidoresRouteImport
       parentRoute: typeof HoudiniAppRoute
     }
+    '/houdini/_app/clientes': {
+      id: '/houdini/_app/clientes'
+      path: '/clientes'
+      fullPath: '/houdini/clientes'
+      preLoaderRoute: typeof HoudiniAppClientesRouteImport
+      parentRoute: typeof HoudiniAppRoute
+    }
     '/houdini/_app/fantasmas': {
       id: '/houdini/_app/fantasmas'
       path: '/fantasmas'
@@ -1418,6 +1437,7 @@ interface HoudiniAppRouteChildren {
   HoudiniAppAnunciosRoute: typeof HoudiniAppAnunciosRoute
   HoudiniAppBaresRoute: typeof HoudiniAppBaresRoute
   HoudiniAppBastidoresRoute: typeof HoudiniAppBastidoresRoute
+  HoudiniAppClientesRoute: typeof HoudiniAppClientesRoute
   HoudiniAppFantasmasRoute: typeof HoudiniAppFantasmasRoute
   HoudiniAppFeiticosRoute: typeof HoudiniAppFeiticosRoute
   HoudiniAppGrimorioRoute: typeof HoudiniAppGrimorioRoute
@@ -1437,6 +1457,7 @@ const HoudiniAppRouteChildren: HoudiniAppRouteChildren = {
   HoudiniAppAnunciosRoute: HoudiniAppAnunciosRoute,
   HoudiniAppBaresRoute: HoudiniAppBaresRoute,
   HoudiniAppBastidoresRoute: HoudiniAppBastidoresRoute,
+  HoudiniAppClientesRoute: HoudiniAppClientesRoute,
   HoudiniAppFantasmasRoute: HoudiniAppFantasmasRoute,
   HoudiniAppFeiticosRoute: HoudiniAppFeiticosRoute,
   HoudiniAppGrimorioRoute: HoudiniAppGrimorioRoute,
