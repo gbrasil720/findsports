@@ -6655,9 +6655,26 @@ a.hd-bs-row:active {
   overflow-wrap: anywhere;
 }
 
-/* Na coluna da ficha, a busca não cresce na altura. */
+/* Na coluna da ficha, a busca não cresce na altura e é pílula, como as
+   buscas das listas. */
 .hd-cli-section .hd-search {
   flex: none;
+}
+
+.hd-cli-section .hd-search .hd-input {
+  border-radius: 999px;
+}
+
+/* "Editar" da ficha: link discreto com a área de toque maior. Em Bares o
+   link do topo some no celular; aqui é o único caminho para editar. */
+.hd-cli-edit {
+  position: relative;
+}
+
+.hd-cli-edit::before {
+  content: "";
+  position: absolute;
+  inset: -11px -8px;
 }
 
 @media (min-width: 761px) {
@@ -6782,7 +6799,8 @@ a.hd-bs-row:active {
   padding: 11px 14px;
   border-radius: 10px;
   background: var(--hd-live-tint);
-  color: var(--hd-live-text);
+  box-shadow: inset 0 0 0 1px var(--hd-live-ring);
+  color: var(--hd-fg);
   font-size: 14px;
 }
 
@@ -6830,14 +6848,16 @@ a.hd-bs-row:active {
 }
 
 .hd-imp-name {
+  flex: 1 1 auto;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
+/* A etiqueta também quebra: o nome fica com a maior parte da linha. */
 .hd-imp-tag {
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  max-width: 40%;
+  text-align: right;
   font: 400 12px / 1.2 var(--hd-mono);
   color: var(--hd-ok-text);
 }
@@ -6873,9 +6893,24 @@ button.hd-link-quiet {
   cursor: pointer;
 }
 
+button.hd-cli-row:active,
+.hd-cli-bars button:active:not(:disabled) {
+  background: var(--hd-active);
+}
+
 @media (hover: hover) and (pointer: fine) {
   .hd-cli-bars button:hover:not(:disabled) {
     background: var(--hd-hover);
+  }
+}
+
+/* No toque, campo abaixo de 16 px faz o iOS dar zoom e não voltar: as
+   pílulas de 14 px da busca, da ordem e da etapa passam a 16. */
+@media (pointer: coarse) {
+  .hd-cli-search .hd-input,
+  .hd-cli-sort .hd-select,
+  .hd-cli-stage-pick .hd-select {
+    font-size: 16px;
   }
 }
 
@@ -6895,8 +6930,28 @@ button.hd-link-quiet {
     flex: 1 1 100%;
   }
 
-  .hd-cli-sort .hd-select {
+  .hd-cli-sort .hd-select,
+  .hd-cli-stage-pick .hd-select {
     height: 44px;
+  }
+
+  .hd-bares-side-top .hd-cli-edit {
+    display: inline;
+    font-size: 14px;
+  }
+
+  /* Três botões não cabem lado a lado: o de importar em cima, inteiro. */
+  .hd-imp .hd-confirm-actions {
+    flex-wrap: wrap;
+  }
+
+  .hd-imp .hd-confirm-actions .hd-btn {
+    flex: 1 1 0;
+  }
+
+  .hd-imp .hd-confirm-actions .hd-btn-primary {
+    order: -1;
+    flex-basis: 100%;
   }
 
   .hd-cli-row {
@@ -9166,6 +9221,18 @@ button.hd-link-quiet {
   flex: none;
 }
 
+.hd-tk-picker.is-compact .hd-input {
+  height: 34px;
+  min-height: 34px;
+  border-radius: 999px;
+  padding-left: 36px;
+  font-size: 14px;
+}
+
+.hd-tk-picker.is-compact .hd-search > svg {
+  left: 12px;
+}
+
 /* Os resultados da busca do filtro abrem por cima da lista. */
 .hd-tk-picker.is-compact .hd-tk-results {
   position: absolute;
@@ -9218,8 +9285,8 @@ button.hd-link-quiet {
   align-items: center;
   gap: 10px;
   min-height: 42px;
-  padding: 0 4px 0 14px;
-  border-radius: 999px;
+  padding: 4px 4px 4px 14px;
+  border-radius: 21px;
   background: var(--hd-card);
   box-shadow: inset 0 0 0 1px var(--hd-line2);
 }
@@ -9234,6 +9301,28 @@ button.hd-link-quiet {
 
 .hd-tk-picked-name b {
   font-weight: 600;
+}
+
+.hd-tk-picked.is-compact .hd-tk-picked-row {
+  min-height: 34px;
+  padding: 0 0 0 14px;
+  border-radius: 999px;
+}
+
+.hd-tk-picked.is-compact .hd-tk-picked-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.hd-tk-picked.is-compact .hd-btn.is-sm {
+  flex: none;
+}
+
+/* O tipo da tarefa não quebra no hífen ("E-" e "mail"). */
+.hd-tk-kind {
+  white-space: nowrap;
 }
 
 /* O título de Atrasadas em vermelho. */
@@ -9252,6 +9341,23 @@ button.hd-link-quiet {
   column-gap: 10px;
   row-gap: 8px;
   padding: 10px 16px 10px 8px;
+}
+
+@media (pointer: coarse) {
+  .hd-tk-picker.is-compact .hd-input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 760px) {
+  .hd-tk-picker.is-compact .hd-input {
+    height: 44px;
+  }
+
+  .hd-tk-picked.is-compact .hd-tk-picked-row {
+    min-height: 44px;
+    padding: 4px 4px 4px 14px;
+  }
 }
 
 @media (min-width: 900px) {
@@ -9280,6 +9386,8 @@ button.hd-link-quiet {
   color: transparent;
   cursor: pointer;
   transition: transform 120ms var(--hd-ease);
+  align-self: start;
+  margin-top: -10px;
 }
 
 /* O círculo de 24 px dentro do alvo de 44. */
@@ -9425,6 +9533,40 @@ button.hd-link-quiet {
 
 .hd-tk-done[open] summary h2::after {
   transform: rotate(90deg);
+}
+
+.hd-rm-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-radius: 10px;
+  background: var(--hd-card);
+  box-shadow: inset 0 0 0 1px var(--hd-line);
+}
+
+.hd-rm-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  padding: 6px 6px 6px 14px;
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.hd-rm-list li + li {
+  border-top: 1px solid var(--hd-line);
+}
+
+.hd-rm-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.hd-rm-end {
+  flex: none;
+  text-align: right;
 }
 
 /* Formulário e script, na folha de Anúncios. */
@@ -10124,6 +10266,12 @@ button.hd-link-quiet {
 
   /* A janela da IA também só aparece. */
   .hd-ia-dialog[open] {
+    animation: hd-pp-fade 160ms ease;
+  }
+
+  /* A folha das Tarefas e o Importar planilha também. */
+  .hd-tk .hd-ad-dialog[open],
+  .hd-imp[open] {
     animation: hd-pp-fade 160ms ease;
   }
 
