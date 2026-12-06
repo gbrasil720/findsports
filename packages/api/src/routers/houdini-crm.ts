@@ -18,7 +18,7 @@ import {
   validateCrmConfig,
   writeCrmConfig
 } from '../lib/crm/config'
-import { phoneDigits } from '../lib/crm/text'
+import { duplicateKeys, phoneDigits } from '../lib/crm/text'
 import { escapeLike } from '../lib/escape-like'
 
 /*
@@ -344,6 +344,85 @@ export const houdiniCrmRouter = router({
       return { id: lead.id }
     })
   ),
+
+  /**
+   * Planilha: a prévia (`dryRun`) diz o que entra e o que é repetido, contra
+   * o banco e dentro do próprio arquivo, pela `duplicateKeys`; sem `dryRun`
+   * grava os novos numa transação e conta no Grimório.
+   */
+  import: adminProcedure
+    .input(
+      z.object({
+        leads: z
+          .array(
+            z.object({ ...leadFields, status: statusSchema.default('lead') })
+          )
+          .min(1)
+          .max(2000),
+        source: z.enum(['import', 'accorise']).default('import'),
+        dryRun: z.boolean().default(false)
+      })
+    )
+    .mutation(async ({ ctx, input }) => {
+      const actor = actorOf(ctx)
+      const run = async (tx: Tx | typeof db) => {
+        // ponytail: lê a base inteira (centenas de leads) para a mesma regra
+        // do JS valer dos dois lados; com dezenas de milhares, filtrar no banco.
+        const existing = await tx
+          .select({
+            companyName: crmLead.companyName,
+            contactName: crmLead.contactName,
+            email: crmLead.email,
+            phone: crmLead.phoneDigits
+          })
+          .from(crmLead)
+        const known = new Set(existing.flatMap((l) => duplicateKeys(l)))
+        const seen = new Set<string>()
+        const rows = input.leads.map((lead) => {
+          const keys = duplicateKeys(lead)
+          if (keys.some((k) => known.has(k))) return 'db' as const
+          if (keys.some((k) => seen.has(k))) return 'file' as const
+          for (const k of keys) seen.add(k)
+          return 'new' as const
+        })
+        const fresh = input.leads.filter((_, i) => rows[i] === 'new')
+        if (!input.dryRun && fresh.length) {
+          await tx.insert(crmLead).values(
+            fresh.map((lead) => ({
+              ...lead,
+              phoneDigits: phoneDigits(lead.phone),
+              source: input.source,
+              createdBy: actor.id
+            }))
+          )
+          await action(
+            tx as Tx,
+            actor,
+            'crm.lead_import',
+            {
+              id: 'lead_import',
+              label: `${fresh.length} ${fresh.length === 1 ? 'cliente' : 'clientes'}`
+            },
+            {
+              detail: {
+                source: input.source,
+                inserted: fresh.length,
+                duplicates: rows.length - fresh.length
+              }
+            }
+          )
+        }
+        return { rows, inserted: input.dryRun ? 0 : fresh.length }
+      }
+      if (input.dryRun) return run(db)
+      return db.transaction(async (tx) => {
+        // Duas importações ao mesmo tempo não cadastram o mesmo cliente duas vezes.
+        await tx.execute(
+          sql`SELECT pg_advisory_xact_lock(hashtext('crm_lead_import'))`
+        )
+        return run(tx)
+      })
+    }),
 
   searchBars: adminProcedure
     .input(z.object({ q: z.string().trim().min(1).max(120) }))

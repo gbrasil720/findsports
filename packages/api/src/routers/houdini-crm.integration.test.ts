@@ -212,3 +212,76 @@ integrationTest('Comercial: configuração com padrão', async () => {
     await db.delete(user).where(eq(user.id, adminId))
   }
 })
+
+integrationTest(
+  'Comercial: importar pula repetido por telefone, e-mail e empresa + contato',
+  async () => {
+    const { db, admin, adminId } = await adminCaller()
+    const tag = crypto.randomUUID().slice(0, 8)
+    const digits = `9${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`
+    const base = {
+      companyName: `Bar Antigo ${tag}`,
+      contactName: 'Zé',
+      phone: `11 ${digits}`,
+      email: `ze-${tag}@antigo.invalid`
+    }
+    try {
+      await admin.houdiniCrm.create(base)
+      const leads = [
+        // Mesmo telefone com +55 e máscara.
+        {
+          companyName: `Outro ${tag}`,
+          contactName: 'A',
+          phone: `+55 (11) ${digits.slice(0, 5)}-${digits.slice(5)}`
+        },
+        // Mesmo e-mail em maiúsculas.
+        {
+          companyName: `Outro 2 ${tag}`,
+          contactName: 'B',
+          email: base.email.toUpperCase()
+        },
+        // Mesma empresa + contato, com acento e caixa diferentes.
+        { companyName: `BAR ANTIGO ${tag}`, contactName: 'ze' },
+        {
+          companyName: `Novo ${tag}`,
+          contactName: 'Carla',
+          status: 'closed' as const
+        },
+        // Repetido dentro do arquivo.
+        { companyName: `novo ${tag}`, contactName: 'CARLA' }
+      ]
+      const preview = await admin.houdiniCrm.import({ leads, dryRun: true })
+      expect(preview).toEqual({
+        rows: ['db', 'db', 'db', 'new', 'file'],
+        inserted: 0
+      })
+      expect((await admin.houdiniCrm.list({ q: tag })).total).toBe(1)
+
+      const done = await admin.houdiniCrm.import({ leads, source: 'accorise' })
+      expect(done.inserted).toBe(1)
+      const found = await admin.houdiniCrm.list({ q: `novo ${tag}` })
+      expect(found.leads).toHaveLength(1)
+      const lead = await admin.houdiniCrm.get({ id: found.leads[0]?.id ?? '' })
+      expect(lead).toMatchObject({ status: 'closed', source: 'accorise' })
+
+      // De novo: tudo já existe.
+      expect((await admin.houdiniCrm.import({ leads })).inserted).toBe(0)
+
+      const logged = await db
+        .select({ detail: adminAction.detail })
+        .from(adminAction)
+        .where(
+          and(
+            eq(adminAction.actorId, adminId),
+            eq(adminAction.kind, 'crm.lead_import')
+          )
+        )
+      expect(logged.map((l) => l.detail)).toEqual([
+        { source: 'accorise', inserted: 1, duplicates: 4 }
+      ])
+    } finally {
+      await db.delete(crmLead).where(like(crmLead.companyName, `%${tag}%`))
+      await db.delete(user).where(eq(user.id, adminId))
+    }
+  }
+)
