@@ -15,7 +15,10 @@ export type IcsItem = {
 
 /** `20261206T150000Z`: sempre em UTC, sem fuso para o cliente adivinhar. */
 export function icsUtc(date: Date): string {
-  return date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '')
+  return date
+    .toISOString()
+    .replace(/[-:]/g, '')
+    .replace(/\.\d{3}/, '')
 }
 
 /** Barra, vírgula e ponto e vírgula escapados; quebra de linha vira `\n`. */

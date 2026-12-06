@@ -18,6 +18,7 @@ import { grimorioRouter } from './grimorio'
 import { houdiniRouter } from './houdini'
 import { houdiniCrmRouter } from './houdini-crm'
 import { houdiniCrmTasksRouter } from './houdini-crm-tasks'
+import { houdiniCrmAgendaRouter } from './houdini-crm-agenda'
 import { onboardingRouter } from './onboarding'
 import { postGameRouter } from './post-game'
 import { pubRouter } from './pub'
@@ -65,6 +66,7 @@ export const appRouter = router({
   grimorio: grimorioRouter,
   houdini: houdiniRouter,
   houdiniCrm: houdiniCrmRouter,
-  houdiniCrmTasks: houdiniCrmTasksRouter
+  houdiniCrmTasks: houdiniCrmTasksRouter,
+  houdiniCrmAgenda: houdiniCrmAgendaRouter
 })
 export type AppRouter = typeof appRouter
