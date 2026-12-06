@@ -6581,6 +6581,127 @@ a.hd-bs-row:active {
   color: var(--hd-muted);
 }
 
+/* Importar planilha: o diálogo de confirmação, mais largo para a prévia. */
+.hd-imp {
+  width: min(600px, calc(100vw - 32px));
+  max-height: calc(100dvh - 32px);
+}
+
+.hd-imp-drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 28px 16px;
+  border: 1.5px dashed var(--hd-line2);
+  border-radius: 10px;
+  color: var(--hd-muted);
+  font-size: 13.5px;
+  text-align: center;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.hd-imp-drop b {
+  color: var(--hd-fg);
+  font-size: 14.5px;
+}
+
+.hd-imp-drop[data-over] {
+  background: var(--hd-selected);
+}
+
+.hd-imp-drop:focus-within {
+  box-shadow: 0 0 0 3px rgb(201 241 53 / 0.45);
+}
+
+.hd-confirm p.hd-imp-error {
+  padding: 11px 14px;
+  border-radius: 10px;
+  background: var(--hd-live-tint);
+  color: var(--hd-live-text);
+  font-size: 14px;
+}
+
+.hd-confirm p.hd-imp-file {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 13px;
+  color: var(--hd-muted);
+  overflow-wrap: anywhere;
+}
+
+.hd-imp-file b {
+  color: var(--hd-fg);
+  font-size: 14px;
+}
+
+.hd-imp-stats {
+  padding: 12px 0;
+  border-block: 1px solid var(--hd-line);
+}
+
+.hd-imp-rows {
+  max-height: 240px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px var(--hd-line);
+}
+
+.hd-imp-rows li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  font-size: 13.5px;
+}
+
+.hd-imp-rows li + li {
+  border-top: 1px solid var(--hd-line);
+}
+
+.hd-imp-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hd-imp-tag {
+  flex: 0 0 auto;
+  font: 400 12px / 1.2 var(--hd-mono);
+  color: var(--hd-ok-text);
+}
+
+.hd-imp-rows li:not([data-state="new"]) .hd-imp-name {
+  color: var(--hd-muted);
+}
+
+.hd-imp-rows li:not([data-state="new"]) .hd-imp-tag {
+  color: var(--hd-muted);
+}
+
+.hd-imp-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 36px;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.hd-imp-check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--hd-fg);
+}
+
 button.hd-link-quiet {
   padding: 0;
   border: 0;

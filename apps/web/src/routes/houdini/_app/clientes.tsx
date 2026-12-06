@@ -20,6 +20,7 @@ import {
 import { downloadCsv, toCsv } from '@/components/houdini/csv'
 import { formatDate, when } from '@/components/houdini/format'
 import { Icon } from '@/components/houdini/icons'
+import { ImportLeads } from '@/components/houdini/import-leads'
 import { PageHead } from '@/components/houdini/shell'
 import { holdOnServer } from '@/lib/houdini-loader'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
@@ -169,6 +170,7 @@ function ClientesPage() {
               >
                 Baixar planilha
               </button>
+              <ImportLeads />
               <button
                 type="button"
                 className="hd-btn hd-btn-primary"
@@ -258,6 +260,7 @@ function ClientesPage() {
                 >
                   Novo cliente
                 </button>
+                <ImportLeads />
               </div>
             </div>
           ) : (
