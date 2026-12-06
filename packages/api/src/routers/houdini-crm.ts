@@ -533,7 +533,8 @@ export const houdiniCrmRouter = router({
         'crm.task_types': CRM_CONFIG['crm.task_types'].padrao,
         'crm.scripts': CRM_CONFIG['crm.scripts'].padrao,
         'crm.event_categories': CRM_CONFIG['crm.event_categories'].padrao,
-        'crm.goals': CRM_CONFIG['crm.goals'].padrao
+        'crm.goals': CRM_CONFIG['crm.goals'].padrao,
+        'crm.tax_rate': CRM_CONFIG['crm.tax_rate'].padrao
       }
     })),
 
@@ -545,7 +546,8 @@ export const houdiniCrmRouter = router({
             'crm.task_types',
             'crm.scripts',
             'crm.event_categories',
-            'crm.goals'
+            'crm.goals',
+            'crm.tax_rate'
           ]),
           value: z.unknown()
         })

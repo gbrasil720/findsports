@@ -86,6 +86,11 @@ export const CRM_CONFIG = {
       monthlyNewRevenueReais: 0
     }
   },
+  /** Imposto sobre o faturamento, em % (0 a 100, até 2 casas). 0 = sem imposto. */
+  'crm.tax_rate': {
+    schema: z.number().min(0).max(100).multipleOf(0.01),
+    padrao: 0
+  },
   /** O segredo do feed ICS; `null` = sem feed. Só se troca por `newIcsToken`. */
   'crm.ics_token': {
     schema: z

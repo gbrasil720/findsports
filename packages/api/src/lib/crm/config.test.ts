@@ -37,6 +37,15 @@ describe('configuração do Comercial', () => {
     )
   })
 
+  it('imposto de 0 a 100, até 2 casas', () => {
+    for (const ok of [0, 6, 8.5, 15.75, 100]) {
+      expect(validateCrmConfig('crm.tax_rate', ok).ok).toBe(true)
+    }
+    for (const bad of [-1, 100.01, 6.123, '6', null]) {
+      expect(validateCrmConfig('crm.tax_rate', bad).ok).toBe(false)
+    }
+  })
+
   it('token novo é válido e não se repete', () => {
     const a = newIcsToken()
     expect(validateCrmConfig('crm.ics_token', a).ok).toBe(true)
