@@ -9,12 +9,17 @@
         "EXPO_PUBLIC_SERVER_URL": "https://www.onside.sh",
         "EXPO_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAFNtmpcpx3K28XW-",
         "IOS_PUSH": "1"
+      },
+      "ios": {
+        "image": "latest"
       }
     },
     "preview": {
       "extends": "base",
       "distribution": "internal",
-      "android": { "buildType": "apk" }
+      "android": {
+        "buildType": "apk"
+      }
     },
     "production": {
       "extends": "base",
