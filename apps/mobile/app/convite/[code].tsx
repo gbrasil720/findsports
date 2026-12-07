@@ -12,6 +12,7 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import Svg, { Path } from 'react-native-svg'
 import { Photo } from '@/components/explore'
 import { FanCard } from '@/components/fan-card'
 import { FriendGame } from '@/components/friend-page'
@@ -21,15 +22,17 @@ import {
   useFriendActions
 } from '@/components/friends'
 import { DuelCard } from '@/components/friends-activity'
+import { shareInvite, Ways } from '@/components/friends-empty'
 import { haptic } from '@/components/motion'
 import { sportMark } from '@/components/onboarding'
-import { EmptyCard, Skeleton } from '@/components/states'
+import { Skeleton } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
   ErrorState,
   Icon,
   INK,
+  LIVE,
   PAPER,
   PillButton,
   Text,
@@ -138,18 +141,12 @@ export default function Invite() {
             retrying={preview.isFetching}
           />
         ) : !person ? (
-          <EmptyCard
-            title="Esse convite não vale mais"
-            line="O link pode ter mudado. Peça um novo ou procure a pessoa pelo nome."
-            action={
-              <PillButton
-                label="Buscar amigos"
-                height={44}
-                onPress={() =>
-                  router.replace((ready ? '/amigos-busca' : '/') as Href)
-                }
-              />
+          <InvalidInvite
+            ready={ready}
+            onSearch={() =>
+              router.replace((ready ? '/amigos-busca' : '/') as Href)
             }
+            onScan={() => router.replace((ready ? '/meu-codigo' : '/') as Href)}
           />
         ) : friends ? (
           <Accepted
@@ -316,6 +313,100 @@ type Preview = NonNullable<
 >
 
 /** "Rafael, João e Bia já estão na rede de Marina"; sem conta, só a contagem. */
+/**
+ * O convite que não vale mais (opção A do canvas dos vazios): o ingresso
+ * rasgado e os outros jeitos de achar a pessoa. Sem conta pronta, cada
+ * toque leva a entrar.
+ */
+function InvalidInvite({
+  ready,
+  onSearch,
+  onScan
+}: {
+  ready: boolean
+  onSearch: () => void
+  onScan: () => void
+}) {
+  const palette = usePalette()
+  const me = useQuery({ ...trpc.friends.me.queryOptions(), enabled: ready })
+  const code = me.data?.friendCode
+  return (
+    <View style={{ flex: 1, gap: 16 }}>
+      <TornTicket />
+      <Title lines={[['Esse convite não'], ['vale mais']]} size={40} />
+      <Text
+        style={[
+          text(16, 'Regular', 1.45),
+          { color: palette.ink, opacity: 0.8 }
+        ]}
+      >
+        O link pode ter mudado. Dá para achar a pessoa de outro jeito, ou mandar
+        o seu convite para ela.
+      </Text>
+      <Ways
+        items={[
+          {
+            icon: 'qr',
+            title: 'Ler o QR da pessoa',
+            sub: 'Se vocês estão juntos',
+            onPress: onScan
+          },
+          {
+            icon: 'search',
+            title: 'Buscar pelo nome',
+            sub: 'Ou pelo @usuário',
+            onPress: onSearch
+          }
+        ]}
+      />
+      <View style={{ flex: 1 }} />
+      <PillButton
+        label="Mandar o meu convite"
+        leading="share"
+        disabled={ready && !code}
+        onPress={() => (ready ? code && shareInvite(code) : onSearch())}
+      />
+    </View>
+  )
+}
+
+/** As duas metades do ingresso, com o rasgo, e o carimbo "VENCIDO". */
+function TornTicket() {
+  // O rasgo: um zigue-zague na borda de cada metade, o mesmo nas duas.
+  const teeth = [0, 14, 28, 44, 60, 76, 92, 108, 126]
+  const tear = (x: number, flip: number) =>
+    teeth.map((y, i) => `${x + (i % 2 ? flip * 10 : 0)},${y}`).join(' L')
+  return (
+    <View style={styles.torn} accessibilityElementsHidden>
+      <View style={[styles.half, styles.halfLeft]}>
+        <Svg width={150} height={126} style={StyleSheet.absoluteFill}>
+          <Path
+            d={`M14,0 L${tear(150, -1)} L14,126 Q0,126 0,112 L0,14 Q0,0 14,0 Z`}
+            fill={INK}
+          />
+        </Svg>
+        <Text style={[styles.tornEyebrow, { color: ACID }]}>CONVITE</Text>
+        <Text style={styles.tornTitle}>{'Bora\npro jogo'}</Text>
+      </View>
+      <View style={[styles.half, styles.halfRight]}>
+        <Svg width={140} height={126} style={StyleSheet.absoluteFill}>
+          <Path
+            d={`M126,0 Q140,0 140,14 L140,112 Q140,126 126,126 L${tear(0, 1)
+              .split(' L')
+              .reverse()
+              .join(' L')} Z`}
+            fill={INK}
+          />
+        </Svg>
+        <Text style={styles.tornCode}>GB-43··</Text>
+      </View>
+      <Text style={[styles.stamp, { color: LIVE, borderColor: LIVE }]}>
+        VENCIDO
+      </Text>
+    </View>
+  )
+}
+
 function Mutual({
   mutual,
   mutualCount,
@@ -532,8 +623,56 @@ function Accepted({
 }
 
 const styles = StyleSheet.create({
+  torn: { height: 190, marginTop: 4 },
+  half: {
+    position: 'absolute',
+    top: 30,
+    width: 150,
+    height: 126,
+    padding: 16
+  },
+  halfLeft: { left: 18, transform: [{ rotate: '-7deg' }] },
+  halfRight: {
+    left: 178,
+    top: 44,
+    width: 140,
+    paddingLeft: 26,
+    justifyContent: 'center',
+    transform: [{ rotate: '9deg' }]
+  },
+  tornEyebrow: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 10,
+    letterSpacing: 0.8
+  },
+  // Anton 24: margem negativa no lugar do entrelinha curto.
+  tornTitle: {
+    fontFamily: 'Anton',
+    fontSize: 24,
+    lineHeight: 36,
+    color: PAPER,
+    textTransform: 'uppercase',
+    marginTop: 4
+  },
+  tornCode: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 16,
+    letterSpacing: 2,
+    color: '#6b6b63'
+  },
+  stamp: {
+    position: 'absolute',
+    right: 12,
+    top: 4,
+    fontFamily: 'Anton',
+    fontSize: 20,
+    borderWidth: 3,
+    borderRadius: 8,
+    paddingHorizontal: 10,
+    transform: [{ rotate: '-12deg' }]
+  },
   screen: { flex: 1 },
-  body: { paddingHorizontal: 16, gap: 14 },
+  body: { paddingHorizontal: 16, gap: 14, flexGrow: 1 },
   top: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -16,11 +16,15 @@ import {
   type Relation,
   useFriendActions
 } from '@/components/friends'
+import { DashedNote, shareInvite } from '@/components/friends-empty'
 import { GroupLabel, LineList } from '@/components/game-line'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
   Icon,
+  INK,
+  PAPER,
+  PillButton,
   Text,
   TextInput,
   text,
@@ -33,7 +37,8 @@ import { trpc } from '@/lib/trpc'
  * pessoa com o que ajuda a reconhecer (@, amigos em comum, bairro). O botão
  * diz o estado (Adicionar, Pedido enviado, Amigos) e a linha fica no lugar.
  * Abaixo, "Perto de você" (a mesma cidade) e "Amigos de amigos", as únicas
- * sugestões; no fim, Meu código e Contatos. Quem escolheu "Ninguém" em "quem
+ * sugestões. Sem nada digitado, Meu código e Contatos vêm grandes no topo,
+ * com o convite logo abaixo. Quem escolheu "Ninguém" em "quem
  * pode te adicionar" não aparece em busca nenhuma.
  */
 export default function FriendSearch() {
@@ -58,6 +63,8 @@ export default function FriendSearch() {
   // "Amigos de amigos" não volta da consulta com a relação: guardamos a
   // resposta do servidor para a linha trocar o botão e não pedir de novo.
   const [kept, setKept] = useState<Record<string, Relation>>({})
+  const me = useQuery(trpc.friends.me.queryOptions())
+  const code = me.data?.friendCode
   const people = typing ? (results.data ?? []) : []
   const open = (id: string) => router.push(`/amigo/${id}` as Href)
 
@@ -66,7 +73,7 @@ export default function FriendSearch() {
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Voltar"
+          accessibilityLabel="Fechar"
           hitSlop={8}
           onPress={() => router.back()}
           style={[
@@ -74,10 +81,11 @@ export default function FriendSearch() {
             { backgroundColor: palette.card, shadowColor: palette.drop }
           ]}
         >
-          <Icon name="back" size={20} color={palette.ink} />
+          <Icon name="close" size={18} color={palette.ink} />
         </Pressable>
-        <Text style={[styles.title, { color: palette.muted }]}>AMIGOS</Text>
-        <View style={{ width: 44 }} />
+        <Text style={[styles.title, { color: palette.ink }]}>
+          Adicionar amigos
+        </Text>
       </View>
 
       <ScrollView
@@ -91,7 +99,7 @@ export default function FriendSearch() {
         <View
           style={[
             styles.field,
-            { backgroundColor: palette.card, borderColor: palette.ink }
+            { backgroundColor: palette.card, shadowColor: palette.drop }
           ]}
         >
           <Icon name="search" size={20} color={palette.ink} />
@@ -156,6 +164,33 @@ export default function FriendSearch() {
           </People>
         ) : null}
 
+        {typing ? null : (
+          <>
+            {/* Os jeitos de achar, grandes, e o convite (opção A dos vazios). */}
+            <View style={styles.shortcuts}>
+              <Shortcut
+                dark
+                icon="qr"
+                title="Meu código"
+                sub="Mostrar ou ler QR"
+                onPress={() => router.push('/meu-codigo')}
+              />
+              <Shortcut
+                icon="people"
+                title="Contatos"
+                sub="Quem já está aqui"
+                onPress={() => router.push('/contatos')}
+              />
+            </View>
+            <PillButton
+              label={code ? `Mandar convite · ${code}` : 'Mandar convite'}
+              leading="share"
+              disabled={!code}
+              onPress={() => code && shareInvite(code)}
+            />
+          </>
+        )}
+
         {near.data?.length ? (
           <>
             <GroupLabel>
@@ -184,6 +219,20 @@ export default function FriendSearch() {
                 />
               ))}
             </People>
+          </>
+        ) : null}
+
+        {!typing &&
+        near.data?.length === 0 &&
+        overview.data?.suggestions.length === 0 ? (
+          <>
+            <GroupLabel>
+              {`Perto de você${city.data?.name ? ` · ${city.data.name}` : ''}`}
+            </GroupLabel>
+            <DashedNote>
+              Ninguém da sua cidade apareceu ainda. Quando amigos dos seus
+              amigos entrarem, eles aparecem aqui como sugestão.
+            </DashedNote>
           </>
         ) : null}
 
@@ -221,21 +270,6 @@ export default function FriendSearch() {
             </People>
           </>
         ) : null}
-
-        <View style={styles.shortcuts}>
-          <Shortcut
-            icon="qr"
-            title="Meu código"
-            sub="QR e link"
-            onPress={() => router.push('/meu-codigo')}
-          />
-          <Shortcut
-            icon="people"
-            title="Contatos"
-            sub="quem já está aqui"
-            onPress={() => router.push('/contatos')}
-          />
-        </View>
       </ScrollView>
     </View>
   )
@@ -254,30 +288,38 @@ function Shortcut({
   icon,
   title,
   sub,
+  dark,
   onPress
 }: {
   icon: 'qr' | 'people'
   title: string
   sub: string
+  dark?: boolean
   onPress: () => void
 }) {
   const palette = usePalette()
+  const fg = dark ? PAPER : palette.ink
   return (
     <Pressable
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [
         styles.shortcut,
-        { backgroundColor: palette.card, shadowColor: palette.drop },
+        dark
+          ? { backgroundColor: INK, shadowColor: '#000' }
+          : { backgroundColor: palette.card, shadowColor: palette.drop },
         pressed && { opacity: 0.8 }
       ]}
     >
-      <Icon name={icon} size={22} color={palette.ink} />
-      <View style={{ flex: 1 }}>
-        <Text style={[text(14.5, 'Bold', 1.2), { color: palette.ink }]}>
-          {title}
-        </Text>
-        <Text style={[text(12, 'Regular', 1.3), { color: palette.muted }]}>
+      <Icon name={icon} size={32} color={dark ? ACID : palette.ink} />
+      <View>
+        <Text style={[text(16, 'Bold', 1.25), { color: fg }]}>{title}</Text>
+        <Text
+          style={[
+            text(12.5, 'Regular', 1.3),
+            { color: dark ? '#aaa9a4' : palette.muted }
+          ]}
+        >
           {sub}
         </Text>
       </View>
@@ -290,9 +332,9 @@ const styles = StyleSheet.create({
   top: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    gap: 12,
     paddingHorizontal: 16,
-    paddingBottom: 10
+    paddingBottom: 12
   },
   round: {
     width: 44,
@@ -304,30 +346,33 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 4 }
   },
+  // Anton 28: margem negativa no lugar do entrelinha curto.
   title: {
-    fontFamily: 'GeistMono-SemiBold',
-    fontSize: 13,
-    letterSpacing: 1.04
+    fontFamily: 'Anton',
+    fontSize: 28,
+    textTransform: 'uppercase',
+    marginVertical: -6.8
   },
   field: {
     height: 52,
-    borderRadius: 18,
-    borderWidth: 2,
+    borderRadius: 26,
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 3 },
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
     paddingHorizontal: 16
   },
   input: { flex: 1, height: 48 },
-  body: { paddingHorizontal: 16, gap: 14, paddingTop: 4 },
-  shortcuts: { flexDirection: 'row', gap: 8 },
+  body: { paddingHorizontal: 16, gap: 16, paddingTop: 4 },
+  shortcuts: { flexDirection: 'row', gap: 12 },
   shortcut: {
     flex: 1,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    padding: 12,
-    borderRadius: 18,
+    minHeight: 140,
+    justifyContent: 'space-between',
+    padding: 16,
+    borderRadius: 20,
     shadowOpacity: 1,
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }

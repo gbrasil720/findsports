@@ -22,6 +22,12 @@ import {
 } from '@/components/friends'
 import { DuelCard, FeedList, TodayCard } from '@/components/friends-activity'
 import {
+  DashedNote,
+  InviteCard,
+  MonoLabel,
+  Ways
+} from '@/components/friends-empty'
+import {
   haptic,
   ScalePress,
   SWAP,
@@ -290,9 +296,9 @@ export default function Friends() {
               </>
             ) : null}
 
-            <Label>
-              {`Seus amigos${data.friends.length ? ` · ${data.friends.length}` : ''}`}
-            </Label>
+            {data.friends.length ? (
+              <Label>{`Seus amigos · ${data.friends.length}`}</Label>
+            ) : null}
             {data.friends.length ? (
               <Card>
                 <View style={styles.inCard}>
@@ -321,12 +327,30 @@ export default function Friends() {
                 </View>
               </Card>
             ) : (
-              <Text
-                style={[text(14, 'Regular', 1.45), { color: palette.muted }]}
-              >
-                Ninguém ainda. Mande seu link ou mostre seu código: quem entrar
-                pelo link já vira seu amigo.
-              </Text>
+              // Sem amigos: o convite é a tela (opção A do canvas dos vazios).
+              <>
+                <InviteCard code={me.data?.friendCode} />
+                <MonoLabel>Outros jeitos</MonoLabel>
+                <Ways
+                  items={[
+                    {
+                      icon: 'people',
+                      title: 'Da sua agenda',
+                      sub: 'Veja quem já está na Onside',
+                      onPress: () => router.push('/contatos')
+                    },
+                    {
+                      icon: 'search',
+                      title: 'Buscar',
+                      sub: 'Pelo nome ou pelo @usuário',
+                      onPress: () => router.push('/amigos-busca')
+                    }
+                  ]}
+                />
+                <DashedNote icon="ranking" title={`Duelo de ${month}.`}>
+                  Com o primeiro amigo, a disputa de bares no mês começa aqui.
+                </DashedNote>
+              </>
             )}
           </>
         )}

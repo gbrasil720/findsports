@@ -3,13 +3,22 @@ import { type Href, useRouter } from 'expo-router'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Photo } from '@/components/explore'
+import { DashedNote, emptyCard } from '@/components/friends-empty'
 import { GroupLabel, LineList } from '@/components/game-line'
 import { useLayout } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
 import { MyFanCard } from '@/components/my-fan-card'
 import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
-import { Icon, Text, text, useStatusBar } from '@/components/ui'
+import {
+  ACID,
+  Icon,
+  PAPER,
+  PillButton,
+  Text,
+  text,
+  useStatusBar
+} from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
 import type { MedalId } from '@/lib/medals'
 import { topBars } from '@/lib/profile'
@@ -22,6 +31,13 @@ import { trpc } from '@/lib/trpc'
  * A engrenagem abre as Configurações; cada campo da carteirinha se edita nas
  * Preferências.
  */
+
+/** As medalhas seguintes, na ordem em que costumam sair. */
+const NEXT_MEDALS: [MedalId, string][] = [
+  ['bar5', 'Desbravador'],
+  ['esp2', 'Eclético'],
+  ['ava1', 'Primeira resenha']
+]
 
 export default function Profile() {
   const router = useRouter()
@@ -44,7 +60,13 @@ export default function Profile() {
   const unlocked = medals
     .filter((medal) => medal.unlockedAt)
     .sort((a, b) => String(b.unlockedAt).localeCompare(String(a.unlockedAt)))
-  const position = ranking.data?.rows.find((row) => row.id === user?.id)
+  // Sem bar no mês, "1º" de um ranking só com você não diz nada: fica "—".
+  const position = ranking.data?.rows.find(
+    (row) => row.id === user?.id && row.value > 0
+  )
+  // Nenhuma visita ainda: a primeira medalha e o caminho até ela (opção A do
+  // canvas dos vazios). A partir da primeira visita, o perfil de sempre.
+  const fresh = !!visits.data && list.length === 0
   const top = topBars(list, now)
   const plural = (n: number, one: string, many: string) =>
     n === 1 ? one : many
@@ -152,6 +174,76 @@ export default function Profile() {
           </>
         ) : null}
 
+        {fresh ? (
+          <>
+            <View style={[styles.first, emptyCard.dark]}>
+              <Text style={[styles.eyebrow, { color: ACID }]}>
+                SUA PRIMEIRA MEDALHA
+              </Text>
+              <View style={styles.firstRow}>
+                <MedalImage id="bar1" locked size={72} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[styles.firstTitle, { color: PAPER }]}>
+                    Primeira rodada
+                  </Text>
+                  <Text
+                    style={[text(14, 'Regular', 1.4), { color: '#c9c7c0' }]}
+                  >
+                    Marque “Vou assistir aqui” e valide o código no balcão.
+                  </Text>
+                </View>
+              </View>
+              <PillButton
+                label="Ver jogos de hoje"
+                edge="#7f9a12"
+                onPress={() => router.navigate('/explore')}
+              />
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Ver todas as conquistas"
+              onPress={() => router.navigate('/voce/conquistas')}
+              style={{ gap: 14 }}
+            >
+              <View style={styles.queueHead}>
+                <GroupLabel>Na fila</GroupLabel>
+                <Text style={[text(13, 'Bold'), { color: palette.ink }]}>
+                  Ver todas
+                </Text>
+              </View>
+              <View style={styles.queue}>
+                {NEXT_MEDALS.map(([id, name]) => (
+                  <View
+                    key={id}
+                    style={[
+                      styles.queueItem,
+                      {
+                        backgroundColor: palette.card,
+                        shadowColor: palette.drop
+                      }
+                    ]}
+                  >
+                    <MedalImage id={id} locked size={52} />
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.8}
+                      style={[text(12, 'Bold', 1.25), { color: palette.ink }]}
+                    >
+                      {name}
+                    </Text>
+                  </View>
+                ))}
+              </View>
+            </Pressable>
+            <GroupLabel>Bares mais visitados</GroupLabel>
+            <DashedNote>
+              Cada código validado conta uma visita. Seus bares de sempre
+              aparecem aqui.
+            </DashedNote>
+          </>
+        ) : null}
+
         {top.bars.length ? (
           <>
             <GroupLabel>Bares mais visitados</GroupLabel>
@@ -247,6 +339,36 @@ const styles = StyleSheet.create({
     marginTop: 2
   },
   medals: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  first: { padding: 18, gap: 14, borderRadius: 26 },
+  eyebrow: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 11,
+    letterSpacing: 0.88
+  },
+  firstRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  // Anton 24: margem negativa no lugar do entrelinha curto.
+  firstTitle: {
+    fontFamily: 'Anton',
+    fontSize: 24,
+    textTransform: 'uppercase',
+    marginVertical: -5.8
+  },
+  queueHead: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center'
+  },
+  queue: { flexDirection: 'row', gap: 10 },
+  queueItem: {
+    flex: 1,
+    alignItems: 'center',
+    gap: 4,
+    padding: 10,
+    borderRadius: 18,
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 3 }
+  },
   medal: {
     shadowColor: '#000',
     shadowOpacity: 0.3,
