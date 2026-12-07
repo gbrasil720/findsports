@@ -607,6 +607,16 @@ export default function Shelf() {
     (x, y) => Number(Boolean(y.unlockedAt)) - Number(Boolean(x.unlockedAt))
   )
   const won = list.filter((a) => a.unlockedAt).length
+  // Sem progresso em nenhuma (conta nova), "Perto de sair" mostra a de alvo
+  // menor (Primeira rodada): o placar da rodada 6 vale também com zero, no
+  // lugar do vazio antigo da rodada 14 (dono, 07/12/2026).
+  const close = nearest(list, 2)
+  const near = close.length
+    ? close
+    : list
+        .filter((a) => !a.unlockedAt)
+        .sort((x, y) => x.target - y.target)
+        .slice(0, 1)
   return (
     <View style={root}>
       <ScrollView
@@ -656,17 +666,6 @@ export default function Shelf() {
             onRetry={mine.refetch}
             retrying={mine.isFetching}
           />
-        ) : !won ? (
-          // Nenhuma ainda: o vazio da Rodada 14, como no tablet (WEB-494).
-          <>
-            <View style={styles.top}>
-              <Title lines={[['Conquistas']]} size={40} color={P.ink} />
-              <Text style={[styles.total, { color: P.muted }]}>
-                0/{list.length}
-              </Text>
-            </View>
-            <MedalsEmpty onStart={() => router.navigate('/explore')} />
-          </>
         ) : (
           <>
             <LevelBoard
@@ -679,10 +678,10 @@ export default function Shelf() {
                   : undefined
               }
             />
-            {nearest(list, 2).length ? (
+            {near.length ? (
               <>
                 <GroupLabel>Perto de sair</GroupLabel>
-                {nearest(list, 2).map((a) => (
+                {near.map((a) => (
                   <NearCard
                     key={a.id}
                     a={a}
@@ -812,7 +811,8 @@ function LevelBoard({
           [
             [visits, ['visita', 'visitas'], false],
             [bars, ['bar', 'bares'], false],
-            [streak, ['semana seguida', 'semanas seguidas'], true]
+            // "NOVO" é o recurso da sequência; com zero semanas não diz nada.
+            [streak, ['semana seguida', 'semanas seguidas'], !!streak]
           ] as const
         ).map(([value, [one, many], isNew]) => (
           <View key={many} style={styles.boardStat}>
