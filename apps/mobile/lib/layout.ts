@@ -102,7 +102,11 @@ export function classify({
     }
     if (width >= DUO_CLOSED && height > width)
       return { ...base, kind: 'duoClosed', nav: 'duoRail', split: width }
-    return { ...base, kind: 'phone', nav: 'tabs', split: width }
+    // A barra flutuante é nossa também no iPhone: a nativa (`NativeTabs`)
+    // separava a IA no círculo até o iOS 27.0, e no 27.2 a pôs dentro da
+    // cápsula com o nome "IA" (o `react-native-screens` 4.26 usa o item de
+    // sistema; só o `UISearchTab`, do 4.29, separa). Igual em toda versão.
+    return { ...base, kind: 'phone', nav: 'float', split: width }
   }
   // A tela de fora do Z Flip 8 (360 x 400 dp): menor que qualquer celular.
   if (os === 'android' && width < 420 && height < 520)

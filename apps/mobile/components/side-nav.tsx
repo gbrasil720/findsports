@@ -89,11 +89,11 @@ const TABS: { key: NavTab; icon: 'map' | 'fan' | 'you'; label: string }[] = [
  * círculo da IA de 62 a 9 da cápsula. Em pé (Duo, rail), a mesma cápsula de
  * 62 de largura com as abas a cada 62.
  */
-const BAR = { long: 290, thick: 62, lens: 54, lensLong: 100, inset: 4 }
-const H_FIRST = 54
-const H_STEP = 91.5
+export const BAR = { long: 290, thick: 62, lens: 54, lensLong: 100, inset: 4 }
+export const H_FIRST = 54
+export const H_STEP = 91.5
 const V_STEP = 62
-const AI_GAP = 9
+export const AI_GAP = 9
 const SPRING = { damping: 20, stiffness: 260, mass: 0.9 }
 
 type Props = {

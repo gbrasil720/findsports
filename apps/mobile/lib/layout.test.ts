@@ -9,8 +9,8 @@ const android = (width: number, height: number) =>
 
 describe('classify', () => {
   test('celular e capas ficam no layout de sempre', () => {
-    expect(ios(390, 844)).toMatchObject({ kind: 'phone', nav: 'tabs' })
-    expect(ios(440, 956)).toMatchObject({ kind: 'phone', nav: 'tabs' })
+    expect(ios(390, 844)).toMatchObject({ kind: 'phone', nav: 'float' })
+    expect(ios(440, 956)).toMatchObject({ kind: 'phone', nav: 'float' })
     expect(android(475, 760)).toMatchObject({ kind: 'phone', nav: 'tabs' })
     expect(android(411, 960)).toMatchObject({ kind: 'phone', nav: 'tabs' })
   })
