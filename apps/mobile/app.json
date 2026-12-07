@@ -32,7 +32,7 @@
           "locationWhenInUsePermission": "A Onside usa sua localização para contar a distância até os bares com jogo perto de você. Ela não fica salva e nunca aparece para os bares.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
-          "motionUsagePermission": false
+          "motionUsagePermission": "A Onside não usa os sensores de movimento do celular. Esta permissão nunca é pedida; ela só existe porque o módulo de localização a menciona."
         }
       ],
       [
