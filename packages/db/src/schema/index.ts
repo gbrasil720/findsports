@@ -1,6 +1,7 @@
 export * from './achievement'
 export * from './ai'
 export * from './analytics'
+export * from './app-attest'
 export * from './app-waitlist'
 export * from './attendance'
 export * from './auth'
