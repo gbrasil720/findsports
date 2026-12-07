@@ -7,18 +7,33 @@ runs:
     # PRs só leem o cache da master (ver setup-monorepo): sem cópia de ~280 MB
     # por PR. Com o navegador no cache não há `install-deps` (~19 s de apt por
     # job): a imagem `ubuntu-latest` já traz as bibliotecas do Chromium.
+    #
+    # A chave é a versão do Playwright, não o `bun.lock`: qualquer dependência
+    # nova mudava o hash, o cache caía e cada shard rodava o `install
+    # --with-deps` (apt), que já levou 10 min num job só. O Chromium só muda
+    # com a versão do Playwright (fixada em apps/e2e/package.json).
+    - id: playwright-version
+      shell: bash
+      run: echo "version=$(jq -r '.devDependencies["@playwright/test"] // .dependencies["@playwright/test"]' apps/e2e/package.json)" >> "$GITHUB_OUTPUT"
     - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       id: playwright-cache
       with:
         path: ~/.cache/ms-playwright
-        key: ${{ runner.os }}-playwright-chromium-${{ hashFiles('bun.lock') }}
+        key: ${{ runner.os }}-playwright-chromium-${{ steps.playwright-version.outputs.version }}
         restore-keys: |
           ${{ runner.os }}-playwright-chromium-
-    - name: Install Playwright (full)
+    # Cache de outra versão restaurado: o `install` só baixa o que falta, sem
+    # apt (a imagem já tem as bibliotecas). Nada no cache: instalação completa.
+    - name: Install Playwright
       if: steps.playwright-cache.outputs.cache-hit != 'true'
       shell: bash
       working-directory: apps/e2e
-      run: bunx playwright install --with-deps chromium
+      run: |
+        if [ -n "${{ steps.playwright-cache.outputs.cache-matched-key }}" ]; then
+          bunx playwright install chromium
+        else
+          bunx playwright install --with-deps chromium
+        fi
     - if: github.ref == 'refs/heads/master' && steps.playwright-cache.outputs.cache-hit != 'true'
       uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:

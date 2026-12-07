@@ -291,6 +291,21 @@ jobs:
 
   # WEB-204: deploy no Cloudflare Workers (produção = Worker `onside-web`, preview =
   # `onside-web-preview`). Não há deploy Vercel neste repositório — só Workers.
+  # O cache do Chromium só é salvo em `master` (setup-playwright), e o `e2e`
+  # não roda no push em `master`: sem este job o cache nunca existia, e cada
+  # shard de cada PR instalava o Chromium e as bibliotecas do apt do zero (um
+  # deles levou 10 min). Aqui o push em `master` só aquece o cache; com ele
+  # salvo, o passo dura segundos. Não segura o deploy.
+  playwright-cache:
+    name: cache do Chromium
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: ./.github/actions/setup-monorepo
+      - uses: ./.github/actions/setup-playwright
+
   deploy:
     name: deploy e smoke
     needs: [check, unit-test, e2e, e2e-worker]
