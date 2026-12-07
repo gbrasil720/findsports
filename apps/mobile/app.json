@@ -9,7 +9,10 @@
     "userInterfaceStyle": "automatic",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "sh.onside.app"
+      "bundleIdentifier": "sh.onside.app",
+      "config": {
+        "usesNonExemptEncryption": false
+      }
     },
     "android": {
       "adaptiveIcon": {
@@ -75,6 +78,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
-    }
+    },
+    "extra": {
+      "eas": {
+        "projectId": "26986ce3-9fd4-41ce-98ab-c350bea6b4bb"
+      }
+    },
+    "owner": "gbrasil720"
   }
 }
