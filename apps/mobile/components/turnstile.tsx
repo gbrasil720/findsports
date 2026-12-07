@@ -1,6 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { View } from 'react-native'
 import { WebView } from 'react-native-webview'
+import {
+  appAttestHeaders,
+  appAttestSupported,
+  forgetAppAttestKey,
+  prepareAppAttest
+} from '@/lib/app-attest'
 import { env } from '@/lib/env'
 
 /**
@@ -111,6 +117,46 @@ export function useTurnstile() {
   const siteKey = env.EXPO_PUBLIC_TURNSTILE_SITE_KEY
   const [gate] = useState(() => createTokenGate())
   const [generation, setGeneration] = useState(0)
+
+  // iPhone com App Attest: sem widget; a asserção vai no lugar do token. Se
+  // o registro da chave falhar (sem rede, servidor anterior a ela), a tela
+  // volta ao Turnstile.
+  const [attest, setAttest] = useState(appAttestSupported)
+  useEffect(() => {
+    if (appAttestSupported) prepareAppAttest().catch(() => setAttest(false))
+  }, [])
+  if (attest) {
+    return {
+      fetchOptions: {
+        onRequest: async ({ headers }: { headers: Headers }) => {
+          try {
+            for (const [name, value] of Object.entries(
+              await appAttestHeaders()
+            ))
+              headers.set(name, value)
+          } catch {
+            // Sem rede ou a Apple fora: o servidor recusa e a tela diz.
+          }
+        },
+        onResponse: async ({ response }: { response: Response }) => {
+          // Asserção recusada cai no Turnstile, que o app não mandou: a
+          // chave pode não existir neste servidor. A tela mostra o widget
+          // e a próxima abertura registra outra chave.
+          if (response.status !== 400) return
+          const body = (await response
+            .clone()
+            .json()
+            .catch(() => null)) as { code?: string } | null
+          if (body?.code === 'MISSING_RESPONSE') {
+            await forgetAppAttestKey()
+            setAttest(false)
+          }
+        }
+      },
+      widget: null,
+      reset() {}
+    }
+  }
 
   return {
     fetchOptions: {
