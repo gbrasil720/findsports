@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@better-auth/expo": "catalog:",
+    "@expo/app-integrity": "~57.0.2",
     "@findsports_oficial/api": "workspace:*",
     "@findsports_oficial/db": "workspace:*",
     "@findsports_oficial/legal": "workspace:*",
