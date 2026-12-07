@@ -309,7 +309,7 @@ suíte principal.
 Job `e2e` em `.github/workflows/ci.yml`, em todo PR, com
 serviço Postgres/PostGIS próprio (`ghcr.io/gbrasil720/findsports/ci-postgis`,
 publicado por `.github/workflows/publish-ci-postgis.yml` — sem Docker Hub).
-Instala só o Chromium. `desktop` e `mobile` vão em 8 shards divididos pelo tempo
+Instala só o Chromium. `desktop` e `mobile` vão em 12 shards divididos pelo tempo
 medido de cada arquivo (`apps/e2e/shard.ts`, tempos em `durations.json`; arquivo
 novo entra com a mediana, e o cabeçalho do script diz como medir de novo). Trocar
 o número de shards pede trocar os checks `e2e (N)` obrigatórios da proteção de
