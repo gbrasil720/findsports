@@ -10,7 +10,7 @@
  * do CI (cada shard publica o relatório JSON como artifact `e2e-durations-N`):
  *
  *   gh run download <run> -p 'e2e-durations-*' -D /tmp/d
- *   bun shard.ts --record /tmp/d/e2e-durations-?/durations-report.json
+ *   bun shard.ts --record /tmp/d/e2e-durations-{?,??}/durations-report.json
  */
 import { Glob } from 'bun'
 
