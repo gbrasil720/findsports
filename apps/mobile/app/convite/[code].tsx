@@ -37,7 +37,6 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
-import { appRole } from '@/lib/account-role'
 import { authClient } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
 import { clearPendingInvite, savePendingInvite } from '@/lib/invite'
@@ -67,7 +66,8 @@ export default function Invite() {
   const { code } = useLocalSearchParams<{ code: string }>()
   const session = authClient.useSession()
   const user = session.data?.user
-  const ready = appRole(user?.role) === 'fan' && !!user?.onboardingCompleted
+  // Amizade é só de torcedor: o admin não entra nas listas dos outros.
+  const ready = user?.role === 'fan' && !!user?.onboardingCompleted
   const preview = useQuery({
     ...trpc.friends.invitePreview.queryOptions({ code: code ?? '' }),
     enabled: !!code && !session.isPending
