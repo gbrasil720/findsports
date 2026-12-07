@@ -183,7 +183,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [1, 2, 3, 4, 5, 6, 7, 8, serial]
+        part: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, serial]
     env:
       E2E_DATABASE_URL: postgres://findsports_e2e:findsports_e2e_local@127.0.0.1:5432/findsports_e2e
     services:
@@ -212,7 +212,7 @@ jobs:
       - if: steps.scope.outputs.web == 'true'
         uses: ./.github/actions/setup-playwright
       - if: steps.scope.outputs.web == 'true' && matrix.part != 'serial'
-        run: bunx playwright test --project=desktop --project=mobile $(bun shard.ts ${{ matrix.part }} 8)
+        run: bunx playwright test --project=desktop --project=mobile $(bun shard.ts ${{ matrix.part }} 12)
         working-directory: apps/e2e
       - if: steps.scope.outputs.web == 'true' && matrix.part == 'serial'
         run: |
