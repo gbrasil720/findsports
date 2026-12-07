@@ -1098,6 +1098,9 @@ invente layout que o projeto não tem.
   nova fora do `useMutation` (como `authClient`) tem de vencer o cache do mesmo jeito.
   Voltar do segundo plano revalida o que venceu (`focusManager` no `AppState`) e, sem rede,
   as consultas esperam (`onlineManager` no `expo-network`).
+- **Admin no app** (dono, 07/12/2026): age como torcedor (`appRole` em
+  `lib/account-role.ts`, `actsAsFan` no servidor, que libera o `fanProcedure`) e abre
+  todas as telas, as do dono do bar inclusive (`leavesRoute` com `admin`).
 - **Sessão:** `@better-auth/expo` guarda a sessão no SecureStore e a manda como cabeçalho
   `Cookie`. No servidor, o plugin `expo()` e o esquema `onside://` em
   `packages/auth/src/trusted-origins.ts` (`APP_SCHEME`, igual ao `scheme` do `app.json`).
@@ -1584,7 +1587,10 @@ invente layout que o projeto não tem.
   `edgePadding` no iOS abriam três vezes mais longe. A folha abre mais baixa (título e
   um card, com o seguinte sumindo num degradê antes da barra de abas, para dizer que a
   lista continua; com um bar só, sem degradê) e o botão de alfinete acima dela volta ao raio.
-- **Abas do torcedor:** são a barra
+- **Abas do torcedor:** no iPhone a barra é a flutuante nossa (`FloatNav` em
+  `components/side-nav.tsx`, a mesma do iPad; `nav: 'float'` em `lib/layout.ts`): no iOS
+  27.2 a nativa pôs a IA dentro da cápsula, e só o `UISearchTab` do `react-native-screens`
+  4.29+ a separa. O texto abaixo vale para o Android, que segue na barra
   nativa do iOS 26 (`NativeTabs` em `app/(fan)/_layout.tsx`, UITabBar com liquid glass,
   distorção e arraste do sistema; roda no Expo Go): ícones em PNG gerados dos nossos
   (`assets/images/tabs/`, claro e escuro, `renderingMode="original"`; a aba selecionada
