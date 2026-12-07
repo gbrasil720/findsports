@@ -1136,6 +1136,15 @@ invente layout que o projeto não tem.
   é repetido sozinho, porque login, cadastro e envio de e-mail não são idempotentes.
   Chamada do `authClient` fora de `settleAuth` lança sem rede: trate (`.catch` ou
   `settleAuth`), como `refreshSession` e as Configurações.
+- **App Attest no lugar do Turnstile (iPhone):** com o módulo `@expo/app-integrity` (build
+  de verdade, não Expo Go nem simulador), o app não mostra o Turnstile: registra uma chave
+  do Secure Enclave atestada pela Apple em `/api/auth/app-attest/register` (tabela
+  `app_attest_key`) e manda uma asserção dela em cada envio protegido (cabeçalhos
+  `x-app-attest-*`). O servidor (`packages/auth/src/app-attest.ts`, equipe `7FC8UR5N86`,
+  `sh.onside.app`) aceita a asserção no lugar do token; contador que não sobe é recusado.
+  Atestação de desenvolvimento (build do Xcode) só fora de `NODE_ENV=production`. Registro
+  que falha, ou asserção recusada, devolve a tela ao Turnstile (`useTurnstile`). Android
+  segue no Turnstile até o Play Integrity.
 - **Turnstile no app:** o servidor exige o desafio em `sign-in`, `sign-up` e nos envios de
   e-mail sempre que tem `TURNSTILE_SECRET_KEY` (o `.env` local tem). O app resolve numa WebView
   (`apps/mobile/components/turnstile.tsx`, mesmo contrato do `useTurnstile` do web) com a
