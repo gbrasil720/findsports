@@ -564,6 +564,10 @@ export const friendsRouter = router({
   joinByInvite: fanProcedure
     .input(z.object({ code: z.string().trim().min(3).max(16) }))
     .mutation(async ({ ctx, input }) => {
+      // Admin usa o app como torcedor, mas não entra nas listas dos outros:
+      // um pedido dele chegaria a quem não consegue abri-lo.
+      if (ctx.session.user.role !== 'fan')
+        throw new TRPCError({ code: 'FORBIDDEN' })
       const me = ctx.session.user.id
       await limitFriendCode(me)
       const [inviter] = await db

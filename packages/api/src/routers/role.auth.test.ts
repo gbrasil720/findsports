@@ -90,3 +90,11 @@ for (const [guard, procedures, roles] of guards) {
     }
   })
 }
+
+test('admin recebe FORBIDDEN em friends.joinByInvite: amizade é só de torcedor', async () => {
+  const error = await appRouter
+    .createCaller(context('admin'))
+    .friends.joinByInvite({ code: 'GB-4821' })
+    .catch((e: unknown) => e)
+  expect((error as TRPCError).code).toBe('FORBIDDEN')
+})

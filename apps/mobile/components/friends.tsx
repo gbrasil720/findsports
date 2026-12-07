@@ -400,12 +400,15 @@ export function usePendingInvite() {
   const join = useMutation(trpc.friends.joinByInvite.mutationOptions())
   // As abas montam também sem conta: espera a sessão, e o convite preso a
   // outra conta é descartado.
-  const userId = authClient.useSession().data?.user?.id
+  const sessionUser = authClient.useSession().data?.user
+  const userId = sessionUser?.id
+  // Amizade é só de torcedor: o admin descarta o convite guardado.
+  const fan = sessionUser?.role === 'fan'
   // biome-ignore lint/correctness/useExhaustiveDependencies: uma vez por conta
   useEffect(() => {
     if (!userId) return
     takePendingInvite(userId).then((code) => {
-      if (!code) return
+      if (!code || !fan) return
       join.mutate(
         { code },
         {
