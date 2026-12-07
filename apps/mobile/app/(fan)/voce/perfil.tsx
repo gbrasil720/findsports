@@ -66,7 +66,12 @@ export default function Profile() {
   )
   // Nenhuma visita ainda: a primeira medalha e o caminho até ela (opção A do
   // canvas dos vazios). A partir da primeira visita, o perfil de sempre.
+  // Sem visita ainda pode haver medalha (o Jules, que é secreta): o card diz
+  // "próxima" e a fila pula o que já saiu.
   const fresh = !!visits.data && list.length === 0
+  const queue = NEXT_MEDALS.filter(
+    ([id]) => !unlocked.some((medal) => medal.id === id)
+  )
   const top = topBars(list, now)
   const plural = (n: number, one: string, many: string) =>
     n === 1 ? one : many
@@ -178,7 +183,7 @@ export default function Profile() {
           <>
             <View style={[styles.first, emptyCard.dark]}>
               <Text style={[styles.eyebrow, { color: ACID }]}>
-                SUA PRIMEIRA MEDALHA
+                {unlocked.length ? 'PRÓXIMA MEDALHA' : 'SUA PRIMEIRA MEDALHA'}
               </Text>
               <View style={styles.firstRow}>
                 <MedalImage id="bar1" locked size={72} />
@@ -212,7 +217,7 @@ export default function Profile() {
                 </Text>
               </View>
               <View style={styles.queue}>
-                {NEXT_MEDALS.map(([id, name]) => (
+                {queue.map(([id, name]) => (
                   <View
                     key={id}
                     style={[
