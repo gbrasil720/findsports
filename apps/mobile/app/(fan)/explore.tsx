@@ -2,7 +2,7 @@ import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { SEARCH_RADIUS_MAX_KM } from '@findsports_oficial/db/search-radius'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   BackHandler,
@@ -327,7 +327,18 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // Em pé, onde acaba a busca por cima do mapa (a faixa livre começa ali).
   const [headBottom, setHeadBottom] = useState(220)
   // O jogo tocado em "O jogo de hoje" chega pela URL (`?jogo=`).
-  const { jogo, de } = useLocalSearchParams<{ jogo?: string; de?: string }>()
+  const { jogo, de, passeio } = useLocalSearchParams<{
+    jogo?: string
+    de?: string
+    passeio?: string
+  }>()
+  // O layout abre o passeio com `?passeio=1`; quem apaga o parâmetro é a
+  // própria tela (o `router.setParams` do layout não chegava nela, e o
+  // passeio recomeçava a cada volta ao Explorar).
+  const navigation = useNavigation()
+  useEffect(() => {
+    if (passeio === '1') navigation.setParams({ passeio: undefined } as never)
+  }, [passeio, navigation])
   const { setGame } = state
   useEffect(() => {
     if (!jogo) return
@@ -1503,10 +1514,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               </Animated.View>
             ) : null}
           </Animated.View>
-          {/* A barra de abas é de vidro: sem fundo atrás dela, a lista que
-              rola por baixo (o "Ampliar", os cards) aparece distorcida. A
-              faixa da cor da folha fica fixa no pé, com a folha subindo ou não. */}
-          {phone && !chosen ? (
+          {/* A barra nativa (Android) é de vidro: sem fundo atrás dela, a
+              lista que rola por baixo aparece distorcida. A faixa da cor da
+              folha fica fixa no pé. A flutuante do iPhone fica sem ela: o
+              liquid glass precisa do que está atrás para refratar. */}
+          {layout.nav === 'tabs' && !chosen ? (
             <View
               pointerEvents="none"
               style={[styles.veil, { top: height - tabSpace - VEIL_HEIGHT }]}

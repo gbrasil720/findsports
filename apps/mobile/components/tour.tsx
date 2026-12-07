@@ -89,7 +89,7 @@ const STEPS: Step[] = [
   {
     target: 'jogos',
     title: 'Comece pelo jogo',
-    body: 'Os jogos de hoje ficam aqui. Escolha um e o mapa mostra só os bares que vão passar.',
+    body: 'Escolha o dia e, logo abaixo, o jogo. O mapa mostra só os bares que vão passar.',
     radius: 20,
     pad: 6
   },
@@ -285,21 +285,33 @@ export function Tour({
           ? prev
           : next
       )
-    const measureKey = (key: Target, fallback?: Target): void => {
+    const measureOne = (key: Target, done: (box: Box | null) => void) => {
       const view = targetOf(key)
-      if (!view) return void (fallback && measureKey(fallback))
-      view.measureInWindow((x, y, w, h) => {
-        // Sem altura: a peça ainda não montou, ou está vazia (dia sem
-        // jogo, a fileira de jogos some): vale a de reserva.
-        if (h < 8) return void (fallback && measureKey(fallback))
-        // Peça maior que a tela (a folha aberta): o recorte vai até o pé.
-        place({ x, y, w, h: Math.min(h, height - y) })
-      })
+      if (!view) return done(null)
+      // Sem altura: a peça ainda não montou, ou está vazia (dia sem jogo, a
+      // fileira de jogos some).
+      view.measureInWindow((x, y, w, h) => done(h < 8 ? null : { x, y, w, h }))
     }
     const measure = () => {
       if (step.target === 'ia' || step.target === 'voce')
         return place(tabBox(step.target))
-      measureKey(step.target, step.target === 'jogos' ? 'dias' : undefined)
+      // "Comece pelo jogo" cerca o dia e os jogos dele juntos: sem jogo no
+      // dia, só a fileira dos dias, e o texto vale nos dois casos.
+      const keys: Target[] =
+        step.target === 'jogos' ? ['dias', 'jogos'] : [step.target]
+      const boxes: Box[] = []
+      let left = keys.length
+      for (const key of keys)
+        measureOne(key, (box) => {
+          if (box) boxes.push(box)
+          if (--left || !boxes.length) return
+          const x = Math.min(...boxes.map((b) => b.x))
+          const y = Math.min(...boxes.map((b) => b.y))
+          const right = Math.max(...boxes.map((b) => b.x + b.w))
+          const bottom = Math.max(...boxes.map((b) => b.y + b.h))
+          // Peça maior que a tela (a folha aberta): o recorte vai até o pé.
+          place({ x, y, w: right - x, h: Math.min(bottom, height) - y })
+        })
     }
     measure()
     // A tela pode ainda estar chegando (transição, jogos carregando, a
@@ -505,6 +517,25 @@ export function TourInvite({
       alive = false
     }
   }, [])
+  // Logo abaixo da fileira de jogos; sem jogo perto ela some, e o convite
+  // sobe para baixo dos dias em vez de ficar solto no meio do mapa.
+  const [below, setBelow] = useState<number | null>(null)
+  useEffect(() => {
+    if (!show) return
+    const place = (key: Target, fallback?: Target): void => {
+      const view = targetOf(key)
+      if (!view) return void (fallback && place(fallback))
+      view.measureInWindow((_x, y, _w, h) => {
+        if (h < 8) return void (fallback && place(fallback))
+        setBelow(y + h + 10)
+      })
+    }
+    const measure = () => place('jogos', 'dias')
+    measure()
+    // Os jogos chegam depois do convite: segue a fileira enquanto ele está.
+    const timer = setInterval(measure, 500)
+    return () => clearInterval(timer)
+  }, [show])
   if (!show) return null
   return (
     <Animated.View
@@ -512,7 +543,7 @@ export function TourInvite({
       exiting={CARD_OUT}
       style={[
         tourStyles.invite,
-        { top },
+        { top: below ?? top },
         palette.dark && { backgroundColor: '#26261f' }
       ]}
     >
