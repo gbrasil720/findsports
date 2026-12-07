@@ -268,8 +268,8 @@ export function Tour({
     if (target === 'ia' || layout.nav !== 'float')
       return { x: ai.x - 39, y: ai.y - 39, w: 78, h: 78 }
     // A aba Você é a terceira da cápsula, à esquerda do círculo da IA.
-    const left = ai.x - BAR.thick / 2 - AI_GAP - BAR.long
-    const center = left + H_FIRST + 2 * H_STEP
+    const left = ai.x - (BAR.thick / 2 + AI_GAP + BAR.long) * ai.scale
+    const center = left + (H_FIRST + 2 * H_STEP) * ai.scale
     return { x: center - 46, y: ai.y - 35, w: 92, h: 70 }
   }
 
