@@ -5,6 +5,7 @@ import {
 import { initTRPC, TRPCError } from '@trpc/server'
 
 import type { Context } from './context'
+import { actsAsFan } from './lib/acts-as-fan'
 import {
   deveRegistrar,
   montarLinhaDeLog,
@@ -136,7 +137,7 @@ export const pubProcedure = protectedProcedure.use(({ ctx, next }) => {
 
 /** Mesmo raciocínio do `pubProcedure`, para torcedor. */
 export const fanProcedure = protectedProcedure.use(({ ctx, next }) => {
-  if (ctx.session.user.role !== 'fan') {
+  if (!actsAsFan(ctx.session.user.role)) {
     throw new TRPCError({
       code: 'FORBIDDEN',
       message: 'Apenas torcedores podem acessar este recurso.'

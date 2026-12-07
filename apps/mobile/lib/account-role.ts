@@ -17,13 +17,20 @@ export type AccountKind = 'fan' | 'pub'
 const isKind = (role: unknown): role is AccountKind =>
   role === 'fan' || role === 'pub'
 
+/**
+ * Admin usa o app como torcedor e abre todas as telas (dono, 07/12/2026).
+ * O servidor faz o mesmo (`actsAsFan`).
+ */
+export const appRole = (role: unknown) => (role === 'admin' ? 'fan' : role)
+
 /** Torcedor, bar, ou nenhum dos dois (visitante, ou papel desconhecido). */
 export function accountKind(
   sessionRole: unknown,
   storedRole: string | null,
   withoutData: boolean
 ): AccountKind | null {
-  if (isKind(sessionRole)) return sessionRole
+  const role = appRole(sessionRole)
+  if (isKind(role)) return role
   return withoutData && isKind(storedRole) ? storedRole : null
 }
 
@@ -43,7 +50,7 @@ export function roleToStore(
   state: SessionState
 ): AccountKind | null | undefined {
   if (state.data) {
-    const role = state.data.user?.role
+    const role = appRole(state.data.user?.role)
     return isKind(role) ? role : null
   }
   if (state.isPending || state.isRefetching) return undefined
@@ -105,8 +112,10 @@ const SHARED = new Set([
 export function leavesRoute(
   kind: AccountKind | null,
   withoutData: boolean,
-  segment: string | undefined
+  segment: string | undefined,
+  admin = false
 ): boolean {
+  if (admin) return false
   if (!segment || SHARED.has(segment)) return false
   if (!kind && !withoutData) return false
   return (OWNER.has(segment) ? 'pub' : 'fan') !== kind

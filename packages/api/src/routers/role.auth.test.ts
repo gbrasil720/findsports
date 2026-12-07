@@ -69,7 +69,8 @@ const fanOnly: [string, string][] = [
 
 const guards = [
   ['pubProcedure', pubOnly, ['fan', 'admin']],
-  ['fanProcedure', fanOnly, ['pub', 'admin']]
+  // Admin usa o que é do torcedor (`actsAsFan`).
+  ['fanProcedure', fanOnly, ['pub']]
 ] as const
 
 for (const [guard, procedures, roles] of guards) {

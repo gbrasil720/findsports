@@ -41,7 +41,8 @@ export function useOfflineRouteGuard() {
   const withoutData = useAccountWithoutData()
   const segment = useSegments()[0]
   const router = useRouter()
-  const leave = leavesRoute(kind, withoutData, segment)
+  const admin = authClient.useSession().data?.user.role === 'admin'
+  const leave = leavesRoute(kind, withoutData, segment, admin)
   useEffect(() => {
     if (leave) router.replace('/')
   }, [leave, router])

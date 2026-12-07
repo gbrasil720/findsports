@@ -4,7 +4,7 @@ import { accountKind, leavesRoute, roleToStore } from './account-role'
 test('com sessão, o papel é o do servidor, não o guardado', () => {
   expect(accountKind('fan', 'pub', false)).toBe('fan')
   expect(accountKind('pub', 'fan', true)).toBe('pub')
-  expect(accountKind('admin', 'fan', false)).toBeNull()
+  expect(accountKind('admin', 'fan', false)).toBe('fan')
 })
 
 test('conta sem dados: vale o papel guardado da última sessão boa', () => {
@@ -32,7 +32,8 @@ test('sessão boa grava o papel', () => {
   })
   expect(roleToStore(state('fan'))).toBe('fan')
   expect(roleToStore(state('pub'))).toBe('pub')
-  expect(roleToStore(state('admin'))).toBeNull()
+  expect(roleToStore(state('admin'))).toBe('fan')
+  expect(roleToStore(state('outro'))).toBeNull()
 })
 
 test('o servidor tirou da conta: apaga', () => {
@@ -104,4 +105,17 @@ test('com a sessão, cada papel também volta das telas do outro', () => {
 test('visitante fica nas telas do torcedor', () => {
   expect(leavesRoute(null, false, '(fan)')).toBe(false)
   expect(leavesRoute(null, false, 'hoje')).toBe(false)
+})
+
+test('admin usa o app como torcedor e abre todas as telas', () => {
+  expect(accountKind('admin', null, false)).toBe('fan')
+  expect(
+    roleToStore({
+      data: { user: { role: 'admin' } },
+      error: null,
+      isPending: false
+    })
+  ).toBe('fan')
+  expect(leavesRoute('fan', false, '(bar)', true)).toBe(false)
+  expect(leavesRoute('fan', false, '(bar)')).toBe(true)
 })

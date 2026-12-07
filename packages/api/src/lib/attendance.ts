@@ -36,6 +36,7 @@ import {
   reservationCodeUse
 } from '@findsports_oficial/db/schema/reservation'
 import { TRPCError } from '@trpc/server'
+import { actsAsFan } from './acts-as-fan'
 import { ATTENDANCE_DISPLAY_FLOOR } from './attendance-floor'
 import {
   issueTicket,
@@ -323,7 +324,7 @@ export async function readFanAttendance(
   const eventIds = games
     .filter((game) => game.startsAt > now)
     .map((game) => game.id)
-  if (viewer.role !== 'fan' || !eventIds.length) return new Map()
+  if (!actsAsFan(viewer.role) || !eventIds.length) return new Map()
   const [counts, tickets] = await Promise.all([
     db
       .select({

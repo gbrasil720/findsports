@@ -57,7 +57,7 @@ describe('recommendations authorization', () => {
   })
 
   test('keeps personalized reads and reset fan-only', async () => {
-    for (const role of ['pub', 'admin'] as const) {
+    for (const role of ['pub'] as const) {
       const caller = appRouter.createCaller(context(role))
       await expectCode(
         () => caller.recommendations.get({ lat: -23.55, lng: -46.63 }),
