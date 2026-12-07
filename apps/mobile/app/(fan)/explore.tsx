@@ -147,6 +147,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const tourGames = useTourTarget('jogos')
   const tourSheet = useTourTarget('folha')
   const tourFilters = useTourTarget('filtros')
+  const tourDays = useTourTarget('dias')
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   const session = authClient.useSession()
@@ -1360,7 +1361,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
             ]}
           >
             {topRow}
-            {dayRow}
+            <View ref={tourDays} collapsable={false}>
+              {dayRow}
+            </View>
           </View>
           <View
             ref={tourGames}
@@ -1500,6 +1503,24 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               </Animated.View>
             ) : null}
           </Animated.View>
+          {/* A barra de abas é de vidro: sem fundo atrás dela, a lista que
+              rola por baixo (o "Ampliar", os cards) aparece distorcida. A
+              faixa da cor da folha fica fixa no pé, com a folha subindo ou não. */}
+          {phone && !chosen ? (
+            <View
+              pointerEvents="none"
+              style={[styles.veil, { top: height - tabSpace - VEIL_HEIGHT }]}
+            >
+              <LinearGradient
+                colors={[
+                  palette.dark ? 'rgba(22,22,19,0)' : 'rgba(241,238,230,0)',
+                  palette.sheet
+                ]}
+                style={{ height: VEIL_HEIGHT }}
+              />
+              <View style={{ flex: 1, backgroundColor: palette.sheet }} />
+            </View>
+          ) : null}
           {chosen ? (
             <View
               style={[
