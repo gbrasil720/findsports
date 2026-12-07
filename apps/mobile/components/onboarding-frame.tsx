@@ -419,7 +419,10 @@ export function OnboardingFrame({ children }: { children: ReactNode }) {
       </View>
     )
   } else if (kind === 'column') {
-    column = Math.min(540, width - 48)
+    // A edição pelas Configurações: coluna de 540 só em tela grande. No
+    // celular o passo já tem os 22 de lado dele; somar os 24 daqui deixava
+    // tudo apertado no meio e a grade dos esportes em uma coluna.
+    column = width >= 540 + 48 ? 540 : width
   }
   // Dentro do quadro do passo, a barra de status só conta onde ele encosta.
   const paneInsets = { ...insets, top }

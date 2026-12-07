@@ -85,7 +85,10 @@ function SportBlock({
         {name}
       </Text>
       <Text
-        numberOfLines={2}
+        // Uma linha: com duas, o nome subia para cima da sigla.
+        numberOfLines={1}
+        adjustsFontSizeToFit
+        minimumFontScale={0.8}
         style={[
           styles.line,
           {
@@ -186,7 +189,9 @@ export default function Sports() {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  cell: { width: '48.5%' },
+  // Duas por linha sem conta de porcentagem com o vão (48,5% + 10 estourava
+  // a linha em coluna mais estreita).
+  cell: { flexGrow: 1, flexBasis: '40%', maxWidth: '48.5%' },
   block: {
     height: 104,
     borderRadius: 20,
