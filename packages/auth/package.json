@@ -14,6 +14,7 @@
     "test": "bun test --preload=../../test-env.preload.ts"
   },
   "dependencies": {
+    "@better-auth/expo": "catalog:",
     "@better-auth/stripe": "1.6.22",
     "@findsports_oficial/config": "workspace:*",
     "@findsports_oficial/db": "workspace:*",
@@ -21,10 +22,10 @@
     "@tanstack/react-start": "^1.168.60",
     "aws4fetch": "^1.0.20",
     "better-auth": "catalog:",
+    "node-app-attest": "2.2.0",
     "react": "^19.2.5",
     "react-dom": "^19.2.5",
     "stripe": "^22.0.1",
-    "@better-auth/expo": "catalog:",
     "zod": "catalog:"
   },
   "devDependencies": {

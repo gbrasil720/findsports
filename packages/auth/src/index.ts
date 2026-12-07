@@ -25,6 +25,7 @@ import {
 } from './account-deletion'
 import { adminRouteRefusal } from './admin-guard'
 import { isLoggedAdminPath, logAdminAction, previousRole } from './admin-log'
+import { APP_ATTEST_HEADERS, appAttest, attestedRequest } from './app-attest'
 import { appSessionHandoff } from './app-session-handoff'
 import { runInBackground } from './background'
 import {
@@ -107,7 +108,7 @@ function cookieDomainFor(baseUrl: string): string | undefined {
  */
 function turnstilePlugin() {
   if (env.TURNSTILE_SECRET_KEY) {
-    return captcha({
+    const turnstile = captcha({
       provider: 'cloudflare-turnstile',
       secretKey: env.TURNSTILE_SECRET_KEY,
       endpoints: [
@@ -117,6 +118,19 @@ function turnstilePlugin() {
         '/send-verification-email'
       ]
     })
+    // O app iOS prova quem é pelo App Attest (`app-attest.ts`) e não mostra
+    // o Turnstile; sem asserção válida, o pedido cai no Turnstile de sempre.
+    return {
+      ...turnstile,
+      onRequest: async (
+        request: Request,
+        ctx: Parameters<typeof turnstile.onRequest>[1]
+      ) =>
+        request.headers.has(APP_ATTEST_HEADERS.assertion) &&
+        (await attestedRequest(request))
+          ? undefined
+          : turnstile.onRequest(request, ctx)
+    }
   }
   if (env.NODE_ENV === 'production') {
     console.warn(
@@ -632,6 +646,7 @@ export function createAuth() {
       // Logo depois do `expo()`: tira a sessão da URL de volta ao app e põe no
       // lugar um código de uso único (ver `app-session-handoff.ts`).
       appSessionHandoff(),
+      appAttest(),
       // Por último: o plugin repassa ao TanStack Start os cookies que os
       // `hooks.after` anteriores gravaram. Plugin depois dele que grave cookie
       // (twoFactor, admin) teria o `Set-Cookie` perdido. É o nosso, e não o
