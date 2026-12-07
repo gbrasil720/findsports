@@ -1587,12 +1587,13 @@ invente layout que o projeto não tem.
   `edgePadding` no iOS abriam três vezes mais longe. A folha abre mais baixa (título e
   um card, com o seguinte sumindo num degradê antes da barra de abas, para dizer que a
   lista continua; com um bar só, sem degradê) e o botão de alfinete acima dela volta ao raio.
-- **Abas do torcedor:** no iPhone a barra é a flutuante nossa (`FloatNav` em
-  `components/side-nav.tsx`, a mesma do iPad; `nav: 'float'` em `lib/layout.ts`): no iOS
-  27.2 a nativa pôs a IA dentro da cápsula, e só o `UISearchTab` do `react-native-screens`
-  4.29+ a separa. O texto abaixo vale para o Android, que segue na barra
-  nativa do iOS 26 (`NativeTabs` em `app/(fan)/_layout.tsx`, UITabBar com liquid glass,
-  distorção e arraste do sistema; roda no Expo Go): ícones em PNG gerados dos nossos
+- **Abas do torcedor:** no celular a barra é a nativa do iOS 26 (`NativeTabs` em
+  `app/(fan)/_layout.tsx`, UITabBar com liquid glass, distorção e arraste do sistema). A
+  IA fica no círculo à parte pelo `UISearchTab` do `react-native-screens` 4.29+ (o app
+  está no 4.30): no 4.26, o iOS 27.2 a punha dentro da cápsula. O Expo Go traz o 4.26
+  embutido, então ali a IA pode cair na cápsula; confira a barra num build de
+  desenvolvimento ou no TestFlight. A barra flutuante nossa (`FloatNav` em
+  `components/side-nav.tsx`) fica para iPad e dobrável. Ícones em PNG gerados dos nossos
   (`assets/images/tabs/`, claro e escuro, `renderingMode="original"`; a aba selecionada
   troca para `*-on`, o ícone com o nome ao lado, e o rótulo nativo fica oculto), IA na aba de papel
   `search` (o círculo à direita) e desabilitada com `tabPress`. Bares (a antiga Favoritos) é "Seus bares"
