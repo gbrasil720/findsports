@@ -59,14 +59,12 @@ import {
   TextInput
 } from '@/components/text'
 import {
-  ACCENT,
   ACID,
   INK,
   LIVE,
   PALETTE,
   PAPER,
-  type Palette,
-  usePalette
+  type Palette
 } from '@/components/theme'
 import { APP_VERSION, HELP_URL } from '@/lib/env'
 
@@ -1835,13 +1833,8 @@ function BlockError({
   style
 }: Extract<ErrorStateProps, { kind: 'block' }>) {
   const transient = isTransientError(error)
-  // A sombra do iOS não troca sozinha com o tema: vem da paleta.
-  const shadowColor = usePalette().liveShadow
   return (
-    <View
-      accessibilityRole="alert"
-      style={[styles.blockCard, { shadowColor }, style]}
-    >
+    <View accessibilityRole="alert" style={[styles.blockCard, style]}>
       <Icon name="bell" size={24} />
       <View style={{ flex: 1, gap: 2 }}>
         <Text style={[text(14.5, 'Bold', 1.3), { color: FG }]}>
@@ -1878,12 +1871,12 @@ function BlockError({
   )
 }
 
-// 26a (claro) e 26b (escuro): o cartão troca tinta e papel; a sombra é acid no
-// claro e vermelha no escuro.
-const SIGNAL_BG = themed(INK, PAPER)
-const SIGNAL_FG = themed(PAPER, INK)
-const SIGNAL_KICKER = themed(ACID, ACCENT)
-const SIGNAL_LINE = themed('rgba(241,238,230,.3)', 'rgba(18,18,15,.25)')
+// O cartão de tinta do redesign (o "Ao vivo", o convite): tinta nos dois
+// temas, cantos de 26 e a sombra dura só para baixo.
+const SIGNAL_BG = themed(INK, '#1c1c18')
+const SIGNAL_FG = PAPER
+const SIGNAL_KICKER = ACID
+const SIGNAL_LINE = 'rgba(241,238,230,.3)'
 
 /** 26a e 26b: a lista inteira não veio; embaixo, a lista apagada. */
 function SignalLost({
@@ -1895,21 +1888,9 @@ function SignalLost({
   ghosts = true,
   style
 }: Extract<ErrorStateProps, { kind: 'signal' }>) {
-  // A sombra do iOS não troca sozinha com o tema: vem da paleta.
-  const { dark } = usePalette()
   return (
     <View style={[{ gap: 14 }, style]}>
-      <View
-        accessibilityRole="alert"
-        style={[styles.signalCard, { shadowColor: dark ? LIVE : ACID }]}
-      >
-        <Text
-          aria-hidden
-          maxFontSizeMultiplier={1}
-          style={[styles.signalBang, { color: SIGNAL_FG }]}
-        >
-          !
-        </Text>
+      <View accessibilityRole="alert" style={styles.signalCard}>
         <View style={styles.signalKicker}>
           <Icon name="tv" size={30} color={SIGNAL_FG} accent={SIGNAL_KICKER} />
           <Text style={[styles.kicker, { color: SIGNAL_KICKER }]}>
@@ -1942,7 +1923,6 @@ function SignalLost({
             style={({ pressed }) => [
               styles.signalButton,
               styles.signalRetry,
-              { shadowColor: dark ? INK : '#000' },
               pressed && { transform: [{ scale: 0.97 }] }
             ]}
           >
@@ -2329,40 +2309,31 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
     padding: 14,
-    borderRadius: 7,
-    borderWidth: 1,
-    borderColor: LINE,
+    borderRadius: 22,
     backgroundColor: CARD,
+    shadowColor: DROP,
     shadowOpacity: 1,
     shadowRadius: 0,
-    shadowOffset: { width: 5, height: 5 }
+    shadowOffset: { width: 0, height: 3 }
   },
   blockButton: {
-    paddingVertical: 9,
-    paddingHorizontal: 12,
-    borderRadius: 4,
+    height: 36,
+    justifyContent: 'center',
+    paddingHorizontal: 14,
+    borderRadius: 18,
     backgroundColor: FG
   },
   signalCard: {
     gap: 12,
     paddingTop: 18,
     paddingHorizontal: 18,
-    paddingBottom: 16,
-    borderRadius: 7,
+    paddingBottom: 20,
+    borderRadius: 26,
     backgroundColor: SIGNAL_BG,
+    shadowColor: '#000',
     shadowOpacity: 1,
     shadowRadius: 0,
-    shadowOffset: { width: 6, height: 6 }
-  },
-  // O "!" de 120 no canto, quase apagado.
-  signalBang: {
-    position: 'absolute',
-    top: -14,
-    right: 16,
-    fontFamily: 'Anton',
-    fontSize: 120,
-    lineHeight: 181,
-    opacity: 0.07
+    shadowOffset: { width: 0, height: 4 }
   },
   signalKicker: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   kicker: {
@@ -2380,16 +2351,18 @@ const styles = StyleSheet.create({
   signalButtons: { flexDirection: 'row', gap: 10, marginTop: 4 },
   signalButton: {
     flex: 1,
-    height: 46,
-    borderRadius: 4,
+    height: 50,
+    borderRadius: 25,
     alignItems: 'center',
     justifyContent: 'center'
   },
+  // O botão acid do redesign, com a borda verde embaixo.
   signalRetry: {
     backgroundColor: ACID,
+    shadowColor: '#7f9a12',
     shadowOpacity: 1,
     shadowRadius: 0,
-    shadowOffset: { width: 3, height: 3 }
+    shadowOffset: { width: 0, height: 4 }
   },
   signalCode: { borderWidth: 1.5, borderColor: SIGNAL_LINE },
   signalGhost: {
