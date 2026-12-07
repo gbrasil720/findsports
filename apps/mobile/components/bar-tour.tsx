@@ -197,7 +197,7 @@ export function BarTour({
   const palette = usePalette()
   const { width, height } = useWindowDimensions()
   const g = useBarGuide()
-  const ai = useAiButtonCenter()
+  const ai = useAiButtonCenter(true)
   const [index, setIndex] = useState(0)
   const [box, setBox] = useState<Box | null>(null)
   const step = steps[index]

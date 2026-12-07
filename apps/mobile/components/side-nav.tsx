@@ -166,27 +166,32 @@ const FLOAT_WIDTH = BAR.long + AI_GAP + BAR.thick
  * O centro do botão da IA na tela, para o passeio guiado (3b) cercá-lo. Na
  * barra nativa do iOS 26, medido no iPhone 16e (52 pt dos cantos).
  */
-export function useAiButtonCenter() {
+export function useAiButtonCenter(owner = false) {
   const { width, height } = useSafeAreaFrame()
   const insets = useSafeAreaInsets()
   const layout = useLayout()
   if (layout.nav === 'duoRail')
     return {
       x: width - 10 - BAR.thick / 2,
-      y: height - insets.bottom - 24 - BAR.thick / 2
+      y: height - insets.bottom - 24 - BAR.thick / 2,
+      scale: 1
     }
   if (layout.nav === 'rail')
-    return { x: 10 + 42, y: insets.top + 8 + 14 + BAR.thick / 2 }
-  if (layout.nav === 'float') {
+    return { x: 10 + 42, y: insets.top + 8 + 14 + BAR.thick / 2, scale: 1 }
+  // O dono do bar segue na barra nativa no celular (layout de (bar)).
+  if (layout.nav === 'float' && !(owner && layout.kind === 'phone')) {
     // Só o Explorar põe a barra sobre o mapa; o primeiro acesso só aparece nele.
     const left = layout.kind === 'split' ? layout.split + layout.gap : 0
     const mid = (left + width) / 2
+    // A mesma conta do FloatNav: encolhe por baixo, a partir do centro.
+    const scale = Math.min(1, (width - left - 24) / FLOAT_WIDTH)
     return {
-      x: mid + FLOAT_WIDTH / 2 - BAR.thick / 2,
-      y: height - insets.bottom - NAV.float.gap - BAR.thick / 2
+      x: mid + (FLOAT_WIDTH / 2 - BAR.thick / 2) * scale,
+      y: height - insets.bottom - NAV.float.gap - (BAR.thick / 2) * scale,
+      scale
     }
   }
-  return { x: width - 52, y: height - 52 }
+  return { x: width - 52, y: height - 52, scale: 1 }
 }
 
 const centerOf = (index: number, vertical: boolean) =>
