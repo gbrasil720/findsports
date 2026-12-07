@@ -416,9 +416,9 @@ export default function FanTabs() {
           onTab={(tab) =>
             tab === 'explore'
               ? router.navigate('/explore')
-              : withAccount(() =>
-                  tab === 'voce' ? pressYou() : router.navigate(`/${tab}`)
-                )
+              : tab === 'voce'
+                ? pressYou()
+                : withAccount(() => router.navigate(`/${tab}`))
           }
           onAi={() =>
             withAccount(() => router.push('/busca-ia'), {
