@@ -1,4 +1,4 @@
-import { forwardRef, useState } from 'react'
+import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useBlink, type useShake } from '@/components/motion'
@@ -81,8 +81,11 @@ export const CodeBoxes = forwardRef<
             caret: palette.ink
           }
         : THEMED
-  const focus = () =>
-    (ref as { current: TextInput | null } | null)?.current?.focus()
+  // Ref próprio: quem não passa `ref` (a folha de entrar) também refoca ao
+  // tocar nas caixas depois de o teclado fechar.
+  const input = useRef<TextInput>(null)
+  useImperativeHandle(ref, () => input.current as TextInput)
+  const focus = () => input.current?.focus()
   return (
     <Animated.View style={shake.style}>
       <Pressable
@@ -125,7 +128,7 @@ export const CodeBoxes = forwardRef<
           )
         })}
         <TextInput
-          ref={ref}
+          ref={input}
           autoFocus={autoFocus}
           keyboardType="number-pad"
           textContentType="oneTimeCode"
