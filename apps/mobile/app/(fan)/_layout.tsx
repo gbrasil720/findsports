@@ -89,8 +89,7 @@ export default function FanTabs() {
   useEffect(() => {
     if (passeio !== '1' || pathname !== '/explore') return
     setTouring(true)
-    router.setParams({ passeio: undefined })
-  }, [passeio, pathname, router])
+  }, [passeio, pathname])
   // Sem conta (o app abre no Explorar): Bares, Você e a IA levam ao
   // "Entrar", e nada só do torcedor é consultado.
   const fan = useFan()
