@@ -282,8 +282,17 @@ export default function Layout() {
                     animation: 'fade'
                   }}
                 />
-                <Stack.Screen name="meu-codigo" />
-                <Stack.Screen name="contatos" />
+                {/* Abertos também da busca, que é tela cheia: empilhados
+                    num modal, o iOS os mostrava como folha, com a faixa
+                    cinza no topo. */}
+                <Stack.Screen
+                  name="meu-codigo"
+                  options={{ presentation: 'fullScreenModal' }}
+                />
+                <Stack.Screen
+                  name="contatos"
+                  options={{ presentation: 'fullScreenModal' }}
+                />
                 <Stack.Screen name="amigo/[id]" />
                 <Stack.Screen
                   name="convite/[code]"

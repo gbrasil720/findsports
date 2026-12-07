@@ -410,7 +410,14 @@ export default function Teams() {
           </View>
         </View>
       ) : null}
-      {searching && results.data ? (
+      {searching &&
+      results.data &&
+      // Achou o nome exato: não oferece sugerir o que já está na lista.
+      !results.data.some(
+        (team) =>
+          team.name.toLocaleLowerCase('pt-BR') ===
+          query.trim().toLocaleLowerCase('pt-BR')
+      ) ? (
         <Suggest
           key={query}
           name={query}
