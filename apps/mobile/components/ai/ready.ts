@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { appRole } from '@/lib/account-role'
 import { authClient } from '@/lib/auth-client'
 import { trpc } from '@/lib/trpc'
 
@@ -11,7 +12,7 @@ import { trpc } from '@/lib/trpc'
  */
 export function useAiReady() {
   const session = authClient.useSession()
-  const role = session.data?.user.role
+  const role = appRole(session.data?.user.role)
   const config = useQuery(trpc.appConfig.getPublic.queryOptions())
   const status = useQuery({
     ...trpc.ai.status.queryOptions(),

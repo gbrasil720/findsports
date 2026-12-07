@@ -12,6 +12,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { useAccountKind } from '@/lib/account'
+import { appRole } from '@/lib/account-role'
 import { settleAuth } from '@/lib/auth-attempt'
 import {
   authClient,
@@ -109,11 +110,12 @@ export default function Home() {
   if (!session.data && stored) return null
   // Torcedor que ainda não escolheu esportes e distância faz o onboarding.
   const user = session.data?.user
-  if (user?.role === 'fan' && !user.onboardingCompleted)
+  const role = appRole(user?.role)
+  if (role === 'fan' && !user?.onboardingCompleted)
     return <Redirect href="/onboarding" />
   // Com o onboarding feito, o torcedor começa no Explorar. O bar continua
   // nesta tela até o app ter o painel do dono (seções 16 e 17).
-  if (user?.role === 'fan') return <Redirect href="/explore" />
+  if (role === 'fan') return <Redirect href="/explore" />
   // O dono do bar sem bar ainda faz o cadastro (rodada 10, tela 6); com o
   // bar no ar, começa em Hoje na casa.
   if (user?.role === 'pub' && !user.onboardingCompleted)

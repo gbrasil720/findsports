@@ -44,6 +44,7 @@ import {
   publicProcedure,
   router
 } from '../index'
+import { actsAsFan } from '../lib/acts-as-fan'
 import {
   declaredAmenityIds,
   HOUSE_OFFER_AMENITY_ID,
@@ -836,7 +837,7 @@ export const pubsRouter = router({
       // O código do balcão, e com ele a oferta da casa, é do Elite: fora
       // dele, anunciar a oferta seria prometer sem caminho (WEB-131).
       const elite = issuesCounterCode(subscription ?? null, now)
-      const fan = viewer.role === 'fan'
+      const fan = actsAsFan(viewer.role)
       // Só o jogo ao vivo tem "no bar agora" (rodada 8).
       const liveIds = events
         .filter((game) => isEventLive(game, now))
@@ -949,7 +950,7 @@ export const pubsRouter = router({
     .input(z.object({ barId: z.string().min(1).max(64) }))
     .query(async ({ ctx, input }) => {
       const viewer = ctx.session.user
-      if (viewer.role !== 'fan') {
+      if (!actsAsFan(viewer.role)) {
         return { fan: false, favorited: false, games: {} as ViewerGames }
       }
       const now = new Date()

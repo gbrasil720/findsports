@@ -26,6 +26,7 @@ import {
   text,
   useCountdown
 } from '@/components/ui'
+import { appRole } from '@/lib/account-role'
 import { attemptPhase, retryable, settleAuth } from '@/lib/auth-attempt'
 import { authClient, refreshSession } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
@@ -143,7 +144,11 @@ export default function Entrar() {
     // torcedor sem onboarding faz o de 5 passos, como ao abrir o app; com
     // uma ação, ela vem primeiro e o convite curto fica no cartão.
     const withAction = acao?.kind === 'vou' || acao?.kind === 'fav'
-    if (user.role === 'fan' && !user.onboardingCompleted && !withAction)
+    if (
+      appRole(user.role) === 'fan' &&
+      !user.onboardingCompleted &&
+      !withAction
+    )
       router.push('/onboarding')
   }
 
