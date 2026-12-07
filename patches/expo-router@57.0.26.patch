@@ -40,3 +40,17 @@ index 3db5ea4f3106bff3b3bd5799e41914be47ae5052..badc733d4837e4c80586875eed2baa2b
      const linkingContext = react_1.default.useMemo(() => ({ options: linking }), [linking]);
      const unhandledLinkingContext = react_1.default.useMemo(() => ({ lastUnhandledLink, setLastUnhandledLink }), [lastUnhandledLink, setLastUnhandledLink]);
      const onReadyForLinkingHandling = (0, useLatestCallback_1.default)(() => {
+diff --git a/build/native-tabs/NativeTabsView.ios.js b/build/native-tabs/NativeTabsView.ios.js
+index fa77e7d..71555ad 100644
+--- a/build/native-tabs/NativeTabsView.ios.js
++++ b/build/native-tabs/NativeTabsView.ios.js
+@@ -43,6 +43,9 @@ function NativeTabsView(props) {
+             tabBarMinimizeBehavior: minimizeBehavior,
+             tabBarControllerMode,
+             bottomAccessory: bottomAccessoryFn,
++            // iOS 27: a `UISearchTab` only sits apart from the capsule when it is
++            // the bar's prominent tab (or auto-activates search).
++            prominentScreenKey: tabs.find((tab) => tab.options.role === 'search')?.routeKey,
+             ...rawIosProps,
+         }, tabBarHidden: props.hidden, ...rawHostRestProps, navStateRequest: { selectedScreenKey, baseProvenance: provenance }, onTabSelected: onTabSelected, onTabSelectionPrevented: onTabSelectionPrevented, children: children }));
+ }

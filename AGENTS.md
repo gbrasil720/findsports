@@ -1164,7 +1164,8 @@ invente layout que o projeto não tem.
 - **Patch do expo-router** (`patches/expo-router@57.0.26.patch`, WEB-496): o
   `NavigationContainer` do 57 cria a promessa do link inicial na renderização e chamava o
   `setState` mesmo com a renderização descartada ("state update on a component that hasn't
-  mounted yet"); o patch guarda o link até a montagem. Ele vale só para essa versão exata:
+  mounted yet"); o patch guarda o link até a montagem. Ele também põe a aba `role="search"`
+  como `prominentScreenKey` da barra (ver "Abas do torcedor"). Vale só para essa versão exata:
   ao subir o expo-router, refaça com `bunx bun@1.3.1 patch expo-router` ou apague (o 58
   já lê o estado inicial sem promessa).
 - **React próprio:** o app usa o React que o Expo exige (19.2.3), separado do web. Não suba a
@@ -1590,7 +1591,10 @@ invente layout que o projeto não tem.
 - **Abas do torcedor:** no celular a barra é a nativa do iOS 26 (`NativeTabs` em
   `app/(fan)/_layout.tsx`, UITabBar com liquid glass, distorção e arraste do sistema). A
   IA fica no círculo à parte pelo `UISearchTab` do `react-native-screens` 4.29+ (o app
-  está no 4.30): no 4.26, o iOS 27.2 a punha dentro da cápsula. O Expo Go traz o 4.26
+  está no 4.30). No iOS 27 isso só não basta: o `UISearchTab` só sai da cápsula sendo a
+  aba proeminente da barra (`prominentTabIdentifier`), e o patch do expo-router a marca
+  (`prominentScreenKey`); sem ele, o 27.2 a punha junto das outras. O simulador do 27.0
+  às vezes a mostrava à parte sem isso: confira no 27.2. O Expo Go traz o 4.26
   embutido, então ali a IA pode cair na cápsula; confira a barra num build de
   desenvolvimento ou no TestFlight. A barra flutuante nossa (`FloatNav` em
   `components/side-nav.tsx`) fica para iPad e dobrável. Ícones em PNG gerados dos nossos
