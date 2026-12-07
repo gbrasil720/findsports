@@ -1,5 +1,11 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import {
+  forwardRef,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState
+} from 'react'
+import { AppState, Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { useBlink, type useShake } from '@/components/motion'
 import { usePalette } from '@/components/theme'
@@ -39,6 +45,11 @@ const THEMED = {
   glow: ACID,
   digit: FG,
   caret: FG
+}
+
+function refocus(field: TextInput | null) {
+  if (field?.isFocused()) field.blur()
+  field?.focus()
 }
 
 /** O cursor da caixa ativa, piscando. */
@@ -85,7 +96,21 @@ export const CodeBoxes = forwardRef<
   // tocar nas caixas depois de o teclado fechar.
   const input = useRef<TextInput>(null)
   useImperativeHandle(ref, () => input.current as TextInput)
-  const focus = () => input.current?.focus()
+  // Depois de o app voltar do segundo plano o iOS já tirou o teclado, mas o
+  // React Native ainda dá o campo como focado, e `focus()` não faz nada:
+  // tira o foco antes para o pedido chegar ao campo.
+  const focus = () => refocus(input.current)
+  // Na tela que abre com o teclado, voltar ao app o traz de volta.
+  const codeLength = useRef(code.length)
+  codeLength.current = code.length
+  useEffect(() => {
+    if (!autoFocus) return
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active' && codeLength.current < DIGITS)
+        refocus(input.current)
+    })
+    return () => sub.remove()
+  }, [autoFocus])
   return (
     <Animated.View style={shake.style}>
       <Pressable
