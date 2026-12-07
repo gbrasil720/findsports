@@ -13,8 +13,10 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
+import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Mask, Rect } from 'react-native-svg'
 import { MascotStill } from '@/components/ai/mascot'
+import { useLayout } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { useAiButtonCenter } from '@/components/side-nav'
 import { usePalette } from '@/components/theme'
@@ -41,8 +43,11 @@ type Target = string
 // O Explorar pode montar mais de uma vez (a cópia da foto do menu Você):
 // cada montagem guarda a sua `ref`, e o passeio usa a que estiver na tela.
 const targets = new Map<Target, Set<RefObject<View | null>>>()
+// A montagem mais recente é a que está na tela (vinda do onboarding ou das
+// Configurações, a anterior ainda pode estar montada por baixo).
 export const targetOf = (key: Target) =>
-  [...(targets.get(key) ?? [])].find((ref) => ref.current)?.current ?? null
+  [...(targets.get(key) ?? [])].reverse().find((ref) => ref.current)?.current ??
+  null
 
 /** A peça que o passeio pode cercar; devolve a `ref` para pôr nela. */
 export function useTourTarget(key: Target) {
@@ -101,14 +106,14 @@ const STEPS: Step[] = [
     // O Jules se apresenta com nome e papel juntos (WEB-547).
     title: 'Este é o Jules',
     body: 'A IA da Onside. Pergunte do seu jeito: ele acha o jogo, o bar e explica por que escolheu cada um.',
-    radius: 39,
+    radius: 33,
     pad: 0
   },
   {
     target: 'voce',
     title: 'O que é seu fica em Você',
     body: 'Meus jogos, o código do balcão, a carteirinha e as conquistas de cada visita.',
-    radius: 39,
+    radius: 33,
     pad: 0
   }
 ]
@@ -244,34 +249,52 @@ export function Tour({
   const step = STEPS[index] as Step
   const last = index === STEPS.length - 1
 
-  // A barra de abas é nativa e não se mede: o botão da IA vem de onde a
-  // navegação o põe (`useAiButtonCenter`); a aba Você, do desenho (390 x 844).
+  // A barra de abas é nativa e não se mede, e a posição de cada aba muda
+  // com o aparelho e a versão do iOS (a IA ora num círculo à parte, ora na
+  // cápsula): o recorte cerca a barra inteira, que fica sempre no pé.
+  // Fora do celular a barra é nossa e o botão da IA tem posição certa.
+  const insets = useSafeAreaInsets()
+  const layout = useLayout()
   const ai = useAiButtonCenter()
-  const tabBox = (target: 'ia' | 'voce'): Box =>
-    target === 'ia'
-      ? { x: ai.x - 39, y: ai.y - 39, w: 78, h: 78 }
-      : { x: width * 0.518, y: ai.y - 39, w: 96, h: 78 }
+  const tabBox = (): Box => {
+    if (layout.nav !== 'tabs')
+      return { x: ai.x - 39, y: ai.y - 39, w: 78, h: 78 }
+    const bottom = height - Math.max(insets.bottom - 12, 8)
+    return { x: 12, y: bottom - 66, w: width - 24, h: 66 }
+  }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: mede a cada passo e quando a tela muda de tamanho
   useEffect(() => {
-    const measure = () => {
-      const view = targetOf(step.target)
-      // A barra de abas não se mede; a peça da tela que ainda não montou,
-      // espera a próxima medida.
-      if (step.target === 'ia' || step.target === 'voce')
-        return setBox(tabBox(step.target))
-      if (!view) return
+    const place = (next: Box) =>
+      setBox((prev) =>
+        prev &&
+        Math.abs(prev.x - next.x) < 1 &&
+        Math.abs(prev.y - next.y) < 1 &&
+        Math.abs(prev.w - next.w) < 1 &&
+        Math.abs(prev.h - next.h) < 1
+          ? prev
+          : next
+      )
+    const measureKey = (key: Target, fallback?: Target): void => {
+      const view = targetOf(key)
+      if (!view) return void (fallback && measureKey(fallback))
       view.measureInWindow((x, y, w, h) => {
-        // Ainda sem altura (a tela acabou de montar): espera a próxima.
-        if (h < 8) return
+        // Sem altura: a peça ainda não montou, ou está vazia (dia sem
+        // jogo, a fileira de jogos some): vale a de reserva.
+        if (h < 8) return void (fallback && measureKey(fallback))
         // Peça maior que a tela (a folha aberta): o recorte vai até o pé.
-        setBox({ x, y, w, h: Math.min(h, height - y) })
+        place({ x, y, w, h: Math.min(h, height - y) })
       })
     }
+    const measure = () => {
+      if (step.target === 'ia' || step.target === 'voce') return place(tabBox())
+      measureKey(step.target, step.target === 'jogos' ? 'dias' : undefined)
+    }
     measure()
-    // O Explorar ainda carrega os jogos ao abrir: mede de novo quando assenta.
-    const later = [setTimeout(measure, 350), setTimeout(measure, 1200)]
-    return () => later.forEach(clearTimeout)
+    // A tela pode ainda estar chegando (transição, jogos carregando, a
+    // folha assentando): segue medindo enquanto o passo está aberto.
+    const timer = setInterval(measure, 300)
+    return () => clearInterval(timer)
   }, [step.target, width, height])
 
   const close = () => {
