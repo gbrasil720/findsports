@@ -20,7 +20,7 @@ describe('event-noun', () => {
       ...readFileSync(join(import.meta.dir, 'seed/sports.ts'), 'utf8').matchAll(
         /slug: '([^']+)'/g
       )
-    ].map((m) => m[1])
+    ].map((m) => m[1] as string)
     const migrations = readdirSync(join(import.meta.dir, 'migrations'))
       .filter((f) => f.endsWith('.sql'))
       .flatMap((f) => [
@@ -29,7 +29,7 @@ describe('event-noun', () => {
           'utf8'
         ).matchAll(/INSERT INTO "sport"[^;]*VALUES \([^)]*'([a-z0-9-]+)'\)/gi)
       ])
-      .map((m) => m[1])
+      .map((m) => m[1] as string)
     const all = new Set([...catalog, ...seed, ...migrations])
     expect(all.size).toBeGreaterThanOrEqual(7)
     for (const slug of all) expect(Object.keys(EVENT_NOUNS)).toContain(slug)
