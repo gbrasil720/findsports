@@ -401,6 +401,7 @@ export const pubsRouter = router({
     const games = await db.execute<{
       title: string
       starts_at: string
+      sport_slug: string | null
       bars: number
       live: boolean
     }>(sql`
@@ -417,10 +418,12 @@ export const pubsRouter = router({
             championship: sql`e.championship`
           })} AS match_key,
           e.starts_at,
+          s.slug AS sport_slug,
           e.bar_id,
           e.starts_at <= ${utcNowSql()} AND ${eventNotEndedSql('e')} AS live
         FROM event e
         JOIN bar b ON b.id = e.bar_id
+        JOIN sport s ON s.id = e.sport_id
         WHERE b.is_active
           AND e.published_at IS NOT NULL
           AND ${onBrasiliaDaysSql(sql`e.starts_at`, brasiliaTodaySql())}
@@ -428,25 +431,28 @@ export const pubsRouter = router({
       -- Com os times em ordens diferentes, vale o título que mais bares
       -- usaram; no empate, o primeiro na ordem dos códigos (majorityTitle).
       titled AS (
-        SELECT DISTINCT ON (match_key, starts_at) match_key, starts_at, title
+        SELECT DISTINCT ON (match_key, starts_at, sport_slug)
+          match_key, starts_at, sport_slug, title
         FROM (
-          SELECT match_key, starts_at, title, count(DISTINCT bar_id) AS n
-          FROM g GROUP BY match_key, starts_at, title
+          SELECT match_key, starts_at, sport_slug, title,
+            count(DISTINCT bar_id) AS n
+          FROM g GROUP BY match_key, starts_at, sport_slug, title
         ) votes
-        ORDER BY match_key, starts_at, n DESC, title COLLATE "C"
+        ORDER BY match_key, starts_at, sport_slug, n DESC, title COLLATE "C"
       )
-      SELECT t.title, g.starts_at,
+      SELECT t.title, g.starts_at, g.sport_slug,
         count(DISTINCT g.bar_id)::int AS bars, bool_or(g.live) AS live
       FROM g
-      JOIN titled t USING (match_key, starts_at)
-      -- "A × B" e "B × A" no mesmo horário são o mesmo jogo.
-      GROUP BY g.match_key, g.starts_at, t.title
+      JOIN titled t USING (match_key, starts_at, sport_slug)
+      -- "A × B" e "B × A" no mesmo horário são o mesmo jogo, se do mesmo esporte.
+      GROUP BY g.match_key, g.starts_at, g.sport_slug, t.title
       ORDER BY g.starts_at, t.title
       LIMIT ${TODAY_GAMES_LIMIT}
     `)
     return games.rows.map((game) => ({
       title: game.title,
       startsAt: utcIso(game.starts_at),
+      sportSlug: game.sport_slug,
       bars: Number(game.bars),
       live: Boolean(game.live)
     }))
@@ -482,7 +488,8 @@ export const pubsRouter = router({
               title: null,
               barName: row.name,
               neighborhood: row.neighborhood,
-              startsAt: null
+              startsAt: null,
+              sportSlug: null
             }
           : null
       }
@@ -491,6 +498,7 @@ export const pubsRouter = router({
         bar_name: string
         neighborhood: string
         starts_at: string
+        sport_slug: string | null
       }>(sql`
         SELECT
           ${gameTitle({
@@ -498,9 +506,11 @@ export const pubsRouter = router({
             participantFreeText: sql`e.participant_free_text`,
             championship: sql`e.championship`
           })} AS title,
-          b.name AS bar_name, b.neighborhood, e.starts_at
+          b.name AS bar_name, b.neighborhood, e.starts_at,
+          s.slug AS sport_slug
         FROM event e
         JOIN bar b ON b.id = e.bar_id
+        JOIN sport s ON s.id = e.sport_id
         WHERE e.id = ${input.id}
           AND b.is_active
           AND e.published_at IS NOT NULL
@@ -513,7 +523,8 @@ export const pubsRouter = router({
             title: row.title,
             barName: row.bar_name,
             neighborhood: row.neighborhood,
-            startsAt: utcIso(row.starts_at)
+            startsAt: utcIso(row.starts_at),
+            sportSlug: row.sport_slug
           }
         : null
     }),
@@ -1417,16 +1428,22 @@ export const pubsRouter = router({
           ? normalizeAmenityIds(input.amenities)
           : undefined
       })
-      const result = await db.execute<{ day: string; games: number }>(sql`
+      const result = await db.execute<{
+        day: string
+        games: number
+        sports: string[]
+      }>(sql`
         SELECT to_char(${brasiliaDaySql(sql`e.starts_at`)}, 'YYYY-MM-DD') AS day,
           -- O mesmo jogo em vários bares conta uma vez, como na régua.
           count(DISTINCT (e.starts_at, e.sport_id, ${gameMatchKey({
             id: sql`e.id`,
             participantFreeText: sql`e.participant_free_text`,
             championship: sql`e.championship`
-          })}))::int AS games
+          })}))::int AS games,
+          array_agg(DISTINCT s.slug ORDER BY s.slug) AS sports
         FROM event e
         JOIN bar b ON b.id = e.bar_id
+        JOIN sport s ON s.id = e.sport_id
         WHERE b.is_active
           AND e.published_at IS NOT NULL
           AND ST_DWithin(b.geo, ${filtros.origin}, ${filtros.radiusMeters})
@@ -1437,10 +1454,11 @@ export const pubsRouter = router({
           ${filtros.ofertaDoJogo}
         GROUP BY 1
       `)
-      const games = new Map(result.rows.map((row) => [row.day, row.games]))
+      const byDay = new Map(result.rows.map((row) => [row.day, row]))
       return Array.from({ length: 7 }, (_, i) => {
         const day = brasiliaDay(now, i)
-        return { day, games: games.get(day) ?? 0 }
+        const row = byDay.get(day)
+        return { day, games: row?.games ?? 0, sports: row?.sports ?? [] }
       })
     }),
 
