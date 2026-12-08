@@ -620,7 +620,9 @@ export function NoGamesBlock({
   onLayout?: (height: number) => void
 }) {
   const palette = usePalette()
-  const widen = wider !== null && gain !== 0
+  // Sem jogo nem no raio maior, o "Ampliar" fica, sem o número: sumir com
+  // ele deixava a pessoa sem como aumentar o raio (TestFlight 12).
+  const widen = wider !== null
   return (
     <View
       onLayout={(e) => onLayout?.(e.nativeEvent.layout.height)}

@@ -36,8 +36,12 @@ import { trpc } from '@/lib/trpc'
  * "Ordenar" (a 19e). Cada filtro tem o alfinete, que fixa ou tira do topo.
  * "Só bares com jogo publicado" fica no alto porque muda tudo embaixo, e
  * nasce desligado (mostrar os bares sem jogo foi decisão do dono, 21/10/2026).
- * A distância não está aqui: é o chip "Até N km" do Explorar.
+ * "Distância" troca o raio da busca só no Explorar (o do perfil fica nas
+ * Configurações): o chip "Até N km" abre esta folha.
  */
+
+/** Os raios da folha; o do perfil, se for outro, entra na ordem. */
+const RADII = [1, 3, 5, 10, 20]
 
 export default function FiltersSheet() {
   const router = useRouter()
@@ -278,6 +282,49 @@ export default function FiltersSheet() {
                 </ScalePress>
               )
             })}
+          </View>
+        </Group>
+
+        <Group title="Distância">
+          <View style={styles.days}>
+            {[...new Set([...RADII, radiusKm])]
+              .sort((a, b) => a - b)
+              .map((km) => {
+                const on = radiusKm === km
+                return (
+                  <ScalePress
+                    key={km}
+                    containerStyle={{ flex: 1 }}
+                    accessibilityRole="button"
+                    accessibilityLabel={`Até ${km} km`}
+                    accessibilityState={{ selected: on }}
+                    onPress={() => {
+                      haptic.select()
+                      setDraft({ ...draft, radius: km })
+                    }}
+                    style={[
+                      styles.day,
+                      styles.radius,
+                      on
+                        ? { backgroundColor: palette.ink, shadowColor: '#000' }
+                        : {
+                            backgroundColor: palette.card,
+                            shadowColor: palette.drop
+                          }
+                    ]}
+                  >
+                    <Text
+                      numberOfLines={1}
+                      style={[
+                        text(14, 'Bold', 1.2),
+                        { color: on ? palette.bg : palette.ink }
+                      ]}
+                    >
+                      {km} km
+                    </Text>
+                  </ScalePress>
+                )
+              })}
           </View>
         </Group>
 
@@ -583,6 +630,7 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }
   },
+  radius: { alignItems: 'center', paddingHorizontal: 4, paddingVertical: 13 },
   mono: { fontFamily: 'GeistMono-SemiBold', fontSize: 11 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: {
