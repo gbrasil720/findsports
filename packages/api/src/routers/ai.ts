@@ -384,8 +384,8 @@ async function talk(
 const CALL_FAILURES: Record<'not_friends' | 'duplicate' | 'past_game', string> =
   {
     not_friends: 'Vocês não são amigos na Onside.',
-    duplicate: 'Você já chamou essa pessoa para este jogo.',
-    past_game: 'Esse jogo já começou.'
+    duplicate: 'Você já chamou essa pessoa.',
+    past_game: 'Já começou.'
   }
 
 /**

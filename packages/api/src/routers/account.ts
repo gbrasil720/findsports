@@ -64,7 +64,7 @@ export function createDataExportEmail(input: {
   const contents =
     input.role === 'pub'
       ? 'Ele traz a conta, o bar, o plano e os jogos cadastrados. De torcedor não vem nada, nem quem marcou presença.'
-      : 'Ele traz a conta, as preferências, os bares salvos, os jogos, as avaliações, os amigos e as conquistas. De outra pessoa, só o nome e o @ de quem é seu amigo.'
+      : 'Ele traz a conta, as preferências, os bares salvos, a agenda, as avaliações, os amigos e as conquistas. De outra pessoa, só o nome e o @ de quem é seu amigo.'
   const template = createOnsideEmailTemplate({
     heading: 'Seus dados',
     headingAccent: 'na Onside',

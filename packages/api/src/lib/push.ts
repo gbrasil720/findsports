@@ -1,4 +1,5 @@
 import { db, inArray, sql } from '@findsports_oficial/db'
+import { eventWords, yourEvent } from '@findsports_oficial/db/event-noun'
 import {
   BRASILIA_TIME_ZONE,
   brasiliaDay
@@ -134,6 +135,12 @@ const title = gameTitle({
   championship: sql`e.championship`
 })
 
+/** "pro jogo", "pra corrida", "pra luta". */
+function toEvent(sport: string | null) {
+  const w = eventWords(sport)
+  return `${w.female ? 'pra' : 'pro'} ${w.one}`
+}
+
 /** Lê o chamado com quem chamou, quem foi chamado, o jogo e o bar. */
 async function readCall(callId: string) {
   const rows = await db.execute<
@@ -143,10 +150,12 @@ async function readCall(callId: string) {
       to_user_id: string
       to_name: string
       bar_id: string
+      sport_slug: string | null
     }
   >(sql`
     SELECT c.from_user_id, f.name AS from_name, c.to_user_id, t.name AS to_name,
-      ${title} AS title, b.id AS bar_id, b.name AS bar_name, e.starts_at
+      ${title} AS title, b.id AS bar_id, b.name AS bar_name, e.starts_at,
+      (SELECT s.slug FROM sport s WHERE s.id = e.sport_id) AS sport_slug
     FROM friend_call c
     JOIN "user" f ON f.id = c.from_user_id
     JOIN "user" t ON t.id = c.to_user_id
@@ -165,7 +174,7 @@ export async function pushFriendCall(callId: string) {
   const call = await readCall(callId)
   if (!call) return 0
   return sendPushQuietly([call.to_user_id], {
-    title: `${call.from_name} te chamou pro jogo`,
+    title: `${call.from_name} te chamou ${toEvent(call.sport_slug)}`,
     body: gameLine(call),
     data: { url: '/avisos', type: 'friend_call', callId, barId: call.bar_id },
     categoryId: 'friend_call'
@@ -196,7 +205,7 @@ export async function pushCallAccepted(callId: string) {
 export async function pushDueReminders(now?: Date) {
   if (process.env.PUSH_ENABLED !== '1') return { due: 0, sent: 0 }
   const due = await db.execute<
-    GameRow & { user_id: string; bar_id: string }
+    GameRow & { user_id: string; bar_id: string; sport_slug: string | null }
   >(sql`
     UPDATE game_reminder r SET pushed_at = now()
     FROM event e
@@ -208,12 +217,13 @@ export async function pushDueReminders(now?: Date) {
       AND e.starts_at > ${utcNowSql(now)}
       AND e.starts_at - r.remind_before_minutes * interval '1 minute' <= ${utcNowSql(now)}
       AND r.created_at < (e.starts_at - r.remind_before_minutes * interval '1 minute') AT TIME ZONE 'UTC'
-    RETURNING r.user_id, ${title} AS title, b.id AS bar_id, b.name AS bar_name, e.starts_at
+    RETURNING r.user_id, ${title} AS title, b.id AS bar_id, b.name AS bar_name, e.starts_at,
+      (SELECT s.slug FROM sport s WHERE s.id = e.sport_id) AS sport_slug
   `)
   let sent = 0
   for (const row of due.rows)
     sent += await sendPushQuietly([row.user_id], {
-      title: 'Seu jogo está chegando',
+      title: `${yourEvent(row.sport_slug)} está chegando`,
       body: gameLine(row),
       data: { url: `/bar/${row.bar_id}`, type: 'reminder' }
     })

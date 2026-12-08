@@ -37,7 +37,10 @@ export async function createFriendCall(input: {
     return { ok: false, reason: 'not_friends' }
   const found = await attendableGame(eventId)
   if (found.ok ? found.game.barId !== barId : found.reason === 'not_found')
-    throw new TRPCError({ code: 'NOT_FOUND', message: 'Jogo não encontrado.' })
+    throw new TRPCError({
+      code: 'NOT_FOUND',
+      message: 'Não está mais na agenda.'
+    })
   if (!found.ok) return { ok: false, reason: 'past_game' }
   // Lista desligada (WEB-437): o "Vou também" não teria como marcar.
   if (!found.game.attendanceEnabled) throw closedListError()

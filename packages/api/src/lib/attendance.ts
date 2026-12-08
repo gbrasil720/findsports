@@ -108,7 +108,7 @@ export async function attendableGame(
 export const closedListError = () =>
   new TRPCError({
     code: 'PRECONDITION_FAILED',
-    message: 'O bar não abriu a lista de quem vai neste jogo.'
+    message: 'O bar não abriu a lista de quem vai desta vez.'
   })
 
 /**
@@ -137,10 +137,13 @@ export async function setAttendance(
   const found = await attendableGame(eventId, now, tx)
   if (!found.ok) {
     throw found.reason === 'not_found'
-      ? new TRPCError({ code: 'NOT_FOUND', message: 'Jogo não encontrado.' })
+      ? new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Não está mais na agenda.'
+        })
       : new TRPCError({
           code: 'PRECONDITION_FAILED',
-          message: 'Este jogo já começou.'
+          message: 'Já começou: não dá mais para marcar.'
         })
   }
   const { game } = found

@@ -1,6 +1,11 @@
 import { db, sql } from '@findsports_oficial/db'
 import { fold } from '@findsports_oficial/db/catalog/fold'
 import {
+  eventCount,
+  eventNoun,
+  eventWords
+} from '@findsports_oficial/db/event-noun'
+import {
   BRASILIA_TIME_ZONE,
   brasiliaDay,
   isEventLive
@@ -181,7 +186,7 @@ export const RESPOND_TOOL = fn(
 export const READ_TOOLS = [
   fn(
     'buscar_bares',
-    'Bares no ar com jogo marcado, perto do torcedor (ou da cidade pedida), com filtros. Devolve até 8.',
+    'Bares no ar com algo marcado (jogo, corrida, luta), perto do torcedor (ou da cidade pedida), com filtros. Devolve até 8.',
     {
       times: {
         type: 'array',
@@ -189,7 +194,7 @@ export const READ_TOOLS = [
         description: 'Nomes oficiais curtos dos times (ex.: "Corinthians").'
       },
       campeonato: { type: 'string' },
-      data: { type: 'string', description: 'AAAA-MM-DD, dia do jogo.' },
+      data: { type: 'string', description: 'AAAA-MM-DD, dia do evento.' },
       caracteristicas: {
         type: 'array',
         items: { type: 'string', enum: Object.keys(AMENITY_TERMS) },
@@ -211,13 +216,16 @@ export const READ_TOOLS = [
   ),
   fn(
     'dias_com_jogo',
-    'Quantos jogos há em cada um dos próximos 7 dias, perto do torcedor.',
+    'Quantos eventos (jogos, corridas, lutas) há em cada um dos próximos 7 dias, perto do torcedor, e de quais esportes.',
     { raio_km: { type: 'integer', minimum: 1, maximum: 50 } }
   ),
-  fn('jogos_de_hoje', 'Os jogos de hoje nos bares da Onside (sem os bares).'),
+  fn(
+    'jogos_de_hoje',
+    'O que passa hoje nos bares da Onside (jogos, corridas, lutas; sem os bares).'
+  ),
   fn(
     'ver_bar',
-    'Detalhes de um bar devolvido por buscar_bares: jogos, oferta, características.',
+    'Detalhes de um bar devolvido por buscar_bares: o que ele vai passar, oferta, características.',
     { id: { type: 'string' } },
     ['id']
   ),
@@ -274,14 +282,14 @@ export const PROPOSAL_TOOLS = [
 
 /** O nome que a tela mostra no cartão da ferramenta (Tool, 24b). */
 const TOOL_LABEL: Record<string, string> = {
-  buscar_bares: 'Bares com jogo',
-  dias_com_jogo: 'Dias com jogo',
-  jogos_de_hoje: 'Jogos de hoje',
+  buscar_bares: 'Bares que vão passar',
+  dias_com_jogo: 'Agenda da semana',
+  jogos_de_hoje: 'O que passa hoje',
   ver_bar: 'Página do bar',
   buscar_times: 'Times',
   buscar_cidades: 'Cidades',
   marcar_vou_assistir: 'Marcar presença',
-  lembrar: 'Lembrar do jogo'
+  lembrar: 'Lembrar'
 }
 
 /** Ferramentas que não contam como busca no "Pensou por 4 s · 2 buscas". */
@@ -588,7 +596,7 @@ async function searchBars(
         : null
   const radiusKm = radius(args.raio_km, ctx.radiusKm)
   const asksGame = strs(args.times).length > 0 || !!str(args.campeonato)
-  report.label = asksGame ? 'Bares com o jogo' : 'Bares com jogo'
+  report.label = 'Bares que vão passar'
   const askedHood = str(args.bairro)
   const neighborhood =
     askedHood && !nearOnly(ctx.message, askedHood) ? askedHood : null
@@ -662,14 +670,16 @@ async function searchBars(
   }
   const game = asksGame ? page.bars.find((b) => b.nextEvent)?.nextEvent : null
   if (game) {
+    const w = eventWords(game.sport?.slug)
+    report.label = `Bares com ${w.the} ${w.one}`
     step(ctx, {
       id: 'game',
-      label: 'Achei o jogo',
+      label: `Achei ${w.the} ${w.one}`,
       state: 'done',
       detail: gameDetail(game)
     })
     report.params = [
-      ['jogo', `${gameTitle(game)} · ${hour(game.startsAt)}`] as [
+      [w.one, `${gameTitle(game)} · ${hour(game.startsAt)}`] as [
         string,
         string
       ],
@@ -820,6 +830,7 @@ async function searchBars(
       jogo: b.nextEvent
         ? {
             titulo: gameTitle(b.nextEvent),
+            tipo: eventNoun(b.nextEvent.sport?.slug).one,
             campeonato: b.nextEvent.championship,
             inicio: brt(b.nextEvent.startsAt)
           }
@@ -933,9 +944,9 @@ async function propose(
   const future = b.events.filter((e) => new Date(e.startsAt) > ctx.now)
   const game = wanted ? future.find((e) => sameGame(wanted, e)) : future[0]
   if (wanted && !game) {
-    report.output = 'Jogo não marcado aqui'
+    report.output = 'Não está na agenda deste bar'
     return data({
-      erro: 'Esse jogo não está marcado nesse bar.',
+      erro: 'Isso não está marcado nesse bar.',
       bar: quoted(b.name),
       jogos: future
         .slice(0, 5)
@@ -943,16 +954,17 @@ async function propose(
     })
   }
   if (!game) {
-    report.output = 'Sem jogo marcado'
+    report.output = 'Sem nada marcado'
     return data({
-      erro: 'Este bar não tem jogo marcado que ainda não começou.',
+      erro: 'Este bar não tem nada marcado que ainda não começou.',
       bar: quoted(b.name)
     })
   }
   const title = gameTitle(game)
+  const w = eventWords(game.sport.slug)
   step(ctx, {
     id: 'game',
-    label: 'Achei o jogo',
+    label: `Achei ${w.the} ${w.one}`,
     state: 'done',
     detail: gameDetail(game)
   })
@@ -980,14 +992,14 @@ async function propose(
   report.state = 'wait'
   report.params = [
     ['bar', b.name],
-    ['jogo', `${title} · ${hour(game.startsAt)}`],
+    [w.one, `${title} · ${hour(game.startsAt)}`],
     ...(friend ? [['chamar', friend.name] as [string, string]] : [])
   ]
   return data({
     proposta:
       'Mostrada ao torcedor, esperando ele tocar em Confirmar. Nada foi marcado ainda: não diga que marcou, chamou ou lembrou.',
     bar: quoted(b.name),
-    jogo: { titulo: title, inicio: brt(game.startsAt) },
+    jogo: { titulo: title, tipo: w.one, inicio: brt(game.startsAt) },
     amigo: friend ? quoted(friend.name) : null,
     amigo_nao_encontrado: asked && !friend ? quoted(asked) : null,
     chamar_ignorado:
@@ -1020,7 +1032,7 @@ async function execute(
     }
     case 'jogos_de_hoje': {
       const games = await ctx.caller.todayGames()
-      report.output = `${games.length} ${games.length === 1 ? 'jogo' : 'jogos'} hoje`
+      report.output = `${eventCount(games.map((g) => g.sportSlug))} hoje`
       return data(games)
     }
     case 'ver_bar': {
@@ -1042,6 +1054,7 @@ async function execute(
         // A oferta é do jogo (WEB-422): a dele, a padrão do bar ou nenhuma.
         jogos: b.events.slice(0, 5).map((e) => ({
           titulo: gameTitle(e),
+          tipo: eventNoun(e.sport?.slug).one,
           inicio: brt(e.startsAt),
           oferta_da_casa: quoted(e.houseOffer)
         }))

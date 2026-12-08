@@ -733,7 +733,7 @@ integrationTest(
       )
       expect(refused.code).toBe('PRECONDITION_FAILED')
       expect(refused.message).toBe(
-        'O bar não abriu a lista de quem vai neste jogo.'
+        'O bar não abriu a lista de quem vai desta vez.'
       )
       expect(await ctx.presences(future)).toHaveLength(1)
       expect(await attendanceOf(1)).toBeNull()
