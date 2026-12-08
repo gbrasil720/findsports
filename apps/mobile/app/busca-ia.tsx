@@ -971,151 +971,165 @@ export default function AiSearch() {
         <View style={{ height: dockHeight + 16 }} />
       </ScrollView>
 
-      {sheet ? (
-        <View
-          style={[styles.top, { backgroundColor: palette.sheetBg }]}
-          onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}
-        >
-          <AiHeader
-            status={subtitle}
-            busy={spinning}
-            quiet={!!blocked || off}
-            down={asleep}
-            palette={palette}
-            onHistory={asleep ? undefined : () => setHistory(true)}
-            onClose={() => router.back()}
-          />
-        </View>
-      ) : (
-        <View
-          style={[
-            styles.top,
-            {
-              // Em tela cheia não há mapa atrás: o cabeçalho é opaco.
-              backgroundColor: palette.sheet,
-              paddingTop:
-                layout.kind === 'table' ? 14 : insets.top + (topBar ? 20 : 18),
-              paddingBottom: topBar ? 14 : 0,
-              paddingHorizontal: pad
-            }
-          ]}
-          onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}
-        >
-          {topBar ? (
-            <AiTopBar
+      {/* O resto por cima do ScrollView numa camada só: a folha nativa do
+          iOS 26 espera no máximo dois filhos ao lado do ScrollView. */}
+      <View
+        collapsable={false}
+        pointerEvents="box-none"
+        style={StyleSheet.absoluteFill}
+      >
+        {sheet ? (
+          <View
+            style={[styles.top, { backgroundColor: palette.sheetBg }]}
+            onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}
+          >
+            <AiHeader
+              status={subtitle}
+              busy={spinning}
+              quiet={!!blocked || off}
+              down={asleep}
               palette={palette}
-              onBack={rail ? undefined : () => router.back()}
-              onNew={newConversation}
+              onHistory={asleep ? undefined : () => setHistory(true)}
+              onClose={() => router.back()}
+            />
+          </View>
+        ) : (
+          <View
+            style={[
+              styles.top,
+              {
+                // Em tela cheia não há mapa atrás: o cabeçalho é opaco.
+                backgroundColor: palette.sheet,
+                paddingTop:
+                  layout.kind === 'table'
+                    ? 14
+                    : insets.top + (topBar ? 20 : 18),
+                paddingBottom: topBar ? 14 : 0,
+                paddingHorizontal: pad
+              }
+            ]}
+            onLayout={(e) => setHeadHeight(e.nativeEvent.layout.height)}
+          >
+            {topBar ? (
+              <AiTopBar
+                palette={palette}
+                onBack={rail ? undefined : () => router.back()}
+                onNew={newConversation}
+              />
+            ) : null}
+          </View>
+        )}
+        <Animated.View
+          style={[
+            styles.dock,
+            footer,
+            sheet ? null : { paddingHorizontal: dockPad },
+            // Até o início se medir, o campo não aparece no pé e pula.
+            placed ? null : { opacity: 0 }
+          ]}
+          onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
+        >
+          {/* Borda de rolagem: a conversa some aos poucos sob o rodapé. */}
+          <LinearGradient
+            pointerEvents="none"
+            colors={[`${palette.sheet}00`, palette.sheet]}
+            locations={[0, 0.3]}
+            style={StyleSheet.absoluteFill}
+          />
+          {/* A taça fica presa acima do campo durante a conversa: no meio dela,
+            a rolagem até o fim a tirava da tela assim que o texto chegava. */}
+          {turns.length ? (
+            <Mascot
+              state={mascot}
+              palette={palette}
+              style={styles.mascotDock}
             />
           ) : null}
-        </View>
-      )}
-      <Animated.View
-        style={[
-          styles.dock,
-          footer,
-          sheet ? null : { paddingHorizontal: dockPad },
-          // Até o início se medir, o campo não aparece no pé e pula.
-          placed ? null : { opacity: 0 }
-        ]}
-        onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
-      >
-        {/* Borda de rolagem: a conversa some aos poucos sob o rodapé. */}
-        <LinearGradient
-          pointerEvents="none"
-          colors={[`${palette.sheet}00`, palette.sheet]}
-          locations={[0, 0.3]}
-          style={StyleSheet.absoluteFill}
-        />
-        {/* A taça fica presa acima do campo durante a conversa: no meio dela,
-            a rolagem até o fim a tirava da tela assim que o texto chegava. */}
-        {turns.length ? (
-          <Mascot state={mascot} palette={palette} style={styles.mascotDock} />
-        ) : null}
-        {asleep ? (
-          <AsleepAction
-            onPress={() => {
-              router.back()
-              router.push('/busca')
-            }}
-          />
-        ) : checking ? null : blocked || off ? (
-          <View style={styles.pills}>
-            <Chip
-              label="Abrir a busca"
-              icon="search"
-              on={false}
+          {asleep ? (
+            <AsleepAction
               onPress={() => {
                 router.back()
                 router.push('/busca')
               }}
             />
-          </View>
-        ) : null}
-        {checking || asleep ? null : (
-          <PromptInput
-            inputRef={input}
-            draft={draft}
-            onDraft={setDraft}
-            placeholder={placeholder}
-            busy={busy}
-            editable={!blocked && !(off && !last)}
-            // As pílulas valem no início e na conversa: o contexto segue.
-            pills={pills}
-            sendEmpty={!turns.length && !blocked}
-            palette={palette}
-            onSend={() =>
-              send(
-                draft.trim() || turns.length
-                  ? undefined
-                  : examples[example % examples.length]
-              )
-            }
-            onStop={stop}
-          />
-        )}
-        {/* Digitando, a linha some sem sair do lugar: o campo não pula. */}
-        {starting && !checking && !blocked && !convo && recents[0] ? (
-          <View
-            pointerEvents={draft ? 'none' : 'auto'}
-            style={{ opacity: draft ? 0 : 1 }}
-          >
-            <Resume
-              recent={recents[0]}
-              now={now}
+          ) : checking ? null : blocked || off ? (
+            <View style={styles.pills}>
+              <Chip
+                label="Abrir a busca"
+                icon="search"
+                on={false}
+                onPress={() => {
+                  router.back()
+                  router.push('/busca')
+                }}
+              />
+            </View>
+          ) : null}
+          {checking || asleep ? null : (
+            <PromptInput
+              inputRef={input}
+              draft={draft}
+              onDraft={setDraft}
+              placeholder={placeholder}
+              busy={busy}
+              editable={!blocked && !(off && !last)}
+              // As pílulas valem no início e na conversa: o contexto segue.
+              pills={pills}
+              sendEmpty={!turns.length && !blocked}
               palette={palette}
-              onPress={() => recents[0] && reopen(recents[0])}
+              onSend={() =>
+                send(
+                  draft.trim() || turns.length
+                    ? undefined
+                    : examples[example % examples.length]
+                )
+              }
+              onStop={stop}
             />
-          </View>
-        ) : null}
-      </Animated.View>
-      {/* A lista do tablet numa folha, com o "+" de conversa nova dentro. */}
-      <Modal
-        visible={history}
-        animationType="slide"
-        presentationStyle="pageSheet"
-        onRequestClose={() => setHistory(false)}
-      >
-        <Conversations
-          recents={recents}
-          current={conversation.id}
-          now={now}
-          palette={palette}
-          top={22}
-          inSheet
-          onClose={() => setHistory(false)}
-          onOpen={(r) => {
-            setHistory(false)
-            reopen(r)
-          }}
-          onNew={() => {
-            setHistory(false)
-            newConversation()
-          }}
-          onAsk={askNew}
-          onDelete={forget}
-        />
-      </Modal>
+          )}
+          {/* Digitando, a linha some sem sair do lugar: o campo não pula. */}
+          {starting && !checking && !blocked && !convo && recents[0] ? (
+            <View
+              pointerEvents={draft ? 'none' : 'auto'}
+              style={{ opacity: draft ? 0 : 1 }}
+            >
+              <Resume
+                recent={recents[0]}
+                now={now}
+                palette={palette}
+                onPress={() => recents[0] && reopen(recents[0])}
+              />
+            </View>
+          ) : null}
+        </Animated.View>
+        {/* A lista do tablet numa folha, com o "+" de conversa nova dentro. */}
+        <Modal
+          visible={history}
+          animationType="slide"
+          presentationStyle="pageSheet"
+          onRequestClose={() => setHistory(false)}
+        >
+          <Conversations
+            recents={recents}
+            current={conversation.id}
+            now={now}
+            palette={palette}
+            top={22}
+            inSheet
+            onClose={() => setHistory(false)}
+            onOpen={(r) => {
+              setHistory(false)
+              reopen(r)
+            }}
+            onNew={() => {
+              setHistory(false)
+              newConversation()
+            }}
+            onAsk={askNew}
+            onDelete={forget}
+          />
+        </Modal>
+      </View>
     </>
   )
   if (sheet) return chat
