@@ -32,15 +32,9 @@ export const BRAND_DEFINITION =
  */
 export const LANDING_COPY = {
   primaryCta: 'Ver o que passa hoje',
-  proof: [
-    'Grátis para torcedores',
-    'Sem e-mails promocionais',
-    'Grade confirmada pelos bares'
-  ],
   hero: {
     body: BRAND_DEFINITION,
-    ctaLead:
-      'Acesse gratuitamente pelo navegador, sem baixar nada, e encontre o bar perfeito para assistir ao que você quer ver'
+    fine: 'Grátis, no navegador, sem conta para olhar.'
   },
   problem: {
     kicker: 'O problema',

@@ -1,9 +1,8 @@
-import { ONBOARDING_TRIAL } from '@findsports_oficial/api/lib/plan-limits'
 /** biome-ignore-all lint/performance/noImgElement: telas e fotos estáticas de public/landing/v3, com width e height. */
-import { eventCount } from '@findsports_oficial/db/event-noun'
-import { brasiliaDay, getEventEnd } from '@findsports_oficial/db/event-window'
+import { ONBOARDING_TRIAL } from '@findsports_oficial/api/lib/plan-limits'
+import { getEventEnd } from '@findsports_oficial/db/event-window'
 import { useQuery } from '@tanstack/react-query'
-import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useTRPC } from '@/utils/trpc'
 import {
   DEFINITION_POINTS,
@@ -30,7 +29,6 @@ import {
 import { startLeds } from './led'
 import {
   BAR_SIGNUP_HREF,
-  type Cta,
   SiteFooter,
   SiteNav,
   usePrimaryCta
@@ -41,12 +39,10 @@ import {
  * com a copy do site atual (pedido do marketing, 05/11/2026; artifact
  * BDRkPQGG2C6DzF54zViB8C). Sistema visual em `DESIGN.md`. O texto vem de
  * `onside-landing-content.ts`, o mesmo do JSON-LD. O CSS é o do protótipo,
- * preso a `.lp3` (`landing-v3.css`), mais o do design (`landing-v3-site.css`). Os jogos do letreiro e do
- * exemplo do hero são os de hoje (`pubs.todayGames`). O hero tem dois caminhos
- * (B3 do canvas S4PzzkRwGY8kdMo2JD6bDy, 10/11/2026): o de verdade, em acid,
- * abre o Explorar; o exemplo, em papel, mostra bares fictícios e assume isso
- * antes do clique, porque a busca de antes parecia de verdade e o pessoal
- * travava nela.
+ * preso a `.lp3` (`landing-v3.css`), mais o do design (`landing-v3-site.css`).
+ * Os jogos do letreiro são os de hoje (`pubs.todayGames`). O hero tem uma
+ * entrada só, que abre o Explorar, e a do bar ao lado (dono, 08/12/2026: o
+ * exemplo com bares fictícios ocupava a primeira tela).
  */
 
 /** O título do problema em dois tons: o que os outros são, e o que não mostram. */
@@ -56,39 +52,12 @@ const PROBLEM_TITLE = [
   LANDING_COPY.problem.title.slice(PROBLEM_SPLIT)
 ]
 
-/**
- * `key` e `bars` só nos jogos de hoje: a chave é a da régua do Explorar
- * (`<startsAt>|<chave do jogo>`, o `?jogo=`) e `bars` é em quantos bares
- * ele passa.
- */
+/** Os jogos de hoje, para o letreiro. */
 type Game = {
   title: string
   time: string
   live: boolean
-  key?: string
-  bars?: number
-  sportSlug?: string | null
 }
-
-/**
- * Com menos de `MIN_REAL_GAMES` jogos publicados hoje, o exemplo usa estes:
- * um ou dois jogos de verdade deixavam o exemplo pobre (dono, 10/11/2026).
- */
-const MIN_REAL_GAMES = 3
-
-/** Os jogos da demonstração. */
-const EXAMPLE_GAMES: Game[] = [
-  { title: 'Corinthians × Palmeiras', time: '21:30', live: false },
-  { title: 'Lakers × Celtics', time: '22:00', live: false },
-  { title: 'Flamengo × Fluminense', time: '19:00', live: false },
-  { title: 'GP de São Paulo · Fórmula 1', time: '14:00', live: false }
-]
-
-const EXAMPLE_BARS = [
-  ['Bar do Zé', 'BZ', '3 telões · som ligado · oferta da casa'],
-  ['Arquibancada Bar', 'AB', 'telão · área externa · Pix'],
-  ['Casa da Torcida', 'CT', 'projetor · cozinha até tarde']
-] as const
 
 const SPORTS = [
   'Futebol',
@@ -166,10 +135,7 @@ function useTodayGames(): Game[] {
         {
           title: g.title,
           time: brasiliaTime.format(start),
-          live: now >= start.getTime(),
-          key: g.key,
-          bars: g.bars,
-          sportSlug: g.sportSlug
+          live: now >= start.getTime()
         }
       ]
     })
@@ -257,133 +223,11 @@ const STEP_EXTRAS = [
 
 const OCCASION_ICONS = [Beer, Tv, People] as const
 
-type Result = { game: Game; where: string }
-
-const plural = (n: number, um: string, varios: string) =>
-  `${n} ${n === 1 ? um : varios}`
-
-/**
- * O exemplo, assumido: bares fictícios com o selo, e logo abaixo o caminho de
- * verdade. Com jogo de hoje, quantos bares o passam e o Explorar já nele; com
- * a lista de exemplo, os jogos de hoje que houver (`todayCount`), senão a grade
- * de amanhã (`?dia=`; a régua do Explorar mostra os dias seguintes).
- */
-function Results({
-  result,
-  cta,
-  todaySports
-}: {
-  result: Result
-  cta: Cta
-  /** Os esportes dos jogos de hoje, para "3 jogos" ou "5 na tela". */
-  todaySports: (string | null)[]
-}) {
-  const { game } = result
-  const real = game.key && game.bars ? game : null
-  const todayCount = todaySports.length
-  return (
-    <>
-      <div className="results">
-        <header>
-          <b>Assim aparece na Onside</b>
-          <span className="ex">Exemplo</span>
-        </header>
-        <p className="hp-sub">
-          {game.title} · perto de {result.where}
-        </p>
-        {EXAMPLE_BARS.map(([name, initials, meta], i) => (
-          <div
-            key={name}
-            className="rbar"
-            style={{ animationDelay: `${0.08 + i * 0.07}s` }}
-          >
-            <span className="thumb">{initials}</span>
-            <span>
-              <b>{name}</b>
-              <small>{meta}</small>
-            </span>
-            <span className="t">
-              {game.live ? (
-                <span style={{ color: '#e8320c' }}>AO VIVO</span>
-              ) : (
-                game.time
-              )}
-              <small>{game.live ? 'agora' : 'hoje'}</small>
-            </span>
-          </div>
-        ))}
-        <footer>
-          Esses bares não existem. Os de verdade estão logo abaixo.
-        </footer>
-      </div>
-      <div className="path real hp-next">
-        {real ? (
-          <>
-            <p className="hp-t">Agora com os bares de verdade</p>
-            <p className="hp-txt">
-              {real.title} passa em{' '}
-              <b>{plural(real.bars ?? 0, 'bar', 'bares')}</b> na Onside hoje.
-            </p>
-            <a
-              className="btn btn-ink"
-              href={`/dashboard?jogo=${encodeURIComponent(real.key ?? '')}`}
-              data-cta="results_game"
-            >
-              Ver onde passa perto de você
-              <Arrow />
-            </a>
-          </>
-        ) : (
-          <>
-            <p className="hp-t">
-              {todayCount
-                ? `Hoje tem ${eventCount(todaySports)} na Onside`
-                : 'Hoje ainda não tem nada publicado'}
-            </p>
-            <p className="hp-txt">
-              {todayCount
-                ? 'Veja onde passa e quais bares estão perto de você.'
-                : 'Os bares publicam a grade ao longo do dia. Veja o que já está marcado para os próximos dias.'}
-            </p>
-            <a
-              className="btn btn-ink"
-              href={
-                todayCount
-                  ? cta.href
-                  : `/dashboard?dia=${brasiliaDay(Date.now(), 1)}`
-              }
-              data-cta={`results_${cta.kind}`}
-            >
-              {todayCount
-                ? 'Ver o que passa hoje'
-                : 'Ver a grade dos próximos dias'}
-              <Arrow />
-            </a>
-          </>
-        )}
-      </div>
-    </>
-  )
-}
-
 export function LandingV3() {
   const rootRef = useRef<HTMLDivElement>(null)
   const medalRef = useRef<HTMLIFrameElement>(null)
   const cta = usePrimaryCta()
   const today = useTodayGames()
-  const games = today.length >= MIN_REAL_GAMES ? today : EXAMPLE_GAMES
-  const [game, setGame] = useState('')
-  const [where, setWhere] = useState('Vila Madalena')
-  // Guarda o título, não o jogo: se os jogos de hoje chegam depois do
-  // clique, o resultado passa ao que o campo mostra agora.
-  const [sent, setSent] = useState<{ title: string; where: string } | null>(
-    null
-  )
-  const sentGame =
-    sent && (games.find((g) => g.title === sent.title) ?? games[0])
-  const result: Result | null =
-    sent && sentGame ? { game: sentGame, where: sent.where } : null
-  const resultRef = useRef<HTMLDivElement>(null)
   const [medal, setMedal] = useState<Medal>(MEDALS[0])
 
   useEffect(() => {
@@ -421,23 +265,6 @@ export function LandingV3() {
   )
 
   const sol = LANDING_COPY.solution
-
-  function onSearch(e: FormEvent) {
-    e.preventDefault()
-    const picked = games.find((g) => g.title === game) ?? games[0]
-    if (!picked) return
-    setSent({ title: picked.title, where })
-    // No celular o resultado nasce abaixo da dobra: a página vai até ele.
-    requestAnimationFrame(() => {
-      const reduce = window.matchMedia(
-        '(prefers-reduced-motion: reduce)'
-      ).matches
-      resultRef.current?.scrollIntoView({
-        behavior: reduce ? 'auto' : 'smooth',
-        block: 'nearest'
-      })
-    })
-  }
 
   function pickMedal(md: Medal) {
     setMedal(md)
@@ -496,105 +323,26 @@ export function LandingV3() {
                 </span>
               </h1>
               <p className="lede">{LANDING_COPY.hero.body}</p>
-              <p className="cta-lead">
-                {LANDING_COPY.hero.ctaLead} <Arrow />
-              </p>
-
-              <div className="search">
-                <div className="paths">
-                  {/* Desenho B3 (canvas S4PzzkRwGY8kdMo2JD6bDy), ajustado com o
-                      dono em 11/11/2026: os dois cartões empilhados, o de
-                      verdade em cima (a chamada principal fica na primeira
-                      tela) e o exemplo embaixo, com os campos lado a lado. */}
-                  <div className="path real">
-                    <p className="hp-t">
-                      <span className="hp-n">1</span>Ache o seu de verdade
-                    </p>
-                    <p className="hp-txt">
-                      O que passa hoje e os bares perto de você. Grátis,
-                      <span className="so-pc"> no navegador,</span> sem conta
-                      para olhar.
-                    </p>
-                    <a
-                      className="btn btn-ink"
-                      href={cta.href}
-                      data-cta={`hero_${cta.kind}`}
-                    >
-                      Abrir a Onside
-                      <Arrow />
-                    </a>
-                  </div>
-                  <form
-                    method="post"
-                    id="busca"
-                    className="path demo"
-                    aria-label="Exemplo de como a Onside mostra os bares"
-                    onSubmit={onSearch}
-                  >
-                    <p className="hp-t">
-                      <span className="hp-n">2</span>Ou teste com um exemplo
-                      <span className="hp-tag so-pc">Bares fictícios</span>
-                    </p>
-                    <p className="hp-tag so-cel">
-                      Bares fictícios · só para ver como fica
-                    </p>
-                    <div className="fields">
-                      <div className="field">
-                        <label htmlFor="q-jogo">O que ver</label>
-                        <div className="sel">
-                          <select
-                            id="q-jogo"
-                            value={game || games[0]?.title}
-                            onChange={(e) => setGame(e.target.value)}
-                          >
-                            {games.map((g) => (
-                              <option key={g.title + g.time} value={g.title}>
-                                {g.title}
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-                      </div>
-                      <div className="field">
-                        <label htmlFor="q-onde">Bairro</label>
-                        <div className="sel">
-                          <select
-                            id="q-onde"
-                            value={where}
-                            onChange={(e) => setWhere(e.target.value)}
-                          >
-                            <option>Vila Madalena</option>
-                            <option>Pinheiros</option>
-                            <option>Moema</option>
-                            <option>Tatuapé</option>
-                            <option>Botafogo, Rio</option>
-                          </select>
-                        </div>
-                      </div>
-                    </div>
-                    <button className="btn btn-ghost try" type="submit">
-                      Ver como fica
-                    </button>
-                  </form>
-                </div>
-                <div className="trigger">
-                  {LANDING_COPY.proof.map((p) => (
-                    <span key={p}>
-                      <Check size={16} />
-                      {p}
-                    </span>
-                  ))}
-                </div>
-                <div aria-live="polite" ref={resultRef} className="answer">
-                  {result && (
-                    <Results
-                      result={result}
-                      cta={cta}
-                      todaySports={today.map((g) => g.sportSlug ?? null)}
-                    />
-                  )}
-                </div>
+              {/* Uma entrada só (dono, 08/12/2026): o exemplo com bares
+                  fictícios saiu, a chamada leva direto ao Explorar. */}
+              <div className="hero-cta">
+                <a
+                  className="btn btn-acid"
+                  href={cta.href}
+                  data-cta={`hero_${cta.kind}`}
+                >
+                  {cta.short}
+                  <Arrow />
+                </a>
+                <a
+                  className="btn btn-ghost"
+                  href={BAR_SIGNUP_HREF}
+                  data-cta="hero_pub_signup"
+                >
+                  Tenho um bar
+                </a>
               </div>
+              <p className="hero-fine">{LANDING_COPY.hero.fine}</p>
             </div>
 
             <div className="hero-phone">
