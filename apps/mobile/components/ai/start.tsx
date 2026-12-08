@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { StyleSheet, View } from 'react-native'
 import Animated, {
   Easing,
   useAnimatedStyle,
@@ -9,14 +9,12 @@ import Animated, {
   withRepeat,
   withTiming
 } from 'react-native-reanimated'
-import { HardShadow } from '@/components/explore'
-import { enterAt, ScalePress, usePress } from '@/components/motion'
+import { enterAt, ScalePress } from '@/components/motion'
 import {
   DISPLAY_FONT_SCALE,
   Icon,
   PillButton,
   Text,
-  Title,
   text
 } from '@/components/ui'
 import { type Recent, recentMeta } from '@/lib/ai-chat'
@@ -24,129 +22,93 @@ import { MascotStill } from './mascot'
 import type { AiPalette } from './theme'
 
 /*
- * Início da conversa (ConversationEmptyState, 24a): o título, os quatro
- * cartões de sugestão (tocar envia a pergunta) e os recentes guardados no
- * aparelho (tocar reabre a conversa).
+ * Início da conversa (TestFlight 13, "D simples"): o Jules, "Pergunta que eu
+ * acho" e o campo logo abaixo, no meio da folha. Os exemplos trocam no
+ * placeholder do campo (`STARTERS`), sem cartões; a última conversa fica numa
+ * linha discreta embaixo do campo (`Resume`).
  */
 
 export const STARTERS = [
-  {
-    icon: 'tv',
-    question: 'Corinthians hoje com telão perto',
-    tag: 'Jogo + lugar'
-  },
-  {
-    icon: 'outdoor',
-    question: 'Lugar tranquilo pra F1 domingo cedo',
-    tag: 'Clima'
-  },
-  { icon: 'crew', question: 'Onde a Resenha da Firma vai hoje', tag: 'Amigos' },
-  {
-    icon: 'ticket',
-    question: 'Bar com oferta da casa até 3 km',
-    tag: 'Vantagem'
-  }
+  'Corinthians hoje com telão perto',
+  'Lugar tranquilo pra F1 domingo cedo',
+  'Bar com oferta da casa até 3 km',
+  'Onde a galera vai ver o jogo hoje',
+  'Bar com área externa pra ver futebol'
 ] as const
 
 // Entradas como constante de módulo: a tela renderiza a cada letra digitada.
-const START_IN = Array.from({ length: 6 }, (_, i) => enterAt(i, false))
+const START_IN = Array.from({ length: 3 }, (_, i) => enterAt(i, false))
 
-export function Start({
-  recents,
-  now,
+export function StartTitle({
   notice,
-  palette,
-  onAsk,
-  onRecent
+  palette
 }: {
-  recents: Recent[]
-  now: number
-  /** Limite ou fora do ar: a frase no lugar do subtítulo, sem cartões. */
+  /** Limite: a frase embaixo do título. */
   notice: string | null
   palette: AiPalette
-  onAsk: (question: string) => void
-  onRecent: (recent: Recent) => void
 }) {
   return (
-    <View style={{ gap: 14 }}>
-      <Animated.View entering={START_IN[0]} style={styles.intro}>
-        <Title
-          lines={[['O que você'], ['quer ', 'assistir?']]}
-          size={38}
-          color={palette.ink}
-          accentColor={palette.hot}
-        />
+    <Animated.View entering={START_IN[1]} style={styles.startText}>
+      <View accessible accessibilityRole="header">
+        <Text
+          maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+          style={[styles.asleepTitle, { color: palette.ink }]}
+        >
+          Pergunta
+        </Text>
+        <Text
+          maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+          style={[styles.asleepTitle, { color: palette.ink }]}
+        >
+          que eu <Text style={{ color: palette.hot }}>acho</Text>
+        </Text>
+      </View>
+      {notice ? (
         <Text
           style={[
             text(14.5, 'Regular', 1.45),
-            { color: notice ? palette.ink : palette.muted }
+            { color: palette.ink, textAlign: 'center' }
           ]}
         >
-          {notice ??
-            'Fale do jeito que falaria com um amigo. Eu procuro, comparo e explico.'}
+          {notice}
         </Text>
-      </Animated.View>
-      {notice ? null : (
-        <View style={styles.grid}>
-          {STARTERS.map((s, i) => (
-            <Animated.View
-              key={s.question}
-              entering={START_IN[1 + i]}
-              style={styles.cell}
-            >
-              <Starter
-                starter={s}
-                palette={palette}
-                onPress={() => onAsk(s.question)}
-              />
-            </Animated.View>
-          ))}
-        </View>
-      )}
-      {recents.length ? (
-        <Animated.View entering={START_IN[5]}>
-          <Text style={[text(13, 'SemiBold', 1.4), { color: palette.muted }]}>
-            Recentes
-          </Text>
-          {recents.map((r, i) => (
-            <ScalePress
-              key={r.id}
-              to={0.98}
-              accessibilityRole="button"
-              accessibilityLabel={`Reabrir: ${r.title}`}
-              onPress={() => onRecent(r)}
-              style={[
-                styles.recent,
-                i
-                  ? {
-                      borderTopWidth: 1,
-                      borderTopColor: palette.dark
-                        ? palette.line
-                        : palette.outline
-                    }
-                  : null
-              ]}
-            >
-              <Icon name="chat" size={18} color={palette.muted} />
-              <View style={{ flex: 1, minWidth: 0 }}>
-                <Text
-                  style={[text(14, 'SemiBold', 1.4), { color: palette.ink }]}
-                  numberOfLines={1}
-                >
-                  {r.title}
-                </Text>
-                <Text
-                  style={[text(12, 'Regular', 1.4), { color: palette.muted }]}
-                >
-                  {recentMeta(r, now)}
-                </Text>
-              </View>
-              <Icon name="next" size={12} color={palette.muted} />
-            </ScalePress>
-          ))}
-        </Animated.View>
       ) : null}
-    </View>
+    </Animated.View>
+  )
+}
+
+/** A última conversa, para retomar: uma linha, sem lista. */
+export function Resume({
+  recent,
+  now,
+  palette,
+  onPress
+}: {
+  recent: Recent
+  now: number
+  palette: AiPalette
+  onPress: () => void
+}) {
+  return (
+    <ScalePress
+      to={0.98}
+      accessibilityRole="button"
+      accessibilityLabel={`Retomar: ${recent.title}`}
+      onPress={onPress}
+      style={styles.resume}
+    >
+      <Icon name="chat" size={15} color={palette.muted} />
+      <Text
+        numberOfLines={1}
+        style={[
+          text(13, 'Regular', 1.4),
+          { color: palette.muted, flexShrink: 1 }
+        ]}
+      >
+        Retomar · <Text style={{ color: palette.ink }}>{recent.title}</Text> ·{' '}
+        {recentMeta(recent, now)}
+      </Text>
+    </ScalePress>
   )
 }
 
@@ -283,56 +245,6 @@ export function AsleepAction({ onPress }: { onPress: () => void }) {
   )
 }
 
-/** Cartão de sugestão: afunda até cobrir a sombra dura, que fica parada. */
-function Starter({
-  starter,
-  palette,
-  onPress
-}: {
-  starter: (typeof STARTERS)[number]
-  palette: AiPalette
-  onPress: () => void
-}) {
-  const press = usePress(4, 4)
-  return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={starter.question}
-      onPress={onPress}
-      onPressIn={press.onPressIn}
-      onPressOut={press.onPressOut}
-      style={{ flex: 1 }}
-    >
-      <HardShadow color={palette.shadow} offset={4} radius={7} />
-      <Animated.View
-        style={[
-          styles.starter,
-          { backgroundColor: palette.card, borderColor: palette.ring },
-          press.style
-        ]}
-      >
-        <Icon
-          name={starter.icon}
-          size={22}
-          color={palette.ink}
-          accent={palette.accent}
-        />
-        <Text style={[text(14, 'SemiBold', 1.3), { color: palette.ink }]}>
-          {starter.question}
-        </Text>
-        <Text
-          style={[
-            text(11.5, 'Regular', 1.4),
-            { color: palette.muted, marginTop: 'auto' }
-          ]}
-        >
-          {starter.tag}
-        </Text>
-      </Animated.View>
-    </Pressable>
-  )
-}
-
 const styles = StyleSheet.create({
   // Um pouco acima do meio: o centro ótico, com o botão pesando embaixo.
   asleep: {
@@ -360,21 +272,13 @@ const styles = StyleSheet.create({
     fontFamily: 'Anton',
     textTransform: 'uppercase'
   },
-  intro: { gap: 6, marginTop: 6 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  // Duas colunas: (largura − 8) / 2; o flexGrow fecha a conta.
-  cell: { width: '48%', flexGrow: 1 },
-  starter: {
-    flex: 1,
-    gap: 10,
-    padding: 13,
-    borderRadius: 7,
-    borderWidth: 1
-  },
-  recent: {
+  startText: { alignItems: 'center', gap: 22 },
+  resume: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 12,
-    paddingVertical: 11
+    justifyContent: 'center',
+    gap: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 24
   }
 })
