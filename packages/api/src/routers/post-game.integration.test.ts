@@ -81,6 +81,9 @@ integrationTest('pós-jogo: fila, resposta única e desfazer', async () => {
       [missed, { offer: null }, true],
       [directions, null, true]
     ])
+    // Todo item leva o esporte, venha da presença ou só da avaliação.
+    for (const item of await api.pending())
+      expect(item.sportSlug).toStartWith('integration-')
     // Sem visita, a avaliação não entra na nota: o selo diz isso.
     expect((await api.pending()).map((item) => item.verified)).toEqual([
       null,
