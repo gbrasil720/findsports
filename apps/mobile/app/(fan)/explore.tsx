@@ -816,8 +816,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     if ((!expanded || floor) && !showsFloat)
       settle(nothing ? emptyRest : snaps[1])
     // `insets.bottom` muda quando as abas nativas assentam: a folha vai junto,
-    // senão o "Mudar filtros" ficava atrás da barra (TestFlight 13).
-  }, [nothing, emptyHeight, insets.bottom, focused])
+    // senão o "Mudar filtros" ficava atrás da barra (TestFlight 13). O
+    // convite de conta mede depois do vazio e sobe a folha do mesmo jeito.
+  }, [nothing, emptyHeight, nudgeHeight, insets.bottom, focused])
 
   const place = district ?? cityData?.name ?? 'São Paulo'
   // O dia escolhido além dos quatro (a busca abre um jogo de sábado) entra
