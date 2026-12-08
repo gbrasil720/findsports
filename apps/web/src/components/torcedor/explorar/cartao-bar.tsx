@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { Link } from '@tanstack/react-router'
 import type { CSSProperties } from 'react'
 import { Foto } from '@/components/foto'
@@ -83,6 +84,7 @@ export function CartaoBar({
   onAbrir
 }: Props) {
   const aberto = estado === 'next' && bar.attendanceEnabled
+  const palavras = eventWords(jogo.sport?.slug)
   const linkDoBar = {
     to: '/pub/$pubId' as const,
     params: { pubId: bar.barId },
@@ -179,7 +181,8 @@ export function CartaoBar({
                   ))}
                 </span>
                 <span>
-                  <b>{bar.going.count}</b> {curto ? 'vão' : 'vão neste jogo'}
+                  <b>{bar.going.count}</b>{' '}
+                  {curto ? 'vão' : `vão ${palavras.inThis} ${palavras.one}`}
                 </span>
               </>
             ) : (
@@ -202,7 +205,7 @@ export function CartaoBar({
         {vou ? (
           <Link className="btn b-acid sm go" to="/dashboard/games">
             <Ic n="check" s={18} />
-            Você vai · Meus jogos
+            Você vai · Minha agenda
           </Link>
         ) : aberto ? (
           <button className="btn b-ink sm go" type="button" onClick={onVou}>

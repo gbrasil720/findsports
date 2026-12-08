@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
@@ -57,11 +58,11 @@ const ORDENS: Ordem[] = ['perto', 'gente', 'nota']
 export const Route = createFileRoute('/(dashboard)/dashboard')({
   head: () => ({
     meta: [
-      { title: 'Bares com jogo hoje — Onside' },
+      { title: 'O que passa hoje nos bares — Onside' },
       {
         name: 'description',
         content:
-          'Escolha o jogo e veja os bares perto de você que vão passar, com telão, som e quem vai.'
+          'Escolha o que quer ver e veja os bares perto de você que vão passar, com telão, som e quem vai.'
       },
       { name: 'robots', content: 'noindex' },
       ...PWA_META
@@ -229,6 +230,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
   const jogos = jogosDaBusca(todos, busca)
   const jogo = jogoInicial(jogos, search.jogo, now)
   const estado = jogo ? estadoDoJogo(jogo, now) : 'next'
+  const palavras = eventWords(jogo?.sport?.slug)
   const amenities = FILTROS.flatMap(([id, , valor]) =>
     ligados.includes(id) && valor !== null ? [valor] : []
   )
@@ -347,7 +349,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: jogo ? `${jogo.title}: onde passa` : 'Bares com jogo',
+          title: jogo ? `${jogo.title}: onde passa` : 'O que passa nos bares',
           url
         })
       } else {
@@ -359,7 +361,11 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     }
   }
 
-  const titulo = jogo ? <TituloDoJogo titulo={jogo.title} /> : 'Sem jogo perto'
+  const titulo = jogo ? (
+    <TituloDoJogo titulo={jogo.title} />
+  ) : (
+    'Nada na tela por perto'
+  )
   const hora = jogo
     ? estado === 'live'
       ? 'Rolando agora'
@@ -466,9 +472,9 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     semJogo.length ? (
       <>
         <div className="semjogo">
-          <h2>Sem jogo marcado {rotuloDoDia.toLowerCase()}</h2>
+          <h2>Sem nada marcado {rotuloDoDia.toLowerCase()}</h2>
           <p>
-            Bares até {raio} km que ainda não publicaram jogo para{' '}
+            Bares até {raio} km que ainda não publicaram nada para{' '}
             {rotuloDoDia.toLowerCase()}.
           </p>
         </div>
@@ -490,7 +496,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
       <p>
         {getUserFacingMessage(
           quadro.error,
-          'Não deu para buscar os jogos agora.'
+          'Não deu para buscar o que passa agora.'
         )}
       </p>
       {isRetryableError(quadro.error) ? (
@@ -505,18 +511,18 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     </div>
   ) : quadro.isPending ? (
     <div className="empty" role="status" aria-busy="true">
-      <b>Procurando jogos</b>
+      <b>Procurando o que passa</b>
       <p>Os bares perto de você que vão passar.</p>
     </div>
   ) : !jogo && buscouJules(busca) ? (
     <AchouJules />
   ) : !jogo ? (
     <div className="empty">
-      <b>Nenhum jogo perto</b>
+      <b>Nada na tela por perto</b>
       <p>
         {busca
           ? 'Nada com essa busca neste dia. Tente outro time, bar ou bairro.'
-          : `Nenhum bar até ${raio} km publicou jogo para ${rotuloDoDia.toLowerCase()}.`}
+          : `Nenhum bar até ${raio} km publicou nada para ${rotuloDoDia.toLowerCase()}.`}
       </p>
       {proximoRaio ? (
         <button
@@ -532,8 +538,8 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     <div className="empty">
       <b>Nenhum bar com tudo isso</b>
       <p>
-        {total} {total === 1 ? 'bar passa' : 'bares passam'} este jogo. Aumente
-        o raio ou tire um filtro.
+        {total} {total === 1 ? 'bar passa' : 'bares passam'} {palavras.this}{' '}
+        {palavras.one}. Aumente o raio ou tire um filtro.
       </p>
       <button
         className="btn b-ink sm"
@@ -643,7 +649,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
               style={{ marginTop: 6 }}
               onClick={() => void mandar()}
             >
-              Mandar este jogo pro grupo
+              Mandar {palavras.this} {palavras.one} pro grupo
             </button>
           ) : null}
           {cartoesSemJogo(true)}
@@ -724,7 +730,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
             <div className="legend">
               <span>
                 <i style={{ background: '#12120f' }} />
-                com jogo
+                na tela
               </span>
               <span>
                 <i
@@ -742,7 +748,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
               {semJogo.length ? (
                 <span>
                   <i className="oco" />
-                  sem jogo
+                  sem nada marcado
                 </span>
               ) : null}
             </div>

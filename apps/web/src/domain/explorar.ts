@@ -15,6 +15,8 @@ export type JogoDaRegua = {
   championship: string
   startsAt: string
   endsAt: string | null
+  /** O esporte, para o nome do evento ("esta corrida"); sem ele, "jogo". */
+  sport?: { slug: string; name: string }
   bars: BarDoJogo[]
 }
 
