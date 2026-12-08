@@ -7,7 +7,6 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Image,
   Linking,
-  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -15,7 +14,6 @@ import {
   useColorScheme,
   View
 } from 'react-native'
-import MapView from 'react-native-maps'
 import Animated, {
   FadeInDown,
   FadeOut,
@@ -27,7 +25,8 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Card } from '@/components/card'
-import { initials, MeDot, RadiusCircle } from '@/components/explore'
+import { JulesEmpty } from '@/components/empty-states'
+import { initials } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import {
@@ -71,9 +70,8 @@ import {
 } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
 import { env } from '@/lib/env'
-import { type Coordinates, SAO_PAULO, searchCenter } from '@/lib/explore'
+import { type Coordinates, searchCenter } from '@/lib/explore'
 import { dayKey } from '@/lib/filters'
-import { MAP_STYLE } from '@/lib/map-style'
 import { todayGoing } from '@/lib/notices'
 import {
   isToday,
@@ -1318,70 +1316,24 @@ function Empty({
   const dark = palette.dark
   const expansion = useExpansion(where, true)
   const refill = useRefill(onFilled)
-  const center = where ?? SAO_PAULO
-  // Graus de latitude nos 250 do mapa para o raio sair com 168 de diâmetro.
-  const span = ((radiusKm * 2) / 111) * (250 / 168)
   const invite = () =>
     Share.share({
       message: `Conhece um bar perto daqui que transmite esporte? Na Onside ele aparece para quem procura onde assistir, com 90 dias grátis para começar: ${env.EXPO_PUBLIC_SERVER_URL}/signup?role=pub`
     }).catch(() => {})
   return (
     <ScrollView contentContainerStyle={styles.endBody}>
-      <Card shadow={ACID} offset={6}>
-        <View style={styles.mapBox}>
-          {/* O mapa do Explorar, parado, no raio de busca em volta de você. */}
-          <MapView
-            style={StyleSheet.absoluteFill}
-            region={{
-              latitude: center.lat,
-              longitude: center.lng,
-              latitudeDelta: span,
-              longitudeDelta: span
-            }}
-            mapType={Platform.OS === 'ios' ? 'mutedStandard' : 'standard'}
-            customMapStyle={dark ? MAP_STYLE.dark : MAP_STYLE.light}
-            userInterfaceStyle={dark ? 'dark' : 'light'}
-            showsPointsOfInterests={false}
-            showsCompass={false}
-            scrollEnabled={false}
-            zoomEnabled={false}
-            rotateEnabled={false}
-            pitchEnabled={false}
-            toolbarEnabled={false}
-            pointerEvents="none"
-          >
-            <RadiusCircle
-              center={{ latitude: center.lat, longitude: center.lng }}
-              km={radiusKm}
-              dark={dark}
-              strong
-            />
-          </MapView>
-          <View style={styles.mapMe} pointerEvents="none">
-            <MeDot />
-          </View>
-          <View style={[styles.mapTag, { backgroundColor: palette.card }]}>
-            <Text style={[styles.mono, { color: palette.ink }]}>
-              {radiusKm} km
-            </Text>
-            <Text style={[text(13, 'Bold', 1.2), { color: palette.ink }]}>
-              {' '}
-              · 0 bares
-            </Text>
-          </View>
-        </View>
-      </Card>
+      <JulesEmpty />
       <Animated.View entering={POP_FAST}>
         <Title
-          lines={[['NENHUM BAR'], ['', 'NO SEU RAIO.']]}
-          size={52}
+          lines={[['NENHUM BAR'], ['', `ATÉ ${radiusKm} KM.`]]}
+          size={44}
           color={palette.ink}
           accentColor={dark ? ACID : palette.live}
         />
       </Animated.View>
       <Text style={[text(16, 'Regular', 1.45), { color: palette.muted }]}>
-        Não achamos bares na Onside a até {radiusKm} km de você.
-        {expansion.data?.bars ? ' Os mais perto ficam logo depois.' : ''}
+        A Onside ainda não tem bar perto de você.
+        {expansion.data?.bars ? ' Abrindo o raio, aparecem os mais perto.' : ''}
       </Text>
       {expansion.data?.bars && where ? (
         <BlockButton
@@ -1823,23 +1775,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 4,
     borderBottomWidth: 1
   },
-  mapBox: { height: 250, overflow: 'hidden', borderRadius: 6 },
-  mapMe: {
-    ...StyleSheet.absoluteFill,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  mapTag: {
-    position: 'absolute',
-    top: 16,
-    alignSelf: 'center',
-    flexDirection: 'row',
-    alignItems: 'center',
-    height: 34,
-    paddingHorizontal: 14,
-    borderRadius: 17
-  },
-  mono: { fontFamily: 'GeistMono-SemiBold', fontSize: 13 },
   fan: { height: 310, alignItems: 'center', justifyContent: 'center' },
   fanCard: {
     position: 'absolute',
