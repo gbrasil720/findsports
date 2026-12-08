@@ -55,15 +55,15 @@ const PORQUE: Record<TipoPedido, [string, string][]> = {
       'Seus amigos veem que você vai',
       'Só quem é seu amigo, e só se você deixar.'
     ],
-    ['Sua avaliação vale', 'Depois do jogo, você diz se voltaria.']
+    ['Sua avaliação vale', 'Depois de assistir, você diz se voltaria.']
   ],
   fav: [
-    ['Seus bares num lugar só', 'Veja a semana de jogos dos bares salvos.'],
+    ['Seus bares num lugar só', 'Veja a semana dos bares salvos.'],
     ['Aviso quando passar seu time', 'Num bar que você salvou, perto de você.'],
     ['Funciona no web e no app', 'A mesma conta nos dois.']
   ],
   lembrar: [
-    ['Aviso 3 h antes', 'Com os bares que vão passar o jogo.'],
+    ['Aviso 3 h antes', 'Com os bares que vão passar.'],
     ['Sem perder o horário', 'Você escolhe o bar na hora.'],
     ['Funciona no web e no app', 'A mesma conta nos dois.']
   ],
@@ -74,8 +74,8 @@ const PORQUE: Record<TipoPedido, [string, string][]> = {
   ],
   entrar: [
     ['Vou assistir aqui', 'Marque presença e pegue o código do balcão.'],
-    ['Bares salvos', 'A semana de jogos dos seus bares.'],
-    ['Meus jogos', 'Os próximos e os que você já viu.']
+    ['Bares salvos', 'A semana dos seus bares.'],
+    ['Minha agenda', 'O que vem por aí e o que você já viu.']
   ]
 }
 
@@ -286,7 +286,7 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
           <Link to="/forgot-password">Esqueci a senha</Link>
         </p>
         <p className="alt" style={{ marginTop: 6 }}>
-          Ver bares e jogos continua aberto, sem conta.
+          Ver bares e o que passa continua aberto, sem conta.
         </p>
       </aside>
     </>

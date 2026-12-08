@@ -77,7 +77,7 @@ export function AppChegando() {
         <b>
           {naLista
             ? 'Combinado: avisamos quando o app chegar'
-            : 'No app, o Jules acha o bar do seu jogo'}
+            : 'No app, o Jules acha o bar pra você assistir'}
         </b>
         <span>
           {naLista
