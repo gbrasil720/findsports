@@ -116,7 +116,6 @@ export function nextGameDay(
   return { day: next.day, label: `${week}, ${at.getUTCDate()}` }
 }
 
-/** A fileira de dias: hoje e os três seguintes ("Hoje", "Seg 9", "Ter 10"). */
 /** Os dias da fileira com o escolhido no fim, se ele não está nela. */
 export function withChosenDay(
   days: { day: string; label: string }[],
@@ -134,8 +133,15 @@ export function withChosenDay(
   ]
 }
 
-export function dayChoices(today: string): { day: string; label: string }[] {
-  return [0, 1, 2, 3].map((n) => {
+/**
+ * A fileira de dias: hoje e os seguintes ("Hoje", "Seg 9", "Ter 10"); quatro
+ * na fileira, a semana na lista do dia.
+ */
+export function dayChoices(
+  today: string,
+  count = 4
+): { day: string; label: string }[] {
+  return Array.from({ length: count }, (_, n) => {
     const at = new Date(`${today}T12:00:00.000Z`)
     at.setUTCDate(at.getUTCDate() + n)
     const day = at.toISOString().slice(0, 10)
