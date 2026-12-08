@@ -110,7 +110,7 @@ export default function WhyThisBar() {
         />
       </View>
       <Text style={[text(13, 'Regular', 1.45), { color: palette.muted }]}>
-        As sugestões usam só o que você faz na Onside: jogos que abre, bares que
+        As sugestões usam só o que você faz na Onside: o que abre, bares que
         marca, códigos validados e avaliações. Dá para recomeçar do zero em
         Configurações · Preferências.
       </Text>

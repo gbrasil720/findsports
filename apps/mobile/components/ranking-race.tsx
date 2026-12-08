@@ -207,7 +207,7 @@ export function FriendsRace({
             cta={
               shown === 'bars' || shown === 'neighborhoods'
                 ? 'Ver bares'
-                : 'Ver jogos'
+                : 'Ver o que passa'
             }
           >
             Mais{' '}
@@ -612,7 +612,8 @@ export function CityRace({
   const gap = (around[0]?.position ?? 0) - 4
   // O corte conta até você, não até a vizinhança ("208 entre o topo e você").
   const between = Math.max(0, (data.position ?? 0) - 4)
-  const unitWord = data.metric === 'bars' ? ['bar', 'bares'] : ['jogo', 'jogos']
+  const unitWord =
+    data.metric === 'bars' ? ['bar', 'bares'] : ['assistido', 'assistidos']
   const word = (n: number) => `${n} ${n === 1 ? unitWord[0] : unitWord[1]}`
   return (
     <>

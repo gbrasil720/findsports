@@ -514,7 +514,7 @@ export default function FanTabs() {
           fan={fan}
           onClose={() => setTouring(false)}
           onSignup={() =>
-            withAccount(() => {}, { kind: 'conta', what: 'guardar seus jogos' })
+            withAccount(() => {}, { kind: 'conta', what: 'guardar sua agenda' })
           }
         />
       ) : null}

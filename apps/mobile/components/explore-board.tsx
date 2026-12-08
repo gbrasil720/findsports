@@ -1,3 +1,4 @@
+import { eventTotal } from '@findsports_oficial/db/event-noun'
 import { useEffect, useRef } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, {
@@ -52,8 +53,8 @@ export function DayPill({
   onChange
 }: {
   days: { day: string; label: string }[]
-  /** Jogos por dia (`pubs.gameDays`); sem resposta, a lista sai sem número. */
-  counts?: { day: string; games: number }[]
+  /** O que passa por dia (`pubs.gameDays`); sem resposta, a lista sai sem número. */
+  counts?: { day: string; games: number; sports?: string[] }[]
   value: string
   onChange: (day: string) => void
 }) {
@@ -67,15 +68,14 @@ export function DayPill({
   const label = days[selected]?.label ?? 'Hoje'
   const on = selected > 0
   const options = days.map((d) => {
-    const games = counts?.find((c) => c.day === d.day)?.games
+    const count = counts?.find((c) => c.day === d.day)
     return {
       label: d.label,
-      detail:
-        games == null
-          ? undefined
-          : games
-            ? `${games} ${games === 1 ? 'jogo' : 'jogos'}`
-            : 'sem jogo'
+      detail: !count
+        ? undefined
+        : count.games
+          ? eventTotal(count.games, count.sports ?? [])
+          : 'nada'
     }
   })
   return (

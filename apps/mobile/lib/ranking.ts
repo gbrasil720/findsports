@@ -7,14 +7,14 @@ export type Metric = 'bars' | 'games' | 'neighborhoods' | 'achievements'
 
 export const METRICS: { key: Metric; label: string }[] = [
   { key: 'bars', label: 'Bares no mês' },
-  { key: 'games', label: 'Jogos' },
+  { key: 'games', label: 'Assistidos' },
   { key: 'neighborhoods', label: 'Bairros' },
   { key: 'achievements', label: 'Conquistas' }
 ]
 
 const UNITS: Record<Metric, [string, string]> = {
   bars: ['bar', 'bares'],
-  games: ['jogo', 'jogos'],
+  games: ['assistido', 'assistidos'],
   neighborhoods: ['bairro', 'bairros'],
   achievements: ['conquista', 'conquistas']
 }
@@ -26,7 +26,7 @@ export const unit = (metric: Metric, n: number) =>
 /** O rodapé (10d): o que conta e o desempate. */
 export const RULES: Record<Metric, string> = {
   bars: 'Conta um bar por código validado no mês.',
-  games: 'Conta um jogo por código validado no mês.',
+  games: 'Conta cada código validado no mês.',
   neighborhoods: 'Conta um bairro por código validado no mês.',
   achievements: 'Conta as conquistas desbloqueadas no mês.'
 }

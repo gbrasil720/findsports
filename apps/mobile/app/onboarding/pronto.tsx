@@ -87,14 +87,14 @@ export default function Pronto() {
       tour ? { pathname: '/explore', params: { passeio: '1' } } : '/explore'
     )
   }
-  // "do Flamengo ou um dos GPs que você escolheu".
+  // "o Flamengo ou um dos GPs que você escolheu".
   const who = [
-    ...clubs.map((name) => `do ${name}`),
+    ...clubs.map((name) => `o ${name}`),
     ...(gps.length
       ? [
           gps.length === 1
-            ? 'do GP que você escolheu'
-            : 'de um dos GPs que você escolheu'
+            ? 'o GP que você escolheu'
+            : 'um dos GPs que você escolheu'
         ]
       : [])
   ]
@@ -248,8 +248,8 @@ export default function Pronto() {
               </Text>
             </View>
             <Text style={[text(14, 'Regular', 1.45), { color: palette.muted }]}>
-              Assim que um bar até {radius} km marcar jogo
-              {who.length ? ` ${who.join(' ou ')}` : ' dos seus esportes'}, ele
+              Assim que um bar até {radius} km for passar
+              {who.length ? ` ${who.join(' ou ')}` : ' seus esportes'}, ele
               aparece em Avisos e no topo do Explorar.
             </Text>
           </View>

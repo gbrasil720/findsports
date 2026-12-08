@@ -136,9 +136,7 @@ export default function Home() {
       <Text className="font-bold text-5xl text-paper">
         ONSIDE<Text className="text-live-on-ink">.</Text>
       </Text>
-      <Text className="mt-3 text-lg text-muted-on-ink">
-        Onde vai passar?
-      </Text>
+      <Text className="mt-3 text-lg text-muted-on-ink">Onde vai passar?</Text>
 
       <View className="mt-10 gap-2">
         <Text className={api.isError ? 'text-live-on-ink' : 'text-acid'}>

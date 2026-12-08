@@ -591,10 +591,10 @@ function ResetSuggestions({
 function useNoticeGroups() {
   const palette = usePalette()
   const games = (
-    <Section icon="tv" title="Jogos">
+    <Section icon="tv" title="Agenda">
       <Row
         title="Meus times vão jogar"
-        sub="Aviso antes do jogo, com bares perto passando"
+        sub="Aviso antes de começar, com bares perto passando"
         extra={
           <View style={styles.leads}>
             {['30 min', '1 h', '3 h'].map((lead) => (
@@ -634,8 +634,8 @@ function useNoticeGroups() {
   const going = (
     <Section icon="ticket" title="Vou assistir">
       <Row
-        title="Lembrete do jogo marcado"
-        sub="Sempre ligado enquanto houver jogo marcado"
+        title="Lembrete do que você marcou"
+        sub="Sempre ligado enquanto houver algo marcado"
         right={
           <Text style={[text(12.5, 'Bold'), { color: palette.muted }]}>
             Sempre
@@ -647,7 +647,11 @@ function useNoticeGroups() {
   const friends = (
     <Section icon="people" title="Amigos e comunidades">
       <Row title="Pedidos de amizade" right={<Toggle on />} />
-      <Row title="Amigo vai ao mesmo jogo" right={<Toggle on />} divided />
+      <Row
+        title="Amigo vai assistir no mesmo bar"
+        right={<Toggle on />}
+        divided
+      />
       <Row
         title="Ranking do mês fechou"
         right={<Toggle on={false} />}
@@ -662,7 +666,7 @@ function useNoticeGroups() {
         <Icon name="sound" size={22} color={INK} accent={INK} />
         <View style={{ flex: 1 }}>
           <Text style={[text(15, 'Bold'), { color: INK }]}>
-            Silenciar durante o jogo
+            Silenciar durante a transmissão
           </Text>
           <Text style={[text(12.5, 'Regular', 1.35), { color: INK }]}>
             Nada de aviso entre o apito inicial e o final.
@@ -734,18 +738,15 @@ function Notices({ wide }: { wide?: boolean }) {
           </View>
         </View>
         <Off>
-          {group('Jogos', [
-            row(
-              'Jogo dos seus times num bar perto',
-              'quando um bar marcar no seu raio'
-            ),
-            row('Lembrete do jogo', '3 h antes, se você marcou “Vou assistir”'),
+          {group('Agenda', [
+            row('Seus times num bar perto', 'quando um bar marcar no seu raio'),
+            row('Lembrete', '3 h antes, se você marcou “Vou assistir”'),
             row('Oferta liberada', 'quando o balcão validar o seu código')
           ])}
           {group('Amigos', [
             row(
-              'Chamado para um jogo',
-              'quando um amigo te chamar para um jogo'
+              'Chamado para assistir',
+              'quando um amigo te chamar para assistir'
             ),
             row('Pedidos de amizade'),
             row('Conquistas dos amigos', undefined, false)
@@ -1168,7 +1169,7 @@ function useLeaveActions() {
   const deleteAccount = () =>
     Alert.alert(
       'Excluir a conta?',
-      'Seus jogos, conquistas, favoritos e avaliações somem e não voltam.',
+      'Sua agenda, conquistas, favoritos e avaliações somem e não voltam.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -1308,7 +1309,7 @@ function Privacy({
     <Section icon="pin" title="Onde você foi">
       <Row
         title="Quem vê os bares que você validou"
-        sub="Também vale para jogos marcados"
+        sub="Também vale para o que você marcou"
         extra={
           <Choice
             options={Object.values(SEES)}
@@ -1456,7 +1457,7 @@ function Privacy({
           title="Onde você foi"
           value={SEES[me.data?.activityVisibility ?? 'friends']}
           onPress={() =>
-            pick('Quem vê os bares e jogos onde você foi', SEES, (key) =>
+            pick('Quem vê onde você foi e o que assistiu', SEES, (key) =>
               save.mutate({ activityVisibility: key })
             )
           }

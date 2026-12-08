@@ -320,7 +320,7 @@ export default function Teams() {
             esportes
           </>
         ) : hints.data && !anyGame ? (
-          'Avisamos quando um bar marcar jogo deles'
+          'Avisamos quando um bar for passar um deles'
         ) : undefined
       }
       cta={

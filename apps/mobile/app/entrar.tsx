@@ -405,7 +405,7 @@ export default function Entrar() {
               </Text>
             </Pressable>
             <Text style={[text(12.5), { color: muted, textAlign: 'center' }]}>
-              Ver bares e jogos continua aberto, sem conta.
+              Ver bares e o que passa continua aberto, sem conta.
             </Text>
           </>
         ) : mode === 'criar' ? (

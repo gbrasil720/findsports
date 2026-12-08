@@ -28,7 +28,7 @@ import { trpc } from '@/lib/trpc'
 /** "Flamengo, F1 ou NBA". */
 const either = (names: string[]) =>
   names.length <= 1
-    ? (names[0] ?? 'o seu jogo')
+    ? (names[0] ?? 'o que você acompanha')
     : `${names.slice(0, -1).join(', ')} ou ${names[names.length - 1]}`
 
 export default function Where() {
@@ -192,7 +192,7 @@ export default function Where() {
             >
               {bars.length
                 ? `${bars.length === 1 ? 'bar perto passa' : 'bares perto passam'} hoje ${either(names)}.`
-                : 'Nenhum bar perto marcou jogo hoje ainda.'}
+                : 'Nenhum bar perto marcou nada hoje ainda.'}
               {'\n'}
               <Text style={{ color: palette.muted }}>
                 A gente mostra quando souber onde.

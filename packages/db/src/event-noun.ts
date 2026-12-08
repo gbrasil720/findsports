@@ -54,6 +54,19 @@ export function eventCount(sports: readonly (string | null | undefined)[]) {
 }
 
 /**
+ * A mesma regra quando só se sabe o total e os esportes distintos
+ * (`pubs.gameDays`): `n` eventos de `sports`.
+ */
+export function eventTotal(
+  n: number,
+  sports: readonly (string | null | undefined)[]
+): string {
+  const kinds = new Set(sports.map((s) => eventNoun(s).one))
+  if (kinds.size > 1) return `${n} na tela`
+  return countOf(n, eventNoun(sports[0]))
+}
+
+/**
  * Cada tipo com a sua conta, na ordem em que aparece: "3 jogos, 1 corrida e
  * 1 luta". Para onde cabe a frase inteira (a abertura).
  */

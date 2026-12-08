@@ -1772,7 +1772,7 @@ type ErrorStateProps = {
       title: string
       onCode?: () => void
       /**
-       * "Seus favoritos e o código do jogo de hoje continuam no aparelho":
+       * "Seus favoritos e o código de hoje continuam no aparelho":
        * só do torcedor. Fora dele (o bar, o papel desconhecido na abertura),
        * `false` tira a frase.
        */
@@ -1911,7 +1911,7 @@ function SignalLost({
         >
           Pode ser a conexão ou o nosso servidor.
           {fanNote
-            ? ' Seus favoritos e o código do jogo de hoje continuam no aparelho.'
+            ? ' Seus favoritos e o código de hoje continuam no aparelho.'
             : ''}
         </Text>
         <View style={styles.signalButtons}>

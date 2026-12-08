@@ -133,7 +133,7 @@ export default function NotFound() {
         </View>
         <Text style={[text(14.5, 'Regular', 1.45), styles.lead]}>
           Essa página não existe ou saiu do ar.
-          {games.length ? ' O jogo continua por aqui:' : ''}
+          {games.length ? ' Hoje na tela:' : ''}
         </Text>
 
         {games.length ? (

@@ -100,24 +100,24 @@ export function describe(a: Achievement) {
   if (a.unlockedAt) {
     if (a.group === 'bares')
       return n === 1
-        ? 'Você assistiu ao seu primeiro jogo num bar, com o código validado no balcão.'
-        : `Você assistiu a jogos em ${n} bares diferentes, com o código validado por cada um.`
+        ? 'Você assistiu pela primeira vez num bar, com o código validado no balcão.'
+        : `Você assistiu em ${n} bares diferentes, com o código validado por cada um.`
     if (a.group === 'bairros')
-      return `Você assistiu a jogos em bares de ${n} bairros diferentes.`
+      return `Você assistiu em bares de ${n} bairros diferentes.`
     if (a.group === 'esportes')
       return `Você assistiu a ${n} esportes diferentes num bar, com o código validado.`
     return n === 1
-      ? 'Você avaliou seu primeiro jogo dizendo se voltaria ao bar.'
-      : `Você avaliou ${n} jogos dizendo se voltaria ao bar.`
+      ? 'Você fez sua primeira avaliação, dizendo se voltaria ao bar.'
+      : `Você fez ${n} avaliações, dizendo se voltaria ao bar.`
   }
   const left = n - Math.min(a.progress, n)
   if (a.group === 'bares')
-    return `Assista a jogos em ${n} bares diferentes, com o código validado em cada um. Falta${left === 1 ? '' : 'm'} ${unit('bares', left)}.`
+    return `Assista em ${n} bares diferentes, com o código validado em cada um. Falta${left === 1 ? '' : 'm'} ${unit('bares', left)}.`
   if (a.group === 'bairros')
-    return `Assista a jogos em bares de ${n} bairros diferentes. Falta${left === 1 ? '' : 'm'} ${unit('bairros', left)}.`
+    return `Assista em bares de ${n} bairros diferentes. Falta${left === 1 ? '' : 'm'} ${unit('bairros', left)}.`
   if (a.group === 'esportes')
     return `Assista a ${n} esportes diferentes num bar. Falta${left === 1 ? '' : 'm'} ${unit('esportes', left)}.`
-  return `Avalie ${n} jogos dizendo se voltaria ao bar. Falta${left === 1 ? '' : 'm'} ${unit('resenhas', left)}.`
+  return `Faça ${n} avaliações dizendo se voltaria ao bar. Falta${left === 1 ? '' : 'm'} ${unit('resenhas', left)}.`
 }
 
 /** "5 bares diferentes", no destaque do tablet em pé (A06). */
@@ -148,9 +148,9 @@ export function timelineLine(a: Achievement) {
   return a.where
 }
 
-/** O texto curto da mesa (A06): o do detalhe sem "Você assistiu a jogos em". */
+/** O texto curto da mesa (A06): o do detalhe sem "Você assistiu em". */
 export function shortDescribe(a: Achievement) {
-  const line = describe(a).replace(/^Você assistiu a (jogos em )?/, '')
+  const line = describe(a).replace(/^Você assistiu (a |em )?/, '')
   return line.charAt(0).toUpperCase() + line.slice(1)
 }
 
@@ -163,17 +163,17 @@ export function unlockedLine(a: Achievement) {
   // Sem artigo antes do bar: "o Casa 92", "o Cervejaria" erram o gênero.
   if (a.group === 'bares')
     return n === 1
-      ? `${where} validou seu código. É o seu primeiro jogo num bar pela Onside.`
-      : `${where} validou seu código. É o ${ordinal(n)} bar diferente onde você assistiu a um jogo pela Onside.`
+      ? `${where} validou seu código. É a sua primeira vez num bar pela Onside.`
+      : `${where} validou seu código. É o ${ordinal(n)} bar diferente onde você assistiu pela Onside.`
   if (a.group === 'bairros')
-    return `${where} entrou na lista. É o ${ordinal(n)} bairro diferente onde você assistiu a um jogo pela Onside.`
+    return `${where} entrou na lista. É o ${ordinal(n)} bairro diferente onde você assistiu pela Onside.`
   if (a.group === 'esportes') {
     const [sport, bar] = where.split(' · ')
     return `${sport} em ${bar}. É o ${ordinal(n)} esporte diferente que você assistiu num bar pela Onside.`
   }
   return n === 1
-    ? `Você avaliou o jogo em ${where}. É a sua primeira resenha na Onside.`
-    : `Você avaliou o jogo em ${where}. É a sua ${ordinal(n, true)} resenha na Onside.`
+    ? `Você avaliou sua ida ao ${where}. É a sua primeira resenha na Onside.`
+    : `Você avaliou sua ida ao ${where}. É a sua ${ordinal(n, true)} resenha na Onside.`
 }
 
 /**

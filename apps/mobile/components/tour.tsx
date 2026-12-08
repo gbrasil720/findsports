@@ -88,14 +88,14 @@ type Step = {
 const STEPS: Step[] = [
   {
     target: 'jogos',
-    title: 'Comece pelo jogo',
-    body: 'Escolha o dia e, logo abaixo, o jogo. O mapa mostra só os bares que vão passar.',
+    title: 'Comece pelo que vai passar',
+    body: 'Escolha o dia e, logo abaixo, o que quer ver. O mapa mostra só os bares que vão passar.',
     radius: 20,
     pad: 6
   },
   {
     target: 'folha',
-    title: 'Os bares do jogo',
+    title: 'Quem vai passar',
     body: 'Puxe a folha para ver a lista. Cada bar diz se tem telão, som e quantas pessoas vão.',
     radius: 30,
     pad: 0
@@ -111,7 +111,7 @@ const STEPS: Step[] = [
     target: 'ia',
     // O Jules se apresenta com nome e papel juntos (WEB-547).
     title: 'Este é o Jules',
-    body: 'A IA da Onside. Pergunte do seu jeito: ele acha o jogo, o bar e explica por que escolheu cada um.',
+    body: 'A IA da Onside. Pergunte do seu jeito: ele acha o que passa, o bar e explica por que escolheu cada um.',
     radius: 39,
     pad: 0
   },
@@ -394,7 +394,7 @@ export function Tour({
           ]}
         >
           {last && !fan
-            ? 'Com a conta, seus jogos, o código do balcão e as conquistas ficam em Você.'
+            ? 'Com a conta, sua agenda, o código do balcão e as conquistas ficam em Você.'
             : step.body}
         </Text>
         <View style={tourStyles.foot}>

@@ -20,11 +20,11 @@ export function InviteCard({ code }: { code: string | undefined }) {
     <View style={[styles.invite, styles.dark]}>
       <Text style={[styles.eyebrow, { color: ACID }]}>CONVIDE A TURMA</Text>
       <Text style={[styles.inviteTitle, { color: PAPER }]}>
-        Jogo é melhor com quem vai junto
+        Assistir é melhor com quem vai junto
       </Text>
       <Text style={[text(15, 'Regular', 1.45), { color: '#c9c7c0' }]}>
-        Vocês veem quem vai a cada jogo, marcam presença juntos e disputam o
-        duelo do mês.
+        Vocês veem quem vai a cada transmissão, marcam presença juntos e
+        disputam o duelo do mês.
       </Text>
       <View style={styles.codeRow}>
         <Text style={styles.code}>{code ?? ' '}</Text>

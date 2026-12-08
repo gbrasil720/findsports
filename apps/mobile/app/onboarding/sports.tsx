@@ -151,7 +151,9 @@ export default function Sports() {
           : () => router.push('/onboarding/teams')
       }
       // Sem jogo nenhum, a nota diz para que serve a escolha.
-      note={none ? 'Vale para os avisos e para a ordem dos jogos' : undefined}
+      note={
+        none ? 'Vale para os avisos e para a ordem do que aparece' : undefined
+      }
       cta={
         <AcidButton
           label="Continuar"

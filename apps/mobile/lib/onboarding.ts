@@ -40,7 +40,7 @@ export const FLOW: Step[] = [
   {
     route: 'teams',
     name: 'Times',
-    hint: 'Para avisar dos jogos',
+    hint: 'Para avisar do que passa perto',
     ask: 'E pra quem torce?',
     // Times são opcionais: o "Pular" do passo leva ao onde.
     skip: { to: '/onboarding/location', replace: false }

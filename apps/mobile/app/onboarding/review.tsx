@@ -181,14 +181,14 @@ export default function Review() {
           sub={
             n === undefined
               ? 'o raio do Explorar'
-              : `${n} ${n === 1 ? 'bar' : 'bares'} com jogo hoje no raio`
+              : `${n} ${n === 1 ? 'bar' : 'bares'} com algo marcado hoje no raio`
           }
           right={change('distance')}
         />
         {choices.teams.length ? (
           <Row
             icon="bell"
-            title="Aviso do jogo dos seus times"
+            title="Aviso dos seus times"
             sub="quando um bar perto marcar"
             right={
               <View
