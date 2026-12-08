@@ -107,6 +107,8 @@ export type ChatEvent =
       chips: FilterChip[]
       sources: Source[]
       suggestions: string[]
+      /** "Pelos seus gostos: …" (TestFlight 13), só quando eles pesaram. */
+      tastes?: string
       remainingToday: number
     }
 

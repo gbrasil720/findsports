@@ -12,6 +12,7 @@ import { pubsRouter } from '../../routers/pubs'
 import { AMENITIES, MAX_AMENITY_FILTER } from '../amenities'
 import { friendIdsOf } from '../friends'
 import type { ChatBar, ChatEvent, Emit, FilterChip } from './events'
+import { type Tastes, tasteScore } from './tastes'
 
 /**
  * As ferramentas de leitura do chat (WEB-400). Cada uma é um procedimento do
@@ -383,6 +384,8 @@ export type ToolState = {
   proposals: PendingProposal[]
   /** Ids da última lista mandada no evento `bars`. */
   shown: string[]
+  /** Bares que a busca tirou por terem sido dispensados (gostos). */
+  dismissedOut?: string[]
 }
 
 export type ToolContext = {
@@ -398,6 +401,8 @@ export type ToolContext = {
   /** O que o chip de local mostra ("Vila Madalena"), só para texto. */
   placeLabel: string | null
   emit: Emit
+  /** "Meus gostos" ligado: visitas, salvos e dispensados (`tastes.ts`). */
+  tastes?: Tastes | null
 }
 
 type Args = Record<string, unknown>
@@ -623,9 +628,38 @@ async function searchBars(
     output: `${page.bars.length} ${page.bars.length === 1 ? 'bar encontrado' : 'bares encontrados'}, filtrando…`
   })
   const hood = neighborhood ? fold(neighborhood) : null
-  const bars = page.bars
-    .filter((b) => !hood || fold(b.neighborhood).includes(hood))
-    .slice(0, 8)
+  // Dispensado em Bares pra você fica fora, a menos que o pedido o cite.
+  const asked = fold(ctx.message)
+  const dismissed = (b: SearchBar) =>
+    !!ctx.tastes?.dismissed.has(b.id) && !asked.includes(fold(b.name))
+  const inHood = page.bars.filter(
+    (b) => !hood || fold(b.neighborhood).includes(hood)
+  )
+  // Se só os dispensados passam o jogo pedido, eles ficam: melhor que nada.
+  const kept = inHood.filter((b) => !dismissed(b))
+  const tastes = ctx.tastes
+  const bars = (
+    tastes
+      ? (kept.length ? kept : inHood)
+          .map((b, i) => ({
+            b,
+            i,
+            score: tasteScore(tastes, {
+              id: b.id,
+              name: b.name,
+              amenities: b.amenities,
+              gameTitle: b.nextEvent ? gameTitle(b.nextEvent) : null
+            })
+          }))
+          .sort((x, y) => y.score - x.score || x.i - y.i)
+          .map((x) => x.b)
+      : kept.length
+        ? kept
+        : inHood
+  ).slice(0, 8)
+  state.dismissedOut = kept.length
+    ? inHood.filter(dismissed).map((b) => b.name)
+    : []
   for (const b of bars) state.bars.set(b.id, b)
   if (bars.length) {
     state.shown = bars.map((b) => b.id)
@@ -729,7 +763,11 @@ async function searchBars(
       caracteristicas: b.amenities.flatMap((id) =>
         AMENITY_LABEL.has(id) ? [AMENITY_LABEL.get(id)] : []
       ),
-      vao: b.goingCount
+      vao: b.goingCount,
+      ...(ctx.tastes?.visits.get(b.id)
+        ? { voce_foi: ctx.tastes.visits.get(b.id) }
+        : {}),
+      ...(ctx.tastes?.saved.has(b.id) ? { salvo: true } : {})
     }))
   })
 }
