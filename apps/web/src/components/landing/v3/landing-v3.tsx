@@ -470,7 +470,13 @@ export function LandingV3() {
                   vai
                 </span>{' '}
                 <span className="w" style={{ animationDelay: '.17s' }}>
-                  passar?”
+                  passar
+                </span>{' '}
+                <span className="w" style={{ animationDelay: '.23s' }}>
+                  o
+                </span>{' '}
+                <span className="w" style={{ animationDelay: '.29s' }}>
+                  jogo?”
                 </span>{' '}
                 <span className="w" style={{ animationDelay: '.35s' }}>
                   finalmente

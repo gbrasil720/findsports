@@ -113,7 +113,7 @@ export const LANDING_COPY = {
   },
   final: {
     kicker: 'ONSIDE · O jogo é aqui',
-    title: ['Onde vai passar o que você quer ver?', 'A resposta está aqui.'],
+    title: ['Onde vai passar o próximo jogo?', 'A resposta está aqui.'],
     proof: [
       'Grátis',
       'Sem e-mails promocionais',
