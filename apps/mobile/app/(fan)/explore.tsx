@@ -62,6 +62,7 @@ import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { EASE, haptic, ScalePress, SWAP } from '@/components/motion'
 import { useOnline } from '@/components/offline-banner'
+import { OnsideMark } from '@/components/onside-mark'
 import { useSoon } from '@/components/soon'
 import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
@@ -883,8 +884,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         accessibilityLabel="Onside"
         style={styles.mark}
       >
-        <View style={[styles.ring, { borderColor: palette.ink }]} />
-        <View style={[styles.ball, { backgroundColor: palette.live }]} />
+        <OnsideMark size={32} color={palette.ink} dot={palette.live} />
       </View>
       <Pressable
         accessibilityRole="search"
@@ -2127,23 +2127,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 10
   },
-  mark: { width: 34, height: 34 },
-  ring: {
-    position: 'absolute',
-    top: 3,
-    left: 3,
-    width: 28,
-    height: 28,
-    borderRadius: 14,
-    borderWidth: 5
-  },
-  ball: {
-    position: 'absolute',
-    right: 1,
-    bottom: 1,
-    width: 11,
-    height: 11,
-    borderRadius: 5.5
+  mark: {
+    width: 34,
+    height: 34,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   search: {
     flex: 1,

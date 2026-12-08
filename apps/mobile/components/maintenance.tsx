@@ -26,6 +26,7 @@ import Animated, {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { haptic, usePressScale } from '@/components/motion'
+import { OnsideMark } from '@/components/onside-mark'
 import {
   ACID,
   DISPLAY_FONT_SCALE,
@@ -200,12 +201,7 @@ function Waiting() {
 
 /** A marca pequena do ingresso (`.mk3`): anel de tinta e o ponto vermelho. */
 function Mark() {
-  return (
-    <View style={styles.mark}>
-      <View style={styles.markRing} />
-      <View style={styles.markDot} />
-    </View>
-  )
+  return <OnsideMark size={14} color={INK} dot="#e8320c" />
 }
 
 /** Relógio que anda de 15 em 15 s: a previsão some quando passa da hora. */
@@ -559,26 +555,6 @@ const styles = StyleSheet.create({
     letterSpacing: 0.9,
     color: INK,
     marginVertical: -7.3
-  },
-  mark: { width: 14, height: 14 },
-  markRing: {
-    position: 'absolute',
-    top: 1,
-    left: 1,
-    right: 1,
-    bottom: 1,
-    borderRadius: 6,
-    borderWidth: 2.6,
-    borderColor: INK
-  },
-  markDot: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: '#e8320c'
   },
   button: {
     height: 56,
