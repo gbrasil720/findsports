@@ -194,7 +194,7 @@ export default function CounterCode() {
           hitSlop={8}
           onPress={() =>
             Share.share({
-              message: `Meu código da Onside no ${game.barName} (${gameTitle(game)}): ${formatCode(game.code ?? '')}`
+              message: `Meu código do balcão na Onside\n${gameTitle(game)}\n${game.barName}\n${formatCode(game.code ?? '')}`
             })
           }
           style={styles.round}

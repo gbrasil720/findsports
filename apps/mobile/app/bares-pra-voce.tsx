@@ -1315,7 +1315,7 @@ function Empty({
   const span = ((radiusKm * 2) / 111) * (250 / 168)
   const invite = () =>
     Share.share({
-      message: `Conhece um bar que passa esporte aqui perto? Ele pode entrar na Onside de graça e aparecer para quem procura onde assistir: ${env.EXPO_PUBLIC_SERVER_URL}/signup?role=pub`
+      message: `Conhece um bar perto daqui que transmite esporte? Na Onside ele aparece para quem procura onde assistir, com 90 dias grátis para começar: ${env.EXPO_PUBLIC_SERVER_URL}/signup?role=pub`
     }).catch(() => {})
   return (
     <ScrollView contentContainerStyle={styles.endBody}>
