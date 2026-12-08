@@ -241,6 +241,8 @@ export type PostGameItem = {
   participantFreeText: string | null
   participants: string[]
   startsAt: string
+  /** O esporte do jogo: "corrida", "luta" no lugar de "jogo". */
+  sportSlug: string | null
   /** "Você foi?" ainda sem resposta; `offer` é a oferta congelada no código. */
   presence: { offer: string | null } | null
   /** "Voltaria?" ainda sem resposta. */
@@ -275,6 +277,7 @@ export async function readPostGame(userId: string): Promise<PostGameItem[]> {
       participantFreeText: q.participantFreeText,
       participants: q.participants,
       startsAt: utcIso(q.startsAt),
+      sportSlug: q.sportSlug,
       presence: { offer: q.offer },
       rating: false,
       verified: null
@@ -283,14 +286,20 @@ export async function readPostGame(userId: string): Promise<PostGameItem[]> {
   const didNotGo = new Set(
     questions.filter((q) => q.attended === false).map((q) => q.eventId)
   )
-  for (const { sport: _, ...r } of ratings) {
+  for (const { sport, ...r } of ratings) {
     if (didNotGo.has(r.eventId)) continue
     const item = items.get(r.eventId)
     items.set(
       r.eventId,
       item
         ? { ...item, rating: true }
-        : { ...r, presence: null, rating: true, verified: null }
+        : {
+            ...r,
+            sportSlug: sport.slug,
+            presence: null,
+            rating: true,
+            verified: null
+          }
     )
   }
   const ids = [...items.keys()]
