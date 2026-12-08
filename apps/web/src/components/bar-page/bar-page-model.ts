@@ -4,6 +4,7 @@ import {
 } from '@findsports_oficial/api/lib/amenities'
 import type { PublicGame } from '@findsports_oficial/api/lib/public-bar-page'
 import { cityPath, neighborhoodPath } from '@findsports_oficial/db/bar-listing'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import {
   BRASILIA_TIME_ZONE,
   brasiliaDay,
@@ -192,7 +193,7 @@ export function barPageTitle(bar: PageBar, now: Date): string {
   if (first)
     return `Onde assistir ${first.title} hoje: ${bar.name}, ${bar.neighborhood} — Onside`
   const head = `${bar.name}, ${bar.neighborhood}`
-  const generic = `${head}: jogos no telão — Onside`
+  const generic = `${head}: esporte no telão — Onside`
   // Sem jogo, o que distingue o bar é o que ele tem de verdade: acrescenta
   // os diferenciais enquanto o título couber nos 60 caracteres.
   let best = generic
@@ -216,7 +217,7 @@ export function barPageDescription(bar: PageBar, now: Date): string {
     bar.opening?.open && bar.opening.closes
       ? ` Aberto até ${bar.opening.closes}.`
       : ''
-  let lead = `${bar.name}: onde ver o jogo.`
+  let lead = `${bar.name}: onde assistir esporte ao vivo.`
   if (today.length) {
     const games = today
       .slice(0, 3)
@@ -229,8 +230,9 @@ export function barPageDescription(bar: PageBar, now: Date): string {
     lead = `Hoje no ${bar.name}: ${games}.`
   } else {
     const next = bar.events.find((game) => gameState(game, now) !== 'ended')
-    if (next)
-      lead = `Próximo jogo no ${bar.name}: ${next.title}, ${dayLabel(next.startsAt, now)} às ${clock(next.startsAt)}.`
+    const w = next && eventWords(next.sportSlug)
+    if (next && w)
+      lead = `${w.next[0]?.toUpperCase()}${w.next.slice(1)} ${w.one} no ${bar.name}: ${next.title}, ${dayLabel(next.startsAt, now)} às ${clock(next.startsAt)}.`
   }
   // O horário é o primeiro a sair quando não cabe; o resto corta no fim.
   const full = `${lead} ${place}${open}`
@@ -246,8 +248,8 @@ export function barSocial(bar: PageBar, now: Date) {
     return {
       title,
       description: extra
-        ? `${extra[0]?.toUpperCase()}${extra.slice(1)}. Veja a grade de jogos na Onside.`
-        : 'Veja a grade de jogos na Onside.'
+        ? `${extra[0]?.toUpperCase()}${extra.slice(1)}. Veja a grade na Onside.`
+        : 'Veja a grade na Onside.'
     }
   }
   const lead =

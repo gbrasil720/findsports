@@ -1,4 +1,5 @@
 import type { PublicGame } from '@findsports_oficial/api/lib/public-bar-page'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { useNavigate, useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { Foto } from '@/components/foto'
@@ -54,17 +55,21 @@ function why(kind: LoginKind, bar: LiveBar): [IconName, string, string][] {
         'Quem vai com você',
         'Amigos veem que você vai, só se você deixar.'
       ],
-      ['star', 'Sua opinião vale', 'Depois do jogo, você conta se voltaria.']
+      [
+        'star',
+        'Sua opinião vale',
+        'Depois de assistir, você conta se voltaria.'
+      ]
     ]
   if (kind === 'salvar')
     return [
+      ['heart', 'Seus bares num lugar só', 'A semana dos bares salvos.'],
+      ['calendar', 'Minha agenda', 'O que vem por aí e o que você já viu.'],
       [
-        'heart',
-        'Seus bares num lugar só',
-        'A semana de jogos dos bares salvos.'
-      ],
-      ['calendar', 'Meus jogos', 'Os próximos e os que você já viu.'],
-      ['star', 'Sua opinião vale', 'Depois do jogo, você conta se voltaria.']
+        'star',
+        'Sua opinião vale',
+        'Depois de assistir, você conta se voltaria.'
+      ]
     ]
   if (kind === 'amigos')
     return [
@@ -74,7 +79,7 @@ function why(kind: LoginKind, bar: LiveBar): [IconName, string, string][] {
         'Chegam com o app: só quem é seu amigo e deixa aparecer.'
       ],
       code,
-      ['heart', 'Seus bares', 'A semana de jogos dos bares salvos.']
+      ['heart', 'Seus bares', 'A semana dos bares salvos.']
     ]
   return [
     [
@@ -82,8 +87,8 @@ function why(kind: LoginKind, bar: LiveBar): [IconName, string, string][] {
       'Vou assistir aqui',
       'Marque presença e pegue o código do balcão.'
     ],
-    ['heart', 'Bares salvos', 'A semana de jogos dos seus bares.'],
-    ['calendar', 'Meus jogos', 'Os próximos e os que você já viu.']
+    ['heart', 'Bares salvos', 'A semana dos seus bares.'],
+    ['calendar', 'Minha agenda', 'O que vem por aí e o que você já viu.']
   ]
 }
 
@@ -325,7 +330,9 @@ export function ConfirmSheet({
 }) {
   const showGame = kind === 'vou' && game
   const title =
-    kind === 'vou' ? 'Marcar presença neste jogo?' : 'Salvar este bar?'
+    kind === 'vou'
+      ? `Marcar presença ${eventWords(game?.sportSlug).inThis} ${eventWords(game?.sportSlug).one}?`
+      : 'Salvar este bar?'
   return (
     <Dialog className="sheet" label={title} onClose={() => onAnswer(false)}>
       <button
