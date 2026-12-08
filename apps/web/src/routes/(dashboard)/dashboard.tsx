@@ -123,7 +123,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
   const now = useMinuteNow()
   const celular = useCelular()
   const hoje = brasiliaDay(now)
-  const dias = diasDaRegua(hoje)
+  const dias = diasDaRegua(hoje, search.dia)
   const dia =
     search.dia && dias.some((d) => d.day === search.dia) ? search.dia : hoje
   const rotuloDoDia = dias.find((d) => d.day === dia)?.rotulo ?? 'Hoje'
@@ -196,6 +196,20 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     placeholderData: (anterior) => anterior,
     meta: { errorToast: false }
   })
+  // Quanto passa em cada dia da semana: o dia sem nada fica apagado na régua.
+  const diasQuery = useQuery({
+    ...trpc.pubs.gameDays.queryOptions({
+      lat: centro.lat,
+      lng: centro.lng,
+      radiusKm: raio
+    }),
+    enabled: !esperandoCidade,
+    placeholderData: (anterior) => anterior,
+    meta: { errorToast: false }
+  })
+  const contagem = diasQuery.data
+    ? new Map(diasQuery.data.map((d) => [d.day, d.games]))
+    : undefined
   const config = useQuery(trpc.appConfig.getPublic.queryOptions())
   const notaPublica = config.data?.['rating.public_display'] === true
 
@@ -610,6 +624,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
           <>
             <Dias
               dias={dias}
+              contagem={contagem}
               dia={dia}
               onDia={(d) => void irPara({ dia: d, jogo: undefined })}
             />
@@ -662,6 +677,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     <>
       <Regua
         dias={dias}
+        contagem={contagem}
         dia={dia}
         onDia={(d) => void irPara({ dia: d, jogo: undefined })}
         jogos={jogos}
