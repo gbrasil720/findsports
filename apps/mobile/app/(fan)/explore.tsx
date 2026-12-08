@@ -1021,10 +1021,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   ) : (
     <Text numberOfLines={1} style={[styles.sheetTitle, { color: palette.ink }]}>
       {failed
-        ? 'ONDE VAI SER O JOGO?'
+        ? 'ONDE VAI SER?'
         : quiet.length
           ? 'BARES PERTO DE VOCÊ'
-          : 'NENHUM JOGO'}
+          : 'NADA NA TELA'}
     </Text>
   )
   // Trocar o jogo é só estado: o título faz crossfade (150 ms).
@@ -1048,10 +1048,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         : game
           ? sheetLine(game, bars.length, radiusKm)
           : board.data
-            ? `nenhum jogo ${day === today() ? 'hoje' : 'neste dia'} até ${radiusKm} km`
+            ? `nada na tela ${day === today() ? 'hoje' : 'neste dia'} até ${radiusKm} km`
             : failed
               ? `até ${radiusKm} km`
-              : 'buscando os jogos…'
+              : 'buscando o que passa…'
 
   // Os filtros moram depois do resultado (tela 3): todos, o raio, "Ao vivo"
   // (só com jogo rolando) e os atalhos.
@@ -1104,9 +1104,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     </>
   )
   const empty = liveOnly
-    ? 'Nenhum jogo ao vivo agora por perto.'
+    ? 'Nada ao vivo agora por perto.'
     : row.length === 0
-      ? `Nenhum jogo ${day === today() ? 'hoje' : 'neste dia'} num raio de ${radiusKm} km.`
+      ? `Nada na tela ${day === today() ? 'hoje' : 'neste dia'} num raio de ${radiusKm} km.`
       : 'Nenhum bar deste jogo com esses filtros.'
   const listBody = (content: ReactNode, grid?: object) => (
     <>
@@ -1122,7 +1122,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         />
       ) : !board.data ? (
         <Text style={[text(14), styles.note, { color: palette.muted }]}>
-          Buscando os jogos…
+          Buscando o que passa…
         </Text>
       ) : noGames && quiet.length === 0 ? (
         <NoGamesBlock
@@ -1778,7 +1778,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                 liveOnly
                   ? 'Rolando agora'
                   : (game?.title ??
-                    (failed ? 'Onde vai ser o jogo?' : 'Nenhum jogo'))
+                    (failed ? 'Onde vai ser?' : 'Nada na tela'))
               }
               size={titleSize}
               color={palette.ink}
@@ -1928,7 +1928,7 @@ function Cover({
     return (
       <View style={[StyleSheet.absoluteFill, styles.coverEmpty]}>
         <Text style={[text(14, 'Regular', 1.4), styles.coverEmptyText]}>
-          {searching ? 'Buscando os jogos…' : 'Nenhum bar com jogo por perto.'}
+          {searching ? 'Buscando o que passa…' : 'Nenhum bar por perto com algo marcado.'}
         </Text>
       </View>
     )

@@ -570,7 +570,7 @@ export function QuietDivider({ alone }: { alone: boolean }) {
     <View style={styles.divider}>
       <View style={[styles.dash, { borderColor: palette.dash }]} />
       <Text style={[styles.mono10, { color: palette.muted }]}>
-        {alone ? 'PERTO DE VOCÊ, SEM JOGO MARCADO' : 'SEM JOGO MARCADO'}
+        {alone ? 'PERTO DE VOCÊ, SEM NADA MARCADO' : 'SEM NADA MARCADO'}
       </Text>
       <View style={[styles.dash, { borderColor: palette.dash }]} />
     </View>
@@ -597,7 +597,7 @@ export function QuietCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${bar.name}, sem jogo marcado`}
+      accessibilityLabel={`${bar.name}, sem nada marcado`}
       onPress={onPress}
       style={[
         styles.quiet,
@@ -719,7 +719,7 @@ export function NoGamesBlock({
         </View>
         <View style={[styles.bubble, { backgroundColor: palette.card }]}>
           <Text style={[text(14.5, 'SemiBold', 1.35), { color: palette.ink }]}>
-            {`Procurei até ${km.toLocaleString('pt-BR')} km e ninguém marcou jogo ${dayText}.`}
+            {`Procurei até ${km.toLocaleString('pt-BR')} km e ninguém marcou nada ${dayText}.`}
           </Text>
         </View>
       </View>
@@ -728,7 +728,7 @@ export function NoGamesBlock({
           height={52}
           label={
             gain
-              ? `Ampliar para ${wider.toLocaleString('pt-BR')} km · ${gain} ${gain === 1 ? 'bar' : 'bares'} com jogo`
+              ? `Ampliar para ${wider.toLocaleString('pt-BR')} km · ${gain} ${gain === 1 ? 'bar' : 'bares'} com algo marcado`
               : `Ampliar para ${wider.toLocaleString('pt-BR')} km`
           }
           onPress={() => {
@@ -1058,7 +1058,7 @@ export function BarFloat({
           </View>
         ) : (
           <Text style={[text(13, 'Regular', 1.3), { color: palette.muted }]}>
-            Sem jogo marcado neste dia.
+            Nada marcado neste dia.
           </Text>
         )}
         <View style={styles.floatActions}>

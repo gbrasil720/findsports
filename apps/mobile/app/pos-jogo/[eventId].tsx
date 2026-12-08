@@ -196,7 +196,7 @@ export default function AfterGame() {
         ) : (
           <>
             <Text style={[text(15, 'SemiBold'), { color: palette.ink }]}>
-              Este jogo não tem avaliação aberta.
+              Não há avaliação aberta aqui.
             </Text>
             <Round icon="close" label="Fechar" onPress={close} />
           </>

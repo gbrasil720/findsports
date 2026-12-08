@@ -399,7 +399,7 @@ export default function YourBars() {
             autoFocus
             value={search}
             onChangeText={setSearch}
-            placeholder="Buscar por nome, bairro ou jogo"
+            placeholder="Buscar por nome, bairro ou time"
             placeholderTextColor={palette.muted}
             returnKeyType="search"
             style={[text(14.5), styles.searchInput, { color: palette.ink }]}
@@ -1062,7 +1062,7 @@ function Visits({
         </View>
       </Card>
       <Text style={[text(12.5), styles.caption, { color: palette.muted }]}>
-        Cada quadrado verde é um jogo assistido com código validado.
+        Cada quadrado verde é uma ida com código validado.
       </Text>
 
       {!all.length ? (
@@ -1126,11 +1126,11 @@ function NoVisits() {
   return (
     <View style={styles.empty}>
       <Text style={[text(16, 'Bold'), { color: palette.ink }]}>
-        Nenhum jogo com código validado ainda.
+        Nada com código validado ainda.
       </Text>
       <Text style={[text(14, 'Regular', 1.45), { color: palette.muted }]}>
         Nos bares Elite, “Vou assistir aqui” dá um código que vale a oferta da
-        casa no balcão. Validado, o jogo entra aqui.
+        casa no balcão. Validado, entra aqui.
       </Text>
     </View>
   )
@@ -1212,7 +1212,7 @@ function Saved({
       <Text style={[text(12.5), styles.caption, { color: palette.muted }]}>
         {week.groups.length
           ? `Jogos nos seus salvos esta semana.${week.today ? ` Hoje tem ${week.today}.` : ''}`
-          : 'Nenhum jogo nos seus salvos esta semana.'}
+          : 'Nada nos seus salvos esta semana.'}
       </Text>
 
       {!rows.length && !searching ? (
@@ -1272,7 +1272,7 @@ function Saved({
           {week.idle.length ? (
             <View>
               <Header
-                label="Sem jogo"
+                label="Sem nada"
                 count={`${week.idle.length} ${week.idle.length === 1 ? 'bar' : 'bares'}`}
               />
               {week.idle.map((s, i) => {
@@ -1296,8 +1296,8 @@ function Saved({
                     name={s.bar.name}
                     line={`${s.bar.neighborhood} · ${
                       s.bar.events.length
-                        ? 'sem jogo esta semana'
-                        : 'sem jogo publicado'
+                        ? 'nada esta semana'
+                        : 'nada marcado'
                     }`}
                     saved
                     onOpen={open(s.barId, `idle:${s.barId}`)}
@@ -1524,7 +1524,7 @@ function NoMatch() {
   const palette = usePalette()
   return (
     <Text style={[text(14, 'Regular', 1.45), { color: palette.muted }]}>
-      Nada com esse nome, bairro ou jogo.
+      Nada com esse nome, bairro ou time.
     </Text>
   )
 }

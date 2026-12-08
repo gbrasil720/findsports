@@ -311,7 +311,7 @@ export default function Notices() {
           <Segmented
             items={[
               { key: 'all', label: 'Tudo' },
-              { key: 'games', label: 'Jogos' },
+              { key: 'games', label: 'Agenda' },
               {
                 key: 'friends',
                 label: unreadFriends ? `Amigos · ${unreadFriends}` : 'Amigos'
@@ -406,7 +406,7 @@ export default function Notices() {
             toggles={[
               {
                 icon: 'tv',
-                title: 'Jogos dos seus times',
+                title: 'Seus times',
                 detail: (teams.data ?? [])
                   .slice(0, 3)
                   .map((team) => team.name)
@@ -425,8 +425,8 @@ export default function Notices() {
         ) : (
           <Text style={[text(14, 'Regular', 1.45), { color: palette.muted }]}>
             {tab === 'friends'
-              ? 'Nada dos amigos por aqui. Pedidos de amizade, pedidos aceitos e chamados para jogos aparecem aqui.'
-              : 'Nada por aqui ainda. Os avisos chegam quando um bar valida seu código, quando sai uma conquista, quando um bar perto marca jogo dos seus times ou quando alguém te pede amizade.'}
+              ? 'Nada dos amigos por aqui. Pedidos de amizade, pedidos aceitos e chamados para assistir juntos aparecem aqui.'
+              : 'Nada por aqui ainda. Os avisos chegam quando um bar valida seu código, quando sai uma conquista, quando um bar perto vai passar seus times ou quando alguém te pede amizade.'}
           </Text>
         )}
 

@@ -34,7 +34,7 @@ import { trpc } from '@/lib/trpc'
  * rascunho dos filtros e da fileira de atalhos; "Ver N bares" aplica e o X
  * descarta. No topo, "Atalhos no mapa": o que está fixado, as vagas e
  * "Ordenar" (a 19e). Cada filtro tem o alfinete, que fixa ou tira do topo.
- * "Só bares com jogo publicado" fica no alto porque muda tudo embaixo, e
+ * "Só bares com algo marcado" fica no alto porque muda tudo embaixo, e
  * nasce desligado (mostrar os bares sem jogo foi decisão do dono, 21/10/2026).
  * "Distância" troca o raio da busca só no Explorar (o do perfil fica nas
  * Configurações): o chip "Até N km" abre esta folha.
@@ -227,12 +227,12 @@ export default function FiltersSheet() {
             <Text
               style={[text(14.5, 'SemiBold', 1.25), { color: palette.ink }]}
             >
-              Só bares com jogo publicado
+              Só bares com algo marcado
             </Text>
             <Text
               style={[text(12.5, 'Regular', 1.3), { color: palette.muted }]}
             >
-              Esconde os bares sem jogo marcado.
+              Esconde os bares sem nada marcado.
             </Text>
           </View>
           <Switch on={draft.gamesOnly} />

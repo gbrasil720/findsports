@@ -432,7 +432,7 @@ export function NextCard({
 }
 
 /**
- * "Hoje não tem jogo aqui" (rodada 8): a página não vira beco. O botão é o
+ * "Hoje não tem nada marcado aqui" (rodada 8): a página não vira beco. O botão é o
  * "Avisar" que já existe (o bar e os seus times).
  */
 export function NoGameToday({
@@ -453,10 +453,10 @@ export function NoGameToday({
       ]}
     >
       <Text style={[styles.emptyTitle, { color: palette.ink }]}>
-        Hoje não tem jogo aqui
+        Hoje não tem nada marcado aqui
       </Text>
       <Text style={[text(14, 'Regular', 1.45), { color: palette.muted }]}>
-        Salve o bar e avisamos quando ele marcar jogo dos seus times.
+        Salve o bar e avisamos quando ele for passar seus times.
       </Text>
       <Pressable
         accessibilityRole="button"
@@ -520,13 +520,13 @@ export function SaveDock({
           numberOfLines={1}
           style={[text(14.5, 'Bold', 1.25), { color: palette.ink }]}
         >
-          {saved ? 'Bar salvo' : 'Sem jogo marcado'}
+          {saved ? 'Bar salvo' : 'Sem nada marcado'}
         </Text>
         <Text
           numberOfLines={1}
           style={[styles.mono11, { color: palette.muted }]}
         >
-          avisamos quando marcar jogo
+          avisamos quando marcar algo
         </Text>
       </View>
       <Pressable
