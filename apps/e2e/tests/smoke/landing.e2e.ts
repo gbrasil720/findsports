@@ -25,129 +25,19 @@ test('celular: sem rolagem lateral e com o telão no topo', async ({
   ).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0)
 })
 
-/** `key` é a da régua do Explorar (`<início>|<match_key>`), a do `?jogo=`. */
-type TodayGame = { key: string; title: string; startsAt: string; bars: number }
-
-/**
- * Responde `pubs.todayGames` com `games`. O banco do E2E é do shard inteiro e
- * outro teste pode ter publicado jogo hoje: sem o dublê, o ramo do hero que
- * sai depende da ordem dos testes. A consulta pode vir no lote com outras;
- * só a posição dela é trocada. `delayMs` segura a resposta, para o clique
- * chegar antes dela.
- */
-async function stubTodayGames(page: Page, games: TodayGame[], delayMs = 0) {
-  await page.route(/\/api\/trpc\/[^?]*pubs\.todayGames/, async (route) => {
-    const url = new URL(route.request().url())
-    const paths = url.pathname.replace('/api/trpc/', '').split(',')
-    const response = await route.fetch()
-    if (delayMs) await new Promise((done) => setTimeout(done, delayMs))
-    const body = await response.json()
-    const at = paths.indexOf('pubs.todayGames')
-    if (Array.isArray(body)) body[at] = { result: { data: games } }
-    else body.result = { data: games }
-    await route.fulfill({ response, json: body })
-  })
-}
-
-/** Amanhã no relógio de Brasília, como `brasiliaDay(now, 1)`. */
-const brasiliaTomorrow = () =>
-  new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Sao_Paulo' }).format(
-    Date.now() + 86_400_000
-  )
-
-/**
- * Abre o exemplo do hero. Com `game`, espera o campo "Jogo" mostrá-lo antes do
- * clique: o resultado guarda o jogo escolhido na hora do envio, e clicar antes
- * de `pubs.todayGames` responder levava o jogo da lista de exemplo (WEB-532).
- */
-async function openExample(page: Page, game?: string) {
+// O hero tem uma entrada só, ao Explorar, e a do bar ao lado (08/12/2026: o
+// exemplo com bares fictícios saiu).
+test('o hero leva ao Explorar e o bar ao cadastro', async ({ page }) => {
   await page.goto('/')
-  const real = page.locator('.lp3 .paths .path.real a')
-  await expect(real).toHaveAttribute('href', '/dashboard')
-  await expect(page.locator('#busca')).toContainText('Bares fictícios')
-  if (game) await expect(page.locator('#q-jogo')).toHaveValue(game)
-  await page
-    .locator('#busca')
-    .getByRole('button', { name: 'Ver como fica' })
-    .click()
-  const results = page.locator('.lp3 .results')
-  await expect(results).toBeVisible()
-  await expect(results).toContainText('Exemplo')
-  return page.locator('.lp3 .answer .hp-next')
-}
-
-// Com o jogo, a hora dele: começa em 30 min, então ainda não acabou.
-const soon = () => new Date(Date.now() + 30 * 60_000).toISOString()
-
-test('sem jogo hoje, o exemplo leva à grade de amanhã', async ({ page }) => {
-  await stubTodayGames(page, [])
-  const next = await openExample(page)
-  await expect(next).toContainText('Hoje ainda não tem nada publicado')
-  const link = next.locator('[data-cta]')
-  await expect(link).toHaveAttribute('data-cta', 'results_explore')
-  await expect(link).toHaveAttribute(
+  const hero = page.locator('.lp3 .hero-cta')
+  const explorar = hero.locator('[data-cta="hero_explore"]')
+  await expect(explorar).toHaveText('Ver o que passa hoje')
+  await expect(explorar).toHaveAttribute('href', '/dashboard')
+  await expect(hero.locator('[data-cta="hero_pub_signup"]')).toHaveAttribute(
     'href',
-    `/dashboard?dia=${brasiliaTomorrow()}`
+    '/signup?role=pub'
   )
-})
-
-test('com poucos jogos hoje, o exemplo leva aos jogos de hoje', async ({
-  page
-}) => {
-  await stubTodayGames(page, [
-    { key: 'flamengo', title: 'Flamengo × Vasco', startsAt: soon(), bars: 2 }
-  ])
-  const next = await openExample(page)
-  await expect(next).toContainText('Hoje tem 1 jogo na Onside')
-  const link = next.locator('[data-cta]')
-  await expect(link).toHaveAttribute('data-cta', 'results_explore')
-  await expect(link).toHaveAttribute('href', '/dashboard')
-})
-
-test('com jogos hoje, o exemplo leva ao jogo escolhido no Explorar', async ({
-  page
-}) => {
-  const startsAt = soon()
-  const games = ['Flamengo × Vasco', 'Grêmio × Inter', 'Lakers × Celtics'].map(
-    (title, i) => ({ key: `${startsAt}|t${i}`, title, startsAt, bars: i + 1 })
-  )
-  await stubTodayGames(page, games)
-  const next = await openExample(page, 'Flamengo × Vasco')
-  await expect(next).toContainText('Flamengo × Vasco passa em 1 bar')
-  const link = next.locator('[data-cta]')
-  await expect(link).toHaveAttribute('data-cta', 'results_game')
-  await expect(link).toHaveAttribute(
-    'href',
-    `/dashboard?jogo=${encodeURIComponent(`${startsAt}|t0`)}`
-  )
-})
-
-// Quem clica antes de os jogos de hoje chegarem: o resultado acompanha o jogo
-// que o campo passa a mostrar, em vez de ficar no da lista de exemplo.
-test('clicando antes dos jogos de hoje, o exemplo passa ao jogo real', async ({
-  page
-}) => {
-  const startsAt = soon()
-  const games = ['Flamengo × Vasco', 'Grêmio × Inter', 'Lakers × Celtics'].map(
-    (title, i) => ({ key: `${startsAt}|t${i}`, title, startsAt, bars: i + 1 })
-  )
-  await stubTodayGames(page, games, 2_000)
-  await page.goto('/')
-  // Ainda a lista de exemplo: o clique sai antes da resposta.
-  await expect(page.locator('#q-jogo')).toHaveValue('Corinthians × Palmeiras')
-  await page
-    .locator('#busca')
-    .getByRole('button', { name: 'Ver como fica' })
-    .click()
-  await expect(page.locator('#q-jogo')).toHaveValue('Flamengo × Vasco')
-  const results = page.locator('.lp3 .results')
-  await expect(results).toContainText('Flamengo × Vasco · perto de')
-  const next = page.locator('.lp3 .answer .hp-next')
-  await expect(next).toContainText('Flamengo × Vasco passa em 1 bar')
-  await expect(next.locator('[data-cta]')).toHaveAttribute(
-    'data-cta',
-    'results_game'
-  )
+  await expect(page.locator('#busca')).toHaveCount(0)
 })
 
 test('o CTA do bar leva ao cadastro com "Tenho um bar" marcado', async ({
@@ -192,6 +82,7 @@ test('sem sessão, as chamadas do torcedor levam ao Explorar', async ({
     'footer_explore',
     'footer_pub_signup',
     'hero_explore',
+    'hero_pub_signup',
     'nav_explore',
     'nav_pub_signup',
     'pub_pub_signup'
@@ -217,6 +108,7 @@ test.describe('com sessão', () => {
       'footer_app',
       'footer_pub_signup',
       'hero_app',
+      'hero_pub_signup',
       'nav_app',
       'nav_pub_signup',
       'pub_pub_signup'
