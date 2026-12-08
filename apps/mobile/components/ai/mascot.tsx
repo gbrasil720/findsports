@@ -131,8 +131,19 @@ export function Mascot({
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1)
 
 /** A taça parada, para o ladrilho do cabeçalho (sempre escuro). */
-export function MascotStill({ size }: { size: number }) {
-  return <SvgXml xml={TACA_SVG} width={size} height={size} />
+const TACA_ASLEEP = TACA_SVG.replace('#c9f135', '#55554f')
+
+/** A taça parada; `asleep`, cinza (o Jules fora do ar, TestFlight 13). */
+export function MascotStill({
+  size,
+  asleep
+}: {
+  size: number
+  asleep?: boolean
+}) {
+  return (
+    <SvgXml xml={asleep ? TACA_ASLEEP : TACA_SVG} width={size} height={size} />
+  )
 }
 
 /** O arquivo do palco no aparelho (`file://`), que a WebView abre. */

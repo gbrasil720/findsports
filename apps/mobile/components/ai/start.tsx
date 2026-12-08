@@ -2,8 +2,16 @@ import { Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { HardShadow } from '@/components/explore'
 import { enterAt, ScalePress, usePress } from '@/components/motion'
-import { Icon, Text, Title, text } from '@/components/ui'
+import {
+  DISPLAY_FONT_SCALE,
+  Icon,
+  PillButton,
+  Text,
+  Title,
+  text
+} from '@/components/ui'
 import { type Recent, recentMeta } from '@/lib/ai-chat'
+import { MascotStill } from './mascot'
 import type { AiPalette } from './theme'
 
 /*
@@ -133,6 +141,60 @@ export function Start({
   )
 }
 
+/**
+ * O Jules fora do ar (TestFlight 13, opção A, "O Jules dormindo"): a taça
+ * cinza com "zz" e o aviso em letra grande; o botão para a busca normal
+ * fica no rodapé (`AsleepAction`). Sem campo nem chips: nada ali funcionaria.
+ */
+export function Asleep({ palette }: { palette: AiPalette }) {
+  return (
+    <View style={styles.asleep}>
+      <Animated.View entering={START_IN[0]} style={styles.asleepFace}>
+        <MascotStill size={150} asleep />
+        <Text
+          importantForAccessibility="no"
+          accessibilityElementsHidden
+          maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+          style={[styles.zz, { color: palette.muted }]}
+        >
+          z<Text style={{ fontSize: 22 }}>z</Text>
+        </Text>
+      </Animated.View>
+      <Animated.View entering={START_IN[1]} style={styles.asleepText}>
+        <View accessible accessibilityRole="header">
+          <Text
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            style={[styles.asleepTitle, { color: palette.ink }]}
+          >
+            O Jules está
+          </Text>
+          <Text
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            style={[
+              styles.asleepTitle,
+              { color: palette.dark ? '#ff5a36' : '#e8320c' }
+            ]}
+          >
+            fora do ar
+          </Text>
+        </View>
+        <Text style={[text(16, 'Regular', 1.4), { color: palette.muted }]}>
+          A busca normal funciona.
+        </Text>
+      </Animated.View>
+    </View>
+  )
+}
+
+/** O botão do rodapé no Jules fora do ar: a busca normal. */
+export function AsleepAction({ onPress }: { onPress: () => void }) {
+  return (
+    <Animated.View entering={START_IN[2]} style={styles.asleepAction}>
+      <PillButton label="Buscar bares" leading="search" onPress={onPress} />
+    </Animated.View>
+  )
+}
+
 /** Cartão de sugestão: afunda até cobrir a sombra dura, que fica parada. */
 function Starter({
   starter,
@@ -184,6 +246,27 @@ function Starter({
 }
 
 const styles = StyleSheet.create({
+  asleep: { alignItems: 'center', gap: 28, paddingTop: 24 },
+  asleepFace: { width: 150, height: 150 },
+  asleepText: { alignItems: 'center', gap: 14 },
+  // Anton: margem negativa no lugar de `lineHeight` menor (corta o topo).
+  asleepTitle: {
+    fontFamily: 'Anton',
+    fontSize: 46,
+    letterSpacing: -0.9,
+    marginVertical: -11,
+    textAlign: 'center',
+    textTransform: 'uppercase'
+  },
+  asleepAction: { paddingHorizontal: 16, paddingBottom: 10 },
+  zz: {
+    position: 'absolute',
+    right: -22,
+    top: -10,
+    fontFamily: 'Anton',
+    fontSize: 32,
+    textTransform: 'uppercase'
+  },
   intro: { gap: 6, marginTop: 6 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   // Duas colunas: (largura − 8) / 2; o flexGrow fecha a conta.
