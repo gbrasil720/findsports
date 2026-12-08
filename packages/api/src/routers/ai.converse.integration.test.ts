@@ -346,7 +346,11 @@ integrationTest(
       const { proposal } = proposalEvent
       expect(proposal).toMatchObject({
         bar: { id: seeded.barId, name: 'Bar R24 Elite' },
-        game: { id: gameId, title: 'Campeonato de integração' },
+        game: {
+          id: gameId,
+          title: 'Campeonato de integração',
+          sportSlug: expect.stringMatching(/^integration-/)
+        },
         actions: [
           {
             kind: 'going',

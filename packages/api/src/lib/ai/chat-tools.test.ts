@@ -22,6 +22,7 @@ const barWith = (game: {
       championship: 'Brasileirão',
       startsAt: '2026-10-24T22:00:00.000Z',
       endsAt: null,
+      sport: { name: 'Fórmula 1', slug: 'formula-1' },
       ...game
     }
   }) as unknown as Parameters<typeof toChatBar>[0]
@@ -63,4 +64,12 @@ test('o card do chat leva as coordenadas do bar em número (WEB-432)', () => {
   )
   expect(card.latitude).toBe(-23.5614)
   expect(card.longitude).toBe(-46.6912)
+})
+
+test('o card do chat leva o esporte do jogo', () => {
+  const card = toChatBar(
+    barWith({ participants: [], participantFreeText: null }),
+    now
+  )
+  expect(card.game?.sportSlug).toBe('formula-1')
 })

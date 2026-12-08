@@ -11,7 +11,7 @@ import type { Context } from '../../context'
 import { pubsRouter } from '../../routers/pubs'
 import { AMENITIES, MAX_AMENITY_FILTER } from '../amenities'
 import { friendIdsOf } from '../friends'
-import type { ChatBar, ChatEvent, Emit, FilterChip } from './events'
+import type { ChatBar, ChatEvent, Emit, FilterChip, Proposal } from './events'
 import { type Tastes, tasteOnlyFilters, tasteScore } from './tastes'
 
 /**
@@ -347,7 +347,8 @@ export function toChatBar(b: SearchBar, now: Date): ChatBar {
           id: e.id,
           title: gameTitle(e),
           startsAt: e.startsAt,
-          live: isEventLive(e, now)
+          live: isEventLive(e, now),
+          sportSlug: e.sport.slug || null
         }
       : null,
     averageSpendCents: b.averageSpendCents ?? null,
@@ -367,7 +368,7 @@ export type ChatSearch = {
 /** Proposta montada nesta mensagem; vira `ai_proposal` depois do `ai_run`. */
 export type PendingProposal = {
   bar: { id: string; name: string; photoUrl: string | null }
-  game: { id: string; title: string; startsAt: string }
+  game: Proposal['game']
   offersGoing: boolean
   issuesCode: boolean
   friend: { id: string; name: string } | null
@@ -966,7 +967,8 @@ async function propose(
     game: {
       id: game.id,
       title,
-      startsAt: new Date(game.startsAt).toISOString()
+      startsAt: new Date(game.startsAt).toISOString(),
+      sportSlug: game.sport.slug
     },
     offersGoing: kind === 'marcar_vou_assistir',
     issuesCode: b.issuesCode,

@@ -62,7 +62,12 @@ const CHIPS: FilterChip[] = [
 const PROPOSAL: Proposal = {
   id: 'p',
   bar: { id: 'b', name: 'Bar do Zé', photoUrl: null },
-  game: { id: 'g', title: 'Corinthians × Palmeiras', startsAt: '' },
+  game: {
+    id: 'g',
+    title: 'Corinthians × Palmeiras',
+    startsAt: '',
+    sportSlug: 'futebol'
+  },
   actions: [
     { kind: 'going', label: 'Marcar “Vou assistir aqui”', on: true },
     { kind: 'call', friendId: 'f', label: 'Chamar Marina Costa', on: true }

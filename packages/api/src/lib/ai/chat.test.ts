@@ -196,7 +196,8 @@ describe('eventos da conversa (R24)', () => {
           { team: { name: 'Corinthians' } },
           { team: { name: 'Palmeiras' } }
         ],
-        participantFreeText: null
+        participantFreeText: null,
+        sport: { name: 'Futebol', slug: 'futebol' }
       }
     }) as unknown as SearchBar
   const caller = {
@@ -573,7 +574,8 @@ describe('proposta (R24)', () => {
       { team: { name: 'Corinthians' } },
       { team: { name: 'Palmeiras' } }
     ],
-    participantFreeText: null
+    participantFreeText: null,
+    sport: { name: 'Futebol', slug: 'futebol' }
   }
   const caller = {
     getById: async () => ({
@@ -621,6 +623,7 @@ describe('proposta (R24)', () => {
       jogo: 'PALMEIRAS x corinthians'
     })
     expect(state.proposals[0]?.game.id).toBe('jogo-cor')
+    expect(state.proposals[0]?.game.sportSlug).toBe('futebol')
   })
 
   it('"chamar" com nome que não está na mensagem é ignorado', async () => {
