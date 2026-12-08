@@ -64,6 +64,8 @@ describe('event-noun', () => {
     expect(yourEvent('futebol')).toBe('Seu jogo')
     const w = eventWords('mma-ufc')
     expect(`${w.ofThis} ${w.one}`).toBe('desta luta')
-    expect(`${eventWords(null).next} ${eventWords(null).one}`).toBe('próximo jogo')
+    expect(`${eventWords(null).next} ${eventWords(null).one}`).toBe(
+      'próximo jogo'
+    )
   })
 })
