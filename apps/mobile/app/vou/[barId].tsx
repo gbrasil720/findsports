@@ -3,7 +3,7 @@ import { eventWords } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Pressable,
   ScrollView,
@@ -81,9 +81,6 @@ export default function GoingSheet() {
       sheetAllowedDetents: [Math.min(0.75, sheet / max)]
     })
   }, [party, partyHeight, navigation, screenHeight, insets.top])
-  const reduced = useReducedMotion()
-  const after = useRef<ReturnType<typeof setTimeout>>(undefined)
-  useEffect(() => () => clearTimeout(after.current), [])
   const fan = useFan()
   // Sem bar (link quebrado, amigo sem jogo), a folha fecha em vez de pedir
   // ao servidor um id vazio (erro do zod).
@@ -134,16 +131,12 @@ export default function GoingSheet() {
             queryKey: trpc.recommendations.today.queryKey()
           })
         ])
-        // Presença nova: o Jules comemora (WEB-546) e a folha segue sozinha,
-        // para o código no bar Elite ou fechando nos outros. A vibração de
-        // sucesso sai no carimbo, não aqui.
+        // Presença nova: o Jules comemora (WEB-546) e a folha fica até a
+        // pessoa escolher: "Ver meu código" no bar Elite, "Pronto" nos
+        // outros (dono, TestFlight 14: nada fecha nem troca de tela sozinho).
+        // A vibração de sucesso sai no carimbo, não aqui.
         if (attending) {
           setParty(id)
-          after.current = setTimeout(
-            () =>
-              data?.issuesCode ? router.replace(`/codigo/${id}`) : close(),
-            reduced ? PARTY_STILL_MS : PARTY_MS
-          )
         } else {
           haptic.select()
           close()
@@ -398,7 +391,14 @@ export default function GoingSheet() {
         show={Boolean(party)}
         title={gameTitle(game)}
         bar={data.name}
-        code={Boolean(data.issuesCode)}
+        action={
+          data.issuesCode
+            ? {
+                label: 'Ver meu código',
+                onPress: () => router.replace(`/codigo/${party}`)
+              }
+            : { label: 'Pronto', onPress: close }
+        }
       />
     </>
   )
@@ -408,10 +408,6 @@ export default function GoingSheet() {
 const PARTY_TOP = 20
 /** A taça parada antes de virar ingresso (com 260 ms só se via o achatado). */
 const TACA_MS = 520
-/** A comemoração dura o que a cena do ingresso dura (aprovado: ~3,6 s). */
-const PARTY_MS = 3600 + TACA_MS - 260
-/** Com "reduzir movimento": um quadro parado e curto. */
-const PARTY_STILL_MS = 1400
 
 /**
  * A comemoração do "Vou" (WEB-546). O Jules vira ingresso e leva o carimbo;
@@ -425,13 +421,14 @@ function Party({
   show,
   title,
   bar,
-  code
+  action
 }: {
   onHeight: (height: number) => void
   show: boolean
   title: string
   bar: string
-  code: boolean
+  /** "Ver meu código" no bar Elite, "Pronto" nos outros. */
+  action: { label: string; onPress: () => void }
 }) {
   const palette = usePalette()
   const ai = useAiPalette()
@@ -497,8 +494,11 @@ function Party({
           {title}
         </Text>
         <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
-          {bar} · {code ? 'abrindo seu código…' : 'está na Minha agenda.'}
+          {bar} · está na Minha agenda.
         </Text>
+        <View style={{ marginTop: 12 }}>
+          <AcidButton label={action.label} onPress={action.onPress} />
+        </View>
       </View>
     </Animated.View>
   )
