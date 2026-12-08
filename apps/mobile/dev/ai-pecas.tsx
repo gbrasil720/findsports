@@ -286,14 +286,23 @@ export default function AiPieces() {
               }
               busy={busy}
               editable={false}
-              place={
-                busy ? null : { label: 'Vila Madalena · 5 km', onRemove: noop }
-              }
-              day={busy ? null : { label: 'Hoje', onRemove: noop }}
-              tastes
+              pills={[
+                {
+                  key: 'place',
+                  name: 'Distância',
+                  options: ['Perto · 5 km'],
+                  selected: 0,
+                  onSelect: noop
+                },
+                {
+                  key: 'day',
+                  name: 'Dia',
+                  options: ['Hoje'],
+                  selected: 0,
+                  onSelect: noop
+                }
+              ]}
               palette={palette}
-              onTastes={noop}
-              onAdd={noop}
               onSend={noop}
               onStop={noop}
             />

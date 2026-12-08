@@ -5,10 +5,8 @@ import { LinearGradient } from 'expo-linear-gradient'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import {
-  ActionSheetIOS,
   Alert,
   Image,
-  Platform,
   Pressable,
   ScrollView,
   Share,
@@ -22,7 +20,9 @@ import Animated, {
   LayoutAnimationConfig,
   LinearTransition,
   useAnimatedKeyboard,
-  useAnimatedStyle
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Actions, FollowUps } from '@/components/ai/actions'
@@ -37,10 +37,16 @@ import { AiHeader, AiTopBar, RoundButton } from '@/components/ai/header'
 import { AiIcon } from '@/components/ai/icons'
 import { Mascot, MascotStill } from '@/components/ai/mascot'
 import { UserMessage } from '@/components/ai/message'
-import { PromptInput } from '@/components/ai/prompt-input'
+import { type ContextPill, PromptInput } from '@/components/ai/prompt-input'
 import { Reasoning } from '@/components/ai/reasoning'
 import { AnswerText, CitedBar, FilterChips } from '@/components/ai/response'
-import { Asleep, AsleepAction, Start } from '@/components/ai/start'
+import {
+  Asleep,
+  AsleepAction,
+  Resume,
+  STARTERS,
+  StartTitle
+} from '@/components/ai/start'
 import { type AiPalette, useAiPalette } from '@/components/ai/theme'
 import { Chip, dayLabel } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
@@ -152,6 +158,15 @@ const BAR_IN = Array.from({ length: 8 }, (_, i) =>
 )
 
 const OUT = FadeOut.duration(120)
+
+/** Raios da pílula "Perto"; o do perfil entra se não for um deles. */
+const RADII = [1, 3, 5, 10]
+const radiusChoices = (profile: number) =>
+  [...new Set([...RADII, profile])].sort((a, b) => a - b)
+const DAYS = ['today', 'tomorrow', null] as const
+const DAY_LABELS = ['Hoje', 'Amanhã', 'Qualquer dia']
+/** Entre o título do início e o campo. */
+const START_GAP = 24
 type DevState = 'pensando' | 'resposta' | 'confirmar' | 'feito'
 const DEV_QUESTION: Record<DevState, string> = {
   pensando:
@@ -258,9 +273,13 @@ export default function AiSearch() {
     setRestored(true)
   }
   const [draft, setDraft] = useState('')
-  const [placeOn, setPlaceOn] = useState(true)
   const [day, setDay] = useState<'today' | 'tomorrow' | null>('today')
-  const [tastes, setTastes] = useState(true)
+  // Raio da pergunta: começa no do perfil e a pílula troca (`RADII`).
+  const [radiusKm, setRadiusKm] = useState(
+    () => session.data?.user.searchRadiusKm ?? 3
+  )
+  const [example, setExample] = useState(0)
+  const [introHeight, setIntroHeight] = useState(0)
   const [toggles, setToggles] = useState<boolean[]>([])
   const [flash, setFlash] = useState<{ id: string; at: number } | null>(null)
   const [dockHeight, setDockHeight] = useState(150)
@@ -303,6 +322,7 @@ export default function AiSearch() {
   const off =
     lastReply?.state === 'unavailable' ||
     (!last &&
+      !dubla &&
       (status.data?.kind === 'unavailable' ||
         config.data?.['ai.enabled'] === false))
   // Antes do `ai.status`, a tela não promete nada: só o Jules, sem título,
@@ -322,16 +342,14 @@ export default function AiSearch() {
   })
 
   // Contexto do campo: o local (aparelho, senão a cidade do perfil) e o dia.
-  const radiusKm = session.data?.user.searchRadiusKm ?? 3
   const origin = explore.device ?? (city.data ? city.data : null)
   const placeName = explore.district ?? city.data?.name ?? null
-  const placeLabel = placeName ? `${placeName} · ${radiusKm} km` : null
+  const radii = radiusChoices(session.data?.user.searchRadiusKm ?? 3)
 
   // Chips tirados da última resposta: a busca dos que sobram, sem IA.
   const chips = lastReply?.done?.chips ?? []
   const removed = lastReply?.removed ?? []
-  const fieldOrigin =
-    placeOn && origin ? { lat: origin.lat, lng: origin.lng } : null
+  const fieldOrigin = origin ? { lat: origin.lat, lng: origin.lng } : null
   const rebuilt = removed.length
     ? chipSearch(chips, removed, fieldOrigin)
     : null
@@ -382,12 +400,11 @@ export default function AiSearch() {
           {
             message,
             history: historyOf(before),
-            origin:
-              placeOn && origin ? { lat: origin.lat, lng: origin.lng } : null,
-            placeLabel: placeOn ? placeName : null,
-            radiusKm: placeOn ? radiusKm : undefined,
+            origin: fieldOrigin,
+            placeLabel: placeName,
+            radiusKm: fieldOrigin ? radiusKm : undefined,
             day,
-            useTastes: tastes,
+            useTastes: true,
             redo: !!redoOf || undefined
           },
           controller.signal,
@@ -626,35 +643,6 @@ export default function AiSearch() {
     setConversation({ id: recent.id, turns: recent.turns })
   }
 
-  // "+" do campo: põe de volta o local e troca o dia.
-  const addContext = () => {
-    const options: { label: string; run: () => void }[] = []
-    if (!placeOn && placeLabel)
-      options.push({
-        label: `Perto de ${placeLabel}`,
-        run: () => setPlaceOn(true)
-      })
-    if (day !== 'today')
-      options.push({ label: 'Hoje', run: () => setDay('today') })
-    if (day !== 'tomorrow')
-      options.push({ label: 'Amanhã', run: () => setDay('tomorrow') })
-    haptic.select()
-    if (Platform.OS === 'ios')
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          title: 'Adicionar à pergunta',
-          options: [...options.map((o) => o.label), 'Cancelar'],
-          cancelButtonIndex: options.length
-        },
-        (i) => options[i]?.run()
-      )
-    else
-      Alert.alert('Adicionar à pergunta', undefined, [
-        ...options.map((o) => ({ text: o.label, onPress: o.run })),
-        { text: 'Cancelar', style: 'cancel' as const }
-      ])
-  }
-
   const lastBars = last && lastReply ? barsOf(last, lastReply) : []
   const subtitle = checking
     ? 'Chamando o Jules…'
@@ -696,19 +684,83 @@ export default function AiSearch() {
             ? 'Pergunte outra coisa…'
             : last
               ? 'Refine ou pergunte outra coisa…'
-              : 'Pergunte sobre bares, jogos ou bairros…'
+              : STARTERS[example % STARTERS.length]
 
   const followItems =
     !busy && !pending && lastReply?.done && last
       ? followUps(lastReply.done.suggestions, lastBars.length > 0)
       : []
 
+  // No início, o exemplo do campo troca a cada 3 s enquanto nada é digitado.
+  const examples = !turns.length && !draft && !blocked && !off
+  useEffect(() => {
+    if (!examples) return
+    const id = setInterval(() => setExample((i) => i + 1), 3000)
+    return () => clearInterval(id)
+  }, [examples])
+
+  const pills: ContextPill[] = [
+    ...(fieldOrigin
+      ? [
+          {
+            key: 'place',
+            name: 'Distância',
+            options: radii.map((km) => `Perto · ${km} km`),
+            selected: Math.max(0, radii.indexOf(radiusKm)),
+            onSelect: (i: number) => setRadiusKm(radii[i] ?? radiusKm)
+          }
+        ]
+      : []),
+    {
+      key: 'day',
+      name: 'Dia',
+      options: DAY_LABELS,
+      selected: DAYS.indexOf(day),
+      onSelect: (i: number) => setDay(DAYS[i] ?? 'today')
+    }
+  ]
+
+  // Início (D simples): o Jules, o título e o campo juntos no meio da folha.
+  // O rodapé sobe `lift` e o título desce o mesmo tanto, centrando o grupo.
+  const starting = !turns.length && !asleep
+  const lift =
+    starting && viewHeight && introHeight
+      ? Math.max(
+          0,
+          (viewHeight - headHeight - introHeight - START_GAP - dockHeight) / 2
+        )
+      : 0
+  const placed = !starting || lift > 0 || (!!viewHeight && !!introHeight)
+  const startLift = useSharedValue(0)
+  const liftSet = useRef(false)
+  useEffect(() => {
+    if (!placed) return
+    // A primeira posição entra seca; depois, desce e sobe com o início.
+    if (!liftSet.current) startLift.set(lift)
+    else startLift.set(withTiming(lift, { duration: 320, easing: EASE }))
+    liftSet.current = true
+  }, [lift, placed, startLift])
+
   const keyboard = useAnimatedKeyboard()
   // O rodapé sobe junto do teclado, só por transform (30 pt de respiro sem
-  // teclado; 10 pt acima dele).
+  // teclado; 10 pt acima dele). No início ele já está no meio: só passa
+  // dali quando o teclado o alcança.
   const footer = useAnimatedStyle(() => ({
-    transform: [{ translateY: -Math.max(0, keyboard.height.get() - 20) }]
+    transform: [
+      {
+        translateY: -Math.max(keyboard.height.get() - 20, startLift.get(), 0)
+      }
+    ]
   }))
+  // Com o teclado passando do campo, o título sai e o Jules sobe um pouco.
+  const rise = useAnimatedStyle(() => {
+    const over = Math.max(0, keyboard.height.get() - 20 - startLift.get())
+    return { transform: [{ translateY: -over * 0.5 }] }
+  })
+  const titleFade = useAnimatedStyle(() => {
+    const over = Math.max(0, keyboard.height.get() - 20 - startLift.get())
+    return { opacity: Math.max(0, 1 - over / 90) }
+  })
 
   const answerMap = (
     <AnswerMap
@@ -767,26 +819,29 @@ export default function AiSearch() {
                 )}
               />
             ) : null}
-            {!turns.length && !asleep ? (
-              <Mascot
-                state={mascot}
-                palette={palette}
-                style={styles.mascotStart}
-              />
-            ) : null}
-            {!turns.length && !checking && !asleep ? (
-              <Start
-                recents={convo ? [] : recents}
-                now={now}
-                notice={
-                  blocked
-                    ? `Você usou as perguntas ${blocked.scope === 'day' ? 'de hoje' : 'deste mês'}. O chat volta ${resumeLabel(blocked.resumesAt, now)}; a busca normal continua.`
-                    : null
-                }
-                palette={palette}
-                onAsk={(q) => send(q)}
-                onRecent={reopen}
-              />
+            {starting ? (
+              <Animated.View
+                onLayout={(e) => setIntroHeight(e.nativeEvent.layout.height)}
+                style={[{ marginTop: Math.max(0, lift - 6) }, rise]}
+              >
+                <Mascot
+                  state={mascot}
+                  palette={palette}
+                  style={styles.mascotStart}
+                />
+                {checking ? null : (
+                  <Animated.View style={titleFade}>
+                    <StartTitle
+                      notice={
+                        blocked
+                          ? `Você usou as perguntas ${blocked.scope === 'day' ? 'de hoje' : 'deste mês'}. O chat volta ${resumeLabel(blocked.resumesAt, now)}; a busca normal continua.`
+                          : null
+                      }
+                      palette={palette}
+                    />
+                  </Animated.View>
+                )}
+              </Animated.View>
             ) : null}
             {(barWidth ? turns.slice(-1) : turns).map((turn) => (
               <TurnView
@@ -915,7 +970,9 @@ export default function AiSearch() {
         style={[
           styles.dock,
           footer,
-          sheet ? null : { paddingHorizontal: dockPad }
+          sheet ? null : { paddingHorizontal: dockPad },
+          // Até o início se medir, o campo não aparece no pé e pula.
+          placed ? null : { opacity: 0 }
         ]}
         onLayout={(e) => setDockHeight(e.nativeEvent.layout.height)}
       >
@@ -959,29 +1016,34 @@ export default function AiSearch() {
             placeholder={placeholder}
             busy={busy}
             editable={!blocked && !(off && !last)}
-            // Os chips de contexto aparecem no início (24a); na conversa o
-            // contexto continua valendo e o "+" o muda, como no design.
-            place={
-              !turns.length && placeOn && placeLabel
-                ? { label: placeLabel, onRemove: () => setPlaceOn(false) }
-                : null
-            }
-            day={
-              !turns.length && day
-                ? {
-                    label: day === 'today' ? 'Hoje' : 'Amanhã',
-                    onRemove: () => setDay(null)
-                  }
-                : null
-            }
-            tastes={tastes}
+            // As pílulas valem no início e na conversa: o contexto segue.
+            pills={pills}
+            sendEmpty={!turns.length && !blocked}
             palette={palette}
-            onTastes={() => setTastes((v) => !v)}
-            onAdd={addContext}
-            onSend={() => send()}
+            onSend={() =>
+              send(
+                draft.trim() || turns.length
+                  ? undefined
+                  : STARTERS[example % STARTERS.length]
+              )
+            }
             onStop={stop}
           />
         )}
+        {/* Digitando, a linha some sem sair do lugar: o campo não pula. */}
+        {starting && !checking && !blocked && !convo && recents[0] ? (
+          <View
+            pointerEvents={draft ? 'none' : 'auto'}
+            style={{ opacity: draft ? 0 : 1 }}
+          >
+            <Resume
+              recent={recents[0]}
+              now={now}
+              palette={palette}
+              onPress={() => recents[0] && reopen(recents[0])}
+            />
+          </View>
+        ) : null}
       </Animated.View>
     </>
   )

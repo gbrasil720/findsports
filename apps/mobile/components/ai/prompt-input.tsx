@@ -1,20 +1,38 @@
-import type { RefObject } from 'react'
-import { Pressable, StyleSheet, View } from 'react-native'
+import { type RefObject, useEffect, useRef } from 'react'
+import {
+  ActionSheetIOS,
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View
+} from 'react-native'
 import Animated, {
   type EntryExitAnimationFunction,
+  interpolateColor,
+  useAnimatedStyle,
+  useSharedValue,
+  withDelay,
   withTiming
 } from 'react-native-reanimated'
 import { EASE, haptic, ScalePress } from '@/components/motion'
-import { ACID, Icon, Text, TextInput, text } from '@/components/ui'
+import {
+  ACID,
+  DISPLAY_FONT_SCALE,
+  Icon,
+  INK,
+  TextInput,
+  text
+} from '@/components/ui'
 import { AiIcon } from './icons'
-import { XChip } from './response'
 import type { AiPalette } from './theme'
 
 /*
- * Campo (PromptInput, `.cmp` da rodada 5): cartão sólido com o contexto em
- * chips (local e dia, com ×), o texto, "+" para pôr contexto de volta, "Meus
- * gostos" e enviar, em tinta. Enquanto a resposta chega, enviar vira o X de
- * parar. O ditado é o do teclado do sistema.
+ * Campo (PromptInput): o texto em cima e, embaixo, o contexto em pílulas que
+ * trocam a cada toque e nunca somem (TestFlight 13, opção 2: "Hoje" →
+ * "Amanhã" → "Qualquer dia"; segurar abre a lista), e enviar, em tinta.
+ * Enquanto a resposta chega, enviar vira o X de parar. Os gostos vão sempre.
+ * O ditado é o do teclado do sistema.
  */
 
 // O ícone troca crescendo, sem passar do ponto: é troca de estado, não gesto.
@@ -28,7 +46,15 @@ const ICON_IN: EntryExitAnimationFunction = () => {
   }
 }
 
-export type ContextChip = { label: string; onRemove: () => void }
+/** Uma pílula de contexto: o valor é `options[selected]`. */
+export type ContextPill = {
+  key: string
+  /** Para o leitor de tela e o título da lista ("Distância", "Dia"). */
+  name: string
+  options: string[]
+  selected: number
+  onSelect: (index: number) => void
+}
 
 export function PromptInput({
   inputRef,
@@ -37,12 +63,9 @@ export function PromptInput({
   placeholder,
   busy,
   editable = true,
-  place,
-  day,
-  tastes,
+  pills,
+  sendEmpty = false,
   palette,
-  onTastes,
-  onAdd,
   onSend,
   onStop
 }: {
@@ -52,16 +75,14 @@ export function PromptInput({
   placeholder: string
   busy: boolean
   editable?: boolean
-  place: ContextChip | null
-  day: ContextChip | null
-  tastes: boolean
+  pills: ContextPill[]
+  /** Sem texto, enviar manda o exemplo do placeholder. */
+  sendEmpty?: boolean
   palette: AiPalette
-  onTastes: () => void
-  onAdd: () => void
   onSend: () => void
   onStop: () => void
 }) {
-  const ready = !busy && draft.trim().length > 0
+  const ready = !busy && (draft.trim().length > 0 || sendEmpty)
   return (
     <View
       style={[
@@ -73,26 +94,6 @@ export function PromptInput({
         }
       ]}
     >
-      {place || day ? (
-        <View style={styles.context}>
-          {place ? (
-            <XChip
-              label={place.label}
-              icon="pin"
-              palette={palette}
-              onRemove={place.onRemove}
-            />
-          ) : null}
-          {day ? (
-            <XChip
-              label={day.label}
-              icon="cal"
-              palette={palette}
-              onRemove={day.onRemove}
-            />
-          ) : null}
-        </View>
-      ) : null}
       <TextInput
         ref={inputRef}
         value={draft}
@@ -108,49 +109,9 @@ export function PromptInput({
         style={[styles.input, { color: palette.ink }]}
       />
       <View style={styles.controls}>
-        <ScalePress
-          accessibilityRole="button"
-          accessibilityLabel="Adicionar local ou dia"
-          to={0.9}
-          onPress={onAdd}
-          style={[styles.round, { backgroundColor: palette.mark }]}
-        >
-          <AiIcon name="plus" size={15} color={palette.ink} />
-        </ScalePress>
-        <Pressable
-          accessibilityRole="switch"
-          accessibilityState={{ checked: tastes }}
-          accessibilityLabel="Usar meus gostos"
-          onPress={() => {
-            haptic.select()
-            onTastes()
-          }}
-          style={[styles.tastes, { backgroundColor: palette.mark }]}
-        >
-          <View
-            style={[
-              styles.tasteRing,
-              { backgroundColor: tastes ? palette.tasteRing : 'transparent' }
-            ]}
-          >
-            <View
-              style={[
-                styles.tasteDot,
-                tastes
-                  ? { backgroundColor: ACID }
-                  : { borderWidth: 1.5, borderColor: palette.muted }
-              ]}
-            />
-          </View>
-          <Text
-            style={[
-              text(12.5, 'SemiBold', 1.2),
-              { color: tastes ? palette.ink : palette.muted }
-            ]}
-          >
-            Meus gostos
-          </Text>
-        </Pressable>
+        {pills.map((p) => (
+          <CyclePill key={p.key} pill={p} palette={palette} />
+        ))}
         <View style={{ flex: 1 }} />
         {/* Ocupado, o botão vira o parar (o X sobre cinza, `.go.stop`). */}
         <ScalePress
@@ -178,6 +139,80 @@ export function PromptInput({
   )
 }
 
+/**
+ * Toque troca para o valor seguinte e a pílula acende em acid por um
+ * instante; segurar abre a lista para ir direto a um valor.
+ */
+function CyclePill({
+  pill,
+  palette
+}: {
+  pill: ContextPill
+  palette: AiPalette
+}) {
+  const glow = useSharedValue(0)
+  const shown = useRef(pill.selected)
+  useEffect(() => {
+    if (shown.current === pill.selected) return
+    shown.current = pill.selected
+    glow.set(1)
+    glow.set(withDelay(260, withTiming(0, { duration: 420, easing: EASE })))
+  }, [pill.selected, glow])
+  const fill = useAnimatedStyle(() => ({
+    backgroundColor: interpolateColor(glow.get(), [0, 1], [palette.mark, ACID])
+  }))
+  const ink = useAnimatedStyle(() => ({
+    color: interpolateColor(glow.get(), [0, 1], [palette.ink, INK])
+  }))
+  const label = pill.options[pill.selected] ?? ''
+  const pick = () => {
+    haptic.select()
+    if (Platform.OS === 'ios')
+      ActionSheetIOS.showActionSheetWithOptions(
+        {
+          title: pill.name,
+          options: [...pill.options, 'Cancelar'],
+          cancelButtonIndex: pill.options.length
+        },
+        (i) => {
+          if (i < pill.options.length) pill.onSelect(i)
+        }
+      )
+    else
+      Alert.alert(pill.name, undefined, [
+        ...pill.options.map((o, i) => ({
+          text: o,
+          onPress: () => pill.onSelect(i)
+        })),
+        { text: 'Cancelar', style: 'cancel' as const }
+      ])
+  }
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${pill.name}: ${label}`}
+      accessibilityHint="Toque para trocar; segure para ver as opções"
+      onPress={() => {
+        haptic.select()
+        pill.onSelect((pill.selected + 1) % pill.options.length)
+      }}
+      onLongPress={pick}
+    >
+      <Animated.View style={[styles.pill, fill]}>
+        {/* Animated.Text não passa pelo `Text` da casa: o teto vai à mão. */}
+        <Animated.Text
+          maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+          numberOfLines={1}
+          style={[text(13, 'SemiBold', 1.2), ink]}
+        >
+          {label}
+        </Animated.Text>
+        <AiIcon name="chevron" size={11} color={palette.muted} />
+      </Animated.View>
+    </Pressable>
+  )
+}
+
 const styles = StyleSheet.create({
   field: {
     marginHorizontal: 12,
@@ -192,7 +227,6 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }
   },
-  context: { flexDirection: 'row', gap: 6, overflow: 'hidden' },
   input: {
     ...text(15.5, 'Regular', 1.4),
     paddingHorizontal: 4,
@@ -201,31 +235,14 @@ const styles = StyleSheet.create({
     maxHeight: 22 * 4
   },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  round: {
-    width: 32,
+  pill: {
     height: 32,
-    borderRadius: 16,
-    alignItems: 'center',
-    justifyContent: 'center'
-  },
-  tastes: {
-    height: 32,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     borderRadius: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6
+    gap: 5
   },
-  // O ponto de 8 pt com o anel de 2 pt (box-shadow do design).
-  tasteRing: {
-    width: 12,
-    height: 12,
-    borderRadius: 6,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginHorizontal: -2
-  },
-  tasteDot: { width: 8, height: 8, borderRadius: 4 },
   send: {
     width: 38,
     height: 38,
