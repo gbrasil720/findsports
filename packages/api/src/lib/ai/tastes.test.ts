@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'bun:test'
-import { type Tastes, tasteScore, tastesContext, tastesLine } from './tastes'
+import {
+  type Tastes,
+  tasteOnlyFilters,
+  tasteScore,
+  tastesContext,
+  tastesLine
+} from './tastes'
 
 const base: Tastes = {
   sports: ['Futebol'],
@@ -84,5 +90,24 @@ describe('tasteScore', () => {
       gameTitle: 'Flamengo × Vasco'
     }
     expect(tastesLine(base, [other, ze], [], 'x')).toBeNull()
+  })
+})
+
+describe('tasteOnlyFilters', () => {
+  const t = { ...base, praises: ['sound' as const] }
+  it('time e elogio que a mensagem não escreve saem', () => {
+    expect(
+      tasteOnlyFilters(
+        t,
+        'um bar pra hoje',
+        ['Corinthians', 'Palmeiras'],
+        [2, 4]
+      )
+    ).toEqual({ teams: ['Corinthians'], amenities: [2] })
+  })
+  it('escritos na mensagem ficam', () => {
+    expect(
+      tasteOnlyFilters(t, 'Corinthians com som ligado', ['Corinthians'], [2])
+    ).toEqual({ teams: [], amenities: [] })
   })
 })
