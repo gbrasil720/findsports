@@ -9,9 +9,6 @@ import {
 test('a landing fala do produto no ar e não promete lista de espera', () => {
   const copy = JSON.stringify([LANDING_COPY, FAQ_ITEMS, DEFINITION_POINTS])
 
-  expect(LANDING_COPY.hero.title.join(' ')).toBe(
-    '“Onde vai passar o jogo?” finalmente tem uma (ótima) resposta.'
-  )
   expect(LANDING_COPY.primaryCta).toBe('Ver o que passa hoje')
   expect(copy).not.toMatch(
     /download|app store|playstore|3 mil|lotação|lista de espera|waitlist|no lançamento|ainda não/i

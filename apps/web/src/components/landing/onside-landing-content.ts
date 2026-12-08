@@ -16,13 +16,6 @@ type OccasionItem = {
   highlight?: boolean
 }
 type FaqItem = { id: string; question: string; answer: string }
-export type HeroBar = {
-  name: string
-  meta: string
-  tone: 'paper' | 'ink' | 'acid'
-  live?: boolean
-}
-
 /**
  * Definição da marca, idêntica no schema, na home e no `llms.txt`. As IAs
  * confundiam a Onside com a Onside.io (loja de apps iOS); a mesma frase em
@@ -45,17 +38,9 @@ export const LANDING_COPY = {
     'Grade confirmada pelos bares'
   ],
   hero: {
-    eyebrow: 'Onside · no ar nas primeiras cidades',
-    title: [
-      '“Onde vai passar o jogo?” finalmente tem uma',
-      '(ótima)',
-      'resposta.'
-    ],
     body: BRAND_DEFINITION,
     ctaLead:
-      'Acesse gratuitamente pelo navegador, sem baixar nada, e encontre o bar perfeito para assistir ao que você quer ver',
-    secondaryCta: 'Como funciona',
-    hint: 'Arraste para girar · passe o mouse pelos bares'
+      'Acesse gratuitamente pelo navegador, sem baixar nada, e encontre o bar perfeito para assistir ao que você quer ver'
   },
   problem: {
     kicker: 'O problema',
@@ -83,13 +68,10 @@ export const LANDING_COPY = {
   },
   journey: {
     kicker: 'Como funciona',
-    title: 'Tudo isso seguindo apenas três passos simples.',
-    searchPlaceholder: 'Qual jogo você quer ver?',
     searchTyped: 'Flamengo × Palmeiras'
   },
   variety: {
     kicker: 'Um lugar para cada ocasião',
-    title: 'Encontre o espaço certo para o seu jeito de torcer.',
     body: 'Às vezes você até conhece um bom lugar para assistir, mas ele é caro ou distante demais para alguém. Não importa se você procura o barato, o animado ou o mais tranquilo: a Onside ajuda a comparar as opções antes de sair.'
   },
   community: {
@@ -99,13 +81,6 @@ export const LANDING_COPY = {
       'mesmo espírito torcedor.'
     ],
     body: 'Ir ao estádio é um evento raro. Por que esperar por ele para viver esses momentos, se você pode encontrar o bar certo e chamar os seus amigos?'
-  },
-  story: {
-    kicker: 'De torcedor para torcedor',
-    title: ['Foi exatamente por isso que a gente criou a', 'Onside.'],
-    body: 'O esporte para nós é sagrado. Só que assistir ao jogo em casa toda vez perde a graça. Somos torcedores como você, cansados de abrir o Google Maps na esperança de encontrar um bom lugar e acabar vendo em casa outra vez.',
-    closing:
-      'A Onside é para quem quer assistir ao esporte fora de casa e com os amigos.'
   },
   faq: {
     kicker: 'Dúvidas frequentes',
@@ -120,7 +95,6 @@ export const LANDING_COPY = {
       'Grade confirmada pelos bares'
     ]
   },
-  sticky: 'Grátis para torcedores',
   footerStatus: 'No ar nas primeiras cidades'
 } as const
 
@@ -149,29 +123,6 @@ export const GUIA_FOOTER_LINKS = [
     to: '/guia/como-atrair-torcedores-para-o-seu-bar-em-dia-de-jogo'
   }
 ] as const
-
-/**
- * Os seis bares do hero, na ordem da cena (`BARS` em `onside-scenes.ts`).
- * São fictícios: os nomes vêm dos mocks do desenho.
- */
-export const HERO_BARS: HeroBar[] = [
-  { name: 'Bar do Zé', meta: 'Pinheiros · 3 telões · $$', tone: 'paper' },
-  {
-    name: 'Sports Central',
-    meta: "Ao vivo · 74' · Vila Madalena",
-    tone: 'ink',
-    live: true
-  },
-  { name: 'The Red Lion', meta: 'Itaim · Torcida rubro-negra', tone: 'acid' },
-  { name: 'Casa da Torcida', meta: 'Telão · comida · $$', tone: 'paper' },
-  { name: 'Espaço Central', meta: 'Ambiente esportivo · $', tone: 'acid' },
-  {
-    name: 'Bar Exemplo',
-    meta: 'Ao vivo · som no jogo · $$',
-    tone: 'ink',
-    live: true
-  }
-]
 
 export const TICKER_BENEFITS = [
   'Busque pelo que quer ver',
