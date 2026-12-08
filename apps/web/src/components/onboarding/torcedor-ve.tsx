@@ -43,7 +43,7 @@ export function mensagemDoJogo(
   now = Date.now()
 ): string {
   if (!jogo) {
-    return `Os jogos do ${bar.name} estão na Onside. Diz que vai: ${url}`
+    return `O que passa no ${bar.name} está na Onside. Diz que vai: ${url}`
   }
   const dia = diaDaSugestao(String(jogo.startsAt), now)
   const quando =
@@ -74,7 +74,7 @@ function imprimirQr(svg: SVGSVGElement | null | undefined, bar: AdminBar) {
   const title = doc.createElement('h1')
   title.textContent = bar.name
   const text = doc.createElement('p')
-  text.textContent = 'Aponte a câmera e veja os jogos que passam aqui.'
+  text.textContent = 'Aponte a câmera e veja o que passa aqui.'
   const code = svg.cloneNode(true) as SVGSVGElement
   const footer = doc.createElement('small')
   footer.textContent = 'onside.sh'
@@ -133,6 +133,7 @@ export function TorcedorVe({
         championship: jogo.championship,
         startsAt,
         endsAt: jogo.endsAt ? new Date(jogo.endsAt).toISOString() : null,
+        sport: jogo.sport,
         bars: []
       }}
       estado="next"
