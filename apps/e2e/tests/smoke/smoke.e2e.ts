@@ -8,7 +8,7 @@ test('landing carrega para visitante', async ({ page }) => {
   await page.goto('/')
   await expect(page).toHaveTitle(/Onside/)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(
-    /“Onde vai passar\?”\s+finalmente tem uma\s+\(ótima\)\s+resposta\./
+    /“Onde vai passar o jogo\?”\s+finalmente tem uma\s+\(ótima\)\s+resposta\./
   )
 
   // Landing v3 (WEB-501), com a copy do site: a chamada principal leva ao
