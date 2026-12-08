@@ -300,6 +300,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       lat: center.lat,
       lng: center.lng,
       radiusKm,
+      // O esporte e o campeonato da régua, senão o dia conta jogo de outro.
+      sportId: filters.sportId ?? undefined,
+      championship: filters.league ?? undefined,
       amenities: filters.amenities.length ? filters.amenities : undefined
     }),
     // A lista do dia mostra a semana com os números: no celular, sempre.
@@ -387,6 +390,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     (liveOnly ? liveGames.length : bars.length + quiet.length) === 0
   // A altura do vazio 4A (o raio, o texto e as saídas), medida na tela.
   const [emptyHeight, setEmptyHeight] = useState(0)
+  // Sem conta, o convite para criar uma vem abaixo do vazio e entra no teto.
+  const [nudgeHeight, setNudgeHeight] = useState(0)
   const showsEmpty = nothing && noGames
   // O título, a linha e os chips (~136 pt) e o vazio a 16 pt da barra de
   // abas (nas abas nativas, `insets.bottom` já é o topo da barra, mas só
@@ -396,7 +401,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     top -
     insets.bottom -
     152 -
-    (showsEmpty && emptyHeight ? emptyHeight + 20 : 0)
+    (showsEmpty && emptyHeight ? emptyHeight + 20 + (fan ? 0 : nudgeHeight) : 0)
   // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
   // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13).
   const floor = showsEmpty && emptyHeight ? Math.max(0, emptyRest) : 0
@@ -801,12 +806,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const wasNothing = useRef(false)
   // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a lista esvazia ou enche
   useEffect(() => {
+    // A posição da folha é dividida com a outra tela do Explorar (a de trás
+    // na pilha mede outra barra): só a que está à vista a decide. A troca só
+    // é anotada à vista, para a mudança feita em /filtros contar na volta.
+    if (!focused) return
     const changed = wasNothing.current !== nothing
     wasNothing.current = nothing
     if (!changed && !(nothing && emptyHeight)) return
-    // A posição da folha é dividida com a outra tela do Explorar (a de trás
-    // na pilha mede outra barra): só a que está à vista a decide.
-    if (!focused) return
     if ((!expanded || floor) && !showsFloat)
       settle(nothing ? emptyRest : snaps[1])
     // `insets.bottom` muda quando as abas nativas assentam: a folha vai junto,
@@ -1165,7 +1171,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         />
       ) : null}
       {!fan && board.data ? (
-        <AccountNudge onPress={() => router.push('/profile')} />
+        <View
+          onLayout={(e) =>
+            setNudgeHeight(Math.ceil(e.nativeEvent.layout.height))
+          }
+        >
+          <AccountNudge onPress={() => router.push('/profile')} />
+        </View>
       ) : null}
     </>
   )
