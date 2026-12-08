@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -31,6 +32,19 @@ export const Route = createFileRoute('/(dashboard)/dashboard_/pra-voce')({
  * (`recommendations.today`, WEB-425) como escalação, os cinco lado a lado com
  * o mapa, decididos em qualquer ordem. O baralho fica no app.
  */
+
+/** "um jogo", "uma corrida". */
+const umEvento = (sport?: string | null) => {
+  const w = eventWords(sport)
+  return `${w.female ? 'uma' : 'um'} ${w.one}`
+}
+
+/** "Próximo jogo aqui", "Próxima corrida aqui". */
+const proximoAqui = (sport?: string | null) => {
+  const w = eventWords(sport)
+  return `${w.next[0]?.toUpperCase()}${w.next.slice(1)} ${w.one} aqui`
+}
+
 function PraVoce() {
   return (
     <TorcedorShell aba="pra-voce">
@@ -298,7 +312,7 @@ function Conteudo() {
                         onSuccess: () =>
                           avisar(
                             ligar
-                              ? `Avisamos no app quando o ${item.name} publicar jogo.`
+                              ? `Avisamos no app quando o ${item.name} marcar ${umEvento(item.facts.usualSports[0]?.slug)}.`
                               : 'Aviso desligado.'
                           )
                       }
@@ -422,7 +436,7 @@ function Linha({
         </ul>
         {item.game ? (
           <div className="rd-g">
-            <span className="rd-gl">Próximo jogo aqui</span>
+            <span className="rd-gl">{proximoAqui(item.game.sport?.slug)}</span>
             <b>
               {getGameTitle({
                 ...item.game,
@@ -468,7 +482,7 @@ function Linha({
                 className={`rd-alert${alertaLigado ? ' on' : ''}`}
                 type="button"
                 aria-pressed={alertaLigado}
-                aria-label={`Avisar quando ${item.name} publicar jogo de ${esporte}`}
+                aria-label={`Avisar quando ${item.name} marcar ${umEvento(item.facts.usualSports[0]?.slug)} de ${esporte}`}
                 onClick={() => onAlerta(!alertaLigado)}
               >
                 <Ic n="bell" s={18} />

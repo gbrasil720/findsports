@@ -1,5 +1,6 @@
 import { findAmenity } from '@findsports_oficial/api/lib/amenities'
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import {
   brasiliaDay,
   BRASILIA_TIME_ZONE as TZ
@@ -15,6 +16,10 @@ import type { inferRouterOutputs } from '@trpc/server'
  */
 
 // Nome curto, como no app: "Telão", não "Telão / projetor".
+/** "o jogo", "a corrida": o evento que a pessoa abriu. */
+const opened = (sport?: string | null) =>
+  `${eventWords(sport).the} ${eventWords(sport).one}`
+
 const itemLabel = (id: number) => findAmenity(id)?.label.split(' / ')[0]
 
 type Today = inferRouterOutputs<AppRouter>['recommendations']['today']
@@ -132,8 +137,9 @@ export function reasonLine(item: Suggestion) {
   switch (item.reason) {
     case 'recent_interest':
       if (f.gameOpensWeek >= 2)
-        return `Você abriu o jogo dele ${times(f.gameOpensWeek)} esta semana`
-      if (f.gameOpensWeek === 1) return 'Você abriu o jogo dele esta semana'
+        return `Você abriu ${opened(f.sportSlug)} dele ${times(f.gameOpensWeek)} esta semana`
+      if (f.gameOpensWeek === 1)
+        return `Você abriu ${opened(f.sportSlug)} dele esta semana`
       if (f.viewsWeek >= 2)
         return `Você abriu a página dele ${times(f.viewsWeek)} esta semana`
       if (f.highIntent) return 'Você abriu a rota ou o contato dele'
@@ -142,7 +148,7 @@ export function reasonLine(item: Suggestion) {
     case 'preferred_sport':
       return f.sport
         ? `Passa ${sportWord(f.sport)}, que você acompanha`
-        : 'Tem jogo de um dos seus esportes'
+        : 'Passa um dos seus esportes'
     case 'similar_experience': {
       const top = f.references[0]
       if (top && top.visits >= 2)
@@ -189,7 +195,7 @@ export function axisLine(item: Suggestion, key: AxisKey, radiusKm: number) {
   switch (key) {
     case 'directIntent':
       if (f.gameOpensWeek)
-        return `Você abriu o jogo do ${item.name} ${times(f.gameOpensWeek)} nos últimos 7 dias.`
+        return `Você abriu ${opened(f.sportSlug)} do ${item.name} ${times(f.gameOpensWeek)} nos últimos 7 dias.`
       if (f.viewsWeek)
         return `Você abriu a página do ${item.name} ${times(f.viewsWeek)} nos últimos 7 dias.`
       if (f.highIntent) return 'Você abriu a rota ou o contato dele.'
@@ -201,10 +207,11 @@ export function axisLine(item: Suggestion, key: AxisKey, radiusKm: number) {
       if (f.sport && f.team)
         return `Passa ${sportWord(f.sport)}, que você acompanha, e o ${f.team}, que você viu.`
       if (f.sport) return `Passa ${sportWord(f.sport)}, que você acompanha.`
-      if (f.team) return `Tem jogo do ${f.team}, que você viu.`
+      if (f.team)
+        return `Tem ${eventWords(f.sportSlug).one} do ${f.team}, que você viu.`
       if (item.axes.sportsAffinity > 0)
-        return 'Tem jogo marcado, mas não dos seus esportes.'
-      return 'Ainda sem jogo marcado dos seus esportes.'
+        return 'Tem algo marcado, mas não dos seus esportes.'
+      return 'Ainda sem nada marcado dos seus esportes.'
     case 'distance':
       return item.distanceKm <= radiusKm
         ? `A ${distanceText(item.distanceKm)}, dentro do seu raio de ${radiusKm} km.`
@@ -259,7 +266,7 @@ export function usualLine(item: Suggestion) {
   const names = item.facts.usualSports.map((sport) => sportWord(sport.name))
   return names.length
     ? `Costuma passar ${listWords(names)}`
-    : 'Ainda não marcou jogo na Onside'
+    : 'Ainda não marcou nada na Onside'
 }
 
 /** O selo da miniatura na 23f/23h: VOU, CURTI ou PASSEI. */
@@ -298,7 +305,7 @@ export function roundSummary(round: Round, now: number) {
     liked.length
       ? `${numberWord(liked.length)} ${liked.length === 1 ? 'bar curtido' : 'bares curtidos'}`
       : 'nenhum bar curtido',
-    withGame ? `${numberWord(withGame)} com jogo hoje` : null,
+    withGame ? `${numberWord(withGame)} com algo marcado hoje` : null,
     passed.length ? `${numberWord(passed.length)} que você passou` : null
   ].filter((part): part is string => Boolean(part))
   const joined =
