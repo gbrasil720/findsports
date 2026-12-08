@@ -135,7 +135,11 @@ export function Conversations({
           </Glass>
         ) : null}
         {!recents.length ? (
-          <NoConversations palette={palette} onNew={onNew} />
+          <NoConversations
+            palette={palette}
+            onNew={onNew}
+            canDelete={!!onDelete}
+          />
         ) : shown.length ? null : (
           <NoMatch query={query.trim()} palette={palette} onAsk={onAsk} />
         )}
@@ -221,10 +225,13 @@ export function Conversations({
  */
 function NoConversations({
   palette,
-  onNew
+  onNew,
+  canDelete
 }: {
   palette: AiPalette
   onNew: () => void
+  /** Segurar para apagar só existe na folha do celular. */
+  canDelete: boolean
 }) {
   return (
     <View style={styles.none}>
@@ -298,8 +305,9 @@ function NoConversations({
             { color: palette.muted, textAlign: 'center' }
           ]}
         >
-          Cada pergunta ao Jules fica aqui, só neste celular. Toque numa para
-          retomar; segure para apagar.
+          {canDelete
+            ? 'Cada pergunta ao Jules fica aqui, só neste aparelho. Toque numa para retomar; segure para apagar.'
+            : 'Cada pergunta ao Jules fica aqui, só neste aparelho. Toque numa para retomar.'}
         </Text>
         <ScalePress
           accessibilityRole="button"
@@ -307,7 +315,12 @@ function NoConversations({
           onPress={onNew}
           style={styles.start}
         >
-          <Text style={[text(15, 'Bold', 1.2), { color: INK }]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            style={[text(15, 'Bold', 1.2), { color: INK }]}
+          >
             Perguntar ao Jules
           </Text>
         </ScalePress>
