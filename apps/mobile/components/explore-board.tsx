@@ -1,4 +1,4 @@
-import { eventTotal } from '@findsports_oficial/db/event-noun'
+import { eventTotal, eventWords } from '@findsports_oficial/db/event-noun'
 import { useEffect, useRef } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, {
@@ -636,11 +636,14 @@ export function QuietCard({
 export function WidenBlock({
   km,
   gain,
+  sport,
   onWiden
 }: {
   km: number
   /** Quantos bares a mais passam o jogo no raio maior; `null` sem saber. */
   gain: number | null
+  /** O esporte do jogo escolhido: "com a corrida", "com o jogo". */
+  sport?: string | null
   onWiden: () => void
 }) {
   return (
@@ -655,7 +658,7 @@ export function WidenBlock({
         </Text>
         <Text style={[text(12.5, 'Regular', 1.3), { color: '#aaa9a4' }]}>
           {gain
-            ? `mais ${gain} ${gain === 1 ? 'bar' : 'bares'} com o jogo · vale só agora`
+            ? `mais ${gain} ${gain === 1 ? 'bar' : 'bares'} com ${eventWords(sport).the} ${eventWords(sport).one} · vale só agora`
             : 'vale só agora'}
         </Text>
       </View>

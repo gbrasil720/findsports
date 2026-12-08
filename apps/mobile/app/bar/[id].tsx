@@ -6,6 +6,7 @@ import {
 } from '@findsports_oficial/api/lib/opening-hours'
 import { reasonLabel } from '@findsports_oficial/api/lib/rating-reasons'
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { eventNoun } from '@findsports_oficial/db/event-noun'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -620,14 +621,20 @@ export function BarDetail({
     next && pinLive ? (
       <>
         <LiveCard game={next} screens={data.screenCount ?? null} />
-        {next.houseOffer ? <OfferStrip offer={next.houseOffer} /> : null}
+        {next.houseOffer ? (
+          <OfferStrip offer={next.houseOffer} sport={next.sport?.slug} />
+        ) : null}
       </>
     ) : next && today ? (
       <TodayCard
         game={next}
         now={now}
         noCode={!data.issuesCode}
-        closedNote={closedNote(turn, formatTime(next.startsAt))}
+        closedNote={closedNote(
+          turn,
+          formatTime(next.startsAt),
+          next.sport?.slug
+        )}
       />
     ) : (
       <>
@@ -687,7 +694,7 @@ export function BarDetail({
   const sNext = data ? (
     games.length > 1 ? (
       <>
-        <Heading title="Próximos jogos aqui" aside={`${week} esta semana`} />
+        <Heading title={nextTitle(games)} aside={`${week} esta semana`} />
         {/* `.nx`: a hora em mono com o dia embaixo, o jogo, o campeonato e
             a etiqueta do jogo à direita. */}
         <View
@@ -1280,6 +1287,7 @@ export function BarDetail({
       <GameCard
         game={next}
         more={games.length - 1}
+        moreSports={games.slice(1).map((g) => g.sport?.slug)}
         now={now}
         narrow={halves ? leftW < 380 : duoClosed && pageW - duoRail - 64 < 340}
       />
@@ -1933,6 +1941,17 @@ function Heading({
       ) : null}
     </View>
   )
+}
+
+/**
+ * "Próximos jogos aqui", "Próximas corridas aqui"; misturando esportes,
+ * "Próximas transmissões aqui".
+ */
+function nextTitle(games: { sport?: { slug: string } | null }[]) {
+  const kinds = new Set(games.map((game) => eventNoun(game.sport?.slug).one))
+  if (kinds.size > 1) return 'Próximas transmissões aqui'
+  const noun = eventNoun(games[0]?.sport?.slug)
+  return `${noun.female ? 'Próximas' : 'Próximos'} ${noun.many} aqui`
 }
 
 /** A etiqueta cinza da lista de jogos ("Vou"). */

@@ -85,7 +85,7 @@ export type SavedCode = Pick<
   | 'participantFreeText'
   | 'offer'
   | 'confirmsCodesLater'
-> & { userId: string }
+> & { userId: string; sportSlug?: string | null }
 
 /**
  * O código guardado, se a janela dele ainda está aberta e é de `userId` (sem
@@ -118,6 +118,7 @@ function keepTodayCode(userId: string, games: readonly MyGame[]) {
     barName: game.barName,
     startsAt: game.startsAt,
     championship: game.championship,
+    sportSlug: game.sportSlug,
     participants: game.participants,
     participantFreeText: game.participantFreeText,
     offer: game.offer,

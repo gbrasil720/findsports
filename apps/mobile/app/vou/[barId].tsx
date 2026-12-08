@@ -1,4 +1,5 @@
 import { actionPhase } from '@findsports_oficial/api/lib/transient-error'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
@@ -89,6 +90,7 @@ export default function GoingSheet() {
   const [picked, setPicked] = useState(eventId)
   const [calling, setCalling] = useState<string[]>([])
   const game = games.find((item) => item.id === picked) ?? games[0]
+  const w = eventWords(game?.sport?.slug)
   const mine = game?.attendance
   const going = game?.going ? goingSummary(game.going) : null
   const now = Date.now()
@@ -279,7 +281,7 @@ export default function GoingSheet() {
         {callable.length ? (
           <View style={{ gap: 8 }}>
             <Text style={[styles.label, { color: palette.muted }]}>
-              CHAMAR PARA O JOGO
+              {`CHAMAR PARA ${w.the} ${w.one}`.toUpperCase()}
             </Text>
             <ScrollView
               horizontal
@@ -314,7 +316,7 @@ export default function GoingSheet() {
             <Animated.View key={game.houseOffer} entering={SWAP}>
               <Note
                 icon="ticket"
-                label="COM O CÓDIGO, NESTE JOGO"
+                label={`COM O CÓDIGO, ${w.inThis} ${w.one}`.toUpperCase()}
                 body={game.houseOffer}
               />
             </Animated.View>
@@ -337,7 +339,7 @@ export default function GoingSheet() {
         {mine.attending && !mine.validated ? (
           <View style={{ alignItems: 'center' }}>
             <TextLink
-              label="Desmarcar este jogo"
+              label={`Desmarcar ${w.this} ${w.one}`}
               underline
               color={palette.ink}
               onPress={() => set.mutate({ eventId: game.id, attending: false })}

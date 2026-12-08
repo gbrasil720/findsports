@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Brightness from 'expo-brightness'
@@ -219,7 +220,7 @@ export default function CounterCode() {
             <Text style={[text(15, 'SemiBold'), { color: PAPER }]}>
               {mine.isError
                 ? 'Não deu para abrir o código.'
-                : 'Este jogo não tem código.'}
+                : 'Não tem código para mostrar aqui.'}
             </Text>
           )}
         </View>
@@ -304,7 +305,8 @@ export default function CounterCode() {
           <Text style={styles.below}>
             {validated ? (
               <>
-                Bom jogo. Depois, conta como foi:{' '}
+                {`${eventWords(game?.sportSlug).good} ${eventWords(game?.sportSlug).one}.`}{' '}
+                Depois, conta como foi:{' '}
                 <Text style={styles.belowStrong}>
                   a avaliação abre na Minha agenda
                 </Text>
@@ -314,7 +316,7 @@ export default function CounterCode() {
               <>
                 Mostre ao garçom: ele anota na comanda e a oferta sai na hora.{' '}
                 <Text style={styles.belowStrong}>
-                  O bar confirma depois do jogo.
+                  {`O bar confirma depois ${eventWords(game?.sportSlug).of} ${eventWords(game?.sportSlug).one}.`}
                 </Text>
               </>
             ) : (
@@ -339,6 +341,7 @@ type Game = {
   championship: string
   participants: string[]
   participantFreeText: string | null
+  sportSlug?: string | null
 }
 
 /** O ingresso de papel (`.tix`). */
@@ -444,7 +447,11 @@ function Ticket({
             </Animated.View>
           )}
         </View>
-        {game.offer ? <Offer won={validated}>{game.offer}</Offer> : null}
+        {game.offer ? (
+          <Offer won={validated} sport={game.sportSlug}>
+            {game.offer}
+          </Offer>
+        ) : null}
         <View style={styles.foot}>
           <Text style={styles.footText}>
             {window ? (
@@ -486,7 +493,16 @@ function TicketSeal({ bar }: { bar: string }) {
 }
 
 /** A faixa da oferta: pedra, e acid quando o código foi validado. */
-function Offer({ won, children }: { won: boolean; children: ReactNode }) {
+function Offer({
+  won,
+  sport,
+  children
+}: {
+  won: boolean
+  sport?: string | null
+  children: ReactNode
+}) {
+  const w = eventWords(sport)
   const lit = useSharedValue(won ? 1 : 0)
   useEffect(() => {
     lit.set(withTiming(won ? 1 : 0, { duration: 200, easing: EASE }))
@@ -500,7 +516,9 @@ function Offer({ won, children }: { won: boolean; children: ReactNode }) {
       <Icon name="ticket" size={22} color={INK} accent={LIVE_RED} />
       <View style={{ flex: 1 }}>
         <Text style={[styles.offerLabel, won && { color: '#3d4a06' }]}>
-          {won ? 'A OFERTA DA CASA É SUA' : 'OFERTA DA CASA · NESTE JOGO'}
+          {won
+            ? 'A OFERTA DA CASA É SUA'
+            : `OFERTA DA CASA · ${w.inThis} ${w.one}`.toUpperCase()}
         </Text>
         <Text style={[text(14, 'Regular', 1.35), { color: INK }]}>
           {children}

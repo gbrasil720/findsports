@@ -7,6 +7,7 @@ import {
   eventCount,
   eventNoun,
   eventTotal,
+  eventWords,
   yourEvent
 } from './event-noun'
 
@@ -61,5 +62,8 @@ describe('event-noun', () => {
     expect(eventBreakdown(['tenis'])).toBe('1 jogo')
     expect(yourEvent('formula-1')).toBe('Sua corrida')
     expect(yourEvent('futebol')).toBe('Seu jogo')
+    const w = eventWords('mma-ufc')
+    expect(`${w.ofThis} ${w.one}`).toBe('desta luta')
+    expect(`${eventWords(null).next} ${eventWords(null).one}`).toBe('próximo jogo')
   })
 })

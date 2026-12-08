@@ -1,4 +1,5 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import {
   isWithinValidationWindow,
   BRASILIA_TIME_ZONE as TZ
@@ -23,12 +24,15 @@ export const formatCode = (code: string) =>
  * check-in (WEB-408) confirma a presença mesmo sem o código validado.
  */
 export function pastLabel(
-  game: Pick<MyGame, 'validated' | 'missed' | 'visited'>
+  game: Pick<MyGame, 'validated' | 'missed' | 'visited'> & {
+    sportSlug?: string | null
+  }
 ) {
   if (game.validated) return 'Validado'
   if (game.visited) return 'Presença confirmada'
   if (game.missed) return 'Não validado'
-  return 'Jogo encerrado'
+  const w = eventWords(game.sportSlug)
+  return `${w.one.charAt(0).toUpperCase()}${w.one.slice(1)} ${w.ended}`
 }
 
 /**
