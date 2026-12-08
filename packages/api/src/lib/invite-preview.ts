@@ -101,6 +101,7 @@ export async function readInvitePreview(
     photoUrl: string | null
     title: string
     startsAt: string
+    sportSlug: string | null
     going: number | null
   }
   if (viewerId && sees) {
@@ -122,6 +123,7 @@ export async function readInvitePreview(
         photoUrl: game.photoUrl,
         title: gameTitle(game),
         startsAt: game.startsAt.toISOString(),
+        sportSlug: game.sportSlug,
         going: going.get(game.eventId)?.count ?? null
       }
     }

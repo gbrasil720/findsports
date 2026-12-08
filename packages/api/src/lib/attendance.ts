@@ -387,6 +387,11 @@ export async function readFanAttendance(
 // ponytail: sem paginação; o torcedor vê os 50 jogos mais recentes.
 const MY_GAMES_LIMIT = 50
 
+/** O esporte do jogo, para o cliente dizer "corrida" ou "luta" e não "jogo". */
+const eventSportSlug = sql<string | null>`(
+  SELECT s.slug FROM sport s WHERE s.id = ${event.sportId}
+)`
+
 /**
  * "Meus jogos": os jogos em que o torcedor marcou "Vou assistir aqui", com o
  * código do balcão onde há (bar Elite). O código só sai enquanto vale, até a
@@ -406,6 +411,7 @@ export async function readMyGames(
       participantFreeText: event.participantFreeText,
       participants: participantNames(sql`${event.id}`),
       startsAt: event.startsAt,
+      sportSlug: eventSportSlug,
       endsAt: event.endsAt,
       barId: bar.id,
       barName: bar.name,
@@ -541,6 +547,7 @@ export async function readVisitedGames(userId: string) {
       participantFreeText: event.participantFreeText,
       participants: participantNames(sql`${event.id}`),
       startsAt: event.startsAt,
+      sportSlug: eventSportSlug,
       validatedAt: visit.visitedAt,
       barId: bar.id,
       barName: bar.name,
@@ -646,6 +653,7 @@ export async function readAttendanceQuestions(
       participantFreeText: event.participantFreeText,
       participants: participantNames(sql`${event.id}`),
       startsAt: event.startsAt,
+      sportSlug: eventSportSlug,
       barId: bar.id,
       barName: bar.name,
       neighborhood: bar.neighborhood,
