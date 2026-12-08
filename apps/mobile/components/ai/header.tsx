@@ -69,19 +69,14 @@ export function AiHeader({
             style={[
               styles.down,
               {
-                backgroundColor: palette.dark
-                  ? 'rgba(232,50,12,.16)'
-                  : 'rgba(232,50,12,.1)'
+                backgroundColor: palette.downBg
               }
             ]}
           >
             <View style={styles.downDot} />
             <Text
               maxFontSizeMultiplier={MAX_FONT_SCALE}
-              style={[
-                styles.downText,
-                { color: palette.dark ? '#ff7a5c' : '#c42a0a' }
-              ]}
+              style={[styles.downText, { color: palette.downText }]}
             >
               FORA DO AR
             </Text>
