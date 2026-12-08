@@ -51,10 +51,10 @@ export function buildWhatsAppMessage(
     .filter((parte): parte is string => Boolean(parte))
 
   if (partes.length > 0) {
-    return `Oi! Vi no Onside que vocês vão passar ${partes.join(' ')}. Têm mesa?`
+    return `Olá! Vi na Onside que vocês vão passar ${partes.join(' ')}. Ainda tem mesa?`
   }
 
-  return 'Oi! Vi vocês no Onside. O que vai passar aí hoje?'
+  return 'Olá! Vi vocês na Onside. O que vai passar hoje?'
 }
 
 /**
