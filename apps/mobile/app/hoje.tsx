@@ -14,6 +14,7 @@ import { useExploreState } from '@/components/explore-state'
 import { NAV, useLayout } from '@/components/layout'
 import { EASE } from '@/components/motion'
 import { AcidButton } from '@/components/ob-frame'
+import { OnsideMark } from '@/components/onside-mark'
 import { SplashDone } from '@/components/splash'
 import { usePalette } from '@/components/theme'
 import {
@@ -127,8 +128,7 @@ export default function Today() {
             accessibilityLabel="Onside"
             style={styles.mark}
           >
-            <View style={[styles.ring, { borderColor: palette.ink }]} />
-            <View style={[styles.ball, { backgroundColor: palette.live }]} />
+            <OnsideMark size={25} color={palette.ink} dot={palette.live} />
           </View>
           <Pressable
             accessibilityRole="button"
@@ -299,23 +299,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center'
   },
-  mark: { width: 26, height: 26 },
-  ring: {
-    position: 'absolute',
-    top: 2,
-    left: 2,
-    width: 20,
-    height: 20,
-    borderRadius: 10,
-    borderWidth: 4
-  },
-  ball: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 9,
-    height: 9,
-    borderRadius: 4.5
+  mark: {
+    width: 26,
+    height: 26,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   board: {
     marginTop: 22,

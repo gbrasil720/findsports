@@ -23,6 +23,7 @@ import { dayLabel } from '@/components/explore'
 import { Seal, useStamp } from '@/components/fan-card'
 import { EASE, SWAP } from '@/components/motion'
 import { useOnline } from '@/components/offline-banner'
+import { OnsideMark } from '@/components/onside-mark'
 import {
   ACID,
   Icon,
@@ -522,12 +523,7 @@ function Perf() {
 
 /** A marca pequena (`.mk3`): o anel e a bola vermelha. */
 function Mark() {
-  return (
-    <View style={styles.mark}>
-      <View style={styles.markRing} />
-      <View style={styles.markBall} />
-    </View>
-  )
+  return <OnsideMark size={16} color={INK} dot="#e8320c" />
 }
 
 const styles = StyleSheet.create({
@@ -695,26 +691,6 @@ const styles = StyleSheet.create({
   },
   footStrong: { color: INK },
   seal: { position: 'absolute', right: 20, top: 150, left: undefined },
-  mark: { width: 16, height: 16 },
-  markRing: {
-    position: 'absolute',
-    top: 1,
-    left: 1,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    borderWidth: 3,
-    borderColor: INK
-  },
-  markBall: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 5,
-    height: 5,
-    borderRadius: 2.5,
-    backgroundColor: '#e8320c'
-  },
   called: {
     flexDirection: 'row',
     alignItems: 'center',

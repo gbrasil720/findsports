@@ -174,6 +174,9 @@ const images = await page.evaluate(
 // A caixa da marca: a mesma medida em `components/splash.tsx` (MARK_BOX) e
 // no `imageWidth` do `app.json`.
 const MARK_BOX = { width: 200, height: 164 }
+// O anel e a bola com as medidas do ícone oficial (`OnsideMark`, em
+// `components/onside-mark.tsx`): anel de 13% do diâmetro, não o grosso.
+const MARK_SVG = `<svg width="84" height="84" viewBox="15.5 15.5 688 688"><circle cx="359.5" cy="359.5" r="300" fill="none" stroke="currentColor" stroke-width="88"/><circle cx="575.5" cy="575.5" r="96" fill="#e8320c"/></svg>`
 const anton = (
   await readFile(join(app, 'assets/fonts/Anton-Regular.ttf'))
 ).toString('base64')
@@ -181,12 +184,10 @@ await page.setContent(`<style>
 @font-face{font-family:Anton;src:url(data:font/ttf;base64,${anton})}
 html,body{margin:0;background:transparent}
 #m{width:${MARK_BOX.width}px;height:${MARK_BOX.height}px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;color:#f1eee6}
-.ring{width:92px;height:92px;position:relative}
-.ring::before{content:"";position:absolute;inset:8px;border-radius:50%;box-shadow:inset 0 0 0 14px currentColor}
-.ring::after{content:"";position:absolute;right:2px;bottom:2px;width:30px;height:30px;border-radius:50%;background:#e8320c}
+.ring{width:92px;height:92px;display:flex;align-items:center;justify-content:center}
 .wm{font:400 56px/.9 Anton;display:flex;align-items:flex-end}
 .wm i{width:10px;height:10px;background:#e8320c;margin:0 0 7px 4px}
-</style><div id="m"><span class="ring"></span><div class="wm">ONSIDE<i></i></div></div>`)
+</style><div id="m"><span class="ring">${MARK_SVG}</span><div class="wm">ONSIDE<i></i></div></div>`)
 await page.evaluate(() => document.fonts.ready)
 await page
   .locator('#m')

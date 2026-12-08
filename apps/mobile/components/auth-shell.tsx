@@ -2,6 +2,7 @@ import { type ComponentProps, type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DotField } from '@/components/fan-card'
+import { OnsideMark } from '@/components/onside-mark'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -103,12 +104,7 @@ export function AuthShell({
 
 /** A marca (`.mark`): anel de papel e o ponto vermelho. */
 function Mark() {
-  return (
-    <View style={styles.mark}>
-      <View style={styles.markRing} />
-      <View style={styles.markDot} />
-    </View>
-  )
+  return <OnsideMark size={32} color={PAPER} dot="#e8320c" />
 }
 
 /**
@@ -270,26 +266,6 @@ const styles = StyleSheet.create({
     fontSize: 56,
     textTransform: 'uppercase',
     marginVertical: -15.6
-  },
-  mark: { width: 34, height: 34 },
-  markRing: {
-    position: 'absolute',
-    top: 3,
-    left: 3,
-    right: 3,
-    bottom: 3,
-    borderRadius: 14,
-    borderWidth: 5,
-    borderColor: PAPER
-  },
-  markDot: {
-    position: 'absolute',
-    right: 1,
-    bottom: 1,
-    width: 11,
-    height: 11,
-    borderRadius: 5.5,
-    backgroundColor: '#e8320c'
   },
   sheet: {
     flex: 1,

@@ -21,6 +21,7 @@ import Svg, {
 } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import { EASE, haptic } from '@/components/motion'
+import { OnsideMark } from '@/components/onside-mark'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, LIVE, PAPER, Text } from '@/components/ui'
 
@@ -244,15 +245,16 @@ export function Seal({
             {label}
           </TextPath>
         </SvgText>
+        {/* O anel e a bola nas medidas do ícone oficial (`OnsideMark`). */}
         <Circle
           cx={50}
           cy={50}
           r={12.5}
           fill="none"
           stroke={INK}
-          strokeWidth={5.5}
+          strokeWidth={3.67}
         />
-        <Circle cx={59} cy={59} r={5.2} fill={LIVE} />
+        <Circle cx={59} cy={59} r={4} fill={LIVE} />
       </Svg>
     </Animated.View>
   )
@@ -335,12 +337,7 @@ function Issued({
 
 /** A marca pequena: o anel com a bola vermelha. */
 export function MarkSmall() {
-  return (
-    <View style={styles.mark}>
-      <View style={styles.markRing} />
-      <View style={styles.markBall} />
-    </View>
-  )
+  return <OnsideMark size={18} color={PAPER} dot={LIVE} />
 }
 
 /** A marca da carteirinha (o círculo, "ONSIDE" e o quadrado vermelho). */
@@ -569,26 +566,6 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start'
   },
   logo: { flexDirection: 'row', alignItems: 'center', gap: 7 },
-  mark: { width: 18, height: 18 },
-  markRing: {
-    position: 'absolute',
-    top: 1,
-    left: 1,
-    right: 1,
-    bottom: 1,
-    borderRadius: 8,
-    borderWidth: 3,
-    borderColor: PAPER
-  },
-  markBall: {
-    position: 'absolute',
-    right: 0,
-    bottom: 0,
-    width: 6,
-    height: 6,
-    borderRadius: 3,
-    backgroundColor: LIVE
-  },
   word: {
     fontFamily: 'Anton',
     fontSize: 18,
