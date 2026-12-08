@@ -25,7 +25,8 @@ test('celular: sem rolagem lateral e com o telão no topo', async ({
   ).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0)
 })
 
-type TodayGame = { title: string; startsAt: string; bars: number }
+/** `key` é a da régua do Explorar (`<início>|<match_key>`), a do `?jogo=`. */
+type TodayGame = { key: string; title: string; startsAt: string; bars: number }
 
 /**
  * Responde `pubs.todayGames` com `games`. O banco do E2E é do shard inteiro e
@@ -94,7 +95,7 @@ test('com poucos jogos hoje, o exemplo leva aos jogos de hoje', async ({
   page
 }) => {
   await stubTodayGames(page, [
-    { title: 'Flamengo × Vasco', startsAt: soon(), bars: 2 }
+    { key: 'flamengo', title: 'Flamengo × Vasco', startsAt: soon(), bars: 2 }
   ])
   const next = await openExample(page)
   await expect(next).toContainText('Hoje tem 1 jogo na Onside')
@@ -108,7 +109,7 @@ test('com jogos hoje, o exemplo leva ao jogo escolhido no Explorar', async ({
 }) => {
   const startsAt = soon()
   const games = ['Flamengo × Vasco', 'Grêmio × Inter', 'Lakers × Celtics'].map(
-    (title, i) => ({ title, startsAt, bars: i + 1 })
+    (title, i) => ({ key: `${startsAt}|t${i}`, title, startsAt, bars: i + 1 })
   )
   await stubTodayGames(page, games)
   const next = await openExample(page, 'Flamengo × Vasco')
@@ -117,7 +118,7 @@ test('com jogos hoje, o exemplo leva ao jogo escolhido no Explorar', async ({
   await expect(link).toHaveAttribute('data-cta', 'results_game')
   await expect(link).toHaveAttribute(
     'href',
-    `/dashboard?jogo=${encodeURIComponent(`${startsAt}|Flamengo × Vasco`)}`
+    `/dashboard?jogo=${encodeURIComponent(`${startsAt}|t0`)}`
   )
 })
 
@@ -128,7 +129,7 @@ test('clicando antes dos jogos de hoje, o exemplo passa ao jogo real', async ({
 }) => {
   const startsAt = soon()
   const games = ['Flamengo × Vasco', 'Grêmio × Inter', 'Lakers × Celtics'].map(
-    (title, i) => ({ title, startsAt, bars: i + 1 })
+    (title, i) => ({ key: `${startsAt}|t${i}`, title, startsAt, bars: i + 1 })
   )
   await stubTodayGames(page, games, 2_000)
   await page.goto('/')

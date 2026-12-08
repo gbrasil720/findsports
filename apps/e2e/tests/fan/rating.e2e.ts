@@ -148,7 +148,7 @@ test('sem intenção, antes do fim ou depois de 14 dias não há avaliação', a
       pub: await pubAt(spot),
       type: 'phone_clicked',
       game: (barId: string) => pastGame(barId, 15),
-      reason: 'A avaliação fecha 14 dias depois do jogo.'
+      reason: 'A avaliação fecha 14 dias depois do fim.'
     }
   ]
   const eligible = await pubAt(spot)
