@@ -1322,7 +1322,10 @@ function TurnView({
         >
           <Icon name="star" size={15} color={palette.dark ? ACID : '#5d7010'} />
           <Text
-            style={[text(13.5, 'Regular', 1.4), { color: palette.ink, flex: 1 }]}
+            style={[
+              text(13.5, 'Regular', 1.4),
+              { color: palette.ink, flex: 1 }
+            ]}
           >
             {reply.done.tastes}
           </Text>
