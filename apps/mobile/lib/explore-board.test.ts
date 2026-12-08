@@ -9,6 +9,7 @@ import {
   dayChoices,
   distance,
   gameRow,
+  nextGameDay,
   type QuietBar,
   quietBars,
   withChosenDay
@@ -137,5 +138,24 @@ describe('withChosenDay', () => {
   test('dia da fileira ou nenhum: a fileira fica igual', () => {
     expect(withChosenDay(days, '2026-11-11')).toBe(days)
     expect(withChosenDay(days, null)).toBe(days)
+  })
+})
+
+describe('nextGameDay', () => {
+  const days = [
+    { day: '2026-12-08', games: 0 },
+    { day: '2026-12-09', games: 0 },
+    { day: '2026-12-10', games: 3 },
+    { day: '2026-12-11', games: 1 }
+  ]
+  test('o primeiro dia com jogo depois do escolhido', () => {
+    expect(nextGameDay(days, '2026-12-08')).toEqual({
+      day: '2026-12-10',
+      label: 'qui, 10'
+    })
+    expect(nextGameDay(days, '2026-12-10')?.day).toBe('2026-12-11')
+  })
+  test('sem nenhum depois, nada', () => {
+    expect(nextGameDay(days, '2026-12-11')).toBeNull()
   })
 })
