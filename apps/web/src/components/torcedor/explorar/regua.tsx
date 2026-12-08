@@ -1,3 +1,4 @@
+import { eventCount } from '@findsports_oficial/db/event-noun'
 import { type CSSProperties, useEffect, useRef } from 'react'
 import { brasiliaTime, longDayLabel } from '@/components/painel/noite'
 import { estadoDoJogo, type JogoDaRegua, regua } from '@/domain/explorar'
@@ -102,7 +103,7 @@ export function Regua({
   }, [dia, escolhido])
 
   return (
-    <section className="night" aria-label="Jogos do dia">
+    <section className="night" aria-label="O que passa no dia">
       <div className="night-h">
         <Dias dias={dias} dia={dia} onDia={onDia} />
         <span className="now">
@@ -113,7 +114,7 @@ export function Regua({
               · agora <b>{brasiliaTime(new Date(now))}</b>
             </>
           ) : null}{' '}
-          · {jogos.length} {jogos.length === 1 ? 'jogo' : 'jogos'} com bar perto
+          · {eventCount(jogos.map((j) => j.sport?.slug))} com bar perto
         </span>
       </div>
       <div className="rule-wrap" ref={wrap}>
