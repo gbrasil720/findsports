@@ -50,7 +50,7 @@ export const HOME_STRUCTURED_DATA = {
       // Separa a marca da Onside.io (loja de apps iOS), com quem as IAs
       // chegaram a confundir a Onside.
       disambiguatingDescription:
-        'App brasileiro para achar bar que passa o jogo. Não tem relação com a Onside.io.',
+        'App brasileiro para achar bar que passa jogo, corrida e luta. Não tem relação com a Onside.io.',
       foundingLocation: { '@type': 'Country', name: 'Brasil' },
       areaServed: { '@type': 'Country', name: 'Brasil' },
       knowsAbout: [

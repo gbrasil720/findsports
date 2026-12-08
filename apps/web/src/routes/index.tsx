@@ -14,9 +14,9 @@ const HOME_HEAD = pageHead({
   description: DESCRIPTION,
   indexable: true,
   social: {
-    title: 'Onde seu jogo vai passar? A Onside vai mostrar.',
+    title: 'Onde vai passar o que você quer ver? A Onside mostra.',
     description:
-      'Compare bares por jogo, infraestrutura, preço médio e distância. Crie sua conta, de torcedor ou de bar.'
+      'Compare bares pelo que passa, infraestrutura, preço médio e distância. Crie sua conta, de torcedor ou de bar.'
   }
 })
 
