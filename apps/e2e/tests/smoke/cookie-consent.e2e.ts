@@ -215,6 +215,15 @@ test.describe('sem escolha feita', () => {
     await page.setViewportSize({ width: 320, height: 568 })
     await page.goto('/login')
     await expect(banner(page)).toBeVisible()
+    // A reserva do aviso (`--onside-consent-h`) sai do ResizeObserver um quadro
+    // depois de hidratar; focar antes dela não rola nada.
+    await expect
+      .poll(() =>
+        page.evaluate<string>(
+          'document.documentElement.style.getPropertyValue("--onside-consent-h")'
+        )
+      )
+      .not.toBe('')
     const submit = page.getByRole('button', { name: 'Entrar', exact: true })
     await submit.focus()
     await expect
