@@ -323,8 +323,11 @@ export default function AiSearch() {
     lastReply?.state === 'unavailable' ||
     (!last &&
       !dubla &&
-      (status.data?.kind === 'unavailable' ||
-        config.data?.['ai.enabled'] === false))
+      // A config guardada (5 min) só decide até o `ai.status` chegar: a IA
+      // ligada há pouco não pode seguir "fora do ar" com o status pronto.
+      (status.data
+        ? status.data.kind === 'unavailable'
+        : config.data?.['ai.enabled'] === false))
   // Antes do `ai.status`, a tela não promete nada: só o Jules, sem título,
   // campo nem chips, para o início não aparecer e trocar pelo "fora do ar"
   // logo depois (TestFlight 12).
