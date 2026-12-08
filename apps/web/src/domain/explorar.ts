@@ -50,10 +50,18 @@ const WEEKDAY = new Intl.DateTimeFormat('pt-BR', {
   weekday: 'short'
 })
 
-/** Hoje, amanhã e os dois dias seguintes: "Hoje", "Amanhã", "Sáb 7", "Dom 8". */
-export function diasDaRegua(hoje: string): { day: string; rotulo: string }[] {
-  return [0, 1, 2, 3].map((n) => {
-    const day = shiftDay(hoje, n)
+/**
+ * A semana a partir de hoje: "Hoje", "Amanhã", "Qui 10" até o sétimo dia, o
+ * mesmo alcance do `pubs.gameDays`. Um dia escolhido mais à frente (link de
+ * post com `?dia=`) entra no fim; dia passado não entra.
+ */
+export function diasDaRegua(
+  hoje: string,
+  escolhido?: string
+): { day: string; rotulo: string }[] {
+  const dias = [0, 1, 2, 3, 4, 5, 6].map((n) => shiftDay(hoje, n))
+  if (escolhido && escolhido > dias[6]) dias.push(escolhido)
+  return dias.map((day, n) => {
     if (n === 0) return { day, rotulo: 'Hoje' }
     if (n === 1) return { day, rotulo: 'Amanhã' }
     const semana = WEEKDAY.format(new Date(`${day}T12:00:00.000Z`)).replace(
