@@ -140,7 +140,7 @@ export default function Ranking() {
         accessibilityRole="button"
         accessibilityLabel="Adicionar amigos"
         hitSlop={8}
-        onPress={() => router.push('/amigos')}
+        onPress={() => router.push('/voce/amigos')}
       >
         <GlassRound>
           <Icon name="userplus" size={18} color={palette.ink} />
@@ -625,7 +625,7 @@ export default function Ranking() {
               label="Adicionar amigos"
               leading="userplus"
               leadingAccent={INK}
-              onPress={() => router.push('/amigos')}
+              onPress={() => router.push('/voce/amigos')}
             />
             <OutlineButton
               label="Tenho um código de comunidade"

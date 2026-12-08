@@ -37,7 +37,8 @@ const MENU_SCREENS: Record<string, string> = {
   '/voce/perfil': 'perfil',
   '/voce/conquistas': 'conquistas',
   '/voce/meus-jogos': 'jogos',
-  '/voce/ranking': 'ranking'
+  '/voce/ranking': 'ranking',
+  '/voce/amigos': 'amigos'
 }
 
 // O estado do Explorar (`ExploreStateProvider`) mora em `app/_layout.tsx`:
@@ -197,11 +198,10 @@ export default function FanTabs() {
       badge: requests
         ? `${requests} ${requests === 1 ? 'pedido' : 'pedidos'}`
         : undefined,
-      // No design, Amigos abre pelo botão do Ranking (11e); até ele existir,
-      // fica no menu. Por cima, sem a barra, como as Configurações.
+      // Na pilha do Você, com a barra, como Ranking e Conquistas.
       open: () => {
         closeMenu()
-        router.push('/amigos')
+        router.push('/voce/amigos')
       }
     },
     {
