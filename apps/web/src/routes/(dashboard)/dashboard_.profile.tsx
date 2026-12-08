@@ -144,7 +144,9 @@ function Conteudo() {
       <div className="stats3" style={{ marginTop: 22 }}>
         <div>
           <b>{doAno.jogos}</b>
-          <span>jogos vistos em bar em {ano}</span>
+          <span>
+            {doAno.vistos} em {ano}
+          </span>
         </div>
         <div>
           <b>{doAno.bares}</b>

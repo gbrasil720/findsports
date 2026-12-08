@@ -1,3 +1,4 @@
+import { eventNoun } from '@findsports_oficial/db/event-noun'
 import { brasiliaDay } from '@/components/painel/noite'
 
 const MESES = [
@@ -24,6 +25,7 @@ export function visitasDoAno(
     startsAt: string | Date
     barId: string
     neighborhood: string
+    sportSlug?: string | null
   }[],
   ano: number
 ) {
@@ -41,11 +43,24 @@ export function visitasDoAno(
   )
   return {
     jogos: doAno.length,
+    vistos: vistosEmBar(doAno.map((v) => v.sportSlug)),
     bares: new Set(doAno.map((v) => v.barId)).size,
     bairros: new Set(doAno.map((v) => v.neighborhood)).size,
     meses: porMes,
     pico: Math.max(0, ...porMes.map(([, n]) => n))
   }
+}
+
+/**
+ * O rótulo ao lado do número: "jogos vistos em bar", "corridas vistas em
+ * bar"; misturando esportes, "vezes no bar".
+ */
+export function vistosEmBar(sports: (string | null | undefined)[]) {
+  const kinds = new Set(sports.map((s) => eventNoun(s).one))
+  if (kinds.size > 1) return 'vezes no bar'
+  const noun = eventNoun(sports[0])
+  const um = sports.length === 1
+  return `${um ? noun.one : noun.many} ${noun.female ? 'vista' : 'visto'}${um ? '' : 's'} em bar`
 }
 
 /** Os bares mais visitados, do mais ao menos. */

@@ -1,5 +1,12 @@
 import { expect, test } from 'bun:test'
-import { maisVisitados, visitasDoAno } from './seus-bares'
+import { maisVisitados, visitasDoAno, vistosEmBar } from './seus-bares'
+
+test('o rótulo das visitas segue o esporte, e mistura fica neutra', () => {
+  expect(vistosEmBar(['futebol', 'basquete'])).toBe('jogos vistos em bar')
+  expect(vistosEmBar(['formula-1'])).toBe('corrida vista em bar')
+  expect(vistosEmBar(['mma-ufc', 'mma-ufc'])).toBe('lutas vistas em bar')
+  expect(vistosEmBar(['futebol', 'formula-1'])).toBe('vezes no bar')
+})
 
 const v = (startsAt: string, barId: string, neighborhood = 'Pinheiros') => ({
   startsAt,
