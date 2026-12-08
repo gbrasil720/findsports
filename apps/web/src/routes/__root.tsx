@@ -84,7 +84,7 @@ const getSession = createServerFn()
   })
 
 const ONSIDE_DESCRIPTION =
-  'Onside conecta torcedores brasileiros aos bares e pubs que estão transmitindo o jogo que você quer assistir. Encontre o lugar certo para torcer.'
+  'Onside conecta torcedores brasileiros aos bares e pubs que estão transmitindo o que você quer assistir. Encontre o lugar certo para torcer.'
 
 // O Google só usa favicon quadrado com lado múltiplo de 48 px (48, 96, 192);
 // 16 e 32 ficam para a aba do navegador. Arte em `public/onside-app-icon.png`.
@@ -159,7 +159,9 @@ export const Route = createRootRouteWithContext<RouterAppContext>()({
       ...(matches.some((m) => m.status === 'notFound' || isNotFound(m.error))
         ? NOT_FOUND_META
         : [
-            { title: 'Onside — Ache o bar que está passando seu jogo' },
+            {
+              title: 'Onside — Ache o bar que está passando o que você quer ver'
+            },
             { name: 'description', content: ONSIDE_DESCRIPTION }
           ]),
       { name: 'author', content: 'Onside' },
