@@ -81,7 +81,7 @@ export const WORST_CHIPS = [
   'Campeonato Brasileiro Série A',
   'Hoje',
   'Telão',
-  'Som do jogo',
+  'Som ligado',
   'Área externa',
   'Área coberta',
   'Pet friendly',

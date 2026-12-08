@@ -201,10 +201,10 @@ export const FILTER_GROUPS: readonly {
   items: readonly { id: number; label: string; icon: IconName }[]
 }[] = [
   {
-    title: 'Para ver o jogo',
+    title: 'Para assistir',
     items: [
       { id: 1, label: 'Telão', icon: 'tv' },
-      { id: 2, label: 'Som do jogo', icon: 'sound' },
+      { id: 2, label: 'Som ligado', icon: 'sound' },
       { id: 3, label: 'Premiere', icon: 'premiere' }
     ]
   },

@@ -388,7 +388,7 @@ export default function NovoJogo() {
               />
               <Line
                 icon="sound"
-                label="Som do jogo"
+                label="Som ligado"
                 on={withSound}
                 onChange={setSound}
               />

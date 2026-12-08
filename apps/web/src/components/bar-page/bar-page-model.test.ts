@@ -124,13 +124,13 @@ describe('título e descrição', () => {
       'Onde assistir Corinthians × Bahia hoje: Bar do Zé, Vila Madalena — Onside'
     )
     expect(barPageDescription(page, NOW)).toBe(
-      'Hoje no Bar do Zé: Corinthians × Bahia ao vivo, Flamengo × Palmeiras às 21:30. 3 telões, som do jogo, área externa em Vila Madalena, São Paulo.'
+      'Hoje no Bar do Zé: Corinthians × Bahia ao vivo, Flamengo × Palmeiras às 21:30. 3 telões, som ligado, área externa em Vila Madalena, São Paulo.'
     )
   })
   test('sem jogo hoje, o próximo', () => {
     const page = bar([SUNDAY])
     expect(barPageTitle(page, NOW)).toBe(
-      'Bar do Zé, Vila Madalena: 3 telões, som do jogo — Onside'
+      'Bar do Zé, Vila Madalena: 3 telões, som ligado — Onside'
     )
     expect(barPageDescription(page, NOW)).toStartWith(
       'Próximo jogo no Bar do Zé: São Paulo × Grêmio, amanhã às 16:00.'
@@ -143,7 +143,7 @@ describe('título e descrição', () => {
       bar([], { amenities: [], screenCount: null }),
       NOW
     )
-    expect(a).toBe('Bar do Zé, Vila Madalena: som do jogo — Onside')
+    expect(a).toBe('Bar do Zé, Vila Madalena: som ligado — Onside')
     expect(b).toBe('Bar do Zé, Vila Madalena: área externa — Onside')
     expect(a).not.toBe(b)
     expect(none).toBe('Bar do Zé, Vila Madalena: jogos no telão — Onside')

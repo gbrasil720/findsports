@@ -34,7 +34,7 @@ describe('vocabulário de características', () => {
 
   it('segue os grupos do design (2c)', () => {
     expect(AMENITY_GROUPS.map((group) => group.label)).toEqual([
-      'Para ver o jogo',
+      'Para assistir',
       'O espaço',
       'Comida e bebida',
       'Pagamento',

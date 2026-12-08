@@ -36,7 +36,7 @@ export type SearchArgs = Parameters<Caller['search']>[0]
 /** Características que o modelo pode pedir: nome da ferramenta, id e etiqueta. */
 export const AMENITY_TERMS = {
   telao: [1, 'Telão'],
-  som_do_jogo: [2, 'Som do jogo'],
+  som_do_jogo: [2, 'Som ligado'],
   canais_fechados: [3, 'Canais fechados'],
   area_externa: [4, 'Área externa'],
   area_coberta: [5, 'Área coberta'],
@@ -113,7 +113,7 @@ const amenityTerms = (v: unknown): AmenityTerm[] => [
 
 /**
  * A busca aceita até `MAX_AMENITY_FILTER` características. Pedido com mais não
- * é recusado (WEB-458): ficam as de "Para ver o jogo" (telão, som, canais) e
+ * é recusado (WEB-458): ficam as de "Para assistir" (telão, som, canais) e
  * depois as outras na ordem em que o modelo as mandou, que é a do pedido. As
  * que sobram vão em `left`, e a resposta avisa.
  */

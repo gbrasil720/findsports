@@ -1027,11 +1027,11 @@ function Detalhe({
           </div>
           <div className="pn-sw">
             <Sound size={20} />
-            <span>Som do jogo ligado</span>
+            <span>Som ligado</span>
             <Interruptor
               ligado={screen.withSound}
               onChange={(withSound) => onPatch({ withSound })}
-              rotulo="Som do jogo ligado"
+              rotulo="Som ligado"
               disabled={locked}
             />
           </div>

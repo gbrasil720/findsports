@@ -505,7 +505,7 @@ const AMENITY_ICON: Record<number, React.ComponentProps<typeof Icon>['name']> =
 /** Os rótulos curtos do design. */
 const SHORT: Record<number, string> = {
   1: 'Telão',
-  2: 'Som do jogo',
+  2: 'Som ligado',
   3: 'Premiere'
 }
 

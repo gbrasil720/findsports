@@ -729,7 +729,7 @@ test('painel de avaliações e prévia de como o torcedor vê', async ({
   // comentário, a linha diz o que pesou (WEB-398).
   const semProva = rows.filter({ hasText: 'Bia Torres' })
   await expect(semProva).toContainText('NÃO VERIFICADA')
-  await expect(semProva).toContainText('O que pesou: Telão, Som do jogo')
+  await expect(semProva).toContainText('O que pesou: Telão, Som ligado')
 
   // A prévia fica ao lado do formulário; abaixo de 1100 px ela some.
   if (!isMobile) {
