@@ -285,6 +285,9 @@ export default function AiSearch() {
     ...trpc.ai.status.queryOptions(),
     enabled: !dubla
   })
+  // `ai.enabled` já vem guardada da abertura do app: desligada, a tela abre
+  // direto no "fora do ar", sem esperar o `ai.status`.
+  const config = useQuery(trpc.appConfig.getPublic.queryOptions())
   const city = useQuery(trpc.pubs.getMyCity.queryOptions())
   const feedback = useMutation(trpc.ai.feedback.mutationOptions())
   const action = useMutation(trpc.ai.action.mutationOptions())
@@ -298,7 +301,13 @@ export default function AiSearch() {
     (status.data?.kind === 'limit' && !last ? status.data : null)
   const off =
     lastReply?.state === 'unavailable' ||
-    (status.data?.kind === 'unavailable' && !last)
+    (!last &&
+      (status.data?.kind === 'unavailable' ||
+        config.data?.['ai.enabled'] === false))
+  // Antes do `ai.status`, a tela não promete nada: só o Jules, sem título,
+  // campo nem chips, para o início não aparecer e trocar pelo "fora do ar"
+  // logo depois (TestFlight 12).
+  const checking = !dubla && !last && !off && !blocked && status.isPending
   const pending =
     lastReply?.proposal && !lastReply.decision ? lastReply.proposal : null
   const online = useOnline()
@@ -644,29 +653,31 @@ export default function AiSearch() {
   }
 
   const lastBars = last && lastReply ? barsOf(last, lastReply) : []
-  const subtitle = busy
-    ? lastReply?.proposal
-      ? 'Esperando sua confirmação'
-      : 'Procurando…'
-    : blocked
-      ? `Volta ${resumeLabel(blocked.resumesAt, now)}`
-      : off
-        ? 'Fora do ar agora'
-        : lastReply?.decision?.kind === 'sending'
-          ? 'Confirmando…'
-          : lastReply?.decision?.kind === 'approved'
-            ? 'Feito'
-            : lastReply?.decision?.kind === 'refused'
-              ? 'Nada foi feito'
-              : pending
-                ? 'Esperando sua confirmação'
-                : lastReply?.state === 'stopped'
-                  ? 'Parei aqui'
-                  : lastReply?.done && !lastReply.proposal
-                    ? lastBars.length
-                      ? `Achei ${lastBars.length} ${lastBars.length === 1 ? 'bar' : 'bares'} para você`
-                      : 'Nenhum bar com esse pedido'
-                    : 'Conhece os bares, a agenda e os seus gostos'
+  const subtitle = checking
+    ? 'Chamando o Jules…'
+    : busy
+      ? lastReply?.proposal
+        ? 'Esperando sua confirmação'
+        : 'Procurando…'
+      : blocked
+        ? `Volta ${resumeLabel(blocked.resumesAt, now)}`
+        : off
+          ? 'Fora do ar agora'
+          : lastReply?.decision?.kind === 'sending'
+            ? 'Confirmando…'
+            : lastReply?.decision?.kind === 'approved'
+              ? 'Feito'
+              : lastReply?.decision?.kind === 'refused'
+                ? 'Nada foi feito'
+                : pending
+                  ? 'Esperando sua confirmação'
+                  : lastReply?.state === 'stopped'
+                    ? 'Parei aqui'
+                    : lastReply?.done && !lastReply.proposal
+                      ? lastBars.length
+                        ? `Achei ${lastBars.length} ${lastBars.length === 1 ? 'bar' : 'bares'} para você`
+                        : 'Nenhum bar com esse pedido'
+                      : 'Conhece os bares, a agenda e os seus gostos'
   const spinning =
     (busy && !lastReply?.proposal) || lastReply?.decision?.kind === 'sending'
 
@@ -749,7 +760,7 @@ export default function AiSearch() {
                 style={styles.mascotStart}
               />
             ) : null}
-            {!turns.length ? (
+            {!turns.length && !checking ? (
               <Start
                 recents={convo ? [] : recents}
                 now={now}
@@ -907,7 +918,7 @@ export default function AiSearch() {
         {turns.length ? (
           <Mascot state={mascot} palette={palette} style={styles.mascotDock} />
         ) : null}
-        {blocked || off ? (
+        {checking ? null : blocked || off ? (
           <View style={styles.pills}>
             <Chip
               label="Abrir a busca"
@@ -920,35 +931,37 @@ export default function AiSearch() {
             />
           </View>
         ) : null}
-        <PromptInput
-          inputRef={input}
-          draft={draft}
-          onDraft={setDraft}
-          placeholder={placeholder}
-          busy={busy}
-          editable={!blocked && !(off && !last)}
-          // Os chips de contexto aparecem no início (24a); na conversa o
-          // contexto continua valendo e o "+" o muda, como no design.
-          place={
-            !turns.length && placeOn && placeLabel
-              ? { label: placeLabel, onRemove: () => setPlaceOn(false) }
-              : null
-          }
-          day={
-            !turns.length && day
-              ? {
-                  label: day === 'today' ? 'Hoje' : 'Amanhã',
-                  onRemove: () => setDay(null)
-                }
-              : null
-          }
-          tastes={tastes}
-          palette={palette}
-          onTastes={() => setTastes((v) => !v)}
-          onAdd={addContext}
-          onSend={() => send()}
-          onStop={stop}
-        />
+        {checking ? null : (
+          <PromptInput
+            inputRef={input}
+            draft={draft}
+            onDraft={setDraft}
+            placeholder={placeholder}
+            busy={busy}
+            editable={!blocked && !(off && !last)}
+            // Os chips de contexto aparecem no início (24a); na conversa o
+            // contexto continua valendo e o "+" o muda, como no design.
+            place={
+              !turns.length && placeOn && placeLabel
+                ? { label: placeLabel, onRemove: () => setPlaceOn(false) }
+                : null
+            }
+            day={
+              !turns.length && day
+                ? {
+                    label: day === 'today' ? 'Hoje' : 'Amanhã',
+                    onRemove: () => setDay(null)
+                  }
+                : null
+            }
+            tastes={tastes}
+            palette={palette}
+            onTastes={() => setTastes((v) => !v)}
+            onAdd={addContext}
+            onSend={() => send()}
+            onStop={stop}
+          />
+        )}
       </Animated.View>
     </>
   )
