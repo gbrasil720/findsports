@@ -1100,7 +1100,7 @@ export function BarDetail({
                 { color: palette.muted, flex: 1 }
               ]}
             >
-              voltariam para ver um jogo lá
+              voltariam para assistir lá
             </Text>
           </View>
         ) : null}

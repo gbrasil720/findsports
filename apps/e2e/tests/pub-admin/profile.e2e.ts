@@ -703,7 +703,7 @@ test('painel de avaliações e prévia de como o torcedor vê', async ({
   await page.goto('/admin/meu-espaco')
 
   const ratings = page.getByRole('region', {
-    name: 'Voltariam pra ver jogo aqui?'
+    name: 'Voltariam pra assistir aqui?'
   })
   // A nota é das verificadas: 1 de 2 voltaria, 4,5 estrelas.
   await expect(ratings).toContainText('50% voltariam')

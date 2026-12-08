@@ -27,14 +27,14 @@ const rank = (slug: string) => {
   return index === -1 ? ORDER.length : index
 }
 
-/** "64 jogos", "GP de Las Vegas", "1 evento", ou a frase sem jogo. */
+/** "64 jogos", "GP de Las Vegas", "1 luta", ou a frase sem jogo. */
 function weekLine(slug: string, games: number, next: string | null) {
   if (slug === 'formula-1')
     return games && next ? next : 'sem corrida esta semana'
   if (slug === 'mma-ufc')
     return games
-      ? `${games} ${games === 1 ? 'evento' : 'eventos'}`
-      : 'sem evento esta semana'
+      ? `${games} ${games === 1 ? 'luta' : 'lutas'}`
+      : 'sem luta esta semana'
   return games
     ? `${games} ${games === 1 ? 'jogo' : 'jogos'}`
     : 'sem jogo esta semana'
