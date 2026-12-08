@@ -1165,7 +1165,7 @@ function EmptyCard({
   const shut = opening ? !opening.open : false
   const what = [
     screensLabel(bar)?.toLowerCase(),
-    bar.amenities.includes(2) ? 'som do jogo' : null,
+    bar.amenities.includes(2) ? 'som ligado' : null,
     bar.amenities.includes(4) ? 'área externa' : null
   ].filter(Boolean)
   const list =
