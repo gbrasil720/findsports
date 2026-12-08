@@ -16,7 +16,7 @@ const janelaOriginal = globalThis.window
 /**
  * Troca `globalThis.window` por `defineProperty`, e não por atribuição.
  *
- * Outros arquivos de teste — `product-frame.test.tsx`, por exemplo —
+ * Outros arquivos de teste
  * instalam o `window` do JSDOM com `Object.defineProperty(globalThis,
  * 'window', { value, configurable: true })`. Sem `writable`, a propriedade
  * nasce somente-leitura, e uma atribuição simples depois disso lança
