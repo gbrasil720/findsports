@@ -214,7 +214,7 @@ function Gosto() {
       <section className="box2" aria-labelledby="p-times">
         <h3 id="p-times">Seus times</h3>
         <p className="d">
-          Avisamos no app quando um bar perto passar o jogo deles.
+          Avisamos no app quando um bar perto for passar seus times.
         </p>
         {escolhidos.length ? (
           <div className="tc-picker">
@@ -316,8 +316,8 @@ function Gosto() {
 
 function Avisos() {
   const linhas: [string, string][] = [
-    ['Jogo dos seus times perto', 'Quando um bar no seu raio publica o jogo.'],
-    ['Lembrete do jogo marcado', '3 horas antes, com o código.'],
+    ['Seus times num bar perto', 'Quando um bar no seu raio os marca.'],
+    ['Lembrete do que você marcou', '3 horas antes, com o código.'],
     ['Rodada de Bares pra você', 'Todo dia às 10:00.']
   ]
   return (
@@ -427,7 +427,7 @@ function Conta() {
       <section className="box2 dz2" aria-labelledby="p-del">
         <h3 id="p-del">Excluir conta</h3>
         <p className="d">
-          Apaga seus jogos, avaliações e amigos. Não dá para desfazer.
+          Apaga sua agenda, avaliações e amigos. Não dá para desfazer.
         </p>
         <button
           type="button"
@@ -467,8 +467,8 @@ function Privacidade() {
       <section className="box2" aria-labelledby="p-onde">
         <h3 id="p-onde">Onde você foi</h3>
         <p className="d">
-          Quem vê os bares e jogos que você marcou e o ranking da cidade se
-          escolhem no app, onde ficam os amigos.
+          Quem vê onde você foi e o ranking da cidade se escolhem no app, onde
+          ficam os amigos.
         </p>
         <span className="soonb">NO WEB EM BREVE</span>
       </section>
@@ -476,7 +476,7 @@ function Privacidade() {
         <h3 id="p-seus">Seus dados</h3>
         <div className="pn-lines">
           <Cookies />
-          <BaixarDados descricao="Enviamos um arquivo para o seu e-mail com perfil, jogos, avaliações e favoritos. Um pedido a cada 24 h." />
+          <BaixarDados descricao="Enviamos um arquivo para o seu e-mail com perfil, agenda, avaliações e favoritos. Um pedido a cada 24 h." />
         </div>
       </section>
     </div>
