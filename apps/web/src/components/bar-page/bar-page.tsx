@@ -9,6 +9,10 @@ import {
   eventWords
 } from '@findsports_oficial/db/event-noun'
 import { BRASILIA_TIME_ZONE } from '@findsports_oficial/db/event-window'
+import {
+  barShareMessage,
+  gameShareMessage
+} from '@findsports_oficial/db/share-message'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouteContext } from '@tanstack/react-router'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
@@ -775,12 +779,22 @@ function usePastAnchor(ref: React.RefObject<HTMLElement | null>) {
 }
 
 function shareText(bar: LiveBar, game: PublicGame | null, now: Date) {
-  if (!game) return `${bar.name}, ${bar.neighborhood}: veja a grade na Onside.`
-  const when =
-    gameState(game, now) === 'live'
-      ? 'Ao vivo agora'
-      : `${dayLabel(game.startsAt, now).replace(/^./, (c) => c.toUpperCase())} ${clock(game.startsAt)}`
-  return `${when}: ${game.title} no ${bar.name}, ${bar.neighborhood}.${game.going ? ` ${game.going} pessoas vão.` : ''}`
+  if (!game)
+    return barShareMessage({
+      barName: bar.name,
+      neighborhood: bar.neighborhood
+    })
+  return gameShareMessage({
+    title: game.title,
+    barName: bar.name,
+    neighborhood: bar.neighborhood,
+    startsAt: game.startsAt,
+    live: gameState(game, now) === 'live',
+    onBigScreen: game.onBigScreen,
+    withSound: game.withSound,
+    going: game.going,
+    now
+  })
 }
 
 export function TopBar({ onLogin }: { onLogin?: () => void }) {
