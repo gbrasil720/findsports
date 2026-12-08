@@ -26,10 +26,9 @@ rastrear a home. Pedir a indexação no Search Console encurta a espera.
 ## FAQPage
 
 O mesmo `@graph` da home leva um `FAQPage` gerado de `FAQ_ITEMS`
-(`onside-landing-content.ts`), a lista que a seção "Dúvidas" mostra pelo
-`OnsideFaqList` (`components/landing/onside-faq.tsx`). O Google exige que
-pergunta e resposta do JSON-LD estejam visíveis na página, palavra por palavra:
-`onside-faq.test.tsx` renderiza a lista e compara com o JSON-LD. Pergunta nova
+(`onside-landing-content.ts`), a lista que a seção "Dúvidas" da landing
+(`landing/v3/landing-v3.tsx`) mostra. O Google exige que pergunta e resposta do
+JSON-LD estejam visíveis na página, palavra por palavra. Pergunta nova
 entra em `FAQ_ITEMS` e vale para os dois; não escreva o FAQ à mão em outro lugar.
 
 Desde 2023 o Google só mostra o resultado rico de FAQ para sites de governo e
