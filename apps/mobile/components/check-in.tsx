@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import * as Location from 'expo-location'
 import { useState } from 'react'
@@ -86,12 +87,15 @@ export function CheckInCard({
   barId,
   barName,
   eventId,
+  sport,
   done,
   at
 }: {
   barId: string
   barName?: string
   eventId: string
+  /** O esporte do jogo: "avaliação desta corrida". */
+  sport?: string | null
   done: boolean
   /** A hora da presença, para "Presença confirmada · 21:47". */
   at?: string | null
@@ -161,7 +165,7 @@ export function CheckInCard({
           <Text style={[text(13.5, 'Regular', 1.4), { color: palette.muted }]}>
             {denied
               ? 'Não dá para fazer o check-in sem saber que você está no bar.'
-              : 'Faça o check-in e sua avaliação deste jogo conta na nota do bar.'}
+              : `Faça o check-in e sua avaliação ${eventWords(sport).ofThis} ${eventWords(sport).one} conta na nota do bar.`}
           </Text>
         </View>
       </View>

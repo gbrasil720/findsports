@@ -1,3 +1,4 @@
+import { eventCount, eventWords } from '@findsports_oficial/db/event-noun'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { SEARCH_RADIUS_MAX_KM } from '@findsports_oficial/db/search-radius'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
@@ -1044,7 +1045,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     !online && savedAt
       ? `${game ? `${formatTime(game.startsAt)} · ` : ''}salvo às ${savedAt}`
       : liveOnly
-        ? `${liveGames.length} ${liveGames.length === 1 ? 'jogo' : 'jogos'} · ${bars.length} ${bars.length === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
+        ? `${eventCount(liveGames.map((g) => g.sport.slug))} · ${bars.length} ${bars.length === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
         : game
           ? sheetLine(game, bars.length, radiusKm)
           : board.data
@@ -1107,7 +1108,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     ? 'Nada ao vivo agora por perto.'
     : row.length === 0
       ? `Nada na tela ${day === today() ? 'hoje' : 'neste dia'} num raio de ${radiusKm} km.`
-      : 'Nenhum bar deste jogo com esses filtros.'
+      : `Nenhum bar ${eventWords(game?.sport.slug).ofThis} ${eventWords(game?.sport.slug).one} com esses filtros.`
   const listBody = (content: ReactNode, grid?: object) => (
     <>
       {board.isError ? (
@@ -1168,6 +1169,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         <WidenBlock
           km={wider}
           gain={widerGain}
+          sport={game?.sport.slug}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
         />
       ) : null}

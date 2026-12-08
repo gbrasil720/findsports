@@ -109,6 +109,7 @@ export default function MyGames() {
         barId={game.barId}
         barName={game.barName}
         eventId={game.eventId}
+        sport={game.sportSlug}
         done={game.visited}
       />
     ) : null

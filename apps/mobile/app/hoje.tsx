@@ -1,3 +1,4 @@
+import { eventCount } from '@findsports_oficial/db/event-noun'
 import {
   brasiliaDay,
   hasEventEnded,
@@ -254,8 +255,8 @@ export default function Today() {
         {splashDone && games.length > SHOWN ? (
           <Animated.View entering={ROW_IN[SHOWN]}>
             <Text style={[styles.more, { color: palette.muted }]}>
-              + {games.length - SHOWN}{' '}
-              {games.length - SHOWN === 1 ? 'jogo' : 'jogos'} hoje
+              + {eventCount(games.slice(SHOWN).map((game) => game.sport.slug))}{' '}
+              hoje
             </Text>
           </Animated.View>
         ) : null}

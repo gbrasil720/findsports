@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import {
   gameTitle,
   matchSides,
@@ -46,6 +47,7 @@ type CardGame = TitledGame & {
   withSound: boolean
   houseOffer: string | null
   going: { count: number | null } | null
+  sport?: { slug: string } | null
 }
 
 /** "HOJE · 21:30", "AO VIVO · COMEÇOU 21:30" ou "SÁB, 14/11 · 16:00". */
@@ -147,7 +149,7 @@ export function TodayCard({
           <Icon name="ticket" size={18} color={ACID} accent={ACID} />
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.mono10, { color: '#aaa9a4' }]}>
-              OFERTA DA CASA · NESTE JOGO
+              {`OFERTA DA CASA · ${eventWords(game.sport?.slug).inThis} ${eventWords(game.sport?.slug).one}`.toUpperCase()}
             </Text>
             <Text style={[text(14, 'SemiBold', 1.3), { color: PAPER }]}>
               {game.houseOffer}
@@ -349,12 +351,21 @@ const FACE_IN = () => {
 }
 
 /** A oferta da casa fora do cartão, em acid (rodada 8). */
-export function OfferStrip({ offer }: { offer: string }) {
+export function OfferStrip({
+  offer,
+  sport
+}: {
+  offer: string
+  sport?: string | null
+}) {
+  const w = eventWords(sport)
   return (
     <View style={styles.offerStrip}>
       <Icon name="ticket" size={22} color={INK} accent={INK} />
       <View style={{ flex: 1, minWidth: 0 }}>
-        <Text style={styles.offerKicker}>OFERTA DA CASA · NESTE JOGO</Text>
+        <Text style={styles.offerKicker}>
+          {`OFERTA DA CASA · ${w.inThis} ${w.one}`.toUpperCase()}
+        </Text>
         <Text style={[text(15, 'Bold', 1.25), { color: INK }]}>{offer}</Text>
       </View>
     </View>
@@ -389,7 +400,7 @@ export function NextCard({
       ]}
     >
       <Text style={[styles.kicker, { color: palette.muted }]}>
-        PRÓXIMO JOGO AQUI
+        {`${eventWords(game.sport?.slug).next} ${eventWords(game.sport?.slug).one} aqui`.toUpperCase()}
       </Text>
       <View style={styles.nextRow}>
         <View style={[styles.dateBig, { backgroundColor: palette.ink }]}>

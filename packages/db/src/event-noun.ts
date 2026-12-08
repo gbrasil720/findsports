@@ -90,3 +90,26 @@ export function yourEvent(sport?: string | null): string {
   const noun = eventNoun(sport)
   return `${noun.female ? 'Sua' : 'Seu'} ${noun.one}`
 }
+
+/**
+ * O nome com as palavras que concordam com ele, para montar a frase sem
+ * ternário em cada tela: `${w.ofThis} ${w.one}` = "desta corrida".
+ */
+export function eventWords(sport?: string | null) {
+  const noun = eventNoun(sport)
+  const f = noun.female
+  return {
+    ...noun,
+    the: f ? 'a' : 'o',
+    of: f ? 'da' : 'do',
+    this: f ? 'esta' : 'este',
+    ofThis: f ? 'desta' : 'deste',
+    inThis: f ? 'nesta' : 'neste',
+    next: f ? 'próxima' : 'próximo',
+    your: f ? 'Sua' : 'Seu',
+    good: f ? 'Boa' : 'Bom',
+    ended: f ? 'encerrada' : 'encerrado',
+    marked: f ? 'marcada' : 'marcado',
+    same: f ? 'a mesma' : 'o mesmo'
+  }
+}

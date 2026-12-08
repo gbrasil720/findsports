@@ -1,4 +1,5 @@
 import { AMENITIES } from '@findsports_oficial/api/lib/amenities'
+import { eventCount } from '@findsports_oficial/db/event-noun'
 import { gameTitle, matchSides } from '@findsports_oficial/db/game-title'
 import { useRouter } from 'expo-router'
 import type React from 'react'
@@ -191,12 +192,15 @@ function Crest({ name, onInk }: { name: string; onInk: boolean }) {
 export function GameCard({
   game,
   more,
+  moreSports,
   now,
   narrow
 }: {
   game: Game
   /** Quantos outros jogos o bar tem marcados ("+2 jogos"). */
   more: number
+  /** Os esportes deles, para "+2 corridas" ou "+3 na tela". */
+  moreSports?: (string | null | undefined)[]
   now: number
   /** Coluna estreita: sem os escudos, nomes em 20. */
   narrow?: boolean
@@ -329,7 +333,7 @@ export function GameCard({
             )}
             {more > 0 ? (
               <Text style={[text(13, 'Regular', 1.3), { color: mu }]}>
-                +{more} {more === 1 ? 'jogo' : 'jogos'}
+                +{eventCount(moreSports ?? Array(more).fill(null))}
               </Text>
             ) : null}
           </View>

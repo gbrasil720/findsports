@@ -1,3 +1,5 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
+
 /*
  * Contas da página do bar da rodada 8, sem React (testáveis).
  */
@@ -27,12 +29,18 @@ function span(minutes: number) {
  * duas horas antes do jogo." ou o aviso de que abre depois do início. `null`
  * com o bar aberto, sem horário ou abrindo só outro dia.
  */
-export function closedNote(turn: Turn | null, gameTime: string) {
+export function closedNote(
+  turn: Turn | null,
+  gameTime: string,
+  sport?: string | null
+) {
+  const w = eventWords(sport)
   if (!turn || turn.open || turn.inDays !== 0) return null
   const opens = toMinutes(turn.opens)
   const game = toMinutes(gameTime)
   if (opens > game)
-    return `O bar abre depois do início do jogo, às ${turn.opens}.`
-  if (opens === game) return `O bar abre às ${turn.opens}, na hora do jogo.`
-  return `O bar abre às ${turn.opens}, ${span(game - opens)} antes do jogo.`
+    return `O bar abre depois do início ${w.of} ${w.one}, às ${turn.opens}.`
+  if (opens === game)
+    return `O bar abre às ${turn.opens}, na hora ${w.of} ${w.one}.`
+  return `O bar abre às ${turn.opens}, ${span(game - opens)} antes ${w.of} ${w.one}.`
 }

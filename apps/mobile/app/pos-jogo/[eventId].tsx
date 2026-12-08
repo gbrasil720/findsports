@@ -2,6 +2,7 @@ import {
   RATING_REASONS,
   type RatingReasonId
 } from '@findsports_oficial/api/lib/rating-reasons'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { RATING_COMMENT_MAX } from '@findsports_oficial/db/rating-limits'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -310,8 +311,7 @@ export default function AfterGame() {
               Obrigado por avisar
             </Text>
             <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
-              Sem avaliação deste jogo. Da próxima vez, ela abre na Minha
-              agenda.
+              {`Sem avaliação ${eventWords(game?.sportSlug).ofThis} ${eventWords(game?.sportSlug).one}. Da próxima vez, ela abre na Minha agenda.`}
             </Text>
           </Animated.View>
         ) : null}
