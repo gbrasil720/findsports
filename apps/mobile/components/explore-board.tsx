@@ -6,7 +6,7 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg'
+import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
 import { HardShadow, Photo, Tag } from '@/components/explore'
 import { EASE, haptic, usePressScale } from '@/components/motion'
 import { usePalette } from '@/components/theme'
@@ -590,9 +590,9 @@ export function WidenBlock({
 }
 
 /**
- * Nenhum jogo no raio (TestFlight 12, opção 4A): o raio desenhado vazio, com
- * os bares que passam jogo logo fora dele, e as três saídas: ampliar, outro
- * dia com jogo e os filtros.
+ * Nenhum jogo no raio (TestFlight 12, opção 4A): o telão apagado, com "SEM
+ * JOGO" nos pontos de LED, e as três saídas: ampliar, outro dia com jogo e os
+ * filtros.
  */
 export function NoGamesBlock({
   km,
@@ -627,19 +627,22 @@ export function NoGamesBlock({
       style={{ gap: 14, paddingTop: 4 }}
     >
       <View style={styles.noGames}>
-        <EmptyRadius
-          drops={widen && gain ? Math.min(gain, 4) : 0}
-          palette={palette}
-        />
-        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-          <Text style={[text(16, 'Bold', 1.25), { color: palette.ink }]}>
-            Nada no seu raio
-          </Text>
-          <Text style={[text(14, 'Regular', 1.35), { color: palette.muted }]}>
-            {`Nenhum bar marcou jogo ${dayText} até ${km.toLocaleString('pt-BR')} km.`}
-            {widen ? ' Logo depois dele tem.' : ''}
-          </Text>
-        </View>
+        <OffScreen palette={palette} />
+        <Text
+          style={[
+            text(15, 'Regular', 1.4),
+            { color: palette.muted, textAlign: 'center', maxWidth: 300 }
+          ]}
+        >
+          {`Nenhum bar marcou jogo ${dayText} até ${km.toLocaleString('pt-BR')} km.`}
+          {widen && nextDay
+            ? ' Quer olhar mais longe ou outro dia?'
+            : widen
+              ? ' Quer olhar mais longe?'
+              : nextDay
+                ? ' Quer ver outro dia?'
+                : ' Que tal mudar os filtros?'}
+        </Text>
       </View>
       {widen ? (
         <PillButton
@@ -702,69 +705,99 @@ function OutlinePill({
   )
 }
 
-/** A gota do mapa em miniatura, com a ponta em (x, y). */
-const drop = (x: number, y: number) =>
-  `M${x} ${y}C${x - 2} ${y - 4} ${x - 6} ${y - 7} ${x - 6} ${y - 11}A6 6 0 0 1 ${x + 6} ${y - 11}C${x + 6} ${y - 7} ${x + 2} ${y - 4} ${x} ${y}Z`
-// Logo fora do raio, espalhadas para não parecer um grupo.
-const DROPS = [
-  [77, 30],
-  [20, 74],
-  [86, 76],
-  [26, 22]
-] as const
+// "SEM JOGO" em pontos de LED, 5 x 7 por letra (# aceso).
+const GLYPHS: Record<string, string[]> = {
+  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
+  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
+  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
+  J: ['..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..'],
+  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
+  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.']
+}
+const LED = 3.3
+const SCREEN = { x: 10, y: 10, cols: 50, rows: 15 }
+/** Os pontos acesos de "SEM JOGO", centrados na tela. */
+const LIT = (() => {
+  const dots: [number, number][] = []
+  let col = 0
+  const text = 'SEM JOGO'
+  const width = [...text].reduce((w, c) => w + (c === ' ' ? 3 : 6), -1)
+  const left = Math.floor((SCREEN.cols - width) / 2)
+  const top = Math.floor((SCREEN.rows - 7) / 2)
+  for (const char of text) {
+    const glyph = GLYPHS[char]
+    if (glyph)
+      glyph.forEach((line, row) => {
+        for (let c = 0; c < 5; c++)
+          if (line[c] === '#') dots.push([left + col + c, top + row])
+      })
+    col += char === ' ' ? 3 : 6
+  }
+  return dots
+})()
 
 /**
- * O raio vazio: o mapa de pontos, o círculo tracejado do raio sem nada dentro
- * e você no meio; fora dele, as gotas dos bares com jogo do "Ampliar".
+ * O telão apagado: o painel de LED desligado, só com "SEM JOGO" aceso, no
+ * suporte. É tinta nos dois temas, como o telão de verdade.
  */
-function EmptyRadius({
-  drops,
-  palette
-}: {
-  drops: number
-  palette: ReturnType<typeof usePalette>
-}) {
+function OffScreen({ palette }: { palette: ReturnType<typeof usePalette> }) {
+  const w = SCREEN.cols * LED
+  const h = SCREEN.rows * LED
+  const tv = { w: w + SCREEN.x * 2, h: h + SCREEN.y * 2 }
   return (
-    <Svg width={104} height={96} viewBox="0 0 104 96">
+    <Svg width={tv.w} height={tv.h + 16} viewBox={`0 0 ${tv.w} ${tv.h + 16}`}>
       <Defs>
         <Pattern
-          id="noGamesDots"
-          width={8}
-          height={8}
+          id="ledOff"
+          x={SCREEN.x}
+          y={SCREEN.y}
+          width={LED}
+          height={LED}
           patternUnits="userSpaceOnUse"
         >
-          <Circle cx={4} cy={4} r={0.9} fill={palette.dash} />
+          <Circle cx={LED / 2} cy={LED / 2} r={0.75} fill="#2e2e28" />
         </Pattern>
       </Defs>
-      <Rect width={104} height={96} rx={20} fill={palette.card} />
-      <Rect width={104} height={96} rx={20} fill="url(#noGamesDots)" />
-      <Circle
-        cx={52}
-        cy={48}
-        r={27}
-        fill={palette.bg}
-        fillOpacity={0.6}
-        stroke={palette.ink}
-        strokeOpacity={0.55}
-        strokeWidth={1.6}
-        strokeDasharray="4 4"
+      <Rect
+        x={tv.w / 2 - 7}
+        y={tv.h - 2}
+        width={14}
+        height={12}
+        fill={palette.dark ? '#34342d' : INK}
       />
-      <Circle cx={52} cy={48} r={9} fill={ACID} fillOpacity={0.22} />
-      <Circle
-        cx={52}
-        cy={48}
-        r={4.5}
-        fill={ACID}
-        stroke={INK}
-        strokeWidth={1.5}
+      <Rect
+        x={tv.w / 2 - 30}
+        y={tv.h + 9}
+        width={60}
+        height={6}
+        rx={3}
+        fill={palette.dark ? '#34342d' : INK}
       />
-      {DROPS.slice(0, drops).map(([x, y]) => (
-        <Path
-          key={`${x}-${y}`}
-          d={drop(x, y)}
-          fill={palette.dark ? ACID : INK}
-          stroke={palette.dark ? INK : PAPER}
-          strokeWidth={1.4}
+      <Rect
+        x={1.5}
+        y={1.5}
+        width={tv.w - 3}
+        height={tv.h - 3}
+        rx={14}
+        fill="#0c0c0a"
+        stroke="#34342d"
+        strokeWidth={3}
+      />
+      <Rect
+        x={SCREEN.x}
+        y={SCREEN.y}
+        width={w}
+        height={h}
+        fill="url(#ledOff)"
+      />
+      {LIT.map(([c, r]) => (
+        <Circle
+          key={`${c}-${r}`}
+          cx={SCREEN.x + c * LED + LED / 2}
+          cy={SCREEN.y + r * LED + LED / 2}
+          r={1.25}
+          fill={ACID}
+          fillOpacity={0.85}
         />
       ))}
     </Svg>
@@ -1294,9 +1327,8 @@ const styles = StyleSheet.create({
     backgroundColor: INK
   },
   noGames: {
-    flexDirection: 'row',
     alignItems: 'center',
-    gap: 14
+    gap: 12
   },
   outlinePill: {
     height: 48,
