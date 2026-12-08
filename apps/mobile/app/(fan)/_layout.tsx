@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNewAchievement } from '@/components/achievement-watcher'
+import { useAiReady } from '@/components/ai/ready'
 import { initials } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
 import { usePendingInvite } from '@/components/friends'
@@ -98,6 +99,10 @@ export default function FanTabs() {
   // com o erro no lugar do nome, que só o servidor dá.
   const offline = useAccountWithoutData()
   const withAccount = useWithAccount()
+  // O `ai.status` já em cache quando a aba da IA abrir: a tela do Jules
+  // nasce no estado certo (no ar, limite ou fora do ar), sem o "Chamando o
+  // Jules…" na frente (TestFlight 13, 2.1).
+  useAiReady()
   const pending = useQuery({
     ...trpc.postGame.pending.queryOptions(),
     enabled: fan,
