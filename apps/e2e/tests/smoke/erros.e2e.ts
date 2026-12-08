@@ -32,6 +32,6 @@ test('a 404 é a página do Jules e continua 404', async ({ page }) => {
   expect(response?.status()).toBe(404)
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bola fora.')
   await expect(
-    page.getByRole('link', { name: 'Ver jogos de hoje' })
+    page.getByRole('link', { name: 'Ver o que passa hoje' })
   ).toBeVisible()
 })

@@ -18,7 +18,7 @@ import {
 } from '../../fixtures/fan'
 import { answerCookieConsent, expect, test } from '../../fixtures/test'
 
-// "Vou assistir aqui" e `/dashboard/games` (Meus jogos), desde que a reserva
+// "Vou assistir aqui" e `/dashboard/games` (Minha agenda), desde que a reserva
 // de mesa saiu do produto (16/10/2026): no bar Elite quem marca recebe na hora
 // o código do balcão; fora do Elite, só a presença.
 
@@ -50,13 +50,13 @@ const attendanceOf = async (userId: string, eventId: string) =>
     )
   ).length
 
-/** Abre Meus jogos pelo menu da conta, como o torcedor chega lá. */
+/** Abre Minha agenda pelo menu da conta, como o torcedor chega lá. */
 async function openMyGames(page: Page) {
   await page.getByRole('button', { name: /^Menu da conta de / }).click()
-  await page.getByRole('menuitem', { name: 'Meus jogos' }).click()
+  await page.getByRole('menuitem', { name: 'Minha agenda' }).click()
   await expect(page).toHaveURL(/\/dashboard\/games$/)
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Meus jogos' })
+    page.getByRole('heading', { level: 1, name: 'Minha agenda' })
   ).toBeVisible()
 }
 
@@ -77,7 +77,7 @@ async function ownerApi(
   return owner
 }
 
-test('bar Elite: marcar dá o código na hora, Meus jogos o mostra e desmarcar o aposenta', async ({
+test('bar Elite: marcar dá o código na hora, Minha agenda o mostra e desmarcar o aposenta', async ({
   page
 }) => {
   const spot = uniqueSpot()
@@ -121,11 +121,11 @@ test('bar Elite: marcar dá o código na hora, Meus jogos o mostra e desmarcar o
   // A oferta do jogo vai no ingresso do balcão.
   await card.getByRole('link', { name: 'Mostrar no balcão' }).click()
   await expect(page.getByText('Chopp em dobro no intervalo')).toBeVisible()
-  await page.getByRole('link', { name: 'Meus jogos' }).last().click()
+  await page.getByRole('link', { name: 'Minha agenda' }).last().click()
 
   await card.getByRole('button', { name: 'Desmarcar' }).click()
   await expect(card).toHaveCount(0)
-  await expect(page.getByText('Nenhum jogo marcado')).toBeVisible()
+  await expect(page.getByText('Nada marcado', { exact: true })).toBeVisible()
   expect(await ticketOf(fan.id, eventId)).toMatchObject({
     status: 'cancelled',
     retired: true
@@ -168,7 +168,7 @@ test('fora do Elite, marcar não dá código', async ({ page }) => {
 })
 
 // WEB-259: código validado no balcão trava o desmarcar.
-test('código validado aparece em Meus jogos e não deixa desmarcar', async ({
+test('código validado aparece em Minha agenda e não deixa desmarcar', async ({
   page,
   playwright
 }) => {
@@ -226,7 +226,7 @@ test('código validado aparece em Meus jogos e não deixa desmarcar', async ({
 
 // WEB-360: bar fora do ar (teste vencido ou assinatura encerrada). O código
 // continua valendo, e só quem marcou jogo lá lê que o bar saiu da Onside.
-test('bar fora do ar: Meus jogos diz que o código vale, e a página do bar diz que ele saiu', async ({
+test('bar fora do ar: Minha agenda diz que o código vale, e a página do bar diz que ele saiu', async ({
   page,
   browser
 }) => {
@@ -271,7 +271,7 @@ test('bar fora do ar: Meus jogos diz que o código vale, e a página do bar diz 
     page.getByRole('heading', { level: 1, name: /Este bar saiu/ })
   ).toBeVisible()
   await expect(page.getByText('O seu código continua valendo')).toBeVisible()
-  await page.getByRole('link', { name: 'Meus jogos' }).last().click()
+  await page.getByRole('link', { name: 'Minha agenda' }).last().click()
   await expect(page).toHaveURL(/\/dashboard\/games$/)
 
   // Sem sessão: a mesma página, sem o nome do bar no título.
@@ -297,7 +297,7 @@ test('bar fora do ar: Meus jogos diz que o código vale, e a página do bar diz 
   ).toBeVisible()
 })
 
-// Marcar "Vou assistir aqui" libera a avaliação; em Meus jogos o jogo que
+// Marcar "Vou assistir aqui" libera a avaliação; em Minha agenda o jogo que
 // passou ganha "Avaliar", que abre o dashboard com esse jogo na frente.
 test('jogo encerrado com avaliação aberta: Avaliar leva ao card daquele jogo', async ({
   page

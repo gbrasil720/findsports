@@ -5,7 +5,7 @@ import { createUser } from '../../fixtures/users'
 
 // Easter egg do Jules no Explorar (WEB-555) e a conquista secreta "Achou o
 // Jules" (WEB-558): buscar "jules" sem jogo achado mostra o cartão no lugar de
-// "Nenhum jogo perto"; com conta, grava a conquista; sem conta, ela vai junto
+// "Nada na tela por perto"; com conta, grava a conquista; sem conta, ela vai junto
 // com o "Me avise" da lista de espera do app.
 
 const secreta = (userId: string) =>
@@ -25,7 +25,7 @@ test('visitante acha o Jules, entra pelo Me avise e ganha a conquista', async ({
   const cartao = page.locator('.achou-jules:visible')
   await expect(cartao).toContainText('VOCÊ ACHOU O JULES')
   await expect(cartao).toContainText('Me achou.')
-  await expect(page.getByText('Nenhum jogo perto')).toBeHidden()
+  await expect(page.getByText('Nada na tela por perto')).toBeHidden()
 
   await cartao
     .getByRole('button', { name: 'Me avise quando o app chegar' })

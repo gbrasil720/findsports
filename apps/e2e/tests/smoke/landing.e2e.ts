@@ -81,7 +81,7 @@ const soon = () => new Date(Date.now() + 30 * 60_000).toISOString()
 test('sem jogo hoje, o exemplo leva à grade de amanhã', async ({ page }) => {
   await stubTodayGames(page, [])
   const next = await openExample(page)
-  await expect(next).toContainText('Hoje ainda não tem jogo publicado')
+  await expect(next).toContainText('Hoje ainda não tem nada publicado')
   const link = next.locator('[data-cta]')
   await expect(link).toHaveAttribute('data-cta', 'results_explore')
   await expect(link).toHaveAttribute(
@@ -183,7 +183,7 @@ test('sem sessão, as chamadas do torcedor levam ao Explorar', async ({
   await page.goto('/')
   const nav = page.locator('.lp3 .nav [data-cta="nav_explore"]')
   await expect(nav).toHaveAttribute('href', '/dashboard')
-  await expect(nav).toHaveText('Ver jogos de hoje')
+  await expect(nav).toHaveText('Ver o que passa hoje')
   expect((await ctaNames(page)).sort()).toEqual([
     'community_explore',
     'final_explore',
@@ -207,7 +207,7 @@ test.describe('com sessão', () => {
     await page.goto('/?public=1')
     const nav = page.locator('.lp3 .nav [data-cta="nav_app"]')
     await expect(nav).toHaveAttribute('href', '/app')
-    await expect(nav).toHaveText('Ver jogos de hoje')
+    await expect(nav).toHaveText('Ver o que passa hoje')
     // As do bar continuam sendo cadastro.
     expect((await ctaNames(page)).sort()).toEqual([
       'community_app',

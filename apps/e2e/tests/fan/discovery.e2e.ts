@@ -185,7 +185,7 @@ test('bares perto sem jogo vêm abaixo dos que passam o jogo', async ({
 
   await page.goto(`/dashboard?dia=${dia}`)
   await expect(
-    page.getByRole('heading', { name: /Sem jogo marcado/ })
+    page.getByRole('heading', { name: /Sem nada marcado/ })
   ).toBeVisible()
   await expect
     .poll(() =>
@@ -245,7 +245,7 @@ test('Elite no clássico vai na frente e registra exposição e clique', async (
   await expect.poll(() => eventos('classic_click')).toBe(1)
 })
 
-test('"Continuar como visitante" e "Ver jogos de hoje" levam ao Explorar', async ({
+test('"Continuar como visitante" e "Ver o que passa hoje" levam ao Explorar', async ({
   page
 }) => {
   for (const path of ['/login', '/signup', '/forgot-password']) {
@@ -256,7 +256,7 @@ test('"Continuar como visitante" e "Ver jogos de hoje" levam ao Explorar', async
   // O cabeçalho do guia, o da landing antiga.
   await page.goto('/guia')
   const links = await page
-    .getByRole('link', { name: /Ver jogos de hoje/, includeHidden: true })
+    .getByRole('link', { name: /Ver o que passa hoje/, includeHidden: true })
     .all()
   expect(links.length).toBeGreaterThan(0)
   for (const link of links)

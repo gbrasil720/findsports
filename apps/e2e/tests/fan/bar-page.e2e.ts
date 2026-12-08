@@ -276,7 +276,7 @@ test('sem jogo marcado: o estado vazio e o salvar pede login', async ({
   const pub = await createPub()
   await page.goto(`/pub/${pub.barId}`)
   await expect(
-    card(page).getByRole('heading', { name: 'Sem jogo marcado' })
+    card(page).getByRole('heading', { name: 'Sem nada marcado' })
   ).toBeVisible()
   await card(page).getByRole('button', { name: 'Salvar o bar' }).click()
   await expect(

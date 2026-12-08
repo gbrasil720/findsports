@@ -21,7 +21,9 @@ test('entra na lista, recarrega e sai', async ({ page }) => {
 
   await page.goto('/dashboard/profile')
   const card = page.locator('.appc')
-  await expect(card).toContainText('No app, o Jules acha o bar do seu jogo')
+  await expect(card).toContainText(
+    'No app, o Jules acha o bar pra você assistir'
+  )
   await expect(card).toContainText(
     'Você pede do seu jeito e a IA da Onside responde com os bares que vão passar. Quer saber no dia em que o app sair?'
   )
