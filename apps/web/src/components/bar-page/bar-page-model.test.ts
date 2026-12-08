@@ -147,7 +147,7 @@ describe('título e descrição', () => {
     expect(a).toBe('Bar do Zé, Vila Madalena: som ligado — Onside')
     expect(b).toBe('Bar do Zé, Vila Madalena: área externa — Onside')
     expect(a).not.toBe(b)
-    expect(none).toBe('Bar do Zé, Vila Madalena: jogos no telão — Onside')
+    expect(none).toBe('Bar do Zé, Vila Madalena: esporte no telão — Onside')
     for (const title of [a, b, none, barPageTitle(bar([]), NOW)])
       expect(title.length).toBeLessThanOrEqual(60)
   })

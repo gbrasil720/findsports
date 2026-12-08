@@ -3,6 +3,11 @@ import type { PublicGame } from '@findsports_oficial/api/lib/public-bar-page'
 import { RATING_REASONS } from '@findsports_oficial/api/lib/rating-reasons'
 import { photoCategoryLabel } from '@findsports_oficial/db/bar-gallery'
 import { cityPath, neighborhoodPath } from '@findsports_oficial/db/bar-listing'
+import {
+  eventCount,
+  eventNoun,
+  eventWords
+} from '@findsports_oficial/db/event-noun'
 import { BRASILIA_TIME_ZONE } from '@findsports_oficial/db/event-window'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useNavigate, useRouteContext } from '@tanstack/react-router'
@@ -569,7 +574,14 @@ export function BarPage({
             ) : null}
             <GuiaSection />
           </div>
-          <aside className="side" aria-label="Jogo de hoje">
+          <aside
+            className="side"
+            aria-label={
+              game
+                ? `${capitalize(eventNoun(game.sportSlug).one)} de hoje`
+                : 'Hoje no bar'
+            }
+          >
             {game ? (
               <TodayCard
                 bar={bar}
@@ -686,7 +698,7 @@ export function BarPage({
           <>
             <span className="info">
               <b>{bar.name}</b>
-              <span>sem jogo marcado</span>
+              <span>sem nada marcado</span>
             </span>
             <button
               className="btn b-acid"
@@ -698,7 +710,7 @@ export function BarPage({
                   ?.scrollIntoView({ block: 'start', behavior: 'smooth' })
               }
             >
-              Jogos perto
+              O que passa perto
             </button>
           </>
         ) : null}
@@ -763,8 +775,7 @@ function usePastAnchor(ref: React.RefObject<HTMLElement | null>) {
 }
 
 function shareText(bar: LiveBar, game: PublicGame | null, now: Date) {
-  if (!game)
-    return `${bar.name}, ${bar.neighborhood}: veja a grade de jogos na Onside.`
+  if (!game) return `${bar.name}, ${bar.neighborhood}: veja a grade na Onside.`
   const when =
     gameState(game, now) === 'live'
       ? 'Ao vivo agora'
@@ -818,10 +829,10 @@ export function TopBar({ onLogin }: { onLogin?: () => void }) {
           ) : (
             <>
               <a className="lnk dk" href="/dashboard">
-                Jogos de hoje
+                O que passa hoje
               </a>
               <a className="lnk dk" href="/dashboard/games">
-                Meus jogos
+                Minha agenda
               </a>
               <a
                 className="ava"
@@ -910,6 +921,7 @@ function TodayCard({
   onFriends
 }: CardProps) {
   const state = gameState(game, now)
+  const w = eventWords(game.sportSlug)
   const mine = attendance?.attending === true
   const going = goingText(game.going, friends)
   const canMark =
@@ -1051,8 +1063,9 @@ function TodayCard({
               </>
             ) : (
               <>
-                Oferta da casa neste jogo: <b>{bare(game.houseOffer)}</b>, para
-                quem mostra o código no balcão.
+                Oferta da casa {w.inThis} {w.one}:{' '}
+                <b>{bare(game.houseOffer)}</b>, para quem mostra o código no
+                balcão.
               </>
             )}
           </span>
@@ -1117,7 +1130,9 @@ function TodayCard({
             ) : state === 'live' ? (
               <>
                 {route}
-                <p className="note">O jogo já começou: é só chegar.</p>
+                <p className="note">
+                  {capitalize(w.the)} {w.one} já começou: é só chegar.
+                </p>
               </>
             ) : (
               route
@@ -1173,10 +1188,10 @@ function EmptyCard({
       ? `${what.slice(0, -1).join(', ')} e ${what.at(-1)}`
       : (what[0] ?? '')
   const text = !opening
-    ? `O ${bar.name} ainda não publicou jogos nesta semana. Quando o bar marcar um jogo, ele aparece aqui.`
+    ? `O ${bar.name} ainda não publicou nada nesta semana. Quando o bar marcar, aparece aqui.`
     : shut
-      ? `O ${bar.name} ainda não publicou jogos nesta semana.${list ? ` Quando abrir, tem ${list}.` : ''}`
-      : `O ${bar.name} ainda não publicou jogos nesta semana, mas a casa está aberta${list ? `: ${list}` : ''}.`
+      ? `O ${bar.name} ainda não publicou nada nesta semana.${list ? ` Quando abrir, tem ${list}.` : ''}`
+      : `O ${bar.name} ainda não publicou nada nesta semana, mas a casa está aberta${list ? `: ${list}` : ''}.`
   return (
     <section
       className={`today empty o-today on-ink${opening ? '' : ' bare'}`}
@@ -1197,7 +1212,7 @@ function EmptyCard({
           </span>
         </div>
       ) : null}
-      <h2 id="t-h">Sem jogo marcado</h2>
+      <h2 id="t-h">Sem nada marcado</h2>
       <p>{text}</p>
       <div className="act" id="cta-anchor" ref={anchorRef}>
         {!shut && directionsUrl ? (
@@ -1226,6 +1241,19 @@ function EmptyCard({
   )
 }
 
+/**
+ * "Próximos jogos aqui", "Próximas corridas aqui"; misturando esportes,
+ * "Próximas transmissões aqui" (o mesmo do app).
+ */
+function nextTitle(games: PublicGame[]) {
+  const kinds = new Set(games.map((game) => eventNoun(game.sportSlug).one))
+  if (kinds.size > 1) return 'Próximas transmissões aqui'
+  const noun = eventNoun(games[0]?.sportSlug)
+  return `${noun.female ? 'Próximas' : 'Próximos'} ${noun.many} aqui`
+}
+
+const capitalize = (s: string) => `${s[0]?.toUpperCase()}${s.slice(1)}`
+
 function NextGames({
   bar,
   current,
@@ -1245,9 +1273,9 @@ function NextGames({
   return (
     <section className="sec o-next" aria-labelledby="n-h">
       <div className="sh">
-        <h2 id="n-h">Próximos jogos aqui</h2>
+        <h2 id="n-h">{nextTitle(open)}</h2>
         <span className="aside">
-          {open.length} {open.length === 1 ? 'jogo' : 'jogos'}
+          {eventCount(open.map((game) => game.sportSlug))}
         </span>
       </div>
       <ul className="nextl">
@@ -1503,8 +1531,8 @@ function Rating({ bar }: { bar: LiveBar }) {
           </i>
           <span>
             <b>As primeiras avaliações estão chegando.</b>
-            Depois do jogo, quem assistiu aqui conta se voltaria. A nota aparece
-            assim que juntar opiniões suficientes.
+            Quem assistiu aqui conta depois se voltaria. A nota aparece assim
+            que juntar opiniões suficientes.
           </span>
         </div>
       )}
@@ -1715,7 +1743,7 @@ function NearSection({ nearby, now }: { nearby: Nearby[]; now: Date }) {
   return (
     <section className="sec o-near" aria-labelledby="p-h" id="perto">
       <div className="sh">
-        <h2 id="p-h">Com jogo hoje perto daqui</h2>
+        <h2 id="p-h">Passando hoje perto daqui</h2>
       </div>
       <div className="near">
         {nearby.map((item) => {
@@ -1795,8 +1823,9 @@ function CodeModal({
         </div>
       ) : null}
       <p className="sub" style={{ marginTop: 14 }}>
-        Aumente o brilho da tela. O código é só seu e vale para este jogo. Ele
-        também fica em Meus jogos.
+        Aumente o brilho da tela. O código é só seu e vale para{' '}
+        {eventWords(game.sportSlug).this} {eventWords(game.sportSlug).one}. Ele
+        também fica na Minha agenda.
       </p>
     </Dialog>
   )

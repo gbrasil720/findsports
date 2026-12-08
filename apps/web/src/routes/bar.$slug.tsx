@@ -48,7 +48,7 @@ export const Route = createFileRoute('/bar/$slug')({
         path: page.path,
         // Sem o nome: o bar saiu, e a página não o anuncia.
         title: 'Bar fora do ar — Onside',
-        description: 'Este bar não está mostrando jogos na Onside agora.',
+        description: 'Este bar não está mostrando nada na Onside agora.',
         indexable: false
       })
     }

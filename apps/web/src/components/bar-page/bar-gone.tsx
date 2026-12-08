@@ -49,17 +49,17 @@ export function BarGone({ invalid }: { invalid: boolean }) {
         </h1>
         <p>
           {invalid
-            ? 'Pode ter vindo cortado no WhatsApp. Veja onde tem jogo hoje.'
-            : 'Ele não está mostrando jogos na Onside agora. Se voltar, este mesmo link volta a funcionar. Enquanto isso, veja onde tem jogo hoje.'}
+            ? 'Pode ter vindo cortado no WhatsApp. Veja o que passa hoje.'
+            : 'Ele não está mostrando nada na Onside agora. Se voltar, este mesmo link volta a funcionar. Enquanto isso, veja o que passa hoje.'}
         </p>
         {fan && !invalid ? (
           <p>
-            Marcou jogo aqui? O seu código continua valendo: ele está em{' '}
-            <a href="/dashboard/games">Meus jogos</a>.
+            Marcou presença aqui? O seu código continua valendo: ele está na{' '}
+            <a href="/dashboard/games">Minha agenda</a>.
           </p>
         ) : null}
         {games.length ? (
-          <ul className="tl" aria-label="Jogos de hoje">
+          <ul className="tl" aria-label="O que passa hoje">
             {games.slice(0, 6).map((game) => (
               <li key={`${game.title}-${game.startsAt}`}>
                 <span className="h">{clock(new Date(game.startsAt))}</span>
@@ -70,7 +70,7 @@ export function BarGone({ invalid }: { invalid: boolean }) {
         ) : null}
         <div style={{ marginTop: 22 }}>
           <a className="btn b-acid" href="/dashboard">
-            Ver bares com jogo hoje
+            Ver o que passa hoje
           </a>
         </div>
       </main>
