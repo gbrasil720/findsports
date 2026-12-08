@@ -24,7 +24,7 @@ type Aba = 'prox' | 'ant'
 export const Route = createFileRoute('/(dashboard)/dashboard_/games')({
   head: () => ({
     meta: [
-      { title: 'Meus jogos — Onside' },
+      { title: 'Minha agenda — Onside' },
       { name: 'robots', content: 'noindex' },
       ...PWA_META
     ],
@@ -37,7 +37,7 @@ export const Route = createFileRoute('/(dashboard)/dashboard_/games')({
 })
 
 /**
- * "Meus jogos" do web do torcedor (WEB-501, protótipo `#meus-jogos`): os
+ * "Minha agenda" do web do torcedor (WEB-501, protótipo `#meus-jogos`): os
  * jogos marcados em "Vou assistir aqui", em ingressos, com o código do balcão
  * nos bares Elite e o "Estou aqui" nos outros. Os anteriores levam ao
  * pós-jogo, "Como foi?" (`/dashboard/avaliar/$eventId`).
@@ -82,13 +82,12 @@ function Conteudo() {
         {session?.user.name}
         {cidade.data ? ` · ${cidade.data.name}` : ''}
       </div>
-      <h1 className="disp">Meus jogos</h1>
+      <h1 className="disp">Minha agenda</h1>
       <p className="sub">
-        Os jogos que você marcou, com o código do balcão. Depois do jogo, conte
-        como foi.
+        O que você marcou, com o código do balcão. Depois, conte como foi.
       </p>
       <CartaoContaNova />
-      <div className="tabsx" role="tablist" aria-label="Jogos">
+      <div className="tabsx" role="tablist" aria-label="Agenda">
         {(
           [
             ['prox', 'Próximos', upcoming.length],
@@ -116,7 +115,7 @@ function Conteudo() {
           <p>
             {getUserFacingMessage(
               query.error,
-              'Não foi possível carregar seus jogos. Tente novamente.'
+              'Não foi possível carregar sua agenda. Tente novamente.'
             )}
           </p>
           {isRetryableError(query.error) ? (
@@ -136,7 +135,7 @@ function Conteudo() {
           aria-busy="true"
           style={{ marginTop: 18 }}
         >
-          <b>Carregando seus jogos</b>
+          <b>Carregando sua agenda</b>
         </div>
       ) : aba === 'prox' ? (
         <>
@@ -162,10 +161,12 @@ function Conteudo() {
             upcoming.map((game) => <Ingresso key={game.eventId} game={game} />)
           ) : (
             <div className="empty" style={{ marginTop: 18 }}>
-              <b>Nenhum jogo marcado</b>
-              <p>Escolha um jogo e toque em “Vou assistir aqui” no bar.</p>
+              <b>Nada marcado</b>
+              <p>
+                Escolha o que quer ver e toque em “Vou assistir aqui” no bar.
+              </p>
               <Link className="btn b-ink sm" to="/dashboard">
-                Ver jogos de hoje
+                Ver o que passa hoje
               </Link>
             </div>
           )}
@@ -207,11 +208,11 @@ function Conteudo() {
             </ul>
           ) : (
             <div className="empty" style={{ marginTop: 18 }}>
-              <b>Nenhum jogo ainda</b>
-              <p>Os jogos que você marcou aparecem aqui depois que acabam.</p>
+              <b>Nada ainda</b>
+              <p>O que você marcou aparece aqui depois que acaba.</p>
             </div>
           )}
-          <p className="pastnote">Jogo desmarcado não fica no histórico.</p>
+          <p className="pastnote">Presença desmarcada não fica no histórico.</p>
         </>
       )}
       <AppChegando />

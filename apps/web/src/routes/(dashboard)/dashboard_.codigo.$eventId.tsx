@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { brasiliaDay, brasiliaTime, dayLabel } from '@/components/painel/noite'
@@ -36,6 +37,8 @@ function Codigo() {
   )
 }
 
+const cap = (s: string) => `${s[0]?.toUpperCase()}${s.slice(1)}`
+
 function Ticket() {
   const { eventId } = Route.useParams()
   const trpc = useTRPC()
@@ -62,12 +65,12 @@ function Ticket() {
                   query.error,
                   'Não deu para abrir o código.'
                 )
-              : 'Este jogo não tem código do balcão. Ele sai nos bares Elite, ao marcar “Vou assistir aqui”.'}
+              : `${game ? `${cap(eventWords(game.sportSlug).this)} ${eventWords(game.sportSlug).one} não tem` : 'Não tem'} código do balcão. Ele sai nos bares Elite, ao marcar “Vou assistir aqui”.`}
           </p>
           <div className="codeacts">
             <Link className="btn b-ghost sm" to="/dashboard/games">
               <Ic n="back" s={18} />
-              Meus jogos
+              Minha agenda
             </Link>
           </div>
         </div>
@@ -76,6 +79,7 @@ function Ticket() {
   }
 
   const titulo = getGameTitle(game)
+  const w = eventWords(game.sportSlug)
   const hoje = brasiliaDay(game.startsAt) === brasiliaDay(new Date())
   const quando = `${hoje ? 'hoje' : dayLabel(brasiliaDay(game.startsAt))} ${brasiliaTime(game.startsAt)}`
   const valida = `${window.location.origin}/admin/validate?code=${game.code}`
@@ -110,8 +114,8 @@ function Ticket() {
             {game.validated
               ? 'Código validado no balcão. A visita conta.'
               : game.confirmsCodesLater
-                ? 'Mostre ao garçom: ele anota o código na comanda. Vale para este jogo, neste bar.'
-                : 'Mostre ao garçom ou no balcão. Vale para este jogo, neste bar.'}
+                ? `Mostre ao garçom: ele anota o código na comanda. Vale para ${w.this} ${w.one}, neste bar.`
+                : `Mostre ao garçom ou no balcão. Vale para ${w.this} ${w.one}, neste bar.`}
           </p>
           <div className="cut" aria-hidden="true" />
           <div className="of">
@@ -120,14 +124,14 @@ function Ticket() {
             </span>
             <span>
               <b>Oferta da casa</b>
-              <span>{game.offer ?? 'Sem oferta neste jogo'}</span>
+              <span>{game.offer ?? `Sem oferta ${w.inThis} ${w.one}`}</span>
             </span>
           </div>
         </div>
         <div className="codeacts">
           <Link className="btn b-ghost sm" to="/dashboard/games">
             <Ic n="back" s={18} />
-            Meus jogos
+            Minha agenda
           </Link>
           <button
             className="btn b-ghost sm"
@@ -146,8 +150,8 @@ function Ticket() {
           </button>
         </div>
         <p className="note">
-          Aumente o brilho da tela. O código vale só no dia do jogo, no bar que
-          você marcou.
+          Aumente o brilho da tela. O código vale só no dia {w.of} {w.one}, no
+          bar que você marcou.
         </p>
         <CartaoContaNova />
       </div>

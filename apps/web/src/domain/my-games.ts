@@ -1,8 +1,9 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import type { inferRouterOutputs } from '@trpc/server'
 
 /**
- * "Meus jogos": onde o torcedor marcou "Vou assistir aqui", com o código do
+ * "Minha agenda": onde o torcedor marcou "Vou assistir aqui", com o código do
  * balcão nos bares Elite. Substituiu "Minhas reservas" quando a reserva de
  * mesa saiu do produto (16/10/2026).
  */
@@ -47,10 +48,13 @@ export function getOffAirBar(
 }
 
 /** O estado do jogo que já passou, como no design ("Validado"...). */
-export function pastLabel(game: Pick<MyGame, 'validated' | 'missed'>) {
+export function pastLabel(
+  game: Pick<MyGame, 'validated' | 'missed' | 'sportSlug'>
+) {
   if (game.validated) return 'Validado'
   if (game.missed) return 'Não validado'
-  return 'Jogo encerrado'
+  const w = eventWords(game.sportSlug)
+  return `${w.one[0]?.toUpperCase()}${w.one.slice(1)} ${w.ended}`
 }
 
 /** "A7K·29": o código em dois blocos, mais fácil de ditar no balcão. */
