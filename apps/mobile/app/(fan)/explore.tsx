@@ -51,6 +51,7 @@ import {
   AccountNudge,
   BarFloat,
   BoardCard,
+  DayPill,
   DayRow,
   GameRow,
   GameTitle,
@@ -301,7 +302,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       radiusKm,
       amenities: filters.amenities.length ? filters.amenities : undefined
     }),
-    enabled: ready && noGames
+    // A lista do dia mostra a semana com os números: no celular, sempre.
+    enabled: ready && (noGames || phone)
   })
   const nextDay = gameDays.data ? nextGameDay(gameDays.data, day) : null
 
@@ -815,6 +817,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // O dia escolhido além dos quatro (a busca abre um jogo de sábado) entra
   // no fim da fileira, para a régua dizer em que dia está.
   const days = withChosenDay(dayChoices(today()), filters.date)
+  const weekDays = withChosenDay(dayChoices(today(), 7), filters.date)
+  const chooseDay = (next: string) => {
+    state.setGame(null)
+    state.setFilters({ ...filters, date: next === today() ? null : next })
+  }
 
   const glassTone = palette.dark ? 'dark' : 'light'
   const fade = palette.dark ? '18,18,15' : '241,238,230'
@@ -910,24 +917,43 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       >
         <OnsideMark size={32} color={palette.ink} dot={palette.live} />
       </View>
-      <Pressable
-        accessibilityRole="search"
-        accessibilityLabel="Buscar time, bar ou bairro"
-        onPress={() => router.push('/busca')}
+      {/* O dia mora dentro da busca no celular (TestFlight 13, opção A). */}
+      <View
         style={[
           styles.search,
-          { backgroundColor: palette.card, shadowColor: palette.drop }
+          { backgroundColor: palette.card, shadowColor: palette.drop },
+          phone && styles.searchWithDay
         ]}
       >
-        <Icon name="search" size={20} color={palette.muted} />
-        <Text
-          numberOfLines={1}
-          style={[text(15.5, 'Regular', 1.3), { color: palette.muted }]}
-          maxFontSizeMultiplier={HEAD_FONT_SCALE}
+        <Pressable
+          accessibilityRole="search"
+          accessibilityLabel="Buscar time, bar ou bairro"
+          onPress={() => router.push('/busca')}
+          style={styles.searchTap}
         >
-          Time, bar ou bairro
-        </Text>
-      </Pressable>
+          <Icon name="search" size={20} color={palette.muted} />
+          <Text
+            numberOfLines={1}
+            style={[
+              text(phone ? 15 : 15.5, 'Regular', 1.3),
+              { color: palette.muted, flexShrink: 1 }
+            ]}
+            maxFontSizeMultiplier={HEAD_FONT_SCALE}
+          >
+            Time, bar ou bairro
+          </Text>
+        </Pressable>
+        {phone ? (
+          <View ref={tourDays} collapsable={false}>
+            <DayPill
+              days={weekDays}
+              counts={gameDays.data}
+              value={day}
+              onChange={chooseDay}
+            />
+          </View>
+        ) : null}
+      </View>
       {fan ? (
         <Pressable
           accessibilityRole="button"
@@ -958,16 +984,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       )}
     </View>
   )
-  const dayRow = (
-    <DayRow
-      days={days}
-      value={day}
-      onChange={(next) => {
-        state.setGame(null)
-        state.setFilters({ ...filters, date: next === today() ? null : next })
-      }}
-    />
-  )
+  const dayRow = <DayRow days={days} value={day} onChange={chooseDay} />
   const gameStrip = (
     <GameRow
       games={liveOnly ? liveGames : row}
@@ -1468,16 +1485,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
             ]}
           >
             {topRow}
-            <View ref={tourDays} collapsable={false}>
-              {dayRow}
-            </View>
           </View>
           <View
             ref={tourGames}
             collapsable={false}
             style={[
               styles.chips,
-              { top: insets.top + 116, right: navInsets.right }
+              { top: insets.top + 68, right: navInsets.right }
             ]}
           >
             {gameStrip}
@@ -1860,10 +1874,10 @@ const SHEET_OVER = 24
 const FEW_BARS = 5
 
 /**
- * O topo do celular (marca, busca, dias e jogos) mede isto abaixo da área
+ * O topo do celular (marca, busca com o dia e jogos) mede isto abaixo da área
  * segura: a faixa livre do mapa começa depois dele.
  */
-const HEAD = 180
+const HEAD = 132
 
 /** O fade da troca de "O jogo de hoje" para o Explorar. */
 const FADE_MS = 300
@@ -2159,15 +2173,26 @@ const styles = StyleSheet.create({
   },
   search: {
     flex: 1,
+    minWidth: 0,
     height: 48,
     borderRadius: 24,
     paddingHorizontal: 16,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
+    gap: 8,
     shadowOpacity: 1,
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }
+  },
+  // O dia encosta na borda direita da busca, 7 pt de folga como a cápsula.
+  searchWithDay: { paddingRight: 7 },
+  searchTap: {
+    flex: 1,
+    minWidth: 0,
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10
   },
   sheetLine: {
     fontFamily: 'GeistMono-SemiBold',

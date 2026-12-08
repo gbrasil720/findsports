@@ -89,7 +89,7 @@ const STEPS: Step[] = [
   {
     target: 'jogos',
     title: 'Comece pelo jogo',
-    body: 'Escolha o dia e, logo abaixo, o jogo. O mapa mostra só os bares que vão passar.',
+    body: 'Escolha o dia, no canto da busca, e logo abaixo o jogo. O mapa mostra só os bares que vão passar.',
     radius: 20,
     pad: 6
   },

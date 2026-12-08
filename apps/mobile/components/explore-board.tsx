@@ -7,9 +7,11 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
+import { AiIcon } from '@/components/ai/icons'
 import { MascotStill } from '@/components/ai/mascot'
 import { HardShadow, Photo, Tag } from '@/components/explore'
 import { EASE, haptic, usePressScale } from '@/components/motion'
+import { PillMenu, usePillMenu } from '@/components/pill-menu'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -37,6 +39,88 @@ import {
  */
 
 const MONO = 'GeistMono-SemiBold'
+
+/**
+ * O dia dentro da busca (TestFlight 13, opção A): "Hoje ▾" à direita do
+ * campo; o toque abre a semana logo abaixo, com quantos jogos tem cada dia.
+ * Outro dia que não hoje fica em tinta, como filtro ligado.
+ */
+export function DayPill({
+  days,
+  counts,
+  value,
+  onChange
+}: {
+  days: { day: string; label: string }[]
+  /** Jogos por dia (`pubs.gameDays`); sem resposta, a lista sai sem número. */
+  counts?: { day: string; games: number }[]
+  value: string
+  onChange: (day: string) => void
+}) {
+  const palette = usePalette()
+  const anchor = useRef<View>(null)
+  const menu = usePillMenu(anchor)
+  const selected = Math.max(
+    0,
+    days.findIndex((d) => d.day === value)
+  )
+  const label = days[selected]?.label ?? 'Hoje'
+  const on = selected > 0
+  const options = days.map((d) => {
+    const games = counts?.find((c) => c.day === d.day)?.games
+    return {
+      label: d.label,
+      detail:
+        games == null
+          ? undefined
+          : games
+            ? `${games} ${games === 1 ? 'jogo' : 'jogos'}`
+            : 'sem jogo'
+    }
+  })
+  return (
+    <>
+      <Pressable
+        ref={anchor}
+        accessibilityRole="button"
+        accessibilityLabel={`Dia: ${label}`}
+        accessibilityHint="Abre os dias da semana"
+        accessibilityState={{ expanded: !!menu.at }}
+        hitSlop={{ top: 6, bottom: 6, right: 6 }}
+        onPress={menu.open}
+        style={[
+          styles.dayChoice,
+          { backgroundColor: on ? palette.ink : palette.mark }
+        ]}
+      >
+        <Text
+          numberOfLines={1}
+          maxFontSizeMultiplier={1.1}
+          style={[
+            text(13.5, 'Bold', 1.2),
+            { color: on ? palette.bg : palette.ink }
+          ]}
+        >
+          {label}
+        </Text>
+        <AiIcon
+          name="chevron"
+          size={11}
+          color={on ? palette.bg : palette.muted}
+        />
+      </Pressable>
+      <PillMenu
+        at={menu.at}
+        title="Dia"
+        options={options}
+        selected={selected}
+        palette={palette}
+        onSelect={(i) => onChange(days[i].day)}
+        onClose={menu.close}
+      />
+    </>
+  )
+}
 
 /** A pílula da fileira de dias: o indicador anda sob o rótulo (200 ms). */
 export function DayRow({
@@ -1028,6 +1112,15 @@ export function sheetLine(
 const SHADOW_ROOM = 6
 
 const styles = StyleSheet.create({
+  dayChoice: {
+    height: 34,
+    paddingLeft: 12,
+    paddingRight: 10,
+    borderRadius: 17,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5
+  },
   float: {
     borderRadius: 26,
     overflow: 'hidden',
