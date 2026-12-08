@@ -1244,7 +1244,9 @@ const styles = StyleSheet.create({
     fontFamily: 'Anton',
     fontSize: 86,
     color: ACID,
-    marginVertical: -26,
+    // Em cima, menos: o "1" subia sobre o "SEU NÍVEL" (TestFlight, 08/12).
+    marginTop: -12,
+    marginBottom: -26,
     textShadowColor: 'rgba(201,241,53,.35)',
     textShadowRadius: 24
   },
