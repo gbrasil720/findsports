@@ -1,10 +1,9 @@
-import { type RefObject, useEffect, useRef } from 'react'
+import { type RefObject, useEffect, useRef, useState } from 'react'
 import {
-  ActionSheetIOS,
-  Alert,
-  Platform,
+  Modal,
   Pressable,
   StyleSheet,
+  useWindowDimensions,
   View
 } from 'react-native'
 import Animated, {
@@ -21,6 +20,7 @@ import {
   DISPLAY_FONT_SCALE,
   Icon,
   INK,
+  Text,
   TextInput,
   text
 } from '@/components/ui'
@@ -29,8 +29,8 @@ import type { AiPalette } from './theme'
 
 /*
  * Campo (PromptInput): o texto em cima e, embaixo, o contexto em pílulas que
- * trocam a cada toque e nunca somem (TestFlight 13, opção 2: "Hoje" →
- * "Amanhã" → "Qualquer dia"; segurar abre a lista), e enviar, em tinta.
+ * nunca somem (TestFlight 13, opção 2); o toque abre a lista dos valores
+ * logo acima da pílula. E enviar, em tinta.
  * Enquanto a resposta chega, enviar vira o X de parar. Os gostos vão sempre.
  * O ditado é o do teclado do sistema.
  */
@@ -139,9 +139,29 @@ export function PromptInput({
   )
 }
 
+// A lista abre de baixo para cima, a partir da pílula: cresce um pouco e
+// aparece, rápido (é resposta a um toque, não entrada de tela).
+const MENU_IN: EntryExitAnimationFunction = () => {
+  'worklet'
+  return {
+    initialValues: {
+      opacity: 0,
+      transform: [{ scale: 0.94 }, { translateY: 6 }]
+    },
+    animations: {
+      opacity: withTiming(1, { duration: 140, easing: EASE }),
+      transform: [
+        { scale: withTiming(1, { duration: 180, easing: EASE }) },
+        { translateY: withTiming(0, { duration: 180, easing: EASE }) }
+      ]
+    }
+  }
+}
+
 /**
- * Toque troca para o valor seguinte e a pílula acende em acid por um
- * instante; segurar abre a lista para ir direto a um valor.
+ * Pílula de contexto: o toque abre a lista dos valores logo acima dela, com o
+ * atual marcado (TestFlight 13: trocar a cada toque não mostrava as opções).
+ * A escolha acende a pílula em acid por um instante.
  */
 function CyclePill({
   pill,
@@ -152,6 +172,9 @@ function CyclePill({
 }) {
   const glow = useSharedValue(0)
   const shown = useRef(pill.selected)
+  const anchor = useRef<View>(null)
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null)
+  const win = useWindowDimensions()
   useEffect(() => {
     if (shown.current === pill.selected) return
     shown.current = pill.selected
@@ -165,53 +188,106 @@ function CyclePill({
     color: interpolateColor(glow.get(), [0, 1], [palette.ink, INK])
   }))
   const label = pill.options[pill.selected] ?? ''
-  const pick = () => {
+  const open = () => {
     haptic.select()
-    if (Platform.OS === 'ios')
-      ActionSheetIOS.showActionSheetWithOptions(
-        {
-          title: pill.name,
-          options: [...pill.options, 'Cancelar'],
-          cancelButtonIndex: pill.options.length
-        },
-        (i) => {
-          if (i < pill.options.length) pill.onSelect(i)
-        }
-      )
-    else
-      Alert.alert(pill.name, undefined, [
-        ...pill.options.map((o, i) => ({
-          text: o,
-          onPress: () => pill.onSelect(i)
-        })),
-        { text: 'Cancelar', style: 'cancel' as const }
-      ])
+    anchor.current?.measureInWindow((x, y) => setAt({ x, y }))
+  }
+  const choose = (i: number) => {
+    setAt(null)
+    if (i !== pill.selected) {
+      haptic.select()
+      pill.onSelect(i)
+    }
   }
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${pill.name}: ${label}`}
-      accessibilityHint="Toque para trocar; segure para ver as opções"
-      onPress={() => {
-        haptic.select()
-        pill.onSelect((pill.selected + 1) % pill.options.length)
-      }}
-      onLongPress={pick}
-    >
-      <Animated.View style={[styles.pill, fill]}>
-        {/* Animated.Text não passa pelo `Text` da casa: o teto vai à mão. */}
-        <Animated.Text
-          maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
-          numberOfLines={1}
-          style={[text(13, 'SemiBold', 1.2), ink]}
-        >
-          {label}
-        </Animated.Text>
-        <AiIcon name="chevron" size={11} color={palette.muted} />
-      </Animated.View>
-    </Pressable>
+    <>
+      <Pressable
+        ref={anchor}
+        accessibilityRole="button"
+        accessibilityLabel={`${pill.name}: ${label}`}
+        accessibilityHint="Abre as opções"
+        accessibilityState={{ expanded: !!at }}
+        onPress={open}
+      >
+        <Animated.View style={[styles.pill, fill]}>
+          {/* Animated.Text não passa pelo `Text` da casa: o teto vai à mão. */}
+          <Animated.Text
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            numberOfLines={1}
+            style={[text(13, 'SemiBold', 1.2), ink]}
+          >
+            {label}
+          </Animated.Text>
+          <AiIcon name="chevron" size={11} color={palette.muted} />
+        </Animated.View>
+      </Pressable>
+      <Modal
+        transparent
+        visible={!!at}
+        animationType="none"
+        onRequestClose={() => setAt(null)}
+      >
+        <Pressable
+          accessibilityLabel="Fechar as opções"
+          style={StyleSheet.absoluteFill}
+          onPress={() => setAt(null)}
+        />
+        {at ? (
+          <Animated.View
+            entering={MENU_IN}
+            accessibilityRole="menu"
+            accessibilityLabel={pill.name}
+            style={[
+              styles.menu,
+              {
+                left: Math.min(at.x, win.width - MENU_W - 12),
+                bottom: win.height - at.y + 8,
+                backgroundColor: palette.card,
+                borderColor: palette.line,
+                shadowColor: palette.drop,
+                transformOrigin: 'bottom left'
+              }
+            ]}
+          >
+            <Text style={[styles.menuTitle, { color: palette.muted }]}>
+              {pill.name.toLocaleUpperCase('pt-BR')}
+            </Text>
+            {pill.options.map((o, i) => {
+              const on = i === pill.selected
+              return (
+                <Pressable
+                  key={o}
+                  accessibilityRole="menuitem"
+                  accessibilityState={{ selected: on }}
+                  onPress={() => choose(i)}
+                  style={({ pressed }) => [
+                    styles.menuRow,
+                    pressed ? { backgroundColor: palette.mark } : null
+                  ]}
+                >
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      text(15, on ? 'Bold' : 'Regular', 1.3),
+                      { color: palette.ink, flex: 1 }
+                    ]}
+                  >
+                    {o}
+                  </Text>
+                  {on ? (
+                    <Icon name="check" size={15} color={palette.ink} />
+                  ) : null}
+                </Pressable>
+              )
+            })}
+          </Animated.View>
+        ) : null}
+      </Modal>
+    </>
   )
 }
+
+const MENU_W = 220
 
 const styles = StyleSheet.create({
   field: {
@@ -235,6 +311,31 @@ const styles = StyleSheet.create({
     maxHeight: 22 * 4
   },
   controls: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  menu: {
+    position: 'absolute',
+    width: MENU_W,
+    borderRadius: 18,
+    borderWidth: 1,
+    padding: 6,
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 3 }
+  },
+  menuTitle: {
+    ...text(11, 'SemiBold', 1.3),
+    letterSpacing: 0.8,
+    paddingHorizontal: 12,
+    paddingTop: 8,
+    paddingBottom: 4
+  },
+  menuRow: {
+    minHeight: 44,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10
+  },
   pill: {
     height: 32,
     paddingHorizontal: 11,
