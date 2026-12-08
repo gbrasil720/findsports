@@ -207,6 +207,14 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     placeholderData: (anterior) => anterior,
     meta: { errorToast: false }
   })
+  // A semana vira à meia-noite de Brasília; a entrada da consulta não tem o dia.
+  const hojeDaContagem = useRef(hoje)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando o dia vira
+  useEffect(() => {
+    if (hojeDaContagem.current === hoje) return
+    hojeDaContagem.current = hoje
+    void diasQuery.refetch()
+  }, [hoje])
   const contagem = diasQuery.data
     ? new Map(diasQuery.data.map((d) => [d.day, d.games]))
     : undefined
