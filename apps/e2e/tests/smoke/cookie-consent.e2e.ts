@@ -21,14 +21,14 @@ const box = async (locator: Locator) => {
 test.describe('sem escolha feita', () => {
   test.use({ cookieConsent: 'pending' })
 
-  // No celular o aviso é uma barra no pé da tela. A busca do topo (a ação da
+  // No celular o aviso é uma barra no pé da tela. A chamada do topo (a ação da
   // primeira dobra) não pode ficar embaixo dela, e aceitar tira a barra.
-  test('celular: a barra não cobre a busca da landing, e aceitar a tira', async ({
+  test('celular: a barra não cobre a chamada da landing, e aceitar a tira', async ({
     page,
     isMobile
   }) => {
     test.skip(!isMobile, 'só no projeto mobile')
-    const go = page.locator('#busca button[type="submit"]')
+    const go = page.locator('.lp3 .hero-cta .btn-acid')
 
     for (const viewport of [
       { width: 360, height: 740 },
@@ -47,7 +47,7 @@ test.describe('sem escolha feita', () => {
       const button = await box(go)
       expect(
         button.y + button.height <= bar.y || button.y >= bar.y + bar.height,
-        `busca livre da barra em ${viewport.width}x${viewport.height}`
+        `chamada livre da barra em ${viewport.width}x${viewport.height}`
       ).toBe(true)
     }
 
