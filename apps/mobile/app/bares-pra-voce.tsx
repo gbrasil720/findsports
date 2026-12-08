@@ -622,7 +622,6 @@ function Match({
       >
         <Confetti />
         <Animated.View entering={POP} style={styles.pair}>
-          <View style={styles.meRing} />
           <View style={[styles.me, { borderColor: dark ? INK : PAPER }]}>
             <Text style={styles.meText}>
               {initials(session.data?.user.name ?? '')}
@@ -661,8 +660,7 @@ function Match({
 
         {game ? (
           // O ingresso é papel no escuro (design) e tinta no claro.
-          <View>
-            <View style={[styles.ticketShadow, { backgroundColor: ACID }]} />
+          <View style={styles.lift}>
             <View
               style={[styles.ticket, { backgroundColor: dark ? PAPER : INK }]}
             >
@@ -749,7 +747,15 @@ function Match({
             </View>
           </View>
         ) : (
-          <Card shadow={dark ? '#5d7020' : ACID} offset={6}>
+          // Cartão arredondado com sombra só para baixo (TestFlight 12, 7A),
+          // no lugar da sombra acid deslocada.
+          <View
+            style={[
+              styles.alerts,
+              styles.lift,
+              { backgroundColor: palette.card }
+            ]}
+          >
             {sport ? (
               <ToggleRow
                 icon="bell"
@@ -769,7 +775,7 @@ function Match({
                 last
               />
             ) : null}
-          </Card>
+          </View>
         )}
 
         <View style={{ flex: 1 }} />
@@ -835,15 +841,11 @@ function Match({
               <View
                 style={[
                   styles.ghost,
-                  dark
-                    ? {
-                        backgroundColor: '#1c1c18',
-                        borderColor: 'rgba(241,238,230,.18)'
-                      }
-                    : {
-                        backgroundColor: '#fffdf8',
-                        borderColor: 'rgba(18,18,15,.12)'
-                      }
+                  {
+                    borderColor: dark
+                      ? 'rgba(241,238,230,.22)'
+                      : 'rgba(18,18,15,.18)'
+                  }
                 ]}
               >
                 <Text style={[text(15, 'Bold'), { color: palette.ink }]}>
@@ -1688,16 +1690,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: -20
   },
-  meRing: {
-    position: 'absolute',
-    left: 33,
-    top: 21,
-    width: 156,
-    height: 156,
-    borderRadius: 78,
-    borderWidth: 3,
-    borderColor: ACID
-  },
   me: {
     position: 'absolute',
     left: 36,
@@ -1744,15 +1736,15 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  ticketShadow: {
-    position: 'absolute',
-    top: 6,
-    left: 6,
-    right: -6,
-    bottom: -6,
-    borderRadius: 6
+  // A sombra macia para baixo dos cartões do "Combinou!" (7A).
+  lift: {
+    shadowColor: '#000',
+    shadowOpacity: 0.35,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 }
   },
-  ticket: { borderRadius: 6, overflow: 'hidden' },
+  alerts: { borderRadius: 22 },
+  ticket: { borderRadius: 22, overflow: 'hidden' },
   ticketTop: { flexDirection: 'row', padding: 16, gap: 10 },
   ticketTitle: {
     fontFamily: 'Anton',
@@ -1783,7 +1775,7 @@ const styles = StyleSheet.create({
   ghost: {
     height: 52,
     borderRadius: 26,
-    borderWidth: 1,
+    borderWidth: 1.5,
     alignItems: 'center',
     justifyContent: 'center',
     overflow: 'hidden'
