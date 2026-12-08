@@ -330,10 +330,10 @@ export async function hydrateRound(
       return {
         ...item,
         // A rodada fica gravada o dia todo: a gravada antes do slug não o tem.
-        facts: {
+        facts: item.facts && {
           ...item.facts,
           sportSlug: item.facts.sportSlug ?? null,
-          usualSports: item.facts.usualSports.map((sport) => ({
+          usualSports: (item.facts.usualSports ?? []).map((sport) => ({
             ...sport,
             slug: sport.slug ?? null
           }))
