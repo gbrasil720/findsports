@@ -132,6 +132,18 @@ integrationTest(
       expect(await counts({ amenities: [TELAO] })).toEqual([
         2, 1, 0, 0, 0, 0, 0
       ])
+
+      // O mesmo jogo em outro bar conta uma vez, como na régua.
+      const [simples] = bars.filter((b) => b.key === 'simples')
+      await db.insert(event).values({
+        id: crypto.randomUUID(),
+        barId: simples?.barId as string,
+        sportId: futebol,
+        championship: 'Campeonato de teste',
+        participantFreeText: 'Jogo telao',
+        startsAt: noon(1)
+      })
+      expect(await counts({})).toEqual([3, 1, 0, 0, 0, 0, 0])
     } finally {
       await db.delete(user).where(
         inArray(

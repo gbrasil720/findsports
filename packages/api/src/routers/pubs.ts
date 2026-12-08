@@ -1419,7 +1419,12 @@ export const pubsRouter = router({
       })
       const result = await db.execute<{ day: string; games: number }>(sql`
         SELECT to_char(${brasiliaDaySql(sql`e.starts_at`)}, 'YYYY-MM-DD') AS day,
-          count(*)::int AS games
+          -- O mesmo jogo em vários bares conta uma vez, como na régua.
+          count(DISTINCT (e.starts_at, e.sport_id, ${gameMatchKey({
+            id: sql`e.id`,
+            participantFreeText: sql`e.participant_free_text`,
+            championship: sql`e.championship`
+          })}))::int AS games
         FROM event e
         JOIN bar b ON b.id = e.bar_id
         WHERE b.is_active
