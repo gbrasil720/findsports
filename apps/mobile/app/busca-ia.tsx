@@ -44,8 +44,8 @@ import {
   Asleep,
   AsleepAction,
   Resume,
-  STARTERS,
-  StartTitle
+  StartTitle,
+  startExamples
 } from '@/components/ai/start'
 import { type AiPalette, useAiPalette } from '@/components/ai/theme'
 import { Chip, dayLabel } from '@/components/explore'
@@ -309,6 +309,14 @@ export default function AiSearch() {
   // direto no "fora do ar", sem esperar o `ai.status`.
   const config = useQuery(trpc.appConfig.getPublic.queryOptions())
   const city = useQuery(trpc.pubs.getMyCity.queryOptions())
+  const myTeams = useQuery({
+    ...trpc.pubs.getMyTeams.queryOptions(),
+    enabled: !!session.data
+  })
+  // O GP da F1 é para o aviso, não para "Torce para": fica fora do exemplo.
+  const examples = startExamples(
+    myTeams.data?.find((t) => t.kind !== 'race')?.name ?? null
+  )
   const feedback = useMutation(trpc.ai.feedback.mutationOptions())
   const action = useMutation(trpc.ai.action.mutationOptions())
 
@@ -687,7 +695,7 @@ export default function AiSearch() {
             ? 'Pergunte outra coisa…'
             : last
               ? 'Refine ou pergunte outra coisa…'
-              : STARTERS[example % STARTERS.length]
+              : examples[example % examples.length]
 
   const followItems =
     !busy && !pending && lastReply?.done && last
@@ -695,12 +703,12 @@ export default function AiSearch() {
       : []
 
   // No início, o exemplo do campo troca a cada 3 s enquanto nada é digitado.
-  const examples = !turns.length && !draft && !blocked && !off
+  const rotating = !turns.length && !draft && !blocked && !off
   useEffect(() => {
-    if (!examples) return
+    if (!rotating) return
     const id = setInterval(() => setExample((i) => i + 1), 3000)
     return () => clearInterval(id)
-  }, [examples])
+  }, [rotating])
 
   const pills: ContextPill[] = [
     ...(fieldOrigin
@@ -1027,7 +1035,7 @@ export default function AiSearch() {
               send(
                 draft.trim() || turns.length
                   ? undefined
-                  : STARTERS[example % STARTERS.length]
+                  : examples[example % examples.length]
               )
             }
             onStop={stop}

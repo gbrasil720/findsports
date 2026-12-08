@@ -28,13 +28,20 @@ import type { AiPalette } from './theme'
  * linha discreta embaixo do campo (`Resume`).
  */
 
-export const STARTERS = [
+const STARTERS = [
   'Corinthians hoje com telão perto',
   'Lugar tranquilo pra F1 domingo cedo',
   'Bar com oferta da casa até 3 km',
   'Onde a galera vai ver o jogo hoje',
   'Bar com área externa pra ver futebol'
-] as const
+]
+
+/** Os exemplos do campo; com time no perfil, o primeiro é com ele. */
+export function startExamples(team: string | null) {
+  return team
+    ? [`${team} hoje com telão perto`, ...STARTERS.slice(1)]
+    : STARTERS
+}
 
 // Entradas como constante de módulo: a tela renderiza a cada letra digitada.
 const START_IN = Array.from({ length: 3 }, (_, i) => enterAt(i, false))
