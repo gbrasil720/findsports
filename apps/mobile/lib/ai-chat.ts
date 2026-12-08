@@ -395,6 +395,7 @@ type FoundBar = {
     championship: string
     participants: { team: { name: string } }[]
     participantFreeText: string | null
+    sport?: { slug: string }
   } | null
 }
 
@@ -421,7 +422,8 @@ export function fromSearchBar(
           id: game.id,
           title: gameTitle(game),
           startsAt: game.startsAt,
-          live: isLive(game)
+          live: isLive(game),
+          sportSlug: game.sport?.slug || null
         }
       : null
   }

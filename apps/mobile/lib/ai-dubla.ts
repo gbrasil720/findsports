@@ -85,14 +85,16 @@ export function dublaBars(now: number): ChatBar[] {
         id: 'ev-dubla-1',
         title: 'Corinthians × Palmeiras',
         startsAt: new Date(now - 20 * 60_000).toISOString(),
-        live: true
+        live: true,
+        sportSlug: 'futebol'
       }
     ),
     bar(2, 'Casa 92', 'Pinheiros', 1.4, [-23.5672, -46.6923], 'pro', 92, {
       id: 'ev-dubla-2',
       title: 'Grêmio × Internacional',
       startsAt: tonight(now),
-      live: false
+      live: false,
+      sportSlug: 'futebol'
     }),
     bar(
       3,
@@ -106,7 +108,8 @@ export function dublaBars(now: number): ChatBar[] {
         id: 'ev-dubla-3',
         title: 'Flamengo × Fluminense',
         startsAt: tomorrow.toISOString(),
-        live: false
+        live: false,
+        sportSlug: 'futebol'
       }
     )
   ]
@@ -376,7 +379,8 @@ async function* proposal(
       game: {
         id: 'ev-dubla-1',
         title: 'Corinthians × Palmeiras',
-        startsAt: tonight(now)
+        startsAt: tonight(now),
+        sportSlug: 'futebol'
       },
       actions: [
         {

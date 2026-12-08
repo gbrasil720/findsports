@@ -15,7 +15,14 @@ export type ChatBar = {
   photoUrl: string | null
   plan: string | null
   ratingPercent: number | null
-  game: { id: string; title: string; startsAt: string; live: boolean } | null
+  game: {
+    id: string
+    title: string
+    startsAt: string
+    live: boolean
+    /** O esporte ("formula-1", "mma-ufc"): o app diz "corrida", "luta". */
+    sportSlug: string | null
+  } | null
   averageSpendCents: number | null
   /** As características do bar (ids do catálogo), para "telão, área externa". */
   amenities: number[]
@@ -49,7 +56,12 @@ export type ProposalAction =
 export type Proposal = {
   id: string
   bar: { id: string; name: string; photoUrl: string | null }
-  game: { id: string; title: string; startsAt: string }
+  game: {
+    id: string
+    title: string
+    startsAt: string
+    sportSlug: string | null
+  }
   actions: ProposalAction[]
 }
 

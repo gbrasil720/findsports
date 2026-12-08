@@ -332,7 +332,8 @@ describe('busca com IA (Rodada 24)', () => {
             id: 'e',
             title: 'Corinthians × Palmeiras',
             startsAt: '2026-10-24T21:30:00.000Z',
-            live: true
+            live: true,
+            sportSlug: null
           }
         }),
         chat('c', { latitude: Number.NaN })
@@ -383,7 +384,8 @@ describe('busca com IA (Rodada 24)', () => {
             { team: { name: 'Corinthians' } },
             { team: { name: 'Palmeiras' } }
           ],
-          participantFreeText: null
+          participantFreeText: null,
+          sport: { slug: 'futebol' }
         }
       },
       () => true
@@ -392,7 +394,8 @@ describe('busca com IA (Rodada 24)', () => {
       id: 'e',
       title: 'Corinthians × Palmeiras',
       startsAt: '2026-10-22T21:30:00-03:00',
-      live: true
+      live: true,
+      sportSlug: 'futebol'
     })
     expect(bar.ratingPercent).toBe(87)
     expect(bar.distanceKm).toBe(0.8)
