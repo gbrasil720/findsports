@@ -54,7 +54,8 @@ function useTodayGames() {
           games.length > 0
             ? {
                 games: games.length,
-                live: games.filter((game) => game.live).length
+                live: games.filter((game) => game.live).length,
+                sports: games.map((game) => game.sportSlug)
               }
             : null
         ),

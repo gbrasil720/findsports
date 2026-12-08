@@ -1,4 +1,5 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import {
   brasiliaDay,
   BRASILIA_TIME_ZONE as TZ
@@ -93,6 +94,10 @@ export function sportWord(name: string) {
     : name
 }
 
+/** "o jogo", "a corrida": o evento que a pessoa abriu. */
+const opened = (sport?: string | null) =>
+  `${eventWords(sport).the} ${eventWords(sport).one}`
+
 /** "A, B e C". */
 export function listWords(items: string[]) {
   if (items.length <= 1) return items[0] ?? ''
@@ -128,8 +133,9 @@ export function reasonLine(item: Suggestion) {
   switch (item.reason) {
     case 'recent_interest':
       if (f.gameOpensWeek >= 2)
-        return `Você abriu o jogo dele ${times(f.gameOpensWeek)} esta semana`
-      if (f.gameOpensWeek === 1) return 'Você abriu o jogo dele esta semana'
+        return `Você abriu ${opened(f.sportSlug)} dele ${times(f.gameOpensWeek)} esta semana`
+      if (f.gameOpensWeek === 1)
+        return `Você abriu ${opened(f.sportSlug)} dele esta semana`
       if (f.viewsWeek >= 2)
         return `Você abriu a página dele ${times(f.viewsWeek)} esta semana`
       if (f.highIntent) return 'Você abriu a rota ou o contato dele'
@@ -138,7 +144,7 @@ export function reasonLine(item: Suggestion) {
     case 'preferred_sport':
       return f.sport
         ? `Passa ${sportWord(f.sport)}, que você acompanha`
-        : 'Tem jogo de um dos seus esportes'
+        : 'Passa um dos seus esportes'
     case 'similar_experience': {
       const top = f.references[0]
       if (top && top.visits >= 2)
@@ -185,7 +191,7 @@ export function axisLine(item: Suggestion, key: AxisKey, radiusKm: number) {
   switch (key) {
     case 'directIntent':
       if (f.gameOpensWeek)
-        return `Você abriu o jogo do ${item.name} ${times(f.gameOpensWeek)} nos últimos 7 dias.`
+        return `Você abriu ${opened(f.sportSlug)} do ${item.name} ${times(f.gameOpensWeek)} nos últimos 7 dias.`
       if (f.viewsWeek)
         return `Você abriu a página do ${item.name} ${times(f.viewsWeek)} nos últimos 7 dias.`
       if (f.highIntent) return 'Você abriu a rota ou o contato dele.'
@@ -197,7 +203,8 @@ export function axisLine(item: Suggestion, key: AxisKey, radiusKm: number) {
       if (f.sport && f.team)
         return `Passa ${sportWord(f.sport)}, que você acompanha, e o ${f.team}, que você viu.`
       if (f.sport) return `Passa ${sportWord(f.sport)}, que você acompanha.`
-      if (f.team) return `Tem jogo do ${f.team}, que você viu.`
+      if (f.team)
+        return `Tem ${eventWords(f.sportSlug).one} do ${f.team}, que você viu.`
       if (item.axes.sportsAffinity > 0)
         return 'Tem algo marcado, mas não dos seus esportes.'
       return 'Ainda sem nada marcado dos seus esportes.'

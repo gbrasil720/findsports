@@ -1,4 +1,4 @@
-import { eventTotal } from '@findsports_oficial/db/event-noun'
+import { eventTotal, eventWords } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Location from 'expo-location'
@@ -670,7 +670,7 @@ function Match({
                   <Text
                     style={[text(13, 'Bold'), { color: dark ? ACCENT : LIVE }]}
                   >
-                    {gameToday ? 'Tem jogo aqui hoje' : 'Tem jogo aqui'}
+                    {`Tem ${eventWords(game?.sport.slug).one} aqui${gameToday ? ' hoje' : ''}`}
                   </Text>
                   <Text
                     style={[styles.ticketTitle, { color: dark ? INK : PAPER }]}
@@ -761,7 +761,7 @@ function Match({
               <ToggleRow
                 icon="bell"
                 title={`Avisar quando passar ${sportWord(sport.name)}`}
-                sub="Quando o bar publicar um jogo do seu esporte"
+                sub={`Quando o bar marcar ${eventWords(sport.slug).female ? 'uma' : 'um'} ${eventWords(sport.slug).one}`}
                 on={sportOn}
                 onChange={setSportOn}
               />
@@ -769,7 +769,7 @@ function Match({
             {team ? (
               <ToggleRow
                 icon="tv"
-                title={`Avisar em jogo do ${team.name}`}
+                title={`Avisar quando passar o ${team.name}`}
                 sub="Só se for o seu time"
                 on={teamOn}
                 onChange={setTeamOn}
@@ -1048,7 +1048,7 @@ function Closed({ round, now }: { round: Round; now: number }) {
           <Row
             icon="bell"
             title="Aviso ligado"
-            sub={`${alerted.name} · ${sportName ? `quando passar ${sportWord(sportName)}` : 'em jogo do seu time'}`}
+            sub={`${alerted.name} · ${sportName ? `quando passar ${sportWord(sportName)}` : 'quando passar seu time'}`}
             onPress={() => router.push('/avisos')}
           />
         ) : null}

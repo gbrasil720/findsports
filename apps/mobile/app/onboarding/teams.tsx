@@ -285,7 +285,7 @@ export default function Teams() {
   const now = Date.now()
   const line = (team: Team) => {
     const h = hint(team.id)
-    if (!h) return 'sem jogo marcado nos bares'
+    if (!h) return 'nada marcado nos bares'
     // "hoje", "amanhã", "qua": o dia curto, como no desenho.
     const day = dayLabel(h.next.startsAt, now)
       .split(',')[0]
