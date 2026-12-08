@@ -1,5 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useRef } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useFan, useWithAccount } from './account'
 import { trpc } from './trpc'
 
@@ -7,6 +7,10 @@ import { trpc } from './trpc'
  * Favoritos do torcedor, com a troca otimista: o coração muda no toque (junto
  * com o háptico), não depois de duas idas ao servidor; se o servidor recusar,
  * volta como estava. A lista certa vem no refetch do fim.
+ *
+ * O bar novo fica num conjunto local até a lista voltar do servidor: Seus bares
+ * lê `bar.name` e os jogos de cada linha, e uma linha só com `barId` na lista
+ * derrubava o app no build de produção (build 14, ao favoritar).
  */
 export function useFavorites() {
   const queryClient = useQueryClient()
@@ -19,41 +23,51 @@ export function useFavorites() {
   const key = trpc.pubs.getFavorites.queryKey()
   type List = NonNullable<typeof favorites.data>
 
-  // A lista de antes da troca, para desfazer se o servidor recusar.
+  // A lista de antes de tirar, para desfazer se o servidor recusar.
   const before = useRef<List | undefined>(undefined)
-  const swap = async (barId: string, add: boolean) => {
-    await queryClient.cancelQueries({ queryKey: key })
-    before.current = queryClient.getQueryData<List>(key)
-    queryClient.setQueryData<List>(key, (list = []) =>
-      add
-        ? [...list, { barId } as List[number]]
-        : list.filter((item) => item.barId !== barId)
-    )
-  }
-  const undo = () => queryClient.setQueryData(key, before.current)
+  const [adding, setAdding] = useState<ReadonlySet<string>>(new Set())
+  const adjust = (barId: string, on: boolean) =>
+    setAdding((all) => {
+      const next = new Set(all)
+      if (on) next.add(barId)
+      else next.delete(barId)
+      return next
+    })
   const refresh = () => queryClient.invalidateQueries({ queryKey: key })
   const add = useMutation(
     trpc.pubs.favorite.mutationOptions({
-      onMutate: ({ barId }) => swap(barId, true),
-      onError: undo,
-      onSettled: refresh
+      onMutate: ({ barId }) => adjust(barId, true),
+      onSettled: async (_data, _error, { barId }) => {
+        await refresh()
+        adjust(barId, false)
+      }
     })
   )
   const remove = useMutation(
     trpc.pubs.unfavorite.mutationOptions({
-      onMutate: ({ barId }) => swap(barId, false),
-      onError: undo,
+      onMutate: async ({ barId }) => {
+        await queryClient.cancelQueries({ queryKey: key })
+        before.current = queryClient.getQueryData<List>(key)
+        queryClient.setQueryData<List>(key, (list = []) =>
+          list.filter((item) => item.barId !== barId)
+        )
+      },
+      onError: () => queryClient.setQueryData(key, before.current),
       onSettled: refresh
     })
   )
 
   const ids = useMemo(
-    () => new Set(favorites.data?.map((item) => item.barId)),
-    [favorites.data]
+    () =>
+      new Set([
+        ...(favorites.data?.map((item) => item.barId) ?? []),
+        ...adding
+      ]),
+    [favorites.data, adding]
   )
   return {
     ids,
-    count: favorites.data?.length ?? 0,
+    count: ids.size,
     toggle: (barId: string) =>
       withAccount(
         () =>
