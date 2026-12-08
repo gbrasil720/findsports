@@ -96,6 +96,7 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
   const [erro, setErro] = useState<string | null>(null)
   const [enviando, setEnviando] = useState(false)
   const emailRef = useRef<HTMLInputElement>(null)
+  const folhaRef = useRef<HTMLElement>(null)
   const [ultimo, setUltimo] = useState<Pedido | null>(null)
   if (pedido && pedido !== ultimo) setUltimo(pedido)
   // Fechando, a folha desliza com o conteúdo de antes.
@@ -112,7 +113,12 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
   useEffect(() => {
     if (!aberta) return
     const voltar = document.activeElement as HTMLElement | null
-    const foco = setTimeout(() => emailRef.current?.focus(), 300)
+    // Foca o e-mail quando a folha termina de entrar, mas não tira quem já
+    // está num campo dela: digitar a senha rápido ia parar no e-mail.
+    const foco = setTimeout(() => {
+      if (!folhaRef.current?.contains(document.activeElement))
+        emailRef.current?.focus()
+    }, 300)
     const tecla = (e: KeyboardEvent) => e.key === 'Escape' && onFechar()
     document.addEventListener('keydown', tecla)
     return () => {
@@ -186,6 +192,7 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
     <>
       <div className="scrim" aria-hidden="true" onClick={onFechar} />
       <aside
+        ref={folhaRef}
         className="sheet"
         role="dialog"
         aria-modal="true"
