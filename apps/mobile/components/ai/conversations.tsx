@@ -2,7 +2,15 @@ import { useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Glass } from '@/components/glass'
 import { ScalePress } from '@/components/motion'
-import { ACID, Icon, INK, Text, TextInput, text } from '@/components/ui'
+import {
+  ACID,
+  DISPLAY_FONT_SCALE,
+  Icon,
+  INK,
+  Text,
+  TextInput,
+  text
+} from '@/components/ui'
 import {
   conversationDate,
   plainText,
@@ -30,6 +38,7 @@ export function Conversations({
   onBack,
   onDelete,
   onClose,
+  onAsk,
   inSheet
 }: {
   recents: Recent[]
@@ -50,6 +59,8 @@ export function Conversations({
   onDelete?: (recent: Recent) => void
   /** Na folha do celular: o X à direita, para fechar sem arrastar (TestFlight 13). */
   onClose?: () => void
+  /** A busca sem resultado pergunta o termo ao Jules (opção F). */
+  onAsk?: (question: string) => void
   /** Na folha do celular (TestFlight 13): sem a borda da coluna. */
   inSheet?: boolean
 }) {
@@ -126,24 +137,7 @@ export function Conversations({
         {!recents.length ? (
           <NoConversations palette={palette} onNew={onNew} />
         ) : shown.length ? null : (
-          <View style={styles.empty}>
-            <Text
-              style={[
-                text(17, 'Bold', 1.3),
-                { color: palette.ink, textAlign: 'center' }
-              ]}
-            >
-              {`Nada com «${query.trim()}»`}
-            </Text>
-            <Text
-              style={[
-                text(14, 'Regular', 1.45),
-                { color: palette.muted, textAlign: 'center' }
-              ]}
-            >
-              A busca olha o título de cada conversa.
-            </Text>
-          </View>
+          <NoMatch query={query.trim()} palette={palette} onAsk={onAsk} />
         )}
         <View style={{ gap: 4 }}>
           {shown.map((r) => {
@@ -322,6 +316,88 @@ function NoConversations({
   )
 }
 
+/**
+ * A busca sem resultado (TestFlight 13, opção F): a manchete do início do
+ * Jules, "Nunca falamos de" e o termo em acid, com a taça ao lado; embaixo, o
+ * campo já com o termo e a seta, que pergunta ao Jules numa conversa nova.
+ * Cabe na faixa entre a busca e o teclado.
+ */
+function NoMatch({
+  query,
+  palette,
+  onAsk
+}: {
+  query: string
+  palette: AiPalette
+  onAsk?: (question: string) => void
+}) {
+  return (
+    <View style={styles.noMatch}>
+      <View style={styles.headline}>
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            style={[styles.big, { color: palette.ink }]}
+          >
+            Nunca
+          </Text>
+          <Text
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            style={[styles.big, { color: palette.ink }]}
+          >
+            falamos de
+          </Text>
+          {/* O termo numa linha só: longo, encolhe em vez de quebrar. */}
+          <Text
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.45}
+            style={[styles.big, { color: palette.hot }]}
+          >
+            {query}
+          </Text>
+        </View>
+        <MascotStill size={68} ink={!palette.dark} />
+      </View>
+      {onAsk ? (
+        <ScalePress
+          accessibilityRole="button"
+          accessibilityLabel={`Perguntar ao Jules: ${query}`}
+          to={0.98}
+          onPress={() => onAsk(query)}
+          style={[
+            styles.askField,
+            {
+              backgroundColor: palette.card,
+              borderColor: palette.line,
+              shadowColor: palette.drop
+            }
+          ]}
+        >
+          <Text
+            numberOfLines={2}
+            style={[
+              text(15.5, 'Regular', 1.4),
+              { color: palette.ink, flex: 1 }
+            ]}
+          >
+            {query}
+          </Text>
+          <View style={[styles.askGo, { backgroundColor: palette.ink }]}>
+            <Icon name="arrowUp" size={18} color={palette.bg} />
+          </View>
+        </ScalePress>
+      ) : null}
+      <Text style={[styles.hint, { color: palette.muted }]}>
+        {onAsk
+          ? 'a busca olha os títulos · a seta pergunta ao Jules'
+          : 'a busca olha o título de cada conversa'}
+      </Text>
+    </View>
+  )
+}
+
 const GHOSTS = [
   { title: 170, line: 220, fade: 1 },
   { title: 140, line: 200, fade: 0.6 },
@@ -330,6 +406,37 @@ const GHOSTS = [
 
 const styles = StyleSheet.create({
   none: { paddingTop: 18, gap: 28 },
+  noMatch: { paddingTop: 18, gap: 18 },
+  headline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
+  // Anton: margem negativa no lugar de `lineHeight` menor (corta o topo).
+  big: {
+    fontFamily: 'Anton',
+    fontSize: 46,
+    letterSpacing: -0.9,
+    marginVertical: -11,
+    textTransform: 'uppercase'
+  },
+  askField: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    paddingVertical: 10,
+    paddingLeft: 16,
+    paddingRight: 10,
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 3 }
+  },
+  askGo: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  hint: { fontFamily: 'GeistMono-SemiBold', fontSize: 12 },
   ghost: {
     flexDirection: 'row',
     gap: 12,
