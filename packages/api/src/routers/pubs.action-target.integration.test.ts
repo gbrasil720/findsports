@@ -91,7 +91,8 @@ integrationTest('diz o jogo e o bar só do que dá para marcar', async () => {
       title: `Treino ${mark}`,
       barName: `Bar aberto ${mark}`,
       neighborhood: 'Pinheiros',
-      startsAt: futuro.toISOString()
+      startsAt: futuro.toISOString(),
+      sportSlug: `action-target-${sportId}`
     })
     expect(await alvo('vou', comecou.id)).toBeNull()
     expect(await alvo('vou', rascunho.id)).toBeNull()
@@ -106,7 +107,8 @@ integrationTest('diz o jogo e o bar só do que dá para marcar', async () => {
       title: null,
       barName: `Bar aberto ${mark}`,
       neighborhood: 'Pinheiros',
-      startsAt: null
+      startsAt: null,
+      sportSlug: null
     })
     expect(await alvo('fav', fora.barId)).toBeNull()
   } finally {

@@ -138,6 +138,7 @@ integrationTest(
         expect(game.startsAt).toBe(now.toISOString())
         // Começou agora e não tem fim: ao vivo, pelo relógio do jogo.
         expect(game.live).toBe(true)
+        expect(game.sportSlug).toBe(`today-games-${sportId}`)
       }
       // Quantos bares no ar passam cada jogo: o do bar fora do ar não conta.
       expect(

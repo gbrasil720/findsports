@@ -127,6 +127,15 @@ integrationTest(
       const days = await fan.pubs.gameDays({ ...ORIGIN, radiusKm: 3 })
       expect(days).toHaveLength(7)
       expect(days[0]?.day).toBe(today)
+      expect(days.map((d) => d.sports)).toEqual([
+        [`days-${futebol}`, `days-${basquete}`].sort(),
+        [`days-${futebol}`],
+        [],
+        [],
+        [],
+        [],
+        []
+      ])
       expect(await counts({})).toEqual([3, 1, 0, 0, 0, 0, 0])
       expect(await counts({ sportId: futebol })).toEqual([2, 1, 0, 0, 0, 0, 0])
       expect(await counts({ amenities: [TELAO] })).toEqual([
