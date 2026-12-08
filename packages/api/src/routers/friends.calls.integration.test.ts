@@ -132,14 +132,16 @@ integrationTest('chamado de amigo de ponta a ponta', async () => {
     expect(sent.map((c) => [c.person.id, c.status])).toEqual([
       [marina.id, 'going']
     ])
+    expect(sent[0]?.sportSlug).toStartWith('integration-')
 
     // O ingresso de Gabriel: Marina vai também; Rafa ("Agora não") segue
     // como chamado, sem dizer que recusou.
     const attendanceOf = (id: string) =>
       appRouter.createCaller(contextFor(id, 'fan')).attendance
+    const sport = expect.stringMatching(/^integration-/)
     expect(await attendanceOf(gabriel).sentCalls({ eventId: game })).toEqual([
-      { name: marina.name, status: 'going' },
-      { name: rafa.name, status: 'pending' }
+      { name: marina.name, status: 'going', sportSlug: sport },
+      { name: rafa.name, status: 'pending', sportSlug: sport }
     ])
 
     // "Chamar para o jogo" da folha: sai junto com a presença; não-amigo

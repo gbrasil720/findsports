@@ -84,6 +84,7 @@ export type CallNotice = {
   championship: string
   participants: string[]
   participantFreeText: string | null
+  sportSlug: string | null
 }
 
 type Row = {
@@ -100,6 +101,7 @@ type Row = {
   championship: string
   participants: string[]
   participant_free_text: string | null
+  sport_slug: string | null
 }
 
 /**
@@ -125,7 +127,8 @@ export async function readCallNotices(me: string, days: number) {
         e.id AS event_id, e.starts_at, e.championship,
         e.participant_free_text,
         ${participantNames(sql`e.id`)} AS participants,
-        b.id AS bar_id, b.name AS bar_name
+        b.id AS bar_id, b.name AS bar_name,
+        (SELECT s.slug FROM sport s WHERE s.id = e.sport_id) AS sport_slug
       FROM friend_call c
       JOIN "user" u ON u.id = ${received ? sql`c.from_user_id` : sql`c.to_user_id`}
         AND u.banned IS NOT TRUE
@@ -158,7 +161,8 @@ export async function readCallNotices(me: string, days: number) {
     startsAt: utcIso(row.starts_at),
     championship: row.championship,
     participants: row.participants,
-    participantFreeText: row.participant_free_text
+    participantFreeText: row.participant_free_text,
+    sportSlug: row.sport_slug
   })
   const [received, accepted] = await Promise.all([read(true), read(false)])
   return {
@@ -171,6 +175,8 @@ export async function readCallNotices(me: string, days: number) {
 export type SentCall = {
   name: string
   status: 'pending' | 'going' | 'not_now'
+  /** O esporte do jogo: "corrida", "luta" no lugar de "jogo". */
+  sportSlug: string | null
 }
 
 /**
@@ -182,9 +188,15 @@ export async function readSentCalls(
   me: string,
   eventId: string
 ): Promise<SentCall[]> {
-  const rows = await db.execute<{ name: string; status: SentCall['status'] }>(
+  const rows = await db.execute<{
+    name: string
+    status: SentCall['status']
+    sport_slug: string | null
+  }>(
     sql`
       SELECT u.name,
+        (SELECT s.slug FROM event e JOIN sport s ON s.id = e.sport_id
+          WHERE e.id = c.event_id) AS sport_slug,
         CASE WHEN c.status = 'going' AND EXISTS (
           SELECT 1 FROM attendance a
           WHERE a.user_id = c.to_user_id AND a.event_id = c.event_id
@@ -195,5 +207,9 @@ export async function readSentCalls(
       ORDER BY c.created_at
     `
   )
-  return rows.rows.map((row) => ({ name: row.name, status: row.status }))
+  return rows.rows.map((row) => ({
+    name: row.name,
+    status: row.status,
+    sportSlug: row.sport_slug
+  }))
 }
