@@ -40,6 +40,11 @@ export type MascotConfig = {
   state: MascotState
   dark: boolean
   reduced: boolean
+  /**
+   * No claro, olhos de papel (o app, sobre fundo claro). Sem isso, acid: no
+   * web o claro é o painel acid, onde o olho acid fica vazado.
+   */
+  paperEyes?: boolean
 }
 
 type Shape = keyof typeof SHAPES
@@ -93,7 +98,12 @@ document.documentElement.classList.toggle('reduce', reduce)
 const theme = () =>
   cfg.dark
     ? { body: '#c9f135', eye: '#12120f', fg: '#f1eee6', rgb: [201, 241, 53] }
-    : { body: '#12120f', eye: '#c9f135', fg: '#12120f', rgb: [18, 18, 15] }
+    : {
+        body: '#12120f',
+        eye: cfg.paperEyes ? '#f1eee6' : '#c9f135',
+        fg: '#12120f',
+        rgb: [18, 18, 15]
+      }
 const GREY = [122, 124, 112]
 const LIVE = '#e8320c'
 const ACID = '#c9f135'
