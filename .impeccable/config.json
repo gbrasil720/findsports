@@ -1,0 +1,14 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "design-system-font",
+        "value": "geistmono-semibold",
+        "createdAt": "2026-12-08T18:24:30.926Z",
+        "reason": "Geist Mono is a documented Onside app font (AGENTS.md, Fontes; used across apps/mobile)"
+      }
+    ]
+  }
+}
