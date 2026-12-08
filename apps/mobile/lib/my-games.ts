@@ -7,7 +7,7 @@ import { gameTitle } from '@findsports_oficial/db/game-title'
 import type { inferRouterOutputs } from '@trpc/server'
 
 /*
- * "Vou assistir" (08 do design): Meus jogos, o código do balcão e o
+ * "Vou assistir" (08 do design): Minha agenda, o código do balcão e o
  * pós-jogo. Contas puras; as telas ficam em `app/`.
  */
 

@@ -306,7 +306,7 @@ export default function CounterCode() {
               <>
                 Bom jogo. Depois, conta como foi:{' '}
                 <Text style={styles.belowStrong}>
-                  a avaliação abre em Meus jogos
+                  a avaliação abre na Minha agenda
                 </Text>
                 .
               </>
@@ -319,8 +319,8 @@ export default function CounterCode() {
               </>
             ) : (
               <>
-                O código também fica em{' '}
-                <Text style={styles.belowStrong}>Meus jogos</Text>.
+                O código também fica na{' '}
+                <Text style={styles.belowStrong}>Minha agenda</Text>.
               </>
             )}
           </Text>
@@ -458,8 +458,8 @@ function Ticket({
             )}
           </Text>
           <Text style={[styles.footText, { textAlign: 'right' }]}>
-            Também em{'\n'}
-            <Text style={styles.footStrong}>Meus jogos</Text>
+            Também na{'\n'}
+            <Text style={styles.footStrong}>Minha agenda</Text>
           </Text>
         </View>
         {validated ? <TicketSeal bar={bar} /> : null}

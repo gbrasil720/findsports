@@ -158,7 +158,7 @@ export function Receipt({
   const sentence = [
     done.length ? `${capital(list(done))}.` : '',
     failed.length ? `${capital(list(failed))}.` : '',
-    code ? 'Seu código está em Meus jogos.' : ''
+    code ? 'Seu código está na Minha agenda.' : ''
   ]
     .filter(Boolean)
     .join(' ')

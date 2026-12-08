@@ -16,7 +16,7 @@ const FADE_IN = FadeIn.duration(200)
 
 /*
  * "Estou aqui" (WEB-408; rodada 3 do redesign, tela 4): check-in por
- * localização na página do bar e em Meus jogos, no dia do jogo (3 h antes a
+ * localização na página do bar e na Minha agenda, no dia do jogo (3 h antes a
  * 3 h depois). Pede só a permissão "durante o uso", na hora; a posição vai ao
  * servidor, que confere distância e horário. Confirmado (ou com o código já
  * validado no balcão), o cartão vira "Presença confirmada" em tinta, com o

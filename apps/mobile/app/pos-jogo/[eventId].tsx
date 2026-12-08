@@ -172,7 +172,7 @@ export default function AfterGame() {
       [
         trpc.postGame.pending.queryKey(),
         trpc.achievements.mine.queryKey(),
-        // "★ 4" ou "Não fui" na linha de Meus jogos e de Já fui.
+        // "★ 4" ou "Não fui" na linha de Minha agenda e de Já fui.
         trpc.attendance.mine.queryKey(),
         trpc.attendance.visits.queryKey()
       ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
@@ -310,7 +310,7 @@ export default function AfterGame() {
               Obrigado por avisar
             </Text>
             <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
-              Sem avaliação deste jogo. Da próxima vez, ela abre em Meus jogos.
+              Sem avaliação deste jogo. Da próxima vez, ela abre na Minha agenda.
             </Text>
           </Animated.View>
         ) : null}
@@ -854,7 +854,7 @@ function Sent({
         ]}
       >
         <Text style={[text(16, 'Bold', 1.2), { color: palette.bg }]}>
-          Voltar a Meus jogos
+          Voltar à Minha agenda
         </Text>
       </Pressable>
     </Animated.View>

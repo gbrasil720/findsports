@@ -118,7 +118,7 @@ const STEPS: Step[] = [
   {
     target: 'voce',
     title: 'O que é seu fica em Você',
-    body: 'Meus jogos, o código do balcão, a carteirinha e as conquistas de cada visita.',
+    body: 'Minha agenda, o código do balcão, a carteirinha e as conquistas de cada visita.',
     radius: 35,
     pad: 0
   }

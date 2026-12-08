@@ -534,8 +534,8 @@ export function confirmText(result: ConfirmResult) {
   if (result.going?.ok)
     parts.push(
       result.going.code
-        ? 'Pronto! Seu código está aqui embaixo e também em Meus jogos.'
-        : 'Pronto! Sua presença está marcada e aparece em Meus jogos.'
+        ? 'Pronto! Seu código está aqui embaixo e também na Minha agenda.'
+        : 'Pronto! Sua presença está marcada e aparece na Minha agenda.'
     )
   if (result.call?.ok)
     parts.push(

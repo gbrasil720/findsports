@@ -110,12 +110,12 @@ export const DONE_TEXT: Record<Done['kind'], [string, string, string]> = {
   vou: [
     'Conta criada e presença marcada',
     'Presença marcada',
-    'Seu código está aqui e em Meus jogos.'
+    'Seu código está aqui e na Minha agenda.'
   ],
   vouc: [
     'Conta criada e presença marcada',
     'Presença marcada',
-    'Quando chegar ao bar, faça check-in em Meus jogos.'
+    'Quando chegar ao bar, faça check-in na Minha agenda.'
   ],
   fav: [
     'Conta criada e bar salvo',

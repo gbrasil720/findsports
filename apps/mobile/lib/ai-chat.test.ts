@@ -436,7 +436,7 @@ describe('busca com IA (Rodada 24)', () => {
         at: '19:02'
       })
     ).toBe(
-      'Pronto! Seu código está aqui embaixo e também em Meus jogos. Marina recebeu seu chamado. Quando tocar em “Vou também”, aparece em quem vai.'
+      'Pronto! Seu código está aqui embaixo e também na Minha agenda. Marina recebeu seu chamado. Quando tocar em “Vou também”, aparece em quem vai.'
     )
   })
 

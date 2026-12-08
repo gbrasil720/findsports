@@ -133,7 +133,7 @@ export default function Notices() {
           ...all,
           [input.callId]: { status: result.status, code: result.code }
         }))
-        // O jogo marcado entra no cartão de hoje e em Meus jogos.
+        // O jogo marcado entra no cartão de hoje e na Minha agenda.
         queryClient.invalidateQueries({
           queryKey: trpc.attendance.pathKey()
         })

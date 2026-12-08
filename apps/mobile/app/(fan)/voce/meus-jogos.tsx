@@ -58,7 +58,7 @@ import {
 import { trpc } from '@/lib/trpc'
 
 /*
- * "Meus jogos" (3e do design): onde o torcedor marcou "Vou assistir aqui".
+ * "Minha agenda" (3e do design): onde o torcedor marcou "Vou assistir aqui".
  * O próximo jogo vem grande, com o código do balcão (bar Elite); os outros
  * próximos, compactos; os que passaram, numa lista com o desfecho ou
  * "Avaliar". O código abre em tela cheia (3f), a avaliação no pós-jogo (3g).
@@ -166,7 +166,7 @@ export default function MyGames() {
           accessibilityRole="header"
           style={[styles.title, { color: palette.ink }]}
         >
-          MEUS JOGOS
+          MINHA AGENDA
         </Text>
 
         {mine.isPending ? (
@@ -327,7 +327,7 @@ const weekday = (iso: string) =>
   WEEKDAYS[new Date(Date.parse(iso) - 3 * 3600_000).getUTCDay()]
 
 /**
- * O vazio de Meus jogos (`eRes`), com os jogos desta semana perto: o
+ * O vazio de Minha agenda (`eRes`), com os jogos desta semana perto: o
  * próximo jogo de cada bar, dos que caem nos próximos 7 dias.
  */
 function WeekEmpty() {
@@ -376,7 +376,7 @@ function CoverEmpty() {
   )
   return (
     <View style={[styles.cover, { paddingTop: Math.max(insets.top, 40) }]}>
-      <Text style={styles.coverKicker}>MEUS JOGOS</Text>
+      <Text style={styles.coverKicker}>MINHA AGENDA</Text>
       <Title
         lines={[['Nenhum jogo'], ['marcado hoje']]}
         size={26}
@@ -422,7 +422,7 @@ function TodayNear() {
         Jogos hoje perto
       </Text>
       <Text style={[text(13), { color: palette.muted, marginTop: -6 }]}>
-        Marque um e ele aparece em Meus jogos.
+        Marque um e ele aparece na Minha agenda.
       </Text>
       {search.isPending ? (
         <Skeleton />
