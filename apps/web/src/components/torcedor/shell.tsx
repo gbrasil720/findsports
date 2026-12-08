@@ -18,11 +18,11 @@ import { useTRPC } from '@/utils/trpc'
 import {
   type Acao,
   AVISO_LINK,
-  CONFIRMAR,
   CONQUISTA_JULES,
   destinoContaNova,
   esquecerAcao,
   lerAcao,
+  perguntaConfirmar,
   semAcao,
   tomarAcaoPendente
 } from './acao'
@@ -167,7 +167,8 @@ function useAcoes(avisar: (texto: string) => void) {
           on: true,
           beforeMinutes: 180
         })
-        const lembrete = 'Lembrete salvo: 3 h antes do jogo, em Avisos no app.'
+        const lembrete =
+          'Lembrete salvo: 3 h antes de começar, em Avisos no app.'
         if (nova) return irPara(lembrete, destinoContaNova(acao))
         avisar(lembrete)
       } catch (error) {
@@ -199,7 +200,7 @@ const ICONE_CONFIRMAR: Record<Acao['tipo'], IconName> = {
 
 const ABAS: [Aba, string, IconName, string][] = [
   ['explorar', 'Bares', 'map', '/dashboard'],
-  ['meus-jogos', 'Meus jogos', 'ticket', '/dashboard/games'],
+  ['meus-jogos', 'Minha agenda', 'ticket', '/dashboard/games'],
   ['pra-voce', 'Pra você', 'sparkle', '/dashboard/pra-voce'],
   ['perfil', 'Você', 'you', '/dashboard/profile']
 ]
@@ -421,7 +422,7 @@ export function TorcedorShell({ aba, children, busca, onde, semAbas }: Props) {
                         to="/dashboard/games"
                         className={aba === 'meus-jogos' ? 'cur' : undefined}
                       >
-                        Meus jogos
+                        Minha agenda
                         {proximos ? (
                           <span className="n">{proximos}</span>
                         ) : null}
@@ -472,7 +473,7 @@ export function TorcedorShell({ aba, children, busca, onde, semAbas }: Props) {
                             Bares pra você
                           </MenuLink>
                           <MenuLink to="/dashboard/games" icone="ticket">
-                            Meus jogos
+                            Minha agenda
                           </MenuLink>
                           <MenuLink to="/dashboard/seus-bares" icone="heart">
                             Seus bares
@@ -553,7 +554,7 @@ export function TorcedorShell({ aba, children, busca, onde, semAbas }: Props) {
             esquecerAcao()
             if (acao) await concluir(acao, novaConta)
             else avisar('Você entrou.')
-            // O que a sessão nova liga (favoritos, Meus jogos) pode ter lido
+            // O que a sessão nova liga (favoritos, Minha agenda) pode ter lido
             // antes de a ação gravar: lê de novo o que está na tela.
             await queryClient.refetchQueries({ type: 'active' })
           }}
@@ -621,6 +622,7 @@ function CartaoConfirmar({
   }, [semAlvo, onResponder])
   if (acao.tipo !== 'app' && !alvo.data) return null
   const dados = alvo.data
+  const [pergunta, botao] = perguntaConfirmar(acao.tipo, dados?.sportSlug)
 
   return (
     <div
@@ -633,7 +635,7 @@ function CartaoConfirmar({
         <Ic n={ICONE_CONFIRMAR[acao.tipo]} s={22} />
       </span>
       <span className="tx">
-        <b id="cf-t">{CONFIRMAR[acao.tipo][0]}</b>
+        <b id="cf-t">{pergunta}</b>
         {dados ? (
           <span className="cf-alvo">
             <strong>{dados.title ?? dados.barName}</strong>
@@ -651,7 +653,7 @@ function CartaoConfirmar({
           type="button"
           onClick={() => onResponder(true)}
         >
-          {CONFIRMAR[acao.tipo][1]}
+          {botao}
         </button>
         <button
           className="btn sm gh2"

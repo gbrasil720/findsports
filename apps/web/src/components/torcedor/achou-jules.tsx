@@ -67,7 +67,7 @@ export function AchouJules() {
         <p>
           {naLista
             ? `Avisamos ${email} no dia em que o app sair. Lá eu vou responder de verdade.`
-            : 'Sou a IA da Onside. Aqui eu só apareço; quando o app chegar, eu vou responder de verdade e achar o bar do seu jogo.'}
+            : 'Sou a IA da Onside. Aqui eu só apareço; quando o app chegar, eu vou responder de verdade e achar o bar pra você assistir.'}
         </p>
         {erro ? (
           <p className="achou-jules-erro" role="alert">

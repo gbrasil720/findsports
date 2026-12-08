@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 /*
  * "Ver sem login, agir com login" (dono, 05/11/2026): a ação que pediu login
  * viaja como `?acao=<tipo>.<id>` pelo cadastro, pela confirmação do e-mail,
@@ -102,12 +103,21 @@ export function tomarAcaoPendente(acao: Acao, agora = Date.now()): boolean {
 export const AVISO_LINK =
   'Este link pede para fazer isso na sua conta. Se não foi você quem pediu, é só ignorar.'
 
-/** A pergunta do cartão de confirmação, quando a ação não foi guardada aqui. */
-export const CONFIRMAR: Record<Acao['tipo'], [string, string]> = {
-  vou: ['Marcar presença neste jogo?', 'Marcar presença'],
-  fav: ['Salvar este bar em Seus bares?', 'Salvar bar'],
-  lembrar: ['Lembrar 3 h antes deste jogo?', 'Lembrar'],
-  app: ['Entrar na lista do app?', 'Me avise']
+/**
+ * A pergunta do cartão de confirmação, quando a ação não foi guardada aqui,
+ * com o nome do evento pelo esporte ("nesta corrida").
+ */
+export function perguntaConfirmar(
+  tipo: Acao['tipo'],
+  sport?: string | null
+): [string, string] {
+  const w = eventWords(sport)
+  if (tipo === 'vou')
+    return [`Marcar presença ${w.inThis} ${w.one}?`, 'Marcar presença']
+  if (tipo === 'lembrar')
+    return [`Lembrar 3 h antes ${w.ofThis} ${w.one}?`, 'Lembrar']
+  if (tipo === 'fav') return ['Salvar este bar em Seus bares?', 'Salvar bar']
+  return ['Entrar na lista do app?', 'Me avise']
 }
 
 /** O endereço `href` (caminho + query) com a ação na query. */

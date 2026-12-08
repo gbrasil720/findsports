@@ -55,7 +55,7 @@ export const ERROS: Record<TipoErro, Erro> = {
     quente: false,
     titulo: 'Intervalo técnico.',
     texto:
-      'Estamos ajustando o time. Volta já, e seus jogos e códigos continuam guardados.',
+      'Estamos ajustando o time. Volta já, e sua agenda e seus códigos continuam guardados.',
     estado: 'awaiting'
   },
   '429': {
@@ -135,7 +135,7 @@ export function PaginaErro({
           <div className="erro-acoes">
             {tipo === '404' ? (
               <Link to="/dashboard" className="erro-p">
-                Ver jogos de hoje
+                Ver o que passa hoje
               </Link>
             ) : tipo === '403' ? (
               onOutraConta ? (

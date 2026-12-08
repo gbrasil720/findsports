@@ -22,7 +22,7 @@ const PANEL: AuthPanel = {
     </>
   ),
   items: [
-    'Vocês veem quem vai a cada jogo',
+    'Vocês veem quem vai assistir em cada bar',
     'Chame o amigo para o mesmo bar',
     'Ranking do mês entre amigos'
   ]

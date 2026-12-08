@@ -54,7 +54,7 @@ export function buildWhatsAppMessage(
     return `Oi! Vi no Onside que vocês vão passar ${partes.join(' ')}. Têm mesa?`
   }
 
-  return 'Oi! Vi vocês no Onside. Qual jogo vai passar aí?'
+  return 'Oi! Vi vocês no Onside. O que vai passar aí hoje?'
 }
 
 /**

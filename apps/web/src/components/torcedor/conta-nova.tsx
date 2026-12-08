@@ -26,17 +26,17 @@ import { useTorcedor } from './shell'
 export const CONTA_NOVA: Record<Novo, [string, string]> = {
   vou: [
     'Conta criada e presença marcada',
-    'Seu código está aqui e em Meus jogos.'
+    'Seu código está aqui e na Minha agenda.'
   ],
   vouc: [
     'Conta criada e presença marcada',
-    'Quando chegar ao bar, faça check-in em Meus jogos.'
+    'Quando chegar ao bar, faça check-in na Minha agenda.'
   ],
   fav: [
     'Conta criada e bar salvo',
-    'Ele está em Seus bares, com a semana de jogos.'
+    'Ele está em Seus bares, com a semana dele.'
   ],
-  lembrar: ['Conta criada e lembrete marcado', 'Avisamos 3 h antes do jogo.']
+  lembrar: ['Conta criada e lembrete marcado', 'Avisamos 3 h antes de começar.']
 }
 
 /** Conta de antes (mais de um dia) sem onboarding: o mesmo card, sem "Conta criada". */
