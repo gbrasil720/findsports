@@ -17,7 +17,7 @@ import {
 } from '@/lib/pwa'
 
 /**
- * Convite para instalar o Onside na tela inicial (WEB-72).
+ * Convite para instalar a Onside na tela inicial (WEB-72).
  *
  * Enquanto não existe app nativo, o PWA **é** o app — então o convite não pode
  * ficar escondido atrás do menu do navegador. O Chrome guarda o
@@ -122,7 +122,7 @@ export function InstallAppCard({
   return (
     <section aria-labelledby="convite-instalacao" className="pn-card pn-inst">
       <div className="pn-chd">
-        <h3 id="convite-instalacao">Deixe o Onside a um toque</h3>
+        <h3 id="convite-instalacao">Deixe a Onside a um toque</h3>
         <button
           type="button"
           onClick={dispensar}
@@ -134,7 +134,7 @@ export function InstallAppCard({
       </div>
 
       <p>
-        O app nativo ainda não saiu. Até lá, dá para pôr o ícone do Onside na
+        O app nativo ainda não saiu. Até lá, dá para pôr o ícone da Onside na
         tela inicial e abrir direto — sem digitar endereço com o jogo prestes a
         começar.
       </p>
@@ -146,7 +146,7 @@ export function InstallAppCard({
           className="pn-btn pn-acid pn-sm"
         >
           <Download size={14} color="currentColor" aria-hidden="true" />
-          Instalar o Onside
+          Instalar a Onside
         </button>
       ) : (
         <p className="pn-inst-ios">

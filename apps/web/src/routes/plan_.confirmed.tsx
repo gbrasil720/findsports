@@ -35,7 +35,7 @@ export const Route = createFileRoute('/plan_/confirmed')({
       { title: 'Comprovante de assinatura — Onside' },
       {
         name: 'description',
-        content: 'Comprovante da assinatura do seu bar no Onside.'
+        content: 'Comprovante da assinatura do seu bar na Onside.'
       },
       { name: 'robots', content: 'noindex' },
       ...PWA_META
