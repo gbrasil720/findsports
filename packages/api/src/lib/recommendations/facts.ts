@@ -28,6 +28,8 @@ export type RecommendationFacts = {
   ratedPositive: boolean
   /** O esporte seu que o bar passa ("futebol"). */
   sport: string | null
+  /** O slug desse esporte ("formula-1"); `null` em rodada gravada antes dele. */
+  sportSlug: string | null
   /** Um time que você viu e que joga num jogo marcado do bar. */
   team: string | null
   /** Características do bar em comum com os que você mais curte. */
@@ -37,7 +39,7 @@ export type RecommendationFacts = {
   /** A nota pública, só quando a plataforma a mostra (piso e app_config). */
   rating: { percentage: number; total: number } | null
   /** Os esportes que o bar costuma passar ("futebol e F1"), com o id. */
-  usualSports: { id: string; name: string }[]
+  usualSports: { id: string; name: string; slug: string | null }[]
 }
 
 type BarRow = {
@@ -45,7 +47,7 @@ type BarRow = {
   team: string | null
   rating_count: number | string
   rating_positive: number | string
-  usual_sports: { id: string; name: string }[] | null
+  usual_sports: { id: string; name: string; slug: string }[] | null
 }
 
 type SignatureRow = {
@@ -102,15 +104,17 @@ export async function loadRecommendationFacts(input: {
           LIMIT 1
         ) AS team,
         (
-          SELECT json_agg(json_build_object('id', usual.id, 'name', usual.name))
+          SELECT json_agg(json_build_object(
+            'id', usual.id, 'name', usual.name, 'slug', usual.slug
+          ))
           FROM (
-            SELECT s.id, s.name
+            SELECT s.id, s.name, s.slug
             FROM event e
             JOIN sport s ON s.id = e.sport_id
             WHERE e.bar_id = b.id
               AND e.published_at IS NOT NULL
               AND e.starts_at >= ${utcNowSql(input.now)} - INTERVAL '120 days'
-            GROUP BY s.id, s.name
+            GROUP BY s.id, s.name, s.slug
             ORDER BY COUNT(*) DESC, s.name
             LIMIT 2
           ) usual
@@ -189,6 +193,7 @@ export async function loadRecommendationFacts(input: {
           (action) => action.kind === 'positive_rating'
         ),
         sport: item.bar.matchedSportName,
+        sportSlug: item.bar.matchedSportSlug,
         team: row?.team ?? null,
         shared: item.bar.amenities.filter((id) => signatureAmenities.has(id)),
         references,

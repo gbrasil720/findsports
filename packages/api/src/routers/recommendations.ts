@@ -449,7 +449,7 @@ export const recommendationsRouter = router({
           e.participant_free_text,
           ${participantNames(sql`e.id`)} AS participants,
           b.id AS bar_id, b.name AS bar_name,
-          s.name AS sport_name, t.name AS team_name
+          s.name AS sport_name, s.slug AS sport_slug, t.name AS team_name
         FROM bar_game_alert a
         JOIN bar b ON b.id = a.bar_id AND b.is_active
         JOIN event e ON e.bar_id = a.bar_id AND e.created_at >= a.created_at
@@ -472,10 +472,12 @@ export const recommendationsRouter = router({
           e.id AS event_id, e.starts_at, e.championship, e.participant_free_text,
           ${participantNames(sql`e.id`)} AS participants,
           b.id AS bar_id, b.name AS bar_name,
+          s.slug AS sport_slug,
           r.remind_before_minutes
         FROM game_reminder r
         JOIN event e ON e.id = r.event_id
         JOIN bar b ON b.id = e.bar_id AND b.is_active
+        JOIN sport s ON s.id = e.sport_id
         WHERE r.user_id = ${userId}
           AND e.published_at IS NOT NULL
           AND ${eventNotEndedSql('e', now)}
@@ -491,6 +493,7 @@ export const recommendationsRouter = router({
       bar_id: string
       bar_name: string
       sport_name?: string
+      sport_slug: string | null
       team_name?: string | null
       remind_before_minutes?: number | null
     }
@@ -501,7 +504,8 @@ export const recommendationsRouter = router({
       participantFreeText: row.participant_free_text,
       participants: row.participants,
       barId: row.bar_id,
-      barName: row.bar_name
+      barName: row.bar_name,
+      sportSlug: row.sport_slug
     })
     return {
       alerts: (alerts.rows as Row[]).map((row) => ({

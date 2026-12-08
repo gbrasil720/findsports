@@ -37,6 +37,7 @@ function candidate(
     recentTeamMatch: false,
     hasUpcomingEvent: false,
     matchedSportName: null,
+    matchedSportSlug: null,
     amenitySimilarity: 0,
     screenSimilarity: 0,
     neighborhoodSimilarity: 0,
