@@ -58,7 +58,8 @@ const PROBLEM_TITLE = [
 
 /**
  * `key` e `bars` só nos jogos de hoje: a chave é a da régua do Explorar
- * (`<startsAt>|<título>`, `?jogo=`) e `bars` é em quantos bares ele passa.
+ * (`<startsAt>|<chave do jogo>`, o `?jogo=`) e `bars` é em quantos bares
+ * ele passa.
  */
 type Game = {
   title: string
@@ -166,7 +167,7 @@ function useTodayGames(): Game[] {
           title: g.title,
           time: brasiliaTime.format(start),
           live: now >= start.getTime(),
-          key: `${g.startsAt}|${g.title}`,
+          key: g.key,
           bars: g.bars,
           sportSlug: g.sportSlug
         }

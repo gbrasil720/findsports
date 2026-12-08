@@ -400,6 +400,7 @@ export const pubsRouter = router({
   todayGames: publicProcedure.query(async () => {
     const games = await db.execute<{
       title: string
+      match_key: string
       starts_at: string
       sport_slug: string | null
       bars: number
@@ -440,7 +441,7 @@ export const pubsRouter = router({
         ) votes
         ORDER BY match_key, starts_at, sport_slug, n DESC, title COLLATE "C"
       )
-      SELECT t.title, g.starts_at, g.sport_slug,
+      SELECT t.title, g.match_key, g.starts_at, g.sport_slug,
         count(DISTINCT g.bar_id)::int AS bars, bool_or(g.live) AS live
       FROM g
       JOIN titled t USING (match_key, starts_at, sport_slug)
@@ -451,6 +452,8 @@ export const pubsRouter = router({
     `)
     return games.rows.map((game) => ({
       title: game.title,
+      // A mesma chave da régua (`gameBoard`): o `?jogo=` do Explorar.
+      key: `${utcIso(game.starts_at)}|${game.match_key}`,
       startsAt: utcIso(game.starts_at),
       sportSlug: game.sport_slug,
       bars: Number(game.bars),

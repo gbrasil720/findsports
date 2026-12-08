@@ -1,5 +1,6 @@
 import { expect, test } from 'bun:test'
 import { inArray } from '@findsports_oficial/db'
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { user } from '@findsports_oficial/db/schema/auth'
 import {
   bar,
@@ -147,6 +148,19 @@ integrationTest(
         [`Mandante ${mark} × Visitante ${mark}`]: 2,
         [`Treino livre ${mark}`]: 1
       })
+      // A chave é a da régua do Explorar: o link da landing abre o jogo certo.
+      const board = await caller.pubs.gameBoard({
+        lat: -27.5,
+        lng: -47.25,
+        radiusKm: 1,
+        day: brasiliaDay(now)
+      })
+      expect(games.map((game) => game.key).sort()).toEqual(
+        board.games
+          .filter((game) => game.title.includes(mark))
+          .map((game) => game.key)
+          .sort()
+      )
     } finally {
       await db.delete(user).where(
         inArray(
