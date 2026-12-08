@@ -1,4 +1,5 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { eventCount, eventWords } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery } from '@tanstack/react-query'
 import type { inferRouterOutputs } from '@trpc/server'
@@ -35,6 +36,7 @@ import { formatKm, formatTime, isLive } from '@/lib/explore'
 import { MAP_STYLE } from '@/lib/map-style'
 import { trpc } from '@/lib/trpc'
 import {
+  dayKey,
   dayMonth,
   type MemoryBar,
   monthGrids,
@@ -88,7 +90,7 @@ export function MonthsCard({
   selected,
   cell
 }: {
-  visits: { startsAt: string | Date }[]
+  visits: { startsAt: string | Date; sportSlug?: string | null }[]
   now: number
   /** O dia selecionado ("2026-10-04"). */
   selected: string | null
@@ -116,7 +118,11 @@ export function MonthsCard({
                     {month.label}
                   </Text>
                   <Text style={[styles.monthCount, { color: palette.muted }]}>
-                    {month.count} {month.count === 1 ? 'jogo' : 'jogos'}
+                    {eventCount(
+                      visits
+                        .filter((v) => dayKey(v.startsAt).startsWith(month.key))
+                        .map((v) => v.sportSlug)
+                    )}
                   </Text>
                 </View>
                 <View style={styles.week}>
@@ -438,8 +444,8 @@ export function BarMemory({
               <Text
                 style={[styles.nextWhen, { color: palette.dark ? LIVE : ACID }]}
               >
-                PRÓXIMO JOGO ·{' '}
-                {isLive(next, now) ? 'AO VIVO' : nextWhen(next.startsAt, now)}
+                {`${eventWords(next.sport?.slug).next} ${eventWords(next.sport?.slug).one}`.toUpperCase()}{' '}
+                · {isLive(next, now) ? 'AO VIVO' : nextWhen(next.startsAt, now)}
               </Text>
               <Text
                 style={[
@@ -539,8 +545,8 @@ export function LastBar({
       {today && next ? (
         <Text style={[text(13), { color: '#d6d3cb' }]}>
           {isLive(next, now)
-            ? 'Tem jogo lá agora.'
-            : `Hoje tem jogo lá às ${formatTime(next.startsAt)}.`}
+            ? `Tem ${eventWords(next.sport?.slug).one} lá agora.`
+            : `Hoje tem ${eventWords(next.sport?.slug).one} lá às ${formatTime(next.startsAt)}.`}
         </Text>
       ) : null}
       {visit.barActive ? (

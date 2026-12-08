@@ -94,6 +94,7 @@ export function dayMonth(date: string | Date) {
 type Game = {
   startsAt: string | Date
   endsAt: string | Date | null
+  sport?: { slug: string } | null
 }
 
 type Saved = {
@@ -154,7 +155,11 @@ export function savedWeek<S extends Saved>(saved: S[], now: number) {
   const idle = saved
     .filter((s) => !busy.has(s.barId))
     .sort((a, b) => a.bar.name.localeCompare(b.bar.name, 'pt-BR'))
-  return { days, groups, idle, today: days.find((d) => d.today)?.count ?? 0 }
+  // Os esportes de hoje, para "Hoje tem 2 corridas".
+  const todaySports = games
+    .filter(({ game }) => dayKey(game.startsAt) === today)
+    .map(({ game }) => game.sport?.slug ?? null)
+  return { days, groups, idle, today: todaySports.length, todaySports }
 }
 
 /** A coluna da hora no jogo dos salvos: "AGORA", ou "21:30" e "HOJE"/"SÁB 18". */

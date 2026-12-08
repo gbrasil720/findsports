@@ -1,4 +1,5 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { eventCount } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery } from '@tanstack/react-query'
 import type { inferRouterOutputs } from '@trpc/server'
@@ -1007,7 +1008,7 @@ function Visits({
           <>
             <Header
               label="Onde você foi"
-              count={`${new Set(all.map((v) => v.barId)).size} bares · ${all.length} ${all.length === 1 ? 'jogo' : 'jogos'}`}
+              count={`${new Set(all.map((v) => v.barId)).size} bares · ${eventCount(all.map((v) => v.sportSlug))}`}
             />
             {!rows.length && searching ? <NoMatch /> : null}
             {cards.map((line) => (
@@ -1080,7 +1081,7 @@ function Visits({
             ) : (
               <Header
                 label={group.label}
-                count={`${group.rows.length} ${group.rows.length === 1 ? 'jogo' : 'jogos'}`}
+                count={eventCount(group.rows.map((v) => v.sportSlug))}
               />
             )}
             {group.rows.map((visit, i) => {
@@ -1211,7 +1212,7 @@ function Saved({
       </Card>
       <Text style={[text(12.5), styles.caption, { color: palette.muted }]}>
         {week.groups.length
-          ? `Jogos nos seus salvos esta semana.${week.today ? ` Hoje tem ${week.today}.` : ''}`
+          ? `Nos seus salvos esta semana.${week.today ? ` Hoje tem ${eventCount(week.todaySports)}.` : ''}`
           : 'Nada nos seus salvos esta semana.'}
       </Text>
 
@@ -1227,7 +1228,9 @@ function Saved({
             <View key={group.key}>
               <Header
                 label={group.label}
-                count={`${group.games.length} ${group.games.length === 1 ? 'jogo' : 'jogos'}`}
+                count={eventCount(
+                  group.games.map(({ game }) => game.sport?.slug)
+                )}
               />
               {group.games.map(({ saved: s, game }, i) => {
                 const when = gameWhen(game, now)

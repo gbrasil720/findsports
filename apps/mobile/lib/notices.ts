@@ -34,6 +34,7 @@ export type Notice =
       title: string
       bars: number
       sides: [string, string] | null
+      sport: string | null
     }
   | { id: string; kind: 'medal'; at: string; medalId: string }
   | { id: string; kind: 'friend-request'; at: string; person: FriendNotice }
@@ -50,6 +51,7 @@ export type Notice =
       barName: string
       title: string
       startsAt: string
+      sport: string | null
     }
   | {
       id: string
@@ -70,6 +72,7 @@ type BarGame = {
   championship: string
   participants: string[]
   participantFreeText: string | null
+  sportSlug?: string | null
 }
 
 /** Uma pessoa de `friends.notices`. */
@@ -199,7 +202,8 @@ export function buildNotices(
       at: entry.at,
       title: matchName(entry.game),
       bars: entry.bars,
-      sides: input.sides(entry.game)
+      sides: input.sides(entry.game),
+      sport: entry.game.sport?.slug ?? null
     })
   for (const person of input.friends?.requests ?? [])
     notices.push({
@@ -234,7 +238,8 @@ export function buildNotices(
       barId: game.barId,
       barName: game.barName,
       title: gameTitle(game),
-      startsAt: game.startsAt
+      startsAt: game.startsAt,
+      sport: game.sportSlug ?? null
     })
   // O lembrete aparece no dia do jogo, ou só a partir de N minutos antes
   // quando foi pedido assim (o "3 h antes" da busca com IA).
