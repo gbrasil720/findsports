@@ -46,6 +46,12 @@ import {
   stopRun,
   wasStopped
 } from '../lib/ai/run'
+import {
+  readTasteHistory,
+  type Tastes,
+  tastesContext,
+  tastesLine
+} from '../lib/ai/tastes'
 import { getAppConfig } from '../lib/app-config'
 import { setAttendance } from '../lib/attendance'
 import { createFriendCall } from '../lib/friend-calls'
@@ -138,17 +144,22 @@ type FanContext = Context & {
   session: NonNullable<Context['session']>
 }
 
-/** "Meus gostos": esportes, times e raio do perfil, como dado para o modelo. */
-async function readTastes(ctx: FanContext) {
+/**
+ * "Meus gostos": esportes, times e raio do perfil, e o que a pessoa já fez
+ * na Onside (`lib/ai/tastes.ts`), como dado para o modelo.
+ */
+async function readTastes(ctx: FanContext, now: Date): Promise<Tastes> {
   const caller = contextCaller(ctx)
-  const [sports, teams] = await Promise.all([
+  const [sports, teams, history] = await Promise.all([
     caller.getMyPreferences(),
-    caller.getMyTeams()
+    caller.getMyTeams(),
+    readTasteHistory(ctx.session.user.id, now)
   ])
   return {
     sports: sports.map((s) => s.sport.name),
     teams: teams.map((t) => t.name),
-    radiusKm: ctx.session.user.searchRadiusKm ?? null
+    radiusKm: ctx.session.user.searchRadiusKm ?? null,
+    ...history
   }
 }
 
@@ -233,7 +244,7 @@ async function talk(
       OVERRIDE_VARIANTS.chat
     ) ?? 'a'
   const models = chatModels(variant)
-  const tastes = input.useTastes ? await readTastes(ctx) : null
+  const tastes = input.useTastes ? await readTastes(ctx, now) : null
   const radiusKm = input.radiusKm ?? tastes?.radiusKm ?? 3
   const state: ToolState = {
     bars: new Map(),
@@ -251,9 +262,9 @@ async function talk(
     userId,
     day: input.day,
     placeLabel: input.placeLabel,
-    emit
+    emit,
+    tastes
   }
-  const quote = (list: string[]) => list.map((v) => `«${v}»`).join(', ')
   const context = [
     PROPOSAL_RULE,
     ...(input.placeLabel
@@ -267,11 +278,7 @@ async function talk(
           `O torcedor escolheu o dia ${input.day === 'today' ? 'hoje' : 'amanhã'} (${dateOf(input.day, now)}): use essa data na busca, a menos que ele peça outro dia.`
         ]
       : []),
-    ...(tastes && (tastes.sports.length || tastes.teams.length)
-      ? [
-          `Gostos do torcedor (use quando o pedido não disser outra coisa): esportes ${quote(tastes.sports) || 'nenhum'}; times ${quote(tastes.teams) || 'nenhum'}.`
-        ]
-      : [])
+    ...(tastes ? [tastesContext(tastes)].filter((l) => l !== null) : [])
   ]
 
   const outcome = await runAi(
@@ -352,6 +359,22 @@ async function talk(
       why: state.opened.has(b.id) ? 'Página do bar · agenda' : 'Agenda do bar'
     })),
     suggestions: reply.suggestions,
+    ...(tastes
+      ? {
+          tastes:
+            tastesLine(
+              tastes,
+              reply.bars.map((b) => ({
+                id: b.id,
+                name: b.name,
+                amenities: b.amenities,
+                gameTitle: b.nextEvent ? gameTitle(b.nextEvent) : null
+              })),
+              state.dismissedOut ?? [],
+              input.message
+            ) ?? undefined
+        }
+      : {}),
     remainingToday: result.allowance.remainingToday - 1
   })
 }
