@@ -31,7 +31,6 @@
       "!apps/web/public/landing/v3/medalha.html",
       "!docs/design",
       "!.impeccable",
-      "!apps/web/scripts/landing-posters",
       "!apps/web/src/data/municipios.json",
       "!packages/api/src/data/municipios-centros.json",
       "!packages/db/src/catalog/data/*.json",

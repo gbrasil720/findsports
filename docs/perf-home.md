@@ -2,17 +2,12 @@
 
 ## O que pesa no LCP
 
-No celular o LCP da home é o pôster do hero em retrato
-(`public/landing/hero-mapa-retrato*.webp`) ou, quando a Anton chega depois
-dele, o `h1`. Os dois dependem do que disputa banda no começo da carga: CSS,
-o JavaScript de entrada, as fontes pré-carregadas e o próprio pôster.
+No celular o LCP da home é o telão de LED do hero (`landing/v3`) ou, quando
+a Anton chega depois dele, o `h1`. Os dois dependem do que disputa banda no
+começo da carga: CSS, o JavaScript de entrada e as fontes pré-carregadas.
 
 Regras que valem para não perder o que foi ganho:
 
-- **Pôster com `srcset`.** O `<source>` em retrato tem 600, 750, 900 e
-  1170 px, com `sizes="100vw"`. Regere tudo pelo
-  `scripts/render-landing-posters.ts`, que grava as larguras menores e o
-  `srcSet` no `hero-posters.json`; não suba só a imagem grande.
 - **Wordmark por densidade.** `OnsideBrand` serve
   `onside-wordmark-paper-{32,64,96}.png` (1x, 2x, 3x). O
   `onside-wordmark-paper.png` cheio fica para o `src`; os e-mails usam `onside-wordmark-ink.png`.
