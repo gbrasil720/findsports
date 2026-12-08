@@ -37,11 +37,11 @@ const PANEL: AuthPanel = {
   cards: [
     [
       'A grade de hoje continua aberta',
-      'Os jogos e os bares estão aí, mesmo sem entrar na conta.'
+      'O que passa e os bares estão aí, mesmo sem entrar na conta.'
     ],
     [
       'Nada se perde',
-      'Jogos marcados, medalhas e avaliações continuam na sua conta.'
+      'Sua agenda, medalhas e avaliações continuam na sua conta.'
     ]
   ]
 }
