@@ -36,20 +36,20 @@
   font-size: clamp(54px, 6.5vw, 106px);
   line-height: 1;
 }
-.lp3 .cta-lead {
-  margin: 30px 0 0;
-  max-width: 44ch;
-  font: 600 16px / 1.45 var(--body);
-  color: var(--paper);
+.lp3 .hero-cta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 34px;
 }
-.lp3 .cta-lead svg {
-  display: inline-block;
-  vertical-align: -3px;
-  color: var(--acid);
-  transform: rotate(90deg);
+/* O telão passa por trás no celular: o vazado leva o fundo do hero. */
+.lp3 .hero-cta .btn-ghost {
+  background: var(--ink);
 }
-.lp3 .search {
-  margin-top: 16px;
+.lp3 .hero-fine {
+  margin: 16px 0 0;
+  font: 500 13.5px / 1.4 var(--mono);
+  color: var(--muted-ink);
 }
 .lp3 .ticker .it.bn {
   color: var(--paper);
@@ -587,7 +587,6 @@
     padding-bottom: 64px;
   }
   .lp3 .hero-phone,
-  .lp3 .hero .trigger,
   .lp3 .final .trigger {
     display: none;
   }
