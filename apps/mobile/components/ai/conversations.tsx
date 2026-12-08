@@ -11,6 +11,7 @@ import {
 } from '@/lib/ai-chat'
 import { Round, RoundButton } from './header'
 import { AiIcon } from './icons'
+import { MascotStill } from './mascot'
 import type { AiPalette } from './theme'
 
 /*
@@ -28,6 +29,7 @@ export function Conversations({
   onNew,
   onBack,
   onDelete,
+  onClose,
   inSheet
 }: {
   recents: Recent[]
@@ -46,6 +48,8 @@ export function Conversations({
   onBack?: () => void
   /** Segurar a conversa oferece apagar (a folha do celular). */
   onDelete?: (recent: Recent) => void
+  /** Na folha do celular: o X à direita, para fechar sem arrastar (TestFlight 13). */
+  onClose?: () => void
   /** Na folha do celular (TestFlight 13): sem a borda da coluna. */
   inSheet?: boolean
 }) {
@@ -93,18 +97,59 @@ export function Conversations({
               <AiIcon name="plus" size={17} color={palette.ink} />
             </Round>
           </Pressable>
+          {onClose ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Fechar"
+              hitSlop={6}
+              onPress={onClose}
+            >
+              <Round palette={palette}>
+                <Icon name="close" size={17} color={palette.ink} />
+              </Round>
+            </Pressable>
+          ) : null}
         </View>
-        <Glass tone={palette.dark ? 'dark' : 'light'} style={styles.search}>
-          <Icon name="search" size={16} color={palette.muted} />
-          <TextInput
-            value={query}
-            onChangeText={setQuery}
-            placeholder="Buscar em conversas"
-            placeholderTextColor={palette.muted}
-            returnKeyType="search"
-            style={[text(14), styles.input, { color: palette.ink }]}
-          />
-        </Glass>
+        {recents.length ? (
+          <Glass tone={palette.dark ? 'dark' : 'light'} style={styles.search}>
+            <Icon name="search" size={16} color={palette.muted} />
+            <TextInput
+              value={query}
+              onChangeText={setQuery}
+              placeholder="Buscar em conversas"
+              placeholderTextColor={palette.muted}
+              returnKeyType="search"
+              style={[text(14), styles.input, { color: palette.ink }]}
+            />
+          </Glass>
+        ) : null}
+        {shown.length ? null : (
+          <View style={styles.empty}>
+            {recents.length ? null : (
+              <MascotStill size={64} ink={!palette.dark} />
+            )}
+            <Text
+              style={[
+                text(17, 'Bold', 1.3),
+                { color: palette.ink, textAlign: 'center' }
+              ]}
+            >
+              {recents.length
+                ? `Nada com «${query.trim()}»`
+                : 'Nenhuma conversa ainda'}
+            </Text>
+            <Text
+              style={[
+                text(14, 'Regular', 1.45),
+                { color: palette.muted, textAlign: 'center' }
+              ]}
+            >
+              {recents.length
+                ? 'A busca olha o título de cada conversa.'
+                : 'O que você perguntar ao Jules fica aqui, só neste celular, para retomar depois.'}
+            </Text>
+          </View>
+        )}
         <View style={{ gap: 4 }}>
           {shown.map((r) => {
             const on = r.id === current
@@ -184,6 +229,12 @@ const styles = StyleSheet.create({
   column: { height: '100%', borderRightWidth: 1 },
   body: { paddingHorizontal: 14, paddingBottom: 24, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  empty: {
+    alignItems: 'center',
+    gap: 8,
+    paddingTop: 72,
+    paddingHorizontal: 24
+  },
   // Anton 28 do design, sem `lineHeight` (corta no iOS): margem negativa.
   title: {
     fontFamily: 'Anton',

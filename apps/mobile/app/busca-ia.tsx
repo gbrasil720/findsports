@@ -1087,6 +1087,7 @@ export default function AiSearch() {
           palette={palette}
           top={22}
           inSheet
+          onClose={() => setHistory(false)}
           onOpen={(r) => {
             setHistory(false)
             reopen(r)
