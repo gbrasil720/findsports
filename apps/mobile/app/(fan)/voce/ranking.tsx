@@ -1,4 +1,5 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import type { inferRouterOutputs } from '@trpc/server'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
@@ -25,10 +26,18 @@ import {
 } from '@/components/city-ranking'
 import { FriendPage } from '@/components/friend-page'
 import { Avatar, personLine } from '@/components/friends'
+import { LineList } from '@/components/game-line'
 import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { haptic, SWAP, usePressScale } from '@/components/motion'
-import { CityRace, FriendsRace, PrizeCard } from '@/components/ranking-race'
+import {
+  AlonePodium,
+  CityPick,
+  CityRace,
+  FriendsRace,
+  MetricPills,
+  PrizeCard
+} from '@/components/ranking-race'
 import { Segmented } from '@/components/segmented'
 import { useSoon } from '@/components/soon'
 import { Skeleton } from '@/components/states'
@@ -36,7 +45,6 @@ import { useTabBarSpace } from '@/components/tab-bar'
 import { type Palette, usePalette } from '@/components/theme'
 import {
   ACID,
-  BlockButton,
   ErrorState,
   GlassRound,
   Icon,
@@ -97,6 +105,8 @@ export default function Ranking() {
     placeholderData: keepPreviousData
   })
   const alone = board.data ? board.data.rows.length < 2 : false
+  const me = board.data?.rows.find((row) => row.me) ?? board.data?.rows[0]
+  const month = board.data?.month ?? brasiliaDay(new Date()).slice(0, 7)
   const layout = useLayout()
   const nav = useNavInsets()
   // Fora do celular a cidade aparece junto com os amigos.
@@ -579,20 +589,19 @@ export default function Ranking() {
               />
             ) : head && !head.listed ? (
               <OffGlobal data={head} />
+            ) : head?.listed ? (
+              <CityRace data={head} onAll={() => router.push(CITY)} />
+            ) : head === null ? (
+              // Sem cidade no perfil (TestFlight 12, 5A): o placar apagado.
+              <CityPick month={month} onPick={() => router.push('/cidade')} />
             ) : (
-              <>
-                {head?.listed ? (
-                  <CityRace data={head} onAll={() => router.push(CITY)} />
-                ) : (
-                  // Sem cidade no perfil, o toque leva a escolher uma.
-                  <CityRow
-                    data={where}
-                    pending={false}
-                    lead="Você está em"
-                    onPress={() => router.push('/cidade')}
-                  />
-                )}
-              </>
+              // Sem cidade no perfil, o toque leva a escolher uma.
+              <CityRow
+                data={where}
+                pending={false}
+                lead="Você está em"
+                onPress={() => router.push('/cidade')}
+              />
             )}
           </Animated.View>
         ) : board.isPending ? (
@@ -606,31 +615,16 @@ export default function Ranking() {
           />
         ) : alone ? (
           <Animated.View style={styles.stack}>
-            <EmptyPodium me={board.data.rows[0]} />
-            <View style={{ gap: 8, marginTop: 4 }}>
-              <Title
-                lines={[['Sozinho no pódio'], ['', 'não tem graça.']]}
-                size={32}
-                color={palette.ink}
-                accentColor={palette.hot}
+            {/* Sozinho no pódio (TestFlight 12, 6A): o placar com você em 1º. */}
+            {me ? (
+              <AlonePodium
+                me={me}
+                month={board.data.month}
+                metric={board.data.metric as Metric}
+                onAdd={() => router.push('/voce/amigos')}
               />
-              <Text
-                style={[text(15, 'Regular', 1.45), { color: palette.muted }]}
-              >
-                Adicione amigos para ver quem vai a mais bares no mês. O ranking
-                fecha todo dia 1º.
-              </Text>
-            </View>
-            <BlockButton
-              label="Adicionar amigos"
-              leading="userplus"
-              leadingAccent={INK}
-              onPress={() => router.push('/voce/amigos')}
-            />
-            <OutlineButton
-              label="Tenho um código de comunidade"
-              onPress={() => soon.show('As comunidades chegam em breve')}
-            />
+            ) : null}
+            <MetricPills metric={metric} onMetric={setMetric} />
             {where !== undefined || city.isPending ? (
               <CityRow
                 data={where}
@@ -1054,33 +1048,6 @@ function Ghost({ height }: { height: number }) {
   )
 }
 
-/** Sozinho no pódio (11e): você no meio, em 1º, e dois lugares vazios. */
-function EmptyPodium({ me }: { me: Row | undefined }) {
-  return (
-    <View style={[styles.podium, { paddingHorizontal: 18, paddingTop: 18 }]}>
-      <Ghost height={56} />
-      <View style={[styles.column, styles.columnInner, { gap: 8 }]}>
-        <View style={styles.meRing}>
-          <Avatar
-            id={me?.id ?? 'me'}
-            name={me?.name ?? ''}
-            image={me?.image}
-            me
-            size={60}
-          />
-        </View>
-        <View style={{ alignSelf: 'stretch' }}>
-          <View style={[styles.edge, { backgroundColor: INK }]} />
-          <View style={[styles.block, { height: 88, backgroundColor: ACID }]}>
-            <Text style={[styles.place, { color: INK }]}>1</Text>
-          </View>
-        </View>
-      </View>
-      <Ghost height={40} />
-    </View>
-  )
-}
-
 function ListRow({
   row,
   first,
@@ -1198,12 +1165,12 @@ function CityRow({
   const palette = usePalette()
   if (pending) return null
   return (
-    <Card soft>
+    <LineList>
       <Pressable
         accessibilityRole={onPress ? 'button' : 'text'}
         disabled={!onPress}
         onPress={onPress}
-        style={({ pressed }) => [styles.rule, pressed && { opacity: 0.7 }]}
+        style={({ pressed }) => [styles.cityRule, pressed && { opacity: 0.7 }]}
       >
         <Icon name="ranking" size={24} color={palette.ink} />
         <Text
@@ -1218,12 +1185,18 @@ function CityRow({
               em {data.city}
             </>
           ) : (
-            'Escolha sua cidade para ver sua posição nela.'
+            <>
+              <Text style={text(15, 'Bold', 1.3)}>Ranking da cidade</Text>
+              {'\n'}
+              <Text style={{ color: palette.muted }}>
+                Escolha sua cidade para ver sua posição
+              </Text>
+            </>
           )}
         </Text>
         {onPress ? <Icon name="next" size={12} color={palette.muted} /> : null}
       </Pressable>
-    </Card>
+    </LineList>
   )
 }
 
@@ -1265,34 +1238,6 @@ function CityTop({ data, onAll }: { data: CityBoard; onAll: () => void }) {
         ))}
       </Card>
     </View>
-  )
-}
-
-function OutlineButton({
-  label,
-  onPress
-}: {
-  label: string
-  onPress: () => void
-}) {
-  const palette = usePalette()
-  const press = usePressScale()
-  return (
-    <Pressable
-      accessibilityRole="button"
-      onPress={onPress}
-      onPressIn={press.onPressIn}
-      onPressOut={press.onPressOut}
-    >
-      <Animated.View
-        style={[styles.outline, { borderColor: palette.ink }, press.style]}
-      >
-        <Icon name="qr" size={17} color={palette.ink} />
-        <Text style={[text(14.5, 'Bold'), { color: palette.ink }]}>
-          {label}
-        </Text>
-      </Animated.View>
-    </Pressable>
   )
 }
 
@@ -1847,7 +1792,6 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 6
   },
   stepOn: { borderRadius: 9, borderWidth: 2, margin: -4, padding: 2 },
-  meRing: { borderRadius: 9, borderWidth: 2.5, borderColor: ACID },
   chaseWrap: { marginTop: -12 },
   chase: {
     flexDirection: 'row',
@@ -1897,13 +1841,10 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 14
   },
-  outline: {
-    height: 50,
-    borderRadius: 6,
-    borderWidth: 1.5,
+  cityRule: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'center',
-    gap: 8
+    gap: 12,
+    paddingVertical: 14
   }
 })
