@@ -201,6 +201,12 @@ test('torcedor salva o bar e cada contato registra a intenção', async ({
   await createEvent({ barId: pub.barId, startsAt: days(2) })
   const fan = await signInFanAt(page, spot)
 
+  // O toque sai antes de `pubs.pageViewer` responder (quem é a pessoa): a
+  // página espera a resposta em vez de dizer "é para conta de torcedor".
+  await page.route(/\/api\/trpc\/[^?]*pubs\.pageViewer/, async (route) => {
+    await new Promise((done) => setTimeout(done, 1_500))
+    await route.continue()
+  })
   await page.goto(`/pub/${pub.barId}`)
   const save = page.getByRole('button', { name: `Salvar o ${pub.name}` })
   await save.click()

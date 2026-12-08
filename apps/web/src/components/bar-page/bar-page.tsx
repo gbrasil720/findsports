@@ -310,15 +310,28 @@ export function BarPage({
   )
 
   const saved = viewer.data?.favorited === true
-  const toggleSave = () => {
+  // Quem é e o que já fez vêm do `pageViewer`, depois da página. Um toque
+  // antes da resposta esperava nada: dava "é para conta de torcedor" a um
+  // torcedor e salvava de novo o bar já salvo. Espera a mesma consulta.
+  const lerViewer = () =>
+    viewer.data ??
+    queryClient
+      .fetchQuery(trpc.pubs.pageViewer.queryOptions({ barId: bar.id }))
+      .catch(() => null)
+  const toggleSave = async () => {
     if (!session) return setLogin({ kind: 'salvar', game: null })
-    if (!fan) return toast.info('Salvar bar é para conta de torcedor.')
-    if (saved) unfavorite.mutate({ barId: bar.id })
+    const quem = await lerViewer()
+    if (!quem) return toast.error('Não deu para salvar. Tente de novo.')
+    if (!quem.fan) return toast.info('Salvar bar é para conta de torcedor.')
+    if (quem.favorited) unfavorite.mutate({ barId: bar.id })
     else favorite.mutate({ barId: bar.id })
   }
-  const markGoing = (target: PublicGame) => {
+  const markGoing = async (target: PublicGame) => {
     if (!session) return setLogin({ kind: 'vou', game: target })
-    if (!fan) return toast.info('Marcar presença é para conta de torcedor.')
+    const quem = await lerViewer()
+    if (!quem) return toast.error('Não deu para marcar. Tente de novo.')
+    if (!quem.fan)
+      return toast.info('Marcar presença é para conta de torcedor.')
     attend.mutate({ eventId: target.id, attending: true })
   }
 
