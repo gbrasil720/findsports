@@ -2,7 +2,12 @@ import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { SEARCH_RADIUS_MAX_KM } from '@findsports_oficial/db/search-radius'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
-import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
+import {
+  useIsFocused,
+  useLocalSearchParams,
+  useNavigation,
+  useRouter
+} from 'expo-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   BackHandler,
@@ -369,8 +374,36 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     setGame(jogo)
     setSelected(null)
   }, [jogo, setGame])
+  // Nada para listar: a folha desce até o título e o mapa fica com a tela
+  // (TestFlight, 08/12/2026). Voltando a ter bar, ela volta ao meio.
+  // Só com os sem jogo já lidos: a folha não desce e sobe de volta quando eles
+  // chegam.
+  const nothing =
+    phone &&
+    !!board.data &&
+    (!few || (nearby.isFetched && !nearby.isPlaceholderData)) &&
+    (liveOnly ? liveGames.length : bars.length + quiet.length) === 0
+  // A altura do vazio 4A (o raio, o texto e as saídas), medida na tela.
+  const [emptyHeight, setEmptyHeight] = useState(0)
+  const showsEmpty = nothing && noGames
+  // O título, a linha e os chips (~136 pt) e o vazio a 16 pt da barra de
+  // abas (nas abas nativas, `insets.bottom` já é o topo da barra, mas só
+  // depois da primeira medida: antes é o da borda).
+  const emptyRest =
+    height -
+    top -
+    insets.bottom -
+    152 -
+    (showsEmpty && emptyHeight ? emptyHeight + 20 : 0)
+  // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
+  // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13).
+  const floor = showsEmpty && emptyHeight ? Math.max(0, emptyRest) : 0
   // No meio, a borda da folha fica a 296 pt do pé da tela (20a, 20b).
-  const snaps = [0, height - top - 296, height - top - 150 - tabSpace]
+  const snaps = [
+    floor,
+    Math.max(floor, height - top - 296),
+    height - top - 150 - tabSpace
+  ]
   const resting = state.resting ?? snaps[1]
   const { setResting } = state
   const expanded = resting === 0
@@ -686,8 +719,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     'worklet'
     const next = start.get() + translationY
     y.set(
-      next < 0
-        ? -rubber(-next)
+      next < snaps[0]
+        ? snaps[0] - rubber(snaps[0] - next)
         : next > snaps[2]
           ? snaps[2] + rubber(next - snaps[2])
           : next
@@ -762,30 +795,21 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     if (showsFloat) settle(height - top)
     else if (!expanded) settle(snaps[1])
   }, [showsFloat])
-  // Nada para listar: a folha desce até o título e o mapa fica com a tela
-  // (TestFlight, 08/12/2026). Voltando a ter bar, ela volta ao meio.
-  // Só com os sem jogo já lidos: a folha não desce e sobe de volta quando eles
-  // chegam.
-  const nothing =
-    phone &&
-    !!board.data &&
-    (!few || (nearby.isFetched && !nearby.isPlaceholderData)) &&
-    (liveOnly ? liveGames.length : bars.length + quiet.length) === 0
+  const focused = useIsFocused()
   const wasNothing = useRef(false)
-  // A altura do vazio 4A (o raio, o texto e as saídas), medida na tela.
-  const [emptyHeight, setEmptyHeight] = useState(0)
-  const showsEmpty = nothing && noGames
   // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a lista esvazia ou enche
   useEffect(() => {
     const changed = wasNothing.current !== nothing
     wasNothing.current = nothing
     if (!changed && !(nothing && emptyHeight)) return
-    // O título, a linha e os chips (~136 pt) e o vazio a 16 pt da barra de
-    // abas (nas abas nativas, `insets.bottom` já é o topo da barra).
-    const below = showsEmpty && emptyHeight ? emptyHeight + 20 : 0
-    if (!expanded && !showsFloat)
-      settle(nothing ? height - top - insets.bottom - 152 - below : snaps[1])
-  }, [nothing, emptyHeight])
+    // A posição da folha é dividida com a outra tela do Explorar (a de trás
+    // na pilha mede outra barra): só a que está à vista a decide.
+    if (!focused) return
+    if ((!expanded || floor) && !showsFloat)
+      settle(nothing ? emptyRest : snaps[1])
+    // `insets.bottom` muda quando as abas nativas assentam: a folha vai junto,
+    // senão o "Mudar filtros" ficava atrás da barra (TestFlight 13).
+  }, [nothing, emptyHeight, insets.bottom, focused])
 
   const place = district ?? cityData?.name ?? 'São Paulo'
   // O dia escolhido além dos quatro (a busca abre um jogo de sábado) entra
@@ -1504,7 +1528,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                   accessibilityLabel={expanded ? 'Ver o mapa' : 'Abrir a lista'}
                   onAccessibilityTap={() => {
                     if (chosen) setSelected(null)
-                    settle(expanded ? snaps[1] : 0)
+                    settle(resting <= snaps[0] ? snaps[1] : snaps[0])
                   }}
                   style={[styles.grabber, { backgroundColor: palette.grabber }]}
                 />
