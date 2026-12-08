@@ -130,19 +130,34 @@ export function Mascot({
 
 const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1)
 
-/** A taça parada, para o ladrilho do cabeçalho (sempre escuro). */
+/*
+ * A taça parada segue a superfície, como o palco: sobre fundo escuro, acid
+ * com olhos tinta (`TACA_SVG`); sobre fundo claro, tinta com olhos acid
+ * (`ink`). Ladrilho escuro numa tela clara não: o Jules mudava de cor entre
+ * o cabeçalho e o palco (TestFlight 13).
+ */
 const TACA_ASLEEP = TACA_SVG.replace('#c9f135', '#55554f')
+const TACA_INK = TACA_SVG.replaceAll('#c9f135', '#000001')
+  .replaceAll('#12120f', '#c9f135')
+  .replaceAll('#000001', '#12120f')
 
 /** A taça parada; `asleep`, cinza (o Jules fora do ar, TestFlight 13). */
 export function MascotStill({
   size,
-  asleep
+  asleep,
+  ink
 }: {
   size: number
   asleep?: boolean
+  /** Sobre fundo claro: tinta com olhos acid. */
+  ink?: boolean
 }) {
   return (
-    <SvgXml xml={asleep ? TACA_ASLEEP : TACA_SVG} width={size} height={size} />
+    <SvgXml
+      xml={asleep ? TACA_ASLEEP : ink ? TACA_INK : TACA_SVG}
+      width={size}
+      height={size}
+    />
   )
 }
 

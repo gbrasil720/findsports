@@ -43,9 +43,12 @@ export function AiHeader({
   return (
     <View style={styles.head}>
       <View
-        style={[styles.tile, palette.dark && { backgroundColor: '#26261f' }]}
+        style={[
+          styles.tile,
+          { backgroundColor: palette.dark ? '#26261f' : palette.mark }
+        ]}
       >
-        <MascotStill size={36} asleep={down} />
+        <MascotStill size={36} asleep={down} ink={!palette.dark} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
@@ -188,8 +191,13 @@ export function AiTopBar({
         />
       ) : null}
       <View style={styles.barTitle}>
-        <View style={styles.barFace}>
-          <MascotStill size={22} />
+        <View
+          style={[
+            styles.barFace,
+            !palette.dark && { backgroundColor: palette.mark }
+          ]}
+        >
+          <MascotStill size={22} ink={!palette.dark} />
         </View>
         <Text style={[text(17, 'Bold', 1.3), { color: palette.ink }]}>
           Jules
