@@ -752,7 +752,7 @@ export function BarDetail({
   const sFeatures = data ? (
     features.length ? (
       <>
-        <Heading title="Em dia de jogo" />
+        <Heading title="Em dia de transmissão" />
         {/* `.amen`: duas colunas, ícone e nome. */}
         <View style={styles.amen}>
           {features.map((item) => (
@@ -1285,7 +1285,7 @@ export function BarDetail({
       />
     ) : (
       <Text style={[text(15), { color: palette.muted }]}>
-        Nenhum jogo marcado por enquanto.
+        Nada marcado por enquanto.
       </Text>
     )
   ) : null

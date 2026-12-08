@@ -137,7 +137,7 @@ export default function Home() {
         ONSIDE<Text className="text-live-on-ink">.</Text>
       </Text>
       <Text className="mt-3 text-lg text-muted-on-ink">
-        Onde vai passar o jogo?
+        Onde vai passar?
       </Text>
 
       <View className="mt-10 gap-2">

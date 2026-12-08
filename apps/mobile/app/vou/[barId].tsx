@@ -140,7 +140,7 @@ export default function GoingSheet() {
       >
         <ErrorState
           style={{ flex: 1, gap: 16 }}
-          title="Não deu para abrir os jogos deste bar."
+          title="Não deu para abrir a agenda deste bar."
           error={bar.error}
           onRetry={bar.refetch}
           retrying={bar.isFetching}

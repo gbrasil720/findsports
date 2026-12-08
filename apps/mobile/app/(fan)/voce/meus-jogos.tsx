@@ -174,7 +174,7 @@ export default function MyGames() {
         ) : mine.isError ? (
           <ErrorState
             style={styles.empty}
-            title="Não deu para abrir seus jogos."
+            title="Não deu para abrir sua agenda."
             error={mine.error}
             onRetry={mine.refetch}
             retrying={mine.isFetching}
@@ -208,7 +208,7 @@ export default function MyGames() {
                   </>
                 ) : (
                   <Text style={[text(14), { color: palette.muted }]}>
-                    Nenhum jogo marcado daqui para a frente.
+                    Nada marcado daqui para a frente.
                   </Text>
                 )}
                 {WEEKS.map(({ label, test }) => {
@@ -282,7 +282,7 @@ export default function MyGames() {
                 ) : null}
                 {!past.length ? (
                   <Text style={[text(14), { color: palette.muted }]}>
-                    Os jogos que você marcou e já passaram aparecem aqui.
+                    O que você marcou e já passou aparece aqui.
                   </Text>
                 ) : null}
                 <RankingFoot />
@@ -378,7 +378,7 @@ function CoverEmpty() {
     <View style={[styles.cover, { paddingTop: Math.max(insets.top, 40) }]}>
       <Text style={styles.coverKicker}>MINHA AGENDA</Text>
       <Title
-        lines={[['Nenhum jogo'], ['marcado hoje']]}
+        lines={[['Nada'], ['marcado hoje']]}
         size={26}
         color={PAPER}
       />
@@ -419,7 +419,7 @@ function TodayNear() {
       }}
     >
       <Text style={[styles.aside, { color: palette.dark ? ACID : '#c92b0c' }]}>
-        Jogos hoje perto
+        Na tela hoje perto
       </Text>
       <Text style={[text(13), { color: palette.muted, marginTop: -6 }]}>
         Marque um e ele aparece na Minha agenda.
@@ -440,7 +440,7 @@ function TodayNear() {
           ))
       ) : (
         <Text style={[text(14, 'Regular', 1.45), { color: palette.muted }]}>
-          Nenhum bar perto com jogo publicado hoje.
+          Nenhum bar perto com algo marcado hoje.
         </Text>
       )}
     </ScrollView>

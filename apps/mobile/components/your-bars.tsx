@@ -80,7 +80,7 @@ const glowOf = (dark: boolean) =>
 
 /**
  * O mês anterior e o atual lado a lado (tablet em pé): cada quadrado acid é um
- * jogo com código validado; o da visita mais recente sai em tinta.
+ * ida com código validado; o da visita mais recente sai em tinta.
  */
 export function MonthsCard({
   visits,
@@ -196,7 +196,7 @@ export function MonthsCard({
               style={[text(12), { color: palette.muted }]}
               numberOfLines={1}
             >
-              jogo com código validado
+              ida com código validado
             </Text>
           </View>
           <View style={styles.legendItem}>

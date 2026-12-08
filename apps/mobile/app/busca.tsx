@@ -284,7 +284,7 @@ export default function Search() {
               </Section>
             ) : null}
             {games.length ? (
-              <Section label="Jogos">
+              <Section label="Na tela">
                 {games.map((game, i) => (
                   <GameRow
                     key={game.key}
@@ -396,7 +396,7 @@ export default function Search() {
               </>
             ) : null}
             {row.length ? (
-              <Section label="Jogos de agora">
+              <Section label="Ao vivo agora">
                 {row.slice(0, 3).map((game, i) => (
                   <GameRow
                     key={game.key}

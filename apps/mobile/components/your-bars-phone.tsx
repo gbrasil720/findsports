@@ -307,7 +307,7 @@ function FirstVisit({
             [
               'pin',
               'Estou aqui',
-              'Nos outros, faça o check-in a até 150 m do bar, na hora do jogo.'
+              'Nos outros, faça o check-in a até 150 m do bar, na hora em que começa.'
             ]
           ] as const
         ).map(([icon, title, body], i) => (
@@ -421,8 +421,8 @@ export function PhoneSaved({
     <>
       <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
         {byDay.size
-          ? `A semana de jogos ${count === 1 ? 'do bar' : `dos ${count} bares`} que você salvou.`
-          : `Nenhum jogo nos seus salvos nesta semana.`}
+          ? `A semana ${count === 1 ? 'do bar' : `dos ${count} bares`} que você salvou.`
+          : `Nada nos seus salvos nesta semana.`}
       </Text>
       {[...byDay].map(([day, rows]) => {
         const isToday = day === today

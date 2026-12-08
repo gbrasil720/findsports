@@ -148,7 +148,7 @@ export default function Today() {
 
         <View style={{ marginTop: 30 }}>
           <Title
-            lines={[['Onde vai ser'], ['', 'o jogo?']]}
+            lines={[['Onde vai ser'], ['', 'hoje?']]}
             size={56}
             color={palette.ink}
             accentColor={red}
@@ -160,13 +160,13 @@ export default function Today() {
             { color: palette.muted, marginTop: 12, maxWidth: 320 }
           ]}
         >
-          Os jogos de hoje em {cityName} e quantos bares vão passar cada um.
+          O que passa hoje em {cityName} e quantos bares vão passar cada um.
         </Text>
 
         {board.isError ? (
           <ErrorState
             kind="signal"
-            title="Não deu pra carregar os jogos."
+            title="Não deu pra carregar o que passa hoje."
             error={board.error}
             onRetry={() => board.refetch()}
             retrying={board.isFetching}
@@ -186,7 +186,7 @@ export default function Today() {
             ]}
           >
             <Text style={[text(16, 'Bold', 1.2), { color: palette.ink }]}>
-              Nenhum jogo marcado hoje em {cityName}
+              Nada marcado hoje em {cityName}
             </Text>
             <Text style={[text(13.5), { color: palette.muted, marginTop: 4 }]}>
               Veja os bares perto de você e quando eles passam o próximo.
