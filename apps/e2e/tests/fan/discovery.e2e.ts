@@ -90,17 +90,29 @@ test('visitante salva o bar pela folha e ele fica salvo', async ({ page }) => {
   const { pub, dia } = await barComJogo(page)
   const fan = await createUser({ role: 'fan' })
 
+  // O relógio da página parado: o foco do e-mail (300 ms depois de abrir a
+  // folha) só sai quando o teste mandar, já com a pessoa no campo da senha.
+  // Antes da correção ele roubava o campo, e o resto da senha ia para o e-mail.
+  await page.clock.install()
   await page.goto(`/dashboard?dia=${dia}`)
-  await cartao(page, pub.name)
-    .getByRole('button', { name: `Salvar ${pub.name}` })
-    .click()
+  const salvar = cartao(page, pub.name).getByRole('button', {
+    name: `Salvar ${pub.name}`
+  })
+  await salvar.scrollIntoViewIfNeeded()
+  await expect(salvar).toBeVisible()
+  await page.clock.pauseAt(Date.now() + 1_000)
+  // Com o relógio parado os quadros não andam, e o clique comum (que espera o
+  // botão parar) não sai: o evento vai direto ao botão.
+  await salvar.dispatchEvent('click')
   const folha = page.getByRole('dialog', { name: 'Entre para salvar este bar' })
-  // A senha primeiro, tecla a tecla, logo que a folha abre: o foco do e-mail
-  // (300 ms depois de abrir) roubava o campo no meio, e o resto da senha ia
-  // parar no e-mail.
-  await folha.getByLabel('Senha').pressSequentially(fan.password, { delay: 60 })
+  const senha = folha.getByLabel('Senha')
+  await senha.focus()
+  await page.clock.runFor(400)
+  await expect(senha).toBeFocused()
+  await senha.fill(fan.password)
   await folha.getByLabel('E-mail').fill(fan.email)
-  await expect(folha.getByLabel('Senha')).toHaveValue(fan.password)
+  await expect(senha).toHaveValue(fan.password)
+  await page.clock.resume()
   await folha.getByRole('button', { name: 'Entrar e salvar' }).click()
 
   await expect.poll(() => isFavorite(fan.id, pub.barId)).toBe(true)
