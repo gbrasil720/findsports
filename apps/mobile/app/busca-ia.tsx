@@ -342,7 +342,14 @@ export default function AiSearch() {
   // Antes do `ai.status`, a tela não promete nada: só o Jules, sem título,
   // campo nem chips, para o início não aparecer e trocar pelo "fora do ar"
   // logo depois (TestFlight 12).
-  const checking = !dubla && !last && !off && !blocked && status.isPending
+  // Sem rede na primeira abertura a leitura fica pausada: não é "Chamando".
+  const checking =
+    !dubla &&
+    !last &&
+    !off &&
+    !blocked &&
+    status.isPending &&
+    status.fetchStatus !== 'paused'
   // Fora do ar antes de perguntar: o Jules dormindo (opção A), sem campo.
   const asleep = off && !last
   const pending =
