@@ -173,7 +173,15 @@ export default function SuggestionsScreen() {
     trpc.recommendations.remind.mutationOptions({ onSettled: refresh })
   )
   const alert = useMutation(
-    trpc.recommendations.setAlert.mutationOptions({ onSettled: refresh })
+    trpc.recommendations.setAlert.mutationOptions({
+      onSettled: () => {
+        refresh()
+        // Avisar salva o bar no servidor: o coração e Seus bares acompanham.
+        queryClient.invalidateQueries({
+          queryKey: trpc.pubs.getFavorites.queryKey()
+        })
+      }
+    })
   )
 
   // A impressão do card que fica por cima (uma vez por bar e rodada).
