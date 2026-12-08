@@ -75,7 +75,7 @@ export default function GoingSheet() {
   useEffect(() => {
     if (!party || !partyHeight) return
     // A folha do iOS 26 flutua acima da barra de início: sem a área segura.
-    const sheet = PARTY_TOP + partyHeight + 24
+    const sheet = PARTY_TOP + partyHeight + 16
     const max = screenHeight - insets.top - 24
     navigation.setOptions({
       sheetAllowedDetents: [Math.min(0.75, sheet / max)]
@@ -406,8 +406,10 @@ export default function GoingSheet() {
 
 /** Do topo da folha (com o puxador) ao quadro do Jules. */
 const PARTY_TOP = 20
+/** A taça parada antes de virar ingresso (com 260 ms só se via o achatado). */
+const TACA_MS = 520
 /** A comemoração dura o que a cena do ingresso dura (aprovado: ~3,6 s). */
-const PARTY_MS = 3600
+const PARTY_MS = 3600 + TACA_MS - 260
 /** Com "reduzir movimento": um quadro parado e curto. */
 const PARTY_STILL_MS = 1400
 
@@ -442,7 +444,7 @@ function Party({
       haptic.success()
       return
     }
-    const timer = setTimeout(() => setState('going'), 260)
+    const timer = setTimeout(() => setState('going'), TACA_MS)
     return () => clearTimeout(timer)
   }, [show, reduced])
   return (
@@ -486,7 +488,7 @@ function Party({
             // quadro: no celular a largura manda (~134 pt), e 300 pt de altura
             // só deixavam vazio em cima e embaixo dele.
             // As margens negativas tiram o resto do quadro em volta do corpo.
-            style={{ height: 230, marginTop: -40, marginBottom: -32 }}
+            style={{ height: 230, marginTop: -44, marginBottom: -20 }}
             onStamp={haptic.success}
           />
         )}
