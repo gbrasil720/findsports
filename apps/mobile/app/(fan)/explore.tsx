@@ -50,6 +50,7 @@ import {
   GameRow,
   GameTitle,
   LiveGameCard,
+  NoGamesBlock,
   QuietCard,
   QuietDivider,
   SheetChip,
@@ -89,6 +90,7 @@ import {
   dayChoices,
   distance,
   gameRow,
+  nextGameDay,
   type QuietBar,
   quietBars,
   type RowGame,
@@ -262,10 +264,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     placeholderData: keepPreviousData
   })
   const quiet = few ? quietBars(nearby.data ?? [], filters.amenities, bars) : []
+  // Nenhum jogo no raio (fora do "Ao vivo"): o vazio 4A, com o raio maior
+  // e o próximo dia com jogo.
+  const noGames = !!board.data && !liveOnly && row.length === 0
   // O ganho do "Ampliar", em número: quantos bares a mais passam o jogo.
   const widerBoard = useQuery({
     ...trpc.pubs.gameBoard.queryOptions({ ...boardInput, radiusKm: wider }),
-    enabled: ready && few && wider > radiusKm
+    enabled: ready && (few || noGames) && wider > radiusKm
   })
   const widerGame = widerBoard.data?.games.find((g) => g.key === game?.key)
   const widerGain =
@@ -275,6 +280,24 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           barsOfGame(widerGame, filters.amenities).length - bars.length
         )
       : null
+  // Sem jogo nenhum, o ganho são os bares com qualquer jogo no raio maior.
+  const widerAny = widerBoard.data
+    ? new Set(
+        gameRow(widerBoard.data.games, sportSlug, now, filters.league ?? null)
+          .flatMap((g) => barsOfGame(g, filters.amenities))
+          .map((bar) => bar.barId)
+      ).size
+    : null
+  const gameDays = useQuery({
+    ...trpc.pubs.gameDays.queryOptions({
+      lat: center.lat,
+      lng: center.lng,
+      radiusKm,
+      amenities: filters.amenities.length ? filters.amenities : undefined
+    }),
+    enabled: ready && noGames
+  })
+  const nextDay = gameDays.data ? nextGameDay(gameDays.data, day) : null
 
   const open = (bar: AnyBar) => {
     // Nome e foto vão junto: a página desenha o topo antes da resposta.
@@ -740,20 +763,28 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   }, [showsFloat])
   // Nada para listar: a folha desce até o título e o mapa fica com a tela
   // (TestFlight, 08/12/2026). Voltando a ter bar, ela volta ao meio.
+  // Só com os sem jogo já lidos: a folha não desce e sobe de volta quando eles
+  // chegam.
   const nothing =
     phone &&
     !!board.data &&
+    (!few || (nearby.isFetched && !nearby.isPlaceholderData)) &&
     (liveOnly ? liveGames.length : bars.length + quiet.length) === 0
   const wasNothing = useRef(false)
+  // A altura do vazio 4A (o raio, o texto e as saídas), medida na tela.
+  const [emptyHeight, setEmptyHeight] = useState(0)
+  const showsEmpty = nothing && noGames
   // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a lista esvazia ou enche
   useEffect(() => {
-    if (wasNothing.current === nothing) return
+    const changed = wasNothing.current !== nothing
     wasNothing.current = nothing
-    // O título, a linha e os chips (~136 pt) a 16 pt da barra de abas (nas
-    // abas nativas, `insets.bottom` já é o topo da barra).
+    if (!changed && !(nothing && emptyHeight)) return
+    // O título, a linha e os chips (~136 pt) e o vazio a 16 pt da barra de
+    // abas (nas abas nativas, `insets.bottom` já é o topo da barra).
+    const below = showsEmpty && emptyHeight ? emptyHeight + 12 : 0
     if (!expanded && !showsFloat)
-      settle(nothing ? height - top - insets.bottom - 152 : snaps[1])
-  }, [nothing])
+      settle(nothing ? height - top - insets.bottom - 152 - below : snaps[1])
+  }, [nothing, emptyHeight])
 
   const place = district ?? cityData?.name ?? 'São Paulo'
   // O dia escolhido além dos quatro (a busca abre um jogo de sábado) entra
@@ -1045,6 +1076,22 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         <Text style={[text(14), styles.note, { color: palette.muted }]}>
           Buscando os jogos…
         </Text>
+      ) : noGames && quiet.length === 0 ? (
+        <NoGamesBlock
+          km={radiusKm}
+          wider={wider > radiusKm ? wider : null}
+          gain={widerAny}
+          dayText={day === today() ? 'hoje' : 'neste dia'}
+          nextDay={nextDay?.label ?? null}
+          onWiden={() => state.setFilters({ ...filters, radius: wider })}
+          onDay={() => {
+            if (!nextDay) return
+            state.setGame(null)
+            state.setFilters({ ...filters, date: nextDay.day })
+          }}
+          onFilters={() => router.push('/filtros')}
+          onLayout={setEmptyHeight}
+        />
       ) : (liveOnly ? liveGames.length : bars.length + quiet.length) === 0 ? (
         <Text style={[text(14), styles.note, { color: palette.muted }]}>
           {empty}
@@ -1064,7 +1111,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         >
           Buscando no raio de {radiusKm} km…
         </Text>
-      ) : few && board.data && wider > radiusKm && widerGain !== 0 ? (
+      ) : few &&
+        board.data &&
+        wider > radiusKm &&
+        widerGain !== 0 &&
+        !(noGames && quiet.length === 0) ? (
         // "Ampliar" (3c): o ganho em número, não um link.
         <WidenBlock
           km={wider}

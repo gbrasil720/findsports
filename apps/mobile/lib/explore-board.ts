@@ -104,6 +104,18 @@ const WEEKDAY = new Intl.DateTimeFormat('pt-BR', {
   weekday: 'short'
 })
 
+/** O próximo dia com jogo depois de `after` ("qui, 10"), dos sete do `gameDays`. */
+export function nextGameDay(
+  days: { day: string; games: number }[],
+  after: string
+): { day: string; label: string } | null {
+  const next = days.find((d) => d.day > after && d.games > 0)
+  if (!next) return null
+  const at = new Date(`${next.day}T12:00:00.000Z`)
+  const week = WEEKDAY.format(at).replace('.', '').slice(0, 3)
+  return { day: next.day, label: `${week}, ${at.getUTCDate()}` }
+}
+
 /** A fileira de dias: hoje e os três seguintes ("Hoje", "Seg 9", "Ter 10"). */
 /** Os dias da fileira com o escolhido no fim, se ele não está nela. */
 export function withChosenDay(

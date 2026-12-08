@@ -6,11 +6,20 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
+import Svg, { Circle, Defs, Path, Pattern, Rect } from 'react-native-svg'
 import { HardShadow, Photo, Tag } from '@/components/explore'
 import { EASE, haptic, usePressScale } from '@/components/motion'
 import { usePalette } from '@/components/theme'
-import { ACID, Icon, INK, LIVE, PAPER, Text, text } from '@/components/ui'
+import {
+  ACID,
+  Icon,
+  INK,
+  LIVE,
+  PAPER,
+  PillButton,
+  Text,
+  text
+} from '@/components/ui'
 import { formatTime } from '@/lib/explore'
 import {
   type BoardBar,
@@ -581,6 +590,188 @@ export function WidenBlock({
 }
 
 /**
+ * Nenhum jogo no raio (TestFlight 12, opção 4A): o raio desenhado vazio, com
+ * os bares que passam jogo logo fora dele, e as três saídas: ampliar, outro
+ * dia com jogo e os filtros.
+ */
+export function NoGamesBlock({
+  km,
+  wider,
+  gain,
+  dayText,
+  nextDay,
+  onWiden,
+  onDay,
+  onFilters,
+  onLayout
+}: {
+  km: number
+  /** O raio do "Ampliar"; `null` quando já está no máximo. */
+  wider: number | null
+  /** Bares com jogo no raio maior; `null` sem saber. */
+  gain: number | null
+  /** "hoje" ou "neste dia". */
+  dayText: string
+  /** O próximo dia com jogo no raio ("qui, 10"); `null` sem nenhum. */
+  nextDay: string | null
+  onWiden: () => void
+  onDay: () => void
+  onFilters: () => void
+  onLayout?: (height: number) => void
+}) {
+  const palette = usePalette()
+  const widen = wider !== null && gain !== 0
+  return (
+    <View
+      onLayout={(e) => onLayout?.(e.nativeEvent.layout.height)}
+      style={{ gap: 14, paddingTop: 4 }}
+    >
+      <View style={styles.noGames}>
+        <EmptyRadius
+          drops={widen && gain ? Math.min(gain, 4) : 0}
+          palette={palette}
+        />
+        <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+          <Text style={[text(16, 'Bold', 1.25), { color: palette.ink }]}>
+            Nada no seu raio
+          </Text>
+          <Text style={[text(14, 'Regular', 1.35), { color: palette.muted }]}>
+            {`Nenhum bar marcou jogo ${dayText} até ${km.toLocaleString('pt-BR')} km.`}
+            {widen ? ' Logo depois dele tem.' : ''}
+          </Text>
+        </View>
+      </View>
+      {widen ? (
+        <PillButton
+          height={52}
+          label={
+            gain
+              ? `Ampliar para ${wider.toLocaleString('pt-BR')} km · ${gain} ${gain === 1 ? 'bar' : 'bares'} com jogo`
+              : `Ampliar para ${wider.toLocaleString('pt-BR')} km`
+          }
+          onPress={() => {
+            haptic.select()
+            onWiden()
+          }}
+        />
+      ) : null}
+      <View style={{ flexDirection: 'row', gap: 10 }}>
+        {nextDay ? (
+          <OutlinePill label={`Ver ${nextDay}`} onPress={onDay} />
+        ) : null}
+        <OutlinePill label="Mudar filtros" icon="sliders" onPress={onFilters} />
+      </View>
+    </View>
+  )
+}
+
+function OutlinePill({
+  label,
+  icon,
+  onPress
+}: {
+  label: string
+  icon?: 'sliders'
+  onPress: () => void
+}) {
+  const palette = usePalette()
+  const press = usePressScale()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={() => {
+        haptic.select()
+        onPress()
+      }}
+      onPressIn={press.onPressIn}
+      onPressOut={press.onPressOut}
+      style={{ flex: 1 }}
+    >
+      <Animated.View
+        style={[styles.outlinePill, { borderColor: palette.dash }, press.style]}
+      >
+        {icon ? <Icon name={icon} size={16} color={palette.ink} /> : null}
+        <Text
+          numberOfLines={1}
+          style={[text(14.5, 'Bold', 1.2), { color: palette.ink }]}
+        >
+          {label}
+        </Text>
+      </Animated.View>
+    </Pressable>
+  )
+}
+
+/** A gota do mapa em miniatura, com a ponta em (x, y). */
+const drop = (x: number, y: number) =>
+  `M${x} ${y}C${x - 2} ${y - 4} ${x - 6} ${y - 7} ${x - 6} ${y - 11}A6 6 0 0 1 ${x + 6} ${y - 11}C${x + 6} ${y - 7} ${x + 2} ${y - 4} ${x} ${y}Z`
+// Logo fora do raio, espalhadas para não parecer um grupo.
+const DROPS = [
+  [77, 30],
+  [20, 74],
+  [86, 76],
+  [26, 22]
+] as const
+
+/**
+ * O raio vazio: o mapa de pontos, o círculo tracejado do raio sem nada dentro
+ * e você no meio; fora dele, as gotas dos bares com jogo do "Ampliar".
+ */
+function EmptyRadius({
+  drops,
+  palette
+}: {
+  drops: number
+  palette: ReturnType<typeof usePalette>
+}) {
+  return (
+    <Svg width={104} height={96} viewBox="0 0 104 96">
+      <Defs>
+        <Pattern
+          id="noGamesDots"
+          width={8}
+          height={8}
+          patternUnits="userSpaceOnUse"
+        >
+          <Circle cx={4} cy={4} r={0.9} fill={palette.dash} />
+        </Pattern>
+      </Defs>
+      <Rect width={104} height={96} rx={20} fill={palette.card} />
+      <Rect width={104} height={96} rx={20} fill="url(#noGamesDots)" />
+      <Circle
+        cx={52}
+        cy={48}
+        r={27}
+        fill={palette.bg}
+        fillOpacity={0.6}
+        stroke={palette.ink}
+        strokeOpacity={0.55}
+        strokeWidth={1.6}
+        strokeDasharray="4 4"
+      />
+      <Circle cx={52} cy={48} r={9} fill={ACID} fillOpacity={0.22} />
+      <Circle
+        cx={52}
+        cy={48}
+        r={4.5}
+        fill={ACID}
+        stroke={INK}
+        strokeWidth={1.5}
+      />
+      {DROPS.slice(0, drops).map(([x, y]) => (
+        <Path
+          key={`${x}-${y}`}
+          d={drop(x, y)}
+          fill={palette.dark ? ACID : INK}
+          stroke={palette.dark ? INK : PAPER}
+          strokeWidth={1.4}
+        />
+      ))}
+    </Svg>
+  )
+}
+
+/**
  * Um jogo ao vivo (tela 3c, atalho "Ao vivo"): cartão escuro nos dois temas,
  * a faixa "AO VIVO" com o início (a Onside não tem o minuto), os times em
  * Anton e os bares que passam, cada um com quantos vão.
@@ -1101,6 +1292,21 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     backgroundColor: INK
+  },
+  noGames: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14
+  },
+  outlinePill: {
+    height: 48,
+    borderRadius: 24,
+    borderWidth: 1.5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    paddingHorizontal: 14
   },
   widenButton: {
     height: 40,
