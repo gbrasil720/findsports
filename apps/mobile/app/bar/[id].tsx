@@ -9,6 +9,10 @@ import type { AppRouter } from '@findsports_oficial/api/routers/index'
 import { eventNoun } from '@findsports_oficial/db/event-noun'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { gameTitle } from '@findsports_oficial/db/game-title'
+import {
+  barShareMessage,
+  gameShareMessage
+} from '@findsports_oficial/db/share-message'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import type { inferRouterOutputs } from '@trpc/server'
 import { LinearGradient } from 'expo-linear-gradient'
@@ -600,10 +604,24 @@ export function BarDetail({
       ],
       'plain-text'
     )
-  const share = () =>
+  const share = () => {
+    const barName = data?.name ?? name ?? ''
+    const url = `${env.EXPO_PUBLIC_SERVER_URL}/pub/${id}`
     Share.share({
-      message: `${data?.name ?? name} na Onside: ${env.EXPO_PUBLIC_SERVER_URL}/pub/${id}`
+      message: next
+        ? gameShareMessage({
+            title: gameTitle(next),
+            barName,
+            neighborhood: data?.neighborhood,
+            startsAt: next.startsAt,
+            live: isLive(next, now),
+            onBigScreen: next.onBigScreen,
+            withSound: next.withSound,
+            url
+          })
+        : barShareMessage({ barName, neighborhood: data?.neighborhood, url })
     })
+  }
 
   // As seções da página, na ordem do celular; fora dele, em duas colunas.
   // O jogo de hoje no bar (2g): o cartão de tinta, com a oferta dentro.
