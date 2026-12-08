@@ -28,6 +28,7 @@ export function AiHeader({
   down,
   palette,
   onNew,
+  onHistory,
   onClose
 }: {
   status: string
@@ -38,6 +39,11 @@ export function AiHeader({
   quiet?: boolean
   palette: AiPalette
   onNew?: () => void
+  /**
+   * Conversas anteriores (TestFlight 13, opção A): o relógio no lugar do
+   * "+", que vai para dentro da folha de conversas.
+   */
+  onHistory?: () => void
   onClose: () => void
 }) {
   return (
@@ -96,7 +102,14 @@ export function AiHeader({
           </View>
         )}
       </View>
-      {onNew ? (
+      {onHistory ? (
+        <RoundButton
+          icon="history"
+          label="Conversas"
+          palette={palette}
+          onPress={onHistory}
+        />
+      ) : onNew ? (
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Nova conversa"
@@ -223,7 +236,7 @@ export function RoundButton({
   size = 40,
   onPress
 }: {
-  icon: 'back' | 'plus'
+  icon: 'back' | 'plus' | 'history'
   label: string
   palette: AiPalette
   size?: number
@@ -240,6 +253,13 @@ export function RoundButton({
       <Round palette={palette} size={size}>
         {icon === 'plus' ? (
           <AiIcon name="plus" size={glyph} color={palette.ink} />
+        ) : icon === 'history' ? (
+          <AiIcon
+            name="history"
+            size={glyph}
+            color={palette.ink}
+            accent={palette.accent}
+          />
         ) : (
           <Icon name="back" size={glyph} color={palette.ink} />
         )}
