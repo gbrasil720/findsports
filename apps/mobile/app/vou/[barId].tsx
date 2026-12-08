@@ -4,7 +4,13 @@ import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import {
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  useWindowDimensions,
+  View
+} from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Mascot, MascotStill } from '@/components/ai/mascot'
@@ -60,11 +66,21 @@ export default function GoingSheet() {
   // O jogo cuja presença acabou de ser marcada: a comemoração do Jules.
   const [party, setParty] = useState<string | null>(null)
   // Na comemoração a folha encolhe até o Jules e o título: aberta em 75%,
-  // sobrava meia tela vazia em cima (TestFlight 14).
+  // sobrava meia tela vazia (TestFlight 14). A altura vem da medida do
+  // conteúdo; a parada da folha é uma fração da maior altura que ela tem
+  // (a tela menos a barra de status e a borda de cima, ~24 pt).
   const navigation = useNavigation()
+  const { height: screenHeight } = useWindowDimensions()
+  const [partyHeight, setPartyHeight] = useState(0)
   useEffect(() => {
-    if (party) navigation.setOptions({ sheetAllowedDetents: [0.58] })
-  }, [party, navigation])
+    if (!party || !partyHeight) return
+    // A folha do iOS 26 flutua acima da barra de início: sem a área segura.
+    const sheet = PARTY_TOP + partyHeight + 24
+    const max = screenHeight - insets.top - 24
+    navigation.setOptions({
+      sheetAllowedDetents: [Math.min(0.75, sheet / max)]
+    })
+  }, [party, partyHeight, navigation, screenHeight, insets.top])
   const reduced = useReducedMotion()
   const after = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(after.current), [])
@@ -378,6 +394,7 @@ export default function GoingSheet() {
       {/* Montada desde a abertura da folha, invisível: o Jules já está
           carregado quando a presença é confirmada (sem tela vazia). */}
       <Party
+        onHeight={setPartyHeight}
         show={Boolean(party)}
         title={gameTitle(game)}
         bar={data.name}
@@ -387,6 +404,8 @@ export default function GoingSheet() {
   )
 }
 
+/** Do topo da folha (com o puxador) ao quadro do Jules. */
+const PARTY_TOP = 20
 /** A comemoração dura o que a cena do ingresso dura (aprovado: ~3,6 s). */
 const PARTY_MS = 3600
 /** Com "reduzir movimento": um quadro parado e curto. */
@@ -400,11 +419,13 @@ const PARTY_STILL_MS = 1400
  * movimento", a taça parada e a vibração na hora.
  */
 function Party({
+  onHeight,
   show,
   title,
   bar,
   code
 }: {
+  onHeight: (height: number) => void
   show: boolean
   title: string
   bar: string
@@ -437,38 +458,46 @@ function Party({
           transitionProperty: 'opacity',
           transitionDuration: 160,
           backgroundColor: palette.bg,
-          justifyContent: 'center',
-          paddingHorizontal: 24,
-          gap: 8
+          paddingTop: PARTY_TOP,
+          paddingHorizontal: 24
         }
       ]}
     >
-      {reduced ? (
-        <View style={styles.partyStill}>
-          <View
-            style={[
-              styles.partyTile,
-              !palette.dark && { backgroundColor: palette.mark }
-            ]}
-          >
-            <MascotStill size={110} ink={!palette.dark} />
+      <View
+        style={{ gap: 8 }}
+        onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
+      >
+        {reduced ? (
+          <View style={styles.partyStill}>
+            <View
+              style={[
+                styles.partyTile,
+                !palette.dark && { backgroundColor: palette.mark }
+              ]}
+            >
+              <MascotStill size={110} ink={!palette.dark} />
+            </View>
           </View>
-        </View>
-      ) : (
-        <Mascot
-          state={state}
-          palette={ai}
-          style={{ height: 300 }}
-          onStamp={haptic.success}
-        />
-      )}
-      <ObTitle plain="Presença" hot="confirmada" size={36} breakLine />
-      <Text style={[text(15, 'SemiBold', 1.3), { color: palette.ink }]}>
-        {title}
-      </Text>
-      <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
-        {bar} · {code ? 'abrindo seu código…' : 'está na Minha agenda.'}
-      </Text>
+        ) : (
+          <Mascot
+            state={state}
+            palette={ai}
+            // O corpo do Jules é o menor de 60% da altura e 40% da largura do
+            // quadro: no celular a largura manda (~134 pt), e 300 pt de altura
+            // só deixavam vazio em cima e embaixo dele.
+            // As margens negativas tiram o resto do quadro em volta do corpo.
+            style={{ height: 230, marginTop: -40, marginBottom: -32 }}
+            onStamp={haptic.success}
+          />
+        )}
+        <ObTitle plain="Presença" hot="confirmada" size={36} breakLine />
+        <Text style={[text(15, 'SemiBold', 1.3), { color: palette.ink }]}>
+          {title}
+        </Text>
+        <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
+          {bar} · {code ? 'abrindo seu código…' : 'está na Minha agenda.'}
+        </Text>
+      </View>
     </Animated.View>
   )
 }
