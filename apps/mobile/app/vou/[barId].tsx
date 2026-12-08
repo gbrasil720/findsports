@@ -363,43 +363,51 @@ export default function GoingSheet() {
         ) : null}
       </ScrollView>
 
+      {/* O resto por cima do ScrollView numa camada só: a folha nativa do
+          iOS 26 espera no máximo dois filhos ao lado do ScrollView. */}
       <View
-        style={[
-          styles.dock,
-          {
-            backgroundColor: palette.bg,
-            paddingBottom: Math.max(insets.bottom - 6, 16)
-          }
-        ]}
+        collapsable={false}
+        pointerEvents="box-none"
+        style={StyleSheet.absoluteFill}
       >
-        <AcidButton
-          label={label}
-          // "Tentar de novo" repete o que falhou (marcar ou desmarcar).
-          onPress={() =>
-            phase === 'failed' && set.variables
-              ? set.mutate(set.variables)
-              : confirm()
+        <View
+          style={[
+            styles.dock,
+            {
+              backgroundColor: palette.bg,
+              paddingBottom: Math.max(insets.bottom - 6, 16)
+            }
+          ]}
+        >
+          <AcidButton
+            label={label}
+            // "Tentar de novo" repete o que falhou (marcar ou desmarcar).
+            onPress={() =>
+              phase === 'failed' && set.variables
+                ? set.mutate(set.variables)
+                : confirm()
+            }
+            busy={phaseBusy(phase)}
+            disabled={phase === 'idle' && mine.attending && !mine.code}
+          />
+        </View>
+        {/* Montada desde a abertura da folha, invisível: o Jules já está
+          carregado quando a presença é confirmada (sem tela vazia). */}
+        <Party
+          onHeight={setPartyHeight}
+          show={Boolean(party)}
+          title={gameTitle(game)}
+          bar={data.name}
+          action={
+            data.issuesCode
+              ? {
+                  label: 'Ver meu código',
+                  onPress: () => router.replace(`/codigo/${party}`)
+                }
+              : { label: 'Pronto', onPress: close }
           }
-          busy={phaseBusy(phase)}
-          disabled={phase === 'idle' && mine.attending && !mine.code}
         />
       </View>
-      {/* Montada desde a abertura da folha, invisível: o Jules já está
-          carregado quando a presença é confirmada (sem tela vazia). */}
-      <Party
-        onHeight={setPartyHeight}
-        show={Boolean(party)}
-        title={gameTitle(game)}
-        bar={data.name}
-        action={
-          data.issuesCode
-            ? {
-                label: 'Ver meu código',
-                onPress: () => router.replace(`/codigo/${party}`)
-              }
-            : { label: 'Pronto', onPress: close }
-        }
-      />
     </>
   )
 }
