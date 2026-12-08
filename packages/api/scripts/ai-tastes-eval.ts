@@ -104,7 +104,8 @@ async function main() {
     ...VAGUE.map((pedido) => ({ pedido, vago: true })),
     // Regressão: pedidos específicos do conjunto do chat, com os gostos.
     ...CHAT_CASES.slice(0, 6).map((c) => ({ pedido: c.pedido, vago: false })),
-    { pedido: 'onde passa Real Madrid e Barcelona hoje?', vago: false }
+    { pedido: 'onde passa Real Madrid e Barcelona hoje?', vago: false },
+    { pedido: 'onde dá pra ver o mengão hoje?', vago: false }
   ]
 
   outer: for (const model of Object.values(CHAT_MODELS)) {

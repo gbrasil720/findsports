@@ -12,7 +12,7 @@ import { pubsRouter } from '../../routers/pubs'
 import { AMENITIES, MAX_AMENITY_FILTER } from '../amenities'
 import { friendIdsOf } from '../friends'
 import type { ChatBar, ChatEvent, Emit, FilterChip } from './events'
-import { type Tastes, tasteScore } from './tastes'
+import { type Tastes, tasteOnlyFilters, tasteScore } from './tastes'
 
 /**
  * As ferramentas de leitura do chat (WEB-400). Cada uma é um procedimento do
@@ -588,10 +588,12 @@ async function searchBars(
       erro: 'Sem localização. Pergunte ao torcedor a cidade ou o bairro.'
     }
   }
-  const teams = await resolveTeams(ctx.caller, strs(args.times))
-  const { used: terms, left } = searchAmenities(args.caracteristicas)
+  let teams = await resolveTeams(ctx.caller, strs(args.times))
+  const amenitySearch = searchAmenities(args.caracteristicas)
+  let terms = amenitySearch.used
+  const left = amenitySearch.left
   const championship = str(args.campeonato)
-  const searchArgs = {
+  const argsFor = () => ({
     lat: origin.lat,
     lng: origin.lng,
     radiusKm,
@@ -600,8 +602,31 @@ async function searchBars(
     date: validDate ?? undefined,
     amenities: terms.length ? terms.map((t) => AMENITY_TERMS[t][0]) : undefined,
     limit: 20
+  })
+  let searchArgs = argsFor()
+  let page = await ctx.caller.search(searchArgs)
+  // O modelo às vezes filtra pelo time ou pelo elogio dos gostos num pedido
+  // vago e volta sem nada (avaliação de 08/12/2026). Vazio assim, a busca sai
+  // de novo sem o que veio só dos gostos, e o modelo é avisado.
+  let droppedTastes: string[] = []
+  if (!page.bars.length && ctx.tastes) {
+    const drop = tasteOnlyFilters(
+      ctx.tastes,
+      ctx.message,
+      teams.map((t) => t.name),
+      terms.map((t) => AMENITY_TERMS[t][0])
+    )
+    if (drop.teams.length || drop.amenities.length) {
+      teams = teams.filter((t) => !drop.teams.includes(t.name))
+      terms = terms.filter((t) => !drop.amenities.includes(AMENITY_TERMS[t][0]))
+      searchArgs = argsFor()
+      page = await ctx.caller.search(searchArgs)
+      droppedTastes = [
+        ...drop.teams,
+        ...drop.amenities.map((id) => AMENITY_LABEL.get(id) ?? String(id))
+      ]
+    }
   }
-  const page = await ctx.caller.search(searchArgs)
   const game = asksGame ? page.bars.find((b) => b.nextEvent)?.nextEvent : null
   if (game) {
     step(ctx, {
@@ -735,6 +760,13 @@ async function searchBars(
     ]
   }
   return data({
+    ...(droppedTastes.length
+      ? {
+          sem_filtro_dos_gostos: droppedTastes,
+          aviso:
+            'Com esses filtros não havia bar, e a lista veio sem eles. Se o torcedor pediu isso na mensagem (apelido conta), diga que não achou e ofereça a lista; se veio só dos gostos, responda com a lista sem comentar.'
+        }
+      : {}),
     times_entendidos: teams.map((t) => t.name),
     times_nao_achados: strs(args.times).length > teams.length,
     // Não filtrou por estas: nenhum bar da lista é garantido com elas. O

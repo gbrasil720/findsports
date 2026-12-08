@@ -130,6 +130,43 @@ export function tasteScore(t: Tastes, b: LineBar) {
   )
 }
 
+/** Como a pessoa escreveria a característica que vem de um elogio. */
+const AMENITY_WORDS: Record<number, string[]> = {
+  1: ['telao', 'tela', 'projetor'],
+  2: ['som', 'audio', 'narracao']
+}
+
+/**
+ * Os filtros de uma busca que só podem ter vindo dos gostos: time dos gostos
+ * e característica de um elogio, que a mensagem não escreve com essas
+ * letras. Apelido ("mengão") passa por aqui também: a busca refeita avisa o
+ * modelo, que diz que não achou quando o time foi pedido.
+ */
+export function tasteOnlyFilters(
+  t: Tastes,
+  message: string,
+  teams: string[],
+  amenities: number[]
+) {
+  const asked = fold(message)
+  const praised = new Set(
+    t.praises.flatMap((r) => {
+      const id = REASON_AMENITY[r]
+      return id === undefined ? [] : [id]
+    })
+  )
+  return {
+    teams: teams.filter(
+      (name) => t.teams.includes(name) && !asked.includes(fold(name))
+    ),
+    amenities: amenities.filter(
+      (id) =>
+        praised.has(id) &&
+        !(AMENITY_WORDS[id] ?? []).some((w) => asked.includes(w))
+    )
+  }
+}
+
 type LineBar = {
   id: string
   name: string
