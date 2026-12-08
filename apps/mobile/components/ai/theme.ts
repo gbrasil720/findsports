@@ -38,6 +38,10 @@ const AI = {
     knobOn: ACID,
     switchOff: 'rgba(18,18,15,0.12)',
     confirmShadow: INK,
+    /** "Fora do ar": selo do cabeçalho e título do Jules dormindo. */
+    downBg: 'rgba(232,50,12,.1)',
+    downText: '#c42a0a',
+    downTitle: '#e8320c',
     /** Contorno do "Agora não" na confirmação. */
     later: 'rgba(18,18,15,.10)',
     /** Anel do número no canto do card (a cor da folha). */
@@ -72,6 +76,9 @@ const AI = {
     knobOn: INK,
     switchOff: '#34342e',
     confirmShadow: '#000',
+    downBg: 'rgba(232,50,12,.16)',
+    downText: '#ff7a5c',
+    downTitle: '#ff5a36',
     later: 'rgba(241,238,230,.22)',
     citeRing: '#161613',
     statusRing: 'rgba(201,241,53,.3)'

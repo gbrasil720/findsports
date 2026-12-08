@@ -177,10 +177,7 @@ export function Asleep({
           </Text>
           <Text
             maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
-            style={[
-              styles.asleepTitle,
-              { color: palette.dark ? '#ff5a36' : '#e8320c' }
-            ]}
+            style={[styles.asleepTitle, { color: palette.downTitle }]}
           >
             fora do ar
           </Text>
