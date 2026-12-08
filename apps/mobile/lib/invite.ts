@@ -12,7 +12,7 @@ export const inviteUrl = (code: string) =>
 
 /** A mensagem que vai junto do link ao compartilhar. */
 export const inviteMessage = (code: string) =>
-  `Bora assistir junto na Onside? Me adiciona: ${inviteUrl(code)}`
+  `Vamos combinar onde assistir? Me adicione como amigo na Onside: ${inviteUrl(code)}`
 
 /** "outubro": o mês de agora, em português. */
 export const monthName = (now = new Date()) =>
