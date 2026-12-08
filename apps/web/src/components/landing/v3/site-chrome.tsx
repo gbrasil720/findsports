@@ -28,7 +28,7 @@ export function usePrimaryCta() {
     select: (ctx) => Boolean(ctx.session)
   })
   return session
-    ? { session, href: '/app', kind: 'app', short: 'Ver jogos de hoje' }
+    ? { session, href: '/app', kind: 'app', short: 'Ver o que passa hoje' }
     : {
         session,
         href: '/dashboard',

@@ -1,6 +1,6 @@
 # Onside
 
-> Onside é um app brasileiro que mostra quais bares vão passar cada jogo, com telão, som, preço médio e distância. Não tem relação com a Onside.io. A grade de transmissões é confirmada pelos próprios bares, e o torcedor compara infraestrutura (telão, som no jogo, ambiente), preço médio e distância antes de sair de casa. Há dois tipos de conta: torcedor (grátis) e bar (planos pagos, com teste grátis).
+> Onside é um app brasileiro que mostra quais bares vão passar cada jogo, corrida e luta, com telão, som, preço médio e distância. Não tem relação com a Onside.io. A grade de transmissões é confirmada pelos próprios bares, e o torcedor compara infraestrutura (telão, som no jogo, ambiente), preço médio e distância antes de sair de casa. Há dois tipos de conta: torcedor (grátis) e bar (planos pagos, com teste grátis).
 
 - Site: https://www.onside.sh/ (em português do Brasil)
 - Funciona no navegador; o cadastro é aberto para torcedores e bares de qualquer cidade do Brasil, e os bares aparecem na busca conforme se cadastram.
