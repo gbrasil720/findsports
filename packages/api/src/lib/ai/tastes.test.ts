@@ -111,3 +111,23 @@ describe('tasteOnlyFilters', () => {
     ).toEqual({ teams: [], amenities: [] })
   })
 })
+
+describe('lineBar', () => {
+  it('telão e som vêm do jogo da lista, não do bar', async () => {
+    const { lineBar } = await import('./chat-tools')
+    const bar = {
+      id: 'ze',
+      name: 'Bar do Zé',
+      amenities: [1, 2, 5],
+      nextEvent: {
+        championship: 'Brasileirão',
+        participantFreeText: null,
+        participants: [],
+        onBigScreen: true,
+        withSound: false
+      }
+    }
+    expect(lineBar(bar as never).amenities).toEqual([5, 1])
+    expect(lineBar({ ...bar, nextEvent: null }).amenities).toEqual([1, 2, 5])
+  })
+})
