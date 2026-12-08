@@ -2,7 +2,7 @@ import { actionPhase } from '@findsports_oficial/api/lib/transient-error'
 import { eventWords } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import { useLocalSearchParams, useNavigation, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
@@ -59,6 +59,12 @@ export default function GoingSheet() {
   const queryClient = useQueryClient()
   // O jogo cuja presença acabou de ser marcada: a comemoração do Jules.
   const [party, setParty] = useState<string | null>(null)
+  // Na comemoração a folha encolhe até o Jules e o título: aberta em 75%,
+  // sobrava meia tela vazia em cima (TestFlight 14).
+  const navigation = useNavigation()
+  useEffect(() => {
+    if (party) navigation.setOptions({ sheetAllowedDetents: [0.58] })
+  }, [party, navigation])
   const reduced = useReducedMotion()
   const after = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(after.current), [])
