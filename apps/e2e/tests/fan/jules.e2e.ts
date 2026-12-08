@@ -25,7 +25,9 @@ test('visitante acha o Jules, entra pelo Me avise e ganha a conquista', async ({
   const cartao = page.locator('.achou-jules:visible')
   await expect(cartao).toContainText('VOCÊ ACHOU O JULES')
   await expect(cartao).toContainText('Me achou.')
-  await expect(page.getByText('Nada na tela por perto')).toBeHidden()
+  await expect(
+    page.locator('.empty', { hasText: 'Nada na tela por perto' })
+  ).toBeHidden()
 
   await cartao
     .getByRole('button', { name: 'Me avise quando o app chegar' })
