@@ -10,7 +10,15 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import { SWAP } from '@/components/motion'
-import { ACID, Icon, INK, MAX_FONT_SCALE, Text, text } from '@/components/ui'
+import {
+  ACID,
+  Icon,
+  INK,
+  LIVE,
+  MAX_FONT_SCALE,
+  Text,
+  text
+} from '@/components/ui'
 import { AiIcon } from './icons'
 import { MascotStill } from './mascot'
 import type { AiPalette } from './theme'
@@ -345,7 +353,7 @@ const styles = StyleSheet.create({
     width: 7,
     height: 7,
     borderRadius: 3.5,
-    backgroundColor: '#e8320c'
+    backgroundColor: LIVE
   },
   downText: {
     fontFamily: 'GeistMono-SemiBold',
