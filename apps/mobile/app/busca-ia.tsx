@@ -1155,29 +1155,38 @@ export default function AiSearch() {
             </View>
           </Pressable>
         ) : null}
-        {/* ponytail: o microfone abre o teclado (o ditado é do sistema), como
-            no celular; gravar segurando exige reconhecimento de voz próprio. */}
-        <Input
-          ref={input}
-          value={draft}
-          onChangeText={setDraft}
-          onSubmitEditing={() => send()}
-          returnKeyType="send"
-          style={styles.coverInput}
-        />
-        <View style={styles.coverFoot}>
-          <Text style={[text(11, 'Regular', 1.35), styles.coverHint]}>
-            Segure para falar
+        {/* Sem rede, chamando ou fora do ar: só o motivo, sem campo. */}
+        {checking || asleep ? (
+          <Text style={[text(16, 'Regular', 1.4), { color: '#d6d3cb' }]}>
+            {subtitle}
           </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Falar a pergunta"
-            onPress={() => input.current?.focus()}
-            style={styles.coverMic}
-          >
-            <AiIcon name="mic" size={32} color={INK} />
-          </Pressable>
-        </View>
+        ) : (
+          <>
+            {/* ponytail: o microfone abre o teclado (o ditado é do sistema), como
+            no celular; gravar segurando exige reconhecimento de voz próprio. */}
+            <Input
+              ref={input}
+              value={draft}
+              onChangeText={setDraft}
+              onSubmitEditing={() => send()}
+              returnKeyType="send"
+              style={styles.coverInput}
+            />
+            <View style={styles.coverFoot}>
+              <Text style={[text(11, 'Regular', 1.35), styles.coverHint]}>
+                Segure para falar
+              </Text>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Falar a pergunta"
+                onPress={() => input.current?.focus()}
+                style={styles.coverMic}
+              >
+                <AiIcon name="mic" size={32} color={INK} />
+              </Pressable>
+            </View>
+          </>
+        )}
       </View>
     )
   }
