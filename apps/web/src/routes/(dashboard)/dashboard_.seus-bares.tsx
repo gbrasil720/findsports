@@ -84,7 +84,7 @@ function Conteudo() {
       </div>
       <h1 className="disp">Seus bares</h1>
       <p className="sub">
-        A semana de jogos dos bares que você salvou, e onde você já foi.
+        A semana dos bares que você salvou, e onde você já foi.
       </p>
       <CartaoContaNova />
       <div className="tabsx" role="tablist" aria-label="Seus bares">
@@ -160,7 +160,7 @@ function Conteudo() {
                       </Link>
                     ))
                   ) : (
-                    <p className="wk-vazio">Nenhum jogo nos seus bares.</p>
+                    <p className="wk-vazio">Nada marcado nos seus bares.</p>
                   )}
                 </div>
               )
@@ -219,7 +219,7 @@ function Conteudo() {
           <div className="stats3">
             <div>
               <b>{doAno.jogos}</b>
-              <span>jogos vistos em bar</span>
+              <span>{doAno.vistos}</span>
             </div>
             <div>
               <b>{doAno.bares}</b>
@@ -293,9 +293,9 @@ function SemSalvos() {
   return (
     <div className="empty" style={{ marginTop: 18 }}>
       <b>Nenhum bar salvo</b>
-      <p>Toque no coração de um bar para ver a semana de jogos dele aqui.</p>
+      <p>Toque no coração de um bar para ver a semana dele aqui.</p>
       <Link className="btn b-ink sm" to="/dashboard">
-        Ver bares com jogo
+        Ver o que passa hoje
       </Link>
     </div>
   )
