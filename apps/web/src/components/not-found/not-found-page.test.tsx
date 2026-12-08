@@ -33,7 +33,7 @@ test('a 404 é a página do Jules: título, saídas e taça decorativa (WEB-554)
     a.textContent,
     a.getAttribute('href')
   ])
-  expect(links).toContainEqual(['Ver jogos de hoje', '/dashboard'])
+  expect(links).toContainEqual(['Ver o que passa hoje', '/dashboard'])
   expect(links).toContainEqual(['Voltar ao início', '/'])
   // O Jules não é lido: o texto ao lado diz tudo.
   expect(doc.querySelector('.erro-jules')?.getAttribute('aria-hidden')).toBe(
