@@ -115,7 +115,7 @@ function Conteudo() {
     avisarNaProxima(
       como === 'depois'
         ? DEPOIS_AVISO
-        : 'Pronto. Os seus jogos e bares aparecem primeiro.'
+        : 'Pronto. Os seus times e bares aparecem primeiro.'
     )
     await navigate({ to: volta, replace: true })
   }
@@ -130,8 +130,8 @@ function Conteudo() {
         Do que você <span className="hl">gosta?</span>
       </h1>
       <p className="sub">
-        Assim os jogos e os bares que importam pra você aparecem primeiro. Tudo
-        opcional, e dá para mudar em Preferências.
+        Assim o que passa e os bares que importam pra você aparecem primeiro.
+        Tudo opcional, e dá para mudar em Preferências.
       </p>
 
       <section className="box2" aria-labelledby="bv-esp">
@@ -165,7 +165,7 @@ function Conteudo() {
 
       <section className="box2" aria-labelledby="bv-times">
         <h3 id="bv-times">Seus times</h3>
-        <p className="d">Avisamos quando um bar perto passar o jogo deles.</p>
+        <p className="d">Avisamos quando um bar perto for passar seus times.</p>
         {escolhidos.length ? (
           <div className="tc-picker">
             <TeamPicker

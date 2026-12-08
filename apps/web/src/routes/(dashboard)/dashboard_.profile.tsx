@@ -204,8 +204,7 @@ function Conteudo() {
           </div>
         ) : (
           <p className="muted">
-            Nenhum time ainda. Escolha em Preferências para ver os jogos deles
-            primeiro.
+            Nenhum time ainda. Escolha em Preferências para vê-los primeiro.
           </p>
         )}
       </section>

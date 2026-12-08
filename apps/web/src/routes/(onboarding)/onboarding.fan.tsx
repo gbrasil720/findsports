@@ -53,8 +53,8 @@ const FAN_STEP_KEYS = [null, 'esportes', 'times', 'onde', 'confere'] as const
 const WELCOME_FEATURES: [ReactNode, string, string][] = [
   [
     <Tv key="tv" size={22} />,
-    'Veja jogos ao vivo perto de você',
-    'Com telão, som e o jogo marcado.'
+    'Esporte ao vivo perto de você',
+    'Com telão, som e hora marcada.'
   ],
   [
     <Pin key="pin" size={22} />,
@@ -64,14 +64,14 @@ const WELCOME_FEATURES: [ReactNode, string, string][] = [
   [
     <People key="people" size={22} />,
     'Leve a galera junto',
-    'Mande o bar e o jogo pro grupo.'
+    'Mande o bar pro grupo.'
   ]
 ]
 
 /** O telão à direita, com uma legenda curta por passo (design do torcedor). */
 const PANELS: AuthPanel[] = [
-  { kind: 'caption', led: 'hero', title: 'Onde vai ser o jogo?' },
-  { kind: 'caption', led: 'crowd', title: 'O jogo certo' },
+  { kind: 'caption', led: 'hero', title: 'Onde vai passar?' },
+  { kind: 'caption', led: 'crowd', title: 'O esporte certo' },
   { kind: 'caption', led: 'scarf', title: 'No bar certo' },
   { kind: 'caption', led: 'crowd', title: 'Perto de você' },
   {
