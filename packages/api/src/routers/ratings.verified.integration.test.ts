@@ -145,7 +145,7 @@ integrationTest(
             )
           )
         ).message
-      ).toBe('O check-in deste jogo já fechou.')
+      ).toBe('O check-in já fechou.')
       const during = new Date(startsAt.getTime() + HOUR)
       for (const id of [a, c, d, f, g] as string[]) {
         await checkIn(id, { eventId: past, ...BAR }, during)
