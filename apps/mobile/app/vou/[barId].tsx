@@ -437,8 +437,13 @@ function Party({
     >
       {reduced ? (
         <View style={styles.partyStill}>
-          <View style={styles.partyTile}>
-            <MascotStill size={110} />
+          <View
+            style={[
+              styles.partyTile,
+              !palette.dark && { backgroundColor: palette.mark }
+            ]}
+          >
+            <MascotStill size={110} ink={!palette.dark} />
           </View>
         </View>
       ) : (

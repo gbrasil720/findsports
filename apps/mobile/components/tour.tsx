@@ -374,8 +374,13 @@ export function Tour({
         </Pressable>
         <View style={tourStyles.titleRow}>
           {step.target === 'ia' ? (
-            <View style={tourStyles.jules}>
-              <MascotStill size={40} />
+            <View
+              style={[
+                tourStyles.jules,
+                !palette.dark && { backgroundColor: palette.mark }
+              ]}
+            >
+              <MascotStill size={40} ink={!palette.dark} />
             </View>
           ) : null}
           <Text style={[tourStyles.title, { color: palette.ink, flex: 1 }]}>
