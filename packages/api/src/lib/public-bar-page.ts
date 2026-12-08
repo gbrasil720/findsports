@@ -64,6 +64,7 @@ export type PublicGame = {
   title: string
   championship: string
   sport: string | null
+  sportSlug: string | null
   teams: string[]
   onBigScreen: boolean
   withSound: boolean
@@ -139,7 +140,7 @@ async function readLiveBar(barId: string, now: Date) {
             )
           ),
         with: {
-          sport: { columns: { name: true } },
+          sport: { columns: { name: true, slug: true } },
           participants: {
             with: { team: { columns: { name: true } } },
             orderBy: byMatchOrder
@@ -192,6 +193,7 @@ async function readLiveBar(barId: string, now: Date) {
     title: titleOf(game),
     championship: game.championship,
     sport: game.sport?.name ?? null,
+    sportSlug: game.sport?.slug ?? null,
     teams: game.participants.flatMap((p) => (p.team ? [p.team.name] : [])),
     ...resolveEventScreen(game, amenities),
     // A oferta deste jogo (WEB-422), só no Elite: é o código que a libera.
