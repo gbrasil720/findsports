@@ -654,6 +654,22 @@ export default function AiSearch() {
     setConversation({ id: newId(), turns: [] })
   }
 
+  // A busca das Conversas sem resultado (TestFlight 13, opção F): a seta
+  // pergunta o termo ao Jules numa conversa nova. Espera a conversa vazia
+  // montar antes de mandar, senão a pergunta entraria na anterior.
+  const [asking, setAsking] = useState<string | null>(null)
+  const askNew = (question: string) => {
+    setHistory(false)
+    newConversation()
+    setAsking(question)
+  }
+  // biome-ignore lint/correctness/useExhaustiveDependencies: manda uma vez, com a conversa nova já na tela
+  useEffect(() => {
+    if (!asking || turns.length) return
+    setAsking(null)
+    send(asking)
+  }, [asking, turns.length])
+
   const forget = (recent: Recent) => {
     haptic.select()
     setRecents((list) => {
@@ -1096,6 +1112,7 @@ export default function AiSearch() {
             setHistory(false)
             newConversation()
           }}
+          onAsk={askNew}
           onDelete={forget}
         />
       </Modal>
@@ -1214,6 +1231,7 @@ export default function AiSearch() {
             top={insets.top + 18}
             onOpen={reopen}
             onNew={newConversation}
+            onAsk={askNew}
             onBack={duo || rail ? undefined : () => router.back()}
           />
         </View>
