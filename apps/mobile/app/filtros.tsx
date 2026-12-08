@@ -72,7 +72,8 @@ export default function FiltersSheet() {
     if (state.shortcuts) setPins(state.shortcuts)
   }
   const center = searchCenter(state.device, fan ? city.data : state.localCity)
-  const radiusKm = searchRadius(draft, session.data?.user.searchRadiusKm ?? 3)
+  const profileKm = session.data?.user.searchRadiusKm ?? 3
+  const radiusKm = searchRadius(draft, profileKm)
 
   const days = useQuery({
     ...trpc.pubs.gameDays.queryOptions({
@@ -287,7 +288,7 @@ export default function FiltersSheet() {
 
         <Group title="Distância">
           <View style={styles.days}>
-            {[...new Set([...RADII, radiusKm])]
+            {[...new Set([...RADII, profileKm, radiusKm])]
               .sort((a, b) => a - b)
               .map((km) => {
                 const on = radiusKm === km
