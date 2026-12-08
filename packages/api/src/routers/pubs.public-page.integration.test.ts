@@ -55,6 +55,7 @@ integrationTest(
       // Uma presença: abaixo do piso, sem número.
       expect(game?.going).toBeNull()
       expect(game?.houseOffer).toBe('Chopp em dobro')
+      expect(game?.sportSlug).toStartWith('integration-')
       expect(page.bar.issuesCode).toBe(true)
       // Nada da sessão nem do dono na leitura pública.
       const json = JSON.stringify(page)

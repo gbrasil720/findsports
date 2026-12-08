@@ -26,6 +26,7 @@ const game = (fields: Partial<PublicGame>): PublicGame => ({
   title: 'Flamengo × Palmeiras',
   championship: 'Brasileirão',
   sport: 'Futebol',
+  sportSlug: 'futebol',
   teams: ['Flamengo', 'Palmeiras'],
   onBigScreen: true,
   withSound: true,
