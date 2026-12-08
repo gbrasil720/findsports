@@ -2,6 +2,7 @@ import {
   type ActionPhase,
   actionPhase
 } from '@findsports_oficial/api/lib/transient-error'
+import { eventWords, yourEvent } from '@findsports_oficial/db/event-noun'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -453,6 +454,7 @@ function TodayCard({
     participants: string[]
     participantFreeText: string | null
     championship: string
+    sportSlug?: string | null
   }
 }) {
   const palette = usePalette()
@@ -469,7 +471,8 @@ function TodayCard({
       style={[styles.today, palette.dark && { backgroundColor: '#26261f' }]}
     >
       <Text style={styles.todayKicker}>
-        SEU JOGO DE HOJE · {formatTime(game.startsAt)}
+        {`${yourEvent(game.sportSlug)} de hoje`.toUpperCase()} ·{' '}
+        {formatTime(game.startsAt)}
       </Text>
       <Text style={styles.todayTitle} numberOfLines={2}>
         {title.map((side, i) => (
@@ -630,7 +633,7 @@ function noticeLook(
       return {
         lead: { kind: 'icon', icon: 'fan' },
         title: `${notice.title} é ${whenWord(notice.at, now)}, perto de você`,
-        line: `${notice.bars} ${notice.bars === 1 ? 'bar perto vai' : 'bares perto vão'} passar o jogo.`
+        line: `${notice.bars} ${notice.bars === 1 ? 'bar perto vai' : 'bares perto vão'} passar ${eventWords(notice.sport).the} ${eventWords(notice.sport).one}.`
       }
     case 'friend-request':
       return {
@@ -649,7 +652,7 @@ function noticeLook(
     case 'call':
       return {
         lead: { kind: 'person', initial: initial(notice.call.person.name) },
-        title: `${firstName(notice.call.person.name)} te chamou para o jogo`,
+        title: `${firstName(notice.call.person.name)} te chamou para ${eventWords(notice.call.sportSlug).the} ${eventWords(notice.call.sportSlug).one}`,
         line: callLine(notice.call, now)
       }
     case 'call-accepted':
@@ -661,7 +664,7 @@ function noticeLook(
     case 'alert':
       return {
         lead: { kind: 'icon', icon: 'bell' },
-        title: `${notice.barName} marcou jogo`,
+        title: `${notice.barName} marcou ${eventWords(notice.sport).one}`,
         line: `${notice.title}, ${whenWord(notice.startsAt, now)} às ${formatTime(notice.startsAt)}.`
       }
     case 'reminder':

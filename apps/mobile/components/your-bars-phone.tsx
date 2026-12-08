@@ -1,4 +1,5 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { eventNoun } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import type { inferRouterOutputs } from '@trpc/server'
 import { useState } from 'react'
@@ -375,6 +376,13 @@ function FirstVisit({
 
 // --- Salvos ----------------------------------------------------------------
 
+/** "TEM JOGO HOJE", "TEM CORRIDA HOJE"; misturando esportes, "HOJE NA TELA". */
+function todayTag(sports: readonly (string | null | undefined)[]) {
+  const kinds = new Set(sports.map((s) => eventNoun(s).one))
+  if (kinds.size > 1) return 'HOJE NA TELA'
+  return `TEM ${eventNoun(sports[0]).one} HOJE`.toUpperCase()
+}
+
 /** A semana dos salvos (`.day`): o dia à esquerda, os jogos à direita. */
 export function PhoneSaved({
   now,
@@ -511,10 +519,14 @@ export function PhoneBars({
   const palette = usePalette()
   const [sort, setSort] = useState<BarSort>('bairro')
   const today = dayKey(now)
-  const playsToday = new Set(
-    saved
-      .filter((s) => s.bar.events.some((g) => dayKey(g.startsAt) === today))
-      .map((s) => s.barId)
+  // Os esportes de hoje em cada bar: "TEM CORRIDA HOJE", ou "HOJE NA TELA".
+  const playsToday = new Map(
+    saved.flatMap((s) => {
+      const sports = s.bar.events
+        .filter((g) => dayKey(g.startsAt) === today)
+        .map((g) => g.sport?.slug)
+      return sports.length ? [[s.barId, sports] as const] : []
+    })
   )
   return (
     <>
@@ -610,7 +622,9 @@ export function PhoneBars({
                       </Text>
                       {playsToday.has(bar.barId) ? (
                         <View style={styles.today}>
-                          <Text style={styles.todayText}>TEM JOGO HOJE</Text>
+                          <Text style={styles.todayText}>
+                            {todayTag(playsToday.get(bar.barId) ?? [])}
+                          </Text>
                         </View>
                       ) : null}
                     </View>
