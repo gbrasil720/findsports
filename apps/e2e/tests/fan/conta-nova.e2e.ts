@@ -108,7 +108,7 @@ test('cadastro pelo "Vou assistir aqui": código, card e a tela curta', async ({
   )
   await expect(card(page)).toContainText('Conta criada e presença marcada')
   await expect(card(page)).toContainText(
-    'Seu código está aqui e em Meus jogos.'
+    'Seu código está aqui e na Minha agenda.'
   )
   const conta = await contaDe(email)
   expect(conta?.onboarding_completed).toBe(false)
@@ -148,7 +148,7 @@ test('cadastro pelo "Vou assistir aqui": código, card e a tela curta', async ({
   await expect(page).toHaveURL(new RegExp(`/dashboard/codigo/${eventId}$`))
   await expect(card(page)).toHaveCount(0)
   await expect(
-    page.getByText('Pronto. Os seus jogos e bares aparecem primeiro.')
+    page.getByText('Pronto. Os seus times e bares aparecem primeiro.')
   ).toBeVisible()
   await expect
     .poll(() => contaDe(email))
@@ -239,7 +239,7 @@ test('conta antiga sem onboarding vê o card sem "Conta criada"', async ({
   await expect(card(page).locator('b')).toHaveText('Bar salvo')
   await expect(card(page)).not.toContainText('Conta criada')
   await expect(card(page)).toContainText(
-    'Ele está em Seus bares, com a semana de jogos.'
+    'Ele está em Seus bares, com a semana dele.'
   )
   await print(page, testInfo, 'conta-nova-v2-conta-antiga', 500)
 

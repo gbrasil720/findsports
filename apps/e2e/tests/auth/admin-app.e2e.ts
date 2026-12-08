@@ -24,7 +24,7 @@ const openAccountMenu = (page: Page) =>
 test.describe('sessão de admin', () => {
   test.use({ storageState: storageState('admin') })
 
-  test('abre a landing, e "Ver jogos de hoje" leva à busca', async ({
+  test('abre a landing, e "Ver o que passa hoje" leva à busca', async ({
     page
   }) => {
     const response = await page.goto('/')
@@ -32,8 +32,11 @@ test.describe('sessão de admin', () => {
     await expect(page).toHaveURL(/\/$/)
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
-    // Landing v3 (WEB-501): com sessão, a chamada é "Ver jogos de hoje".
-    await page.getByRole('link', { name: 'Ver jogos de hoje' }).first().click()
+    // Landing v3 (WEB-501): com sessão, a chamada é "Ver o que passa hoje".
+    await page
+      .getByRole('link', { name: 'Ver o que passa hoje' })
+      .first()
+      .click()
     await expect(page).toHaveURL(/\/dashboard$/)
   })
 
