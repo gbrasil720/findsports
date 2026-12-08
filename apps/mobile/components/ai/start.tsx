@@ -1,5 +1,14 @@
+import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
-import Animated from 'react-native-reanimated'
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withDelay,
+  withRepeat,
+  withTiming
+} from 'react-native-reanimated'
 import { HardShadow } from '@/components/explore'
 import { enterAt, ScalePress, usePress } from '@/components/motion'
 import {
@@ -146,19 +155,48 @@ export function Start({
  * cinza com "zz" e o aviso em letra grande; o botão para a busca normal
  * fica no rodapé (`AsleepAction`). Sem campo nem chips: nada ali funcionaria.
  */
-export function Asleep({ palette }: { palette: AiPalette }) {
+export function Asleep({
+  palette,
+  minHeight
+}: {
+  palette: AiPalette
+  /** A altura livre entre o cabeçalho e o botão: o conjunto fica no meio. */
+  minHeight: number
+}) {
+  // Dormindo: a taça respira devagar (3,2 s) e os "z" sobem e somem um
+  // depois do outro. Com menos movimento, tudo parado.
+  const reduced = useReducedMotion()
+  const breath = useSharedValue(0)
+  useEffect(() => {
+    if (reduced) return
+    breath.set(
+      withRepeat(
+        withTiming(1, { duration: 1600, easing: Easing.inOut(Easing.sin) }),
+        -1,
+        true
+      )
+    )
+  }, [reduced, breath])
+  const body = useAnimatedStyle(() => ({
+    transform: [
+      { translateY: breath.get() * 3 },
+      { scaleY: 1 - breath.get() * 0.025 }
+    ]
+  }))
   return (
-    <View style={styles.asleep}>
+    <View style={[styles.asleep, { minHeight }]}>
       <Animated.View entering={START_IN[0]} style={styles.asleepFace}>
-        <MascotStill size={150} asleep />
-        <Text
-          importantForAccessibility="no"
-          accessibilityElementsHidden
-          maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
-          style={[styles.zz, { color: palette.muted }]}
-        >
-          z<Text style={{ fontSize: 22 }}>z</Text>
-        </Text>
+        <Animated.View style={body}>
+          <MascotStill size={150} asleep />
+        </Animated.View>
+        <Z delay={0} size={22} x={-4} color={palette.muted} still={reduced} />
+        <Z
+          delay={1100}
+          size={30}
+          x={14}
+          color={palette.muted}
+          still={reduced}
+        />
       </Animated.View>
       <Animated.View entering={START_IN[1]} style={styles.asleepText}>
         <View accessible accessibilityRole="header">
@@ -183,6 +221,56 @@ export function Asleep({ palette }: { palette: AiPalette }) {
         </Text>
       </Animated.View>
     </View>
+  )
+}
+
+/**
+ * Um "z" do sono: nasce perto da taça, sobe 22 pt e some (2,2 s, linear na
+ * subida para não parecer que cai). Parado, fica no meio do caminho.
+ */
+function Z({
+  delay,
+  size,
+  x,
+  color,
+  still
+}: {
+  delay: number
+  size: number
+  x: number
+  color: string
+  still: boolean
+}) {
+  const t = useSharedValue(still ? 0.5 : 0)
+  useEffect(() => {
+    if (still) return
+    t.set(
+      withDelay(
+        delay,
+        withRepeat(
+          withTiming(1, { duration: 2200, easing: Easing.linear }),
+          -1,
+          false
+        )
+      )
+    )
+  }, [still, delay, t])
+  const style = useAnimatedStyle(() => {
+    const v = t.get()
+    return {
+      opacity: still ? 1 : v < 0.25 ? v / 0.25 : 1 - (v - 0.25) / 0.75,
+      transform: [{ translateX: x + v * 6 }, { translateY: -v * 22 }]
+    }
+  })
+  return (
+    <Animated.Text
+      importantForAccessibility="no"
+      accessibilityElementsHidden
+      maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+      style={[styles.zz, { color, fontSize: size }, style]}
+    >
+      z
+    </Animated.Text>
   )
 }
 
@@ -246,7 +334,13 @@ function Starter({
 }
 
 const styles = StyleSheet.create({
-  asleep: { alignItems: 'center', gap: 28, paddingTop: 24 },
+  // Um pouco acima do meio: o centro ótico, com o botão pesando embaixo.
+  asleep: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 28,
+    paddingBottom: 32
+  },
   asleepFace: { width: 150, height: 150 },
   asleepText: { alignItems: 'center', gap: 14 },
   // Anton: margem negativa no lugar de `lineHeight` menor (corta o topo).
@@ -261,10 +355,9 @@ const styles = StyleSheet.create({
   asleepAction: { paddingHorizontal: 16, paddingBottom: 10 },
   zz: {
     position: 'absolute',
-    right: -22,
-    top: -10,
+    right: -14,
+    top: 8,
     fontFamily: 'Anton',
-    fontSize: 32,
     textTransform: 'uppercase'
   },
   intro: { gap: 6, marginTop: 6 },

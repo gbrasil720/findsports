@@ -266,6 +266,7 @@ export default function AiSearch() {
   const [dockHeight, setDockHeight] = useState(150)
   // O status quebra em duas linhas no início: o cabeçalho cresce.
   const [headHeight, setHeadHeight] = useState(HEAD_HEIGHT)
+  const [viewHeight, setViewHeight] = useState(0)
   const input = useRef<TextInput>(null)
   const scroll = useRef<ScrollView>(null)
   const content = useRef<View>(null)
@@ -727,6 +728,7 @@ export default function AiSearch() {
         ref={scroll}
         style={[styles.sheet, { backgroundColor: palette.sheetBg }]}
         contentContainerStyle={{ paddingTop: headHeight }}
+        onLayout={(e) => setViewHeight(e.nativeEvent.layout.height)}
         keyboardDismissMode="interactive"
         automaticallyAdjustKeyboardInsets
         keyboardShouldPersistTaps="handled"
@@ -755,7 +757,16 @@ export default function AiSearch() {
             collapsable={false}
             style={[styles.body, sheet ? null : { paddingHorizontal: pad }]}
           >
-            {asleep ? <Asleep palette={palette} /> : null}
+            {asleep ? (
+              <Asleep
+                palette={palette}
+                // A folha menos o cabeçalho, o rodapé e as margens do corpo.
+                minHeight={Math.max(
+                  0,
+                  viewHeight - headHeight - dockHeight - 36
+                )}
+              />
+            ) : null}
             {!turns.length && !asleep ? (
               <Mascot
                 state={mascot}
