@@ -14,14 +14,17 @@ import { createUser, type TestUser, type UserOptions } from './users'
 export type Spot = { latitude: number; longitude: number }
 
 /**
- * Ponto aleatório no interior do Brasil, longe do centro de São Paulo onde a
- * fundação e os outros testes criam bares. A busca é por raio (até 10 km, 15
- * na recomendação), então dois testes paralelos nunca se enxergam.
+ * Ponto aleatório no planeta (latitude entre -60 e 60), longe do centro de São
+ * Paulo onde a fundação e os outros testes criam bares. A busca é por raio
+ * (até 10 km, 15 na recomendação). O sorteio era só no interior do Brasil:
+ * com as centenas de bares de um shard, um teste em cada cem achava o bar de
+ * outro a menos de 5 km, e a régua escolhia o jogo dele. A API aceita
+ * qualquer coordenada.
  */
 export function uniqueSpot(): Spot {
   return {
-    latitude: -30 + Math.random() * 20,
-    longitude: -60 + Math.random() * 15
+    latitude: -60 + Math.random() * 120,
+    longitude: -180 + Math.random() * 360
   }
 }
 
