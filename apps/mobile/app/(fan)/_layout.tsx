@@ -53,7 +53,7 @@ export default function FanTabs() {
   usePendingInvite()
   // "Você" é uma aba de verdade (a barra a mantém marcada) que mostra o
   // mesmo Explorar com o menu por cima; fechar o menu volta para Explorar.
-  // Numa tela da pilha da aba (Conquistas, Meus jogos), tocar em "Você" abre
+  // Numa tela da pilha da aba (Conquistas, Minha agenda), tocar em "Você" abre
   // o menu por cima dela (`over`), e fechar deixa a pessoa onde estava.
   const pathname = usePathname()
   const [over, setOver] = useState(false)
@@ -177,8 +177,8 @@ export default function FanTabs() {
     {
       key: 'jogos',
       icon: 'ticket',
-      label: 'Meus jogos',
-      soon: 'Meus jogos chega em breve',
+      label: 'Minha agenda',
+      soon: 'Minha agenda chega em breve',
       badge: toRate ? `${toRate} para avaliar` : undefined,
       // Na pilha da própria aba: a barra fica e o menu some sozinho.
       open: () => router.navigate('/voce/meus-jogos')
@@ -252,10 +252,10 @@ export default function FanTabs() {
     {
       key: 'jogos',
       icon: 'ticket',
-      label: 'Meus jogos',
+      label: 'Minha agenda',
       soon: '',
       account: true,
-      open: ask('ver seus jogos')
+      open: ask('ver sua agenda')
     },
     {
       key: 'conquistas',

@@ -196,7 +196,7 @@ export type WeekGame = {
   onPress: () => void
 }
 
-/** Meus jogos sem nada marcado (`eRes`): o ingresso com o carimbo. */
+/** Minha agenda sem nada marcado (`eRes`): o ingresso com o carimbo. */
 export function MyGamesEmpty({ week }: { week: WeekGame[] }) {
   const palette = usePalette()
   return (

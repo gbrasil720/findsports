@@ -48,7 +48,7 @@ const OPTIONS: {
     role: 'fan',
     icon: 'fan',
     title: 'Sou torcedor',
-    body: 'Encontrar bares que passam meus jogos, marcar que vou e ganhar a oferta da casa.'
+    body: 'Encontrar bares que passam meus times, marcar que vou e ganhar a oferta da casa.'
   },
   {
     role: 'pub',

@@ -459,7 +459,7 @@ function Party({
         {title}
       </Text>
       <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
-        {bar} · {code ? 'abrindo seu código…' : 'está em Meus jogos.'}
+        {bar} · {code ? 'abrindo seu código…' : 'está na Minha agenda.'}
       </Text>
     </Animated.View>
   )

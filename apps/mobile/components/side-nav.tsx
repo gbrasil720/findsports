@@ -101,7 +101,7 @@ type Props = {
   current: NavTab
   onTab: (tab: NavTab) => void
   onAi: () => void
-  /** Atalhos do rail (Galaxy Tab): Meus jogos, Conquistas, Avisos, Perfil. */
+  /** Atalhos do rail (Galaxy Tab): Minha agenda, Conquistas, Avisos, Perfil. */
   onShortcut: (to: 'jogos' | 'conquistas' | 'avisos' | 'perfil') => void
   initials: string
   /** No dobrável aberto, a barra fica na metade do mapa. */
@@ -468,7 +468,7 @@ function TabRail({ current, onTab, onAi, onShortcut, initials }: Props) {
       <AiButton onPress={onAi} />
       <GlassTabs current={current} onTab={onTab} vertical />
       <View style={[styles.railLine, { backgroundColor: palette.line }]} />
-      {small('jogos', 'ticket', 'Meus jogos')}
+      {small('jogos', 'ticket', 'Minha agenda')}
       {small('conquistas', 'medal', 'Conquistas')}
       <View style={{ flex: 1 }} />
       {small('avisos', 'bell', 'Avisos')}

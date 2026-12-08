@@ -127,7 +127,7 @@ function keepTodayCode(userId: string, games: readonly MyGame[]) {
 }
 
 /**
- * Guarda o código de hoje a cada leitura de `attendance.mine` (Meus jogos, a
+ * Guarda o código de hoje a cada leitura de `attendance.mine` (Minha agenda, a
  * tela do código, Avisos, o Perfil) e o apaga quando a pessoa sai da conta.
  * Montado uma vez, na raiz.
  */
