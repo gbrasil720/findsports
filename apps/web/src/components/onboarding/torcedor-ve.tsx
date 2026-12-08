@@ -1,14 +1,14 @@
 import { barPath } from '@findsports_oficial/db/bar-slug'
+import {
+  barShareMessage,
+  gameShareMessage
+} from '@findsports_oficial/db/share-message'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import type { AdminBar, AdminEvent } from '@/components/admin/admin-model'
 import { Arrow, Share } from '@/components/landing/v3/icons'
 import { gameOffer, gameScreen } from '@/components/painel/dados'
-import {
-  brasiliaDay,
-  brasiliaTime,
-  eventTitle
-} from '@/components/painel/noite'
+import { brasiliaDay, eventTitle } from '@/components/painel/noite'
 import { usePassosLocais } from '@/components/painel/primeiros-passos-local'
 import { diaDaSugestao } from '@/components/painel/sugestoes-de-jogo'
 import { QRCode } from '@/components/qr-code'
@@ -42,18 +42,23 @@ export function mensagemDoJogo(
   url: string,
   now = Date.now()
 ): string {
-  if (!jogo) {
-    return `O que passa no ${bar.name} está na Onside. Diz que vai: ${url}`
-  }
-  const dia = diaDaSugestao(String(jogo.startsAt), now)
-  const quando =
-    dia === 'hoje' ? 'Hoje' : dia === 'amanhã' ? 'Amanhã' : `Dia ${dia}`
+  if (!jogo)
+    return barShareMessage({
+      barName: bar.name,
+      neighborhood: bar.neighborhood,
+      url
+    })
   const tela = gameScreen(jogo, bar)
-  const extras = [
-    tela.onBigScreen ? 'no telão' : null,
-    tela.withSound ? 'com som' : null
-  ].filter(Boolean)
-  return `${quando} tem ${eventTitle(jogo)} às ${brasiliaTime(jogo.startsAt)} aqui no ${bar.name}${extras.length ? `, ${extras.join(' e ')}` : ''}. Diz que vai: ${url}`
+  return gameShareMessage({
+    title: eventTitle(jogo),
+    barName: bar.name,
+    neighborhood: bar.neighborhood,
+    startsAt: jogo.startsAt,
+    onBigScreen: tela.onBigScreen,
+    withSound: tela.withSound,
+    url,
+    now
+  })
 }
 
 /** Meia folha com o QR para colar no balcão, numa janela só dela. */

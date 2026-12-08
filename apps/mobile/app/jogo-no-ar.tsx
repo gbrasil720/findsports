@@ -1,5 +1,9 @@
 import { barPath } from '@findsports_oficial/db/bar-slug'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
+import {
+  barShareMessage,
+  gameShareMessage
+} from '@findsports_oficial/db/share-message'
 import * as Clipboard from 'expo-clipboard'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -165,7 +169,20 @@ export default function JogoNoAr() {
             style={{ flex: 1 }}
             onPress={() =>
               Share.share({
-                message: `${bar?.name} vai passar ${title}${when ? ` (${when})` : ''}. Marca que vai: ${link}`
+                message:
+                  title && startsAt
+                    ? gameShareMessage({
+                        title,
+                        barName: bar?.name ?? '',
+                        neighborhood: bar?.neighborhood,
+                        startsAt,
+                        url: link
+                      })
+                    : barShareMessage({
+                        barName: bar?.name ?? '',
+                        neighborhood: bar?.neighborhood,
+                        url: link
+                      })
               })
             }
           >
