@@ -1,5 +1,6 @@
 import { ONBOARDING_TRIAL } from '@findsports_oficial/api/lib/plan-limits'
 /** biome-ignore-all lint/performance/noImgElement: telas e fotos estáticas de public/landing/v3, com width e height. */
+import { eventCount } from '@findsports_oficial/db/event-noun'
 import { brasiliaDay, getEventEnd } from '@findsports_oficial/db/event-window'
 import { useQuery } from '@tanstack/react-query'
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
@@ -65,6 +66,7 @@ type Game = {
   live: boolean
   key?: string
   bars?: number
+  sportSlug?: string | null
 }
 
 /**
@@ -114,7 +116,7 @@ const MEDALS = [
     id: 'bar1',
     label: '1 bar',
     name: 'Primeira Rodada',
-    text: 'O primeiro jogo num bar pela Onside. O balcão validou, a medalha é sua.',
+    text: 'A primeira vez num bar pela Onside. O balcão validou, a medalha é sua.',
     step: 1
   },
   {
@@ -165,7 +167,8 @@ function useTodayGames(): Game[] {
           time: brasiliaTime.format(start),
           live: now >= start.getTime(),
           key: `${g.startsAt}|${g.title}`,
-          bars: g.bars
+          bars: g.bars,
+          sportSlug: g.sportSlug
         }
       ]
     })
@@ -267,14 +270,16 @@ const plural = (n: number, um: string, varios: string) =>
 function Results({
   result,
   cta,
-  todayCount
+  todaySports
 }: {
   result: Result
   cta: Cta
-  todayCount: number
+  /** Os esportes dos jogos de hoje, para "3 jogos" ou "5 na tela". */
+  todaySports: (string | null)[]
 }) {
   const { game } = result
   const real = game.key && game.bars ? game : null
+  const todayCount = todaySports.length
   return (
     <>
       <div className="results">
@@ -331,8 +336,8 @@ function Results({
           <>
             <p className="hp-t">
               {todayCount
-                ? `Hoje tem ${plural(todayCount, 'jogo', 'jogos')} na Onside`
-                : 'Hoje ainda não tem jogo publicado'}
+                ? `Hoje tem ${eventCount(todaySports)} na Onside`
+                : 'Hoje ainda não tem nada publicado'}
             </p>
             <p className="hp-txt">
               {todayCount
@@ -349,7 +354,7 @@ function Results({
               data-cta={`results_${cta.kind}`}
             >
               {todayCount
-                ? 'Ver os jogos de hoje'
+                ? 'Ver o que passa hoje'
                 : 'Ver a grade dos próximos dias'}
               <Arrow />
             </a>
@@ -465,13 +470,7 @@ export function LandingV3() {
                   vai
                 </span>{' '}
                 <span className="w" style={{ animationDelay: '.17s' }}>
-                  passar
-                </span>{' '}
-                <span className="w" style={{ animationDelay: '.23s' }}>
-                  o
-                </span>{' '}
-                <span className="w" style={{ animationDelay: '.29s' }}>
-                  jogo?”
+                  passar?”
                 </span>{' '}
                 <span className="w" style={{ animationDelay: '.35s' }}>
                   finalmente
@@ -505,7 +504,7 @@ export function LandingV3() {
                       <span className="hp-n">1</span>Ache o seu de verdade
                     </p>
                     <p className="hp-txt">
-                      Os jogos de hoje e os bares perto de você. Grátis,
+                      O que passa hoje e os bares perto de você. Grátis,
                       <span className="so-pc"> no navegador,</span> sem conta
                       para olhar.
                     </p>
@@ -534,7 +533,7 @@ export function LandingV3() {
                     </p>
                     <div className="fields">
                       <div className="field">
-                        <label htmlFor="q-jogo">Jogo</label>
+                        <label htmlFor="q-jogo">O que ver</label>
                         <div className="sel">
                           <select
                             id="q-jogo"
@@ -584,7 +583,7 @@ export function LandingV3() {
                     <Results
                       result={result}
                       cta={cta}
-                      todayCount={today.length}
+                      todaySports={today.map((g) => g.sportSlug ?? null)}
                     />
                   )}
                 </div>
@@ -631,7 +630,7 @@ export function LandingV3() {
               <div className="phone">
                 <img
                   src="/landing/v3/tela-explorar.webp"
-                  alt="Tela Explorar do app Onside: mapa de Vila Madalena e Pinheiros com 8 bares com jogo hoje"
+                  alt="Tela Explorar do app Onside: mapa de Vila Madalena e Pinheiros com 8 bares com algo marcado hoje"
                   width="448"
                   height="976"
                   fetchPriority="high"
@@ -639,7 +638,7 @@ export function LandingV3() {
               </div>
             </div>
           </div>
-          <div className="ticker" role="marquee" aria-label="Jogos de hoje">
+          <div className="ticker" role="marquee" aria-label="O que passa hoje">
             <div className="track">
               {[0, 1].map((copy) =>
                 tickerItems.map((t) =>
@@ -682,7 +681,7 @@ export function LandingV3() {
               <div className="ev ev-photo">
                 <span className="num">01</span>
                 <div className="ph" aria-hidden="true">
-                  <span className="stamp">Sem jogo na foto</span>
+                  <span className="stamp">Sem telão ligado na foto</span>
                 </div>
                 <div className="cap" aria-hidden="true">
                   <b>Bar do Zé</b>
@@ -780,7 +779,7 @@ export function LandingV3() {
               <div className="phone" id="lp3-annophone">
                 <img
                   src="/landing/v3/tela-bar.webp"
-                  alt="Página do Bar do Zé no app: preço médio por pessoa, o jogo de hoje no telão, a infraestrutura do bar e quantas pessoas vão"
+                  alt="Página do Bar do Zé no app: preço médio por pessoa, o que passa hoje no telão, a infraestrutura do bar e quantas pessoas vão"
                   width="448"
                   height="976"
                   loading="lazy"

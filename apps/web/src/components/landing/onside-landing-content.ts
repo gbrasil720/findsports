@@ -29,7 +29,7 @@ export type HeroBar = {
  * todo lugar ajuda a fixar quem somos. Mudou aqui, muda no `llms.txt` também.
  */
 export const BRAND_DEFINITION =
-  'Onside é um app brasileiro que mostra quais bares vão passar cada jogo, com telão, som, preço médio e distância.'
+  'Onside é um app brasileiro que mostra quais bares vão passar cada jogo, corrida e luta, com telão, som, preço médio e distância.'
 
 /**
  * Texto da landing v2 (WEB-333): o do desenho com o produto já no ar, com as
@@ -38,7 +38,7 @@ export const BRAND_DEFINITION =
  * Título com trecho em destaque fica em pedaços: `[antes, destaque, depois]`.
  */
 export const LANDING_COPY = {
-  primaryCta: 'Ver jogos de hoje',
+  primaryCta: 'Ver o que passa hoje',
   proof: [
     'Grátis para torcedores',
     'Sem e-mails promocionais',
@@ -53,7 +53,7 @@ export const LANDING_COPY = {
     ],
     body: BRAND_DEFINITION,
     ctaLead:
-      'Acesse gratuitamente pelo navegador, sem baixar nada, e encontre o bar perfeito para assistir ao seu próximo jogo',
+      'Acesse gratuitamente pelo navegador, sem baixar nada, e encontre o bar perfeito para assistir ao que você quer ver',
     secondaryCta: 'Como funciona',
     hint: 'Arraste para girar · passe o mouse pelos bares'
   },
@@ -90,7 +90,7 @@ export const LANDING_COPY = {
   variety: {
     kicker: 'Um lugar para cada ocasião',
     title: 'Encontre o espaço certo para o seu jeito de torcer.',
-    body: 'Às vezes você até conhece um bom lugar para ver o jogo, mas ele é caro ou distante demais para alguém. Não importa se você procura o barato, o animado ou o mais tranquilo: a Onside ajuda a comparar as opções antes de sair.'
+    body: 'Às vezes você até conhece um bom lugar para assistir, mas ele é caro ou distante demais para alguém. Não importa se você procura o barato, o animado ou o mais tranquilo: a Onside ajuda a comparar as opções antes de sair.'
   },
   community: {
     kicker: 'O esporte é encontro',
@@ -98,7 +98,7 @@ export const LANDING_COPY = {
       'O esporte é, e sempre foi, sobre viver momentos bons ao lado de quem tem o',
       'mesmo espírito torcedor.'
     ],
-    body: 'O jogo no estádio é um evento raro. Por que esperar por ele para viver esses momentos, se você pode encontrar o bar certo e chamar os seus amigos?'
+    body: 'Ir ao estádio é um evento raro. Por que esperar por ele para viver esses momentos, se você pode encontrar o bar certo e chamar os seus amigos?'
   },
   story: {
     kicker: 'De torcedor para torcedor',
@@ -113,7 +113,7 @@ export const LANDING_COPY = {
   },
   final: {
     kicker: 'ONSIDE · O jogo é aqui',
-    title: ['Onde vai passar o próximo jogo?', 'A resposta está aqui.'],
+    title: ['Onde vai passar o que você quer ver?', 'A resposta está aqui.'],
     proof: [
       'Grátis',
       'Sem e-mails promocionais',
@@ -174,7 +174,7 @@ export const HERO_BARS: HeroBar[] = [
 ]
 
 export const TICKER_BENEFITS = [
-  'Busque pelo jogo',
+  'Busque pelo que quer ver',
   'Compare o ambiente',
   'Confira infraestrutura e preço',
   'Chame a galera'
@@ -197,7 +197,7 @@ export const PROBLEM_ITEMS: ProblemItem[] = [
     id: 'p3',
     number: '03',
     title: 'No fim, falta confiança.',
-    body: 'Você não sabe se o lugar combina com o jogo e decide assistir em casa de novo.'
+    body: 'Você não sabe se o lugar combina com o que você vai ver e decide assistir em casa de novo.'
   }
 ]
 
@@ -226,7 +226,7 @@ export const DEFINITION_POINTS: DefinitionPoint[] = [
   {
     id: 'd3',
     number: '03',
-    text: 'Como vai estar no dia do jogo.'
+    text: 'Como vai estar no dia.'
   }
 ]
 
@@ -234,7 +234,7 @@ export const JOURNEY_STEPS: JourneyStep[] = [
   {
     id: 'j1',
     number: '01',
-    title: 'Busque seu jogo.',
+    title: 'Busque o que quer ver.',
     body: 'Procure por time, campeonato ou esporte.',
     variant: 'search'
   },
@@ -260,7 +260,7 @@ export const OCCASION_ITEMS: OccasionItem[] = [
     id: 'o2',
     number: '02',
     title: 'O animado',
-    tag: 'Som no jogo · torcida',
+    tag: 'Som ligado · torcida',
     highlight: true
   },
   { id: 'o3', number: '03', title: 'O mais tranquilo', tag: 'Ambiente calmo' }
