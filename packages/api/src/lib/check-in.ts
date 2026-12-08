@@ -56,8 +56,8 @@ export function checkInRefusal(input: {
   if (!isWithinValidationWindow(input.event, input.now)) {
     const { opensAt } = getValidationWindow(input.event)
     return input.now < opensAt
-      ? 'O check-in abre 3 h antes do jogo.'
-      : 'O check-in deste jogo já fechou.'
+      ? 'O check-in abre 3 h antes de começar.'
+      : 'O check-in já fechou.'
   }
   if (input.distanceM > CHECK_IN_RADIUS_M) {
     return `Você está a ${formatDistance(input.distanceM)} do bar. Chegue a até ${CHECK_IN_RADIUS_M} m para fazer o check-in.`
@@ -95,7 +95,10 @@ export async function checkIn(
     | { starts_at: string; ends_at: string | null; distance_m: number }
     | undefined
   if (!row) {
-    throw new TRPCError({ code: 'NOT_FOUND', message: 'Jogo não encontrado.' })
+    throw new TRPCError({
+      code: 'NOT_FOUND',
+      message: 'Não está mais na agenda.'
+    })
   }
   const distanceM = Math.round(Number(row.distance_m))
   const refusal = checkInRefusal({

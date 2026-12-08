@@ -109,7 +109,7 @@ async function checkEligibility(input: {
     | undefined
 
   if (!row) {
-    return { ok: false, reason: 'Jogo não encontrado neste bar.' }
+    return { ok: false, reason: 'Não encontramos isso na agenda deste bar.' }
   }
 
   // Como em `readPendingRatings`: bar fora do ar não recebe avaliação.
@@ -120,7 +120,7 @@ async function checkEligibility(input: {
   if (!row.has_intent) {
     return {
       ok: false,
-      reason: 'Só quem demonstrou interesse em ir a este jogo pode avaliar.'
+      reason: 'Só quem demonstrou interesse em ir pode avaliar.'
     }
   }
 
@@ -131,13 +131,13 @@ async function checkEligibility(input: {
   })
 
   if (endsAt.getTime() > input.now.getTime()) {
-    return { ok: false, reason: 'O jogo ainda não acabou.' }
+    return { ok: false, reason: 'Ainda não acabou.' }
   }
 
   if (input.now.getTime() - endsAt.getTime() > RATING_WINDOW_MS) {
     return {
       ok: false,
-      reason: `A avaliação fecha ${RATING_WINDOW_DAYS} dias depois do jogo.`
+      reason: `A avaliação fecha ${RATING_WINDOW_DAYS} dias depois do fim.`
     }
   }
 
@@ -365,7 +365,7 @@ export async function answerPostGame(
     if ((attended ?? question?.attended) === false) {
       throw new TRPCError({
         code: 'FORBIDDEN',
-        message: 'Quem não foi ao jogo não avalia o bar.'
+        message: 'Quem não foi não avalia o bar.'
       })
     }
     const eligibility = await checkEligibility({
@@ -457,5 +457,5 @@ export async function undoPostGame(
 const noQuestion = () =>
   new TRPCError({
     code: 'NOT_FOUND',
-    message: 'Não há pergunta aberta para este jogo.'
+    message: 'Não há pergunta aberta aqui.'
   })

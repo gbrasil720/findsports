@@ -95,7 +95,7 @@ integrationTest(
         'Você está a 1 km do bar. Chegue a até 150 m para fazer o check-in.'
       )
       expect((await refusal(checkInAt(a, later))).message).toBe(
-        'O check-in abre 3 h antes do jogo.'
+        'O check-in abre 3 h antes de começar.'
       )
       await checkInAt(a, live)
       // Repetido não é erro, e não vira segunda linha.

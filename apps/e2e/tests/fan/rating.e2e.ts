@@ -135,14 +135,14 @@ test('sem intenção, antes do fim ou depois de 14 dias não há avaliação', a
       pub: await pubAt(spot),
       type: 'profile_view',
       game: (barId: string) => pastGame(barId, 2),
-      reason: 'Só quem demonstrou interesse em ir a este jogo pode avaliar.'
+      reason: 'Só quem demonstrou interesse em ir pode avaliar.'
     },
     {
       pub: await pubAt(spot),
       type: 'whatsapp_opened',
       game: (barId: string) =>
         createEvent({ barId, startsAt: hours(-0.5), endsAt: days(1) }),
-      reason: 'O jogo ainda não acabou.'
+      reason: 'Ainda não acabou.'
     },
     {
       pub: await pubAt(spot),

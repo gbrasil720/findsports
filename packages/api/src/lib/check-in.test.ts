@@ -44,8 +44,8 @@ describe('checkInRefusal (WEB-408)', () => {
       checkInRefusal({ event: game, distanceM: 0, now: at(ms) })
     expect(refusalAt(opens)).toBeNull()
     expect(refusalAt(closes)).toBeNull()
-    expect(refusalAt(opens - 1)).toBe('O check-in abre 3 h antes do jogo.')
-    expect(refusalAt(closes + 1)).toBe('O check-in deste jogo já fechou.')
+    expect(refusalAt(opens - 1)).toBe('O check-in abre 3 h antes de começar.')
+    expect(refusalAt(closes + 1)).toBe('O check-in já fechou.')
   })
 
   test('fora da janela vence a distância', () => {
@@ -55,7 +55,7 @@ describe('checkInRefusal (WEB-408)', () => {
         distanceM: 5000,
         now: at(end.getTime() + 4 * HOUR)
       })
-    ).toBe('O check-in deste jogo já fechou.')
+    ).toBe('O check-in já fechou.')
   })
 })
 

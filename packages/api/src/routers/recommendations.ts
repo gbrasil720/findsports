@@ -1,4 +1,5 @@
 import { and, db, eq, inArray, sql } from '@findsports_oficial/db'
+import { eventNoun } from '@findsports_oficial/db/event-noun'
 import { eventNotEndedSql } from '@findsports_oficial/db/event-window-sql'
 import { userFavoriteBars } from '@findsports_oficial/db/schema/platform'
 import {
@@ -51,8 +52,8 @@ function reasonLabel(item: ScoredRecommendation): string {
       return 'Você demonstrou interesse neste bar'
     case 'preferred_sport':
       return item.bar.matchedSportName
-        ? `Tem jogos de ${item.bar.matchedSportName}, um dos seus esportes`
-        : 'Tem jogos de um dos seus esportes'
+        ? `Tem ${eventNoun(item.bar.matchedSportSlug).many} de ${item.bar.matchedSportName}, um dos seus esportes`
+        : 'Passa um dos seus esportes'
     case 'similar_experience':
       return 'Experiência parecida com seus favoritos'
     case 'well_rated':

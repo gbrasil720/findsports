@@ -281,7 +281,7 @@ describe('eventos da conversa (R24)', () => {
     })
     expect(events[2]).toMatchObject({
       name: 'buscar_bares',
-      label: 'Bares com o jogo',
+      label: 'Bares que vão passar',
       params: [
         ['time', 'Corinthians'],
         ['dia', 'hoje'],
@@ -612,7 +612,7 @@ describe('proposta (R24)', () => {
       jogo: 'Flamengo'
     })
     expect(result.dados).toMatchObject({
-      erro: 'Esse jogo não está marcado nesse bar.',
+      erro: 'Isso não está marcado nesse bar.',
       jogos: [{ titulo: 'Corinthians × Palmeiras' }]
     })
     expect(state.proposals).toHaveLength(0)
