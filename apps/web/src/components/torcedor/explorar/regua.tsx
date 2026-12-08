@@ -12,6 +12,8 @@ type Dia = { day: string; rotulo: string }
 
 type Props = {
   dias: Dia[]
+  /** Quanto passa em cada dia (`pubs.gameDays`); sem resposta, sem número. */
+  contagem?: Map<string, number>
   dia: string
   onDia: (day: string) => void
   jogos: JogoDaRegua[]
@@ -22,23 +24,51 @@ type Props = {
 
 export function Dias({
   dias,
+  contagem,
   dia,
   onDia
-}: Pick<Props, 'dias' | 'dia' | 'onDia'>) {
+}: Pick<Props, 'dias' | 'contagem' | 'dia' | 'onDia'>) {
+  const ref = useRef<HTMLDivElement>(null)
+  // A semana não cabe no celular: o dia escolhido (o do link, inclusive) vem à vista.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só ao trocar de dia
+  useEffect(() => {
+    const el = ref.current
+    const sel = el?.querySelector<HTMLElement>('button.on')
+    if (!el || !sel) return
+    el.scrollLeft = sel.offsetLeft + sel.offsetWidth / 2 - el.clientWidth / 2
+  }, [dia])
   return (
-    <div className="days" role="tablist" aria-label="Dia">
-      {dias.map((d) => (
-        <button
-          key={d.day}
-          type="button"
-          role="tab"
-          aria-selected={d.day === dia}
-          className={d.day === dia ? 'on' : undefined}
-          onClick={() => onDia(d.day)}
-        >
-          {d.rotulo}
-        </button>
-      ))}
+    <div ref={ref} className="days" role="tablist" aria-label="Dia">
+      {dias.map((d) => {
+        const n = contagem?.get(d.day)
+        const vazio = n === 0
+        return (
+          <button
+            key={d.day}
+            type="button"
+            role="tab"
+            aria-selected={d.day === dia}
+            aria-label={
+              n === undefined
+                ? undefined
+                : `${d.rotulo}, ${vazio ? 'nada marcado perto' : `${n} na tela`}`
+            }
+            className={
+              [d.day === dia ? 'on' : '', vazio ? 'off' : '']
+                .filter(Boolean)
+                .join(' ') || undefined
+            }
+            onClick={() => onDia(d.day)}
+          >
+            {d.rotulo}
+            {contagem ? (
+              <span className="n" aria-hidden>
+                {vazio || n === undefined ? '—' : n}
+              </span>
+            ) : null}
+          </button>
+        )
+      })}
     </div>
   )
 }
@@ -83,6 +113,7 @@ function Rotulo({
 
 export function Regua({
   dias,
+  contagem,
   dia,
   onDia,
   jogos,
@@ -105,7 +136,7 @@ export function Regua({
   return (
     <section className="night" aria-label="O que passa no dia">
       <div className="night-h">
-        <Dias dias={dias} dia={dia} onDia={onDia} />
+        <Dias dias={dias} contagem={contagem} dia={dia} onDia={onDia} />
         <span className="now">
           {longDayLabel(dia)}
           {agora !== null ? (

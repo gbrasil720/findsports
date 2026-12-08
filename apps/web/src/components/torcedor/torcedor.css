@@ -295,19 +295,48 @@ html[data-theme="dark"] .tc {
   background: var(--sub);
   padding: 4px;
   border-radius: 999px;
+  /* A semana inteira: no celular a fileira rola de lado, como os jogos. */
+  max-width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x proximity;
+  scrollbar-width: none;
+}
+.tc .days::-webkit-scrollbar {
+  display: none;
 }
 .tc .days button {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   border: 0;
   background: transparent;
-  height: 38px;
-  padding: 0 16px;
+  color: var(--fg);
+  min-height: 38px;
+  padding: 6px 16px;
   border-radius: 999px;
-  font: 600 14px var(--text);
+  font: 600 14px / 1 var(--text);
   cursor: pointer;
+  scroll-snap-align: center;
+}
+.tc .days button .n {
+  font: 500 11px / 1 var(--mono);
+  color: var(--muted);
+}
+/* Dia sem nada marcado perto: apagado, mas dá para abrir. */
+.tc .days button.off {
+  color: var(--muted);
 }
 .tc .days button.on {
   background: var(--fg);
   color: var(--bg);
+}
+.tc .days button.on .n {
+  color: inherit;
+  opacity: 0.7;
 }
 .tc .now {
   font: 500 13.5px var(--mono);
@@ -1687,10 +1716,11 @@ html[data-theme="dark"] .tc .m-d {
 .tc .mtop .days {
   margin: 0 var(--gr) 0 var(--gl);
   width: max-content;
+  max-width: calc(100% - var(--gl) - var(--gr));
 }
 .tc .mtop .days button {
-  height: 34px;
-  padding: 0 14px;
+  min-height: 34px;
+  padding: 5px 14px;
   font-size: 13.5px;
 }
 .tc .gcar {
