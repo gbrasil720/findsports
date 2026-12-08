@@ -215,7 +215,7 @@ export async function readExpansion(input: {
       excludeBarIds: input.exclude
     }),
     db.execute(sql`
-      SELECT s.id, s.name
+      SELECT s.id, s.name, s.slug
       FROM event e
       JOIN bar b ON b.id = e.bar_id
       JOIN sport s ON s.id = e.sport_id
@@ -232,7 +232,7 @@ export async function readExpansion(input: {
           SELECT 1 FROM user_preference_sports ups
           WHERE ups.user_id = ${input.userId} AND ups.sport_id = s.id
         )
-      GROUP BY s.id, s.name
+      GROUP BY s.id, s.name, s.slug
       ORDER BY COUNT(*) DESC, s.name
       LIMIT 2
     `)
@@ -240,7 +240,7 @@ export async function readExpansion(input: {
   return {
     radiusKm,
     bars: candidates.filter((bar) => bar.distanceKm <= radiusKm).length,
-    sports: sports.rows as { id: string; name: string }[]
+    sports: sports.rows as { id: string; name: string; slug: string }[]
   }
 }
 
@@ -253,6 +253,7 @@ type GameRow = {
   participants: string[]
   sport_id: string
   sport_name: string
+  sport_slug: string
 }
 
 /** A rodada com o que muda ao longo do dia: decisões, jogo, presença. */
@@ -267,7 +268,7 @@ export async function hydrateRound(
       SELECT DISTINCT ON (e.bar_id)
         e.id, e.bar_id, e.starts_at, e.championship, e.participant_free_text,
         ${participantNames(sql`e.id`)} AS participants,
-        s.id AS sport_id, s.name AS sport_name
+        s.id AS sport_id, s.name AS sport_name, s.slug AS sport_slug
       FROM event e
       JOIN sport s ON s.id = e.sport_id
       WHERE e.bar_id IN (SELECT jsonb_array_elements_text(${ids}::jsonb))
@@ -328,6 +329,15 @@ export async function hydrateRound(
           : null
       return {
         ...item,
+        // A rodada fica gravada o dia todo: a gravada antes do slug não o tem.
+        facts: {
+          ...item.facts,
+          sportSlug: item.facts.sportSlug ?? null,
+          usualSports: item.facts.usualSports.map((sport) => ({
+            ...sport,
+            slug: sport.slug ?? null
+          }))
+        },
         decision,
         seen: has(item.barId, 'impression'),
         game: game
@@ -337,7 +347,11 @@ export async function hydrateRound(
               championship: game.championship,
               participantFreeText: game.participant_free_text,
               participants: game.participants,
-              sport: { id: game.sport_id, name: game.sport_name },
+              sport: {
+                id: game.sport_id,
+                name: game.sport_name,
+                slug: game.sport_slug
+              },
               // Amigos que vão pelo nome (WEB-404), pela privacidade de cada um.
               going: going.get(game.id) ?? null,
               attending: mineRows.some(

@@ -60,6 +60,7 @@ export type RecommendationCandidate = {
   recentTeamMatch: boolean
   hasUpcomingEvent: boolean
   matchedSportName: string | null
+  matchedSportSlug: string | null
   amenitySimilarity: number
   screenSimilarity: number
   neighborhoodSimilarity: number

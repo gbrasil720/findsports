@@ -136,6 +136,7 @@ integrationTest(
       const ranked = rankRecommendations(candidates, { now, radiusKm: 3 })
       expect(ranked[0]?.reason).toBe('preferred_sport')
       expect(ranked[0]?.bar.matchedSportName).toBe('Esporte de recomendação')
+      expect(ranked[0]?.bar.matchedSportSlug).toBe(`recommendation-${sportId}`)
     } finally {
       await db
         .delete(schema.user)

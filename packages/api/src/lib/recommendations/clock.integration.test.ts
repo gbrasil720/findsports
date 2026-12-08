@@ -105,7 +105,8 @@ for (const session of ['UTC', 'America/Sao_Paulo']) {
                   id: seed.barId,
                   intentActions: [],
                   amenities: [],
-                  matchedSportName: null
+                  matchedSportName: null,
+                  matchedSportSlug: null
                 }
               }
             ] as never,

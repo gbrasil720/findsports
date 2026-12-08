@@ -46,6 +46,7 @@ function bar(
     recentTeamMatch: false,
     hasUpcomingEvent: true,
     matchedSportName: null,
+    matchedSportSlug: null,
     amenitySimilarity: 0,
     screenSimilarity: 0,
     neighborhoodSimilarity: 0,

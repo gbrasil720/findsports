@@ -197,6 +197,7 @@ export function syntheticProfiles(count: number, seed: number): EvalProfile[] {
           recentTeamMatch: r.next() < 0.15,
           hasUpcomingEvent: hasEvent,
           matchedSportName: sports.includes(sport) ? sport : null,
+          matchedSportSlug: sports.includes(sport) ? sport : null,
           amenitySimilarity: jaccard(amenities, profile.likedAmenities),
           screenSimilarity:
             screenCount == null

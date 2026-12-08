@@ -35,6 +35,7 @@ type CandidateRow = {
   recent_sport_match: boolean
   recent_team_match: boolean
   matched_sport_name: string | null
+  matched_sport_slug: string | null
   next_event_id: string | null
   next_championship: string | null
   next_event_starts_at: string | null
@@ -325,6 +326,7 @@ export async function loadRecommendationCandidatesWithStyle(
       COALESCE(event_info.recent_sport_match, false) AS recent_sport_match,
       COALESCE(event_info.recent_team_match, false) AS recent_team_match,
       matched_sport.name AS matched_sport_name,
+      matched_sport.slug AS matched_sport_slug,
       next_event.id AS next_event_id,
       next_event.championship AS next_championship,
       next_event.starts_at AS next_event_starts_at,
@@ -367,7 +369,7 @@ export async function loadRecommendationCandidatesWithStyle(
         AND e.starts_at >= ${utcNowSql(input.now)}
     ) event_info ON true
     LEFT JOIN LATERAL (
-      SELECT sport.name
+      SELECT sport.name, sport.slug
       FROM event e
       JOIN sport ON sport.id = e.sport_id
       JOIN preferences pref ON pref.sport_id = e.sport_id
@@ -499,6 +501,7 @@ export async function loadRecommendationCandidatesWithStyle(
       recentTeamMatch: row.recent_team_match,
       hasUpcomingEvent: numeric(row.event_count) > 0,
       matchedSportName: row.matched_sport_name,
+      matchedSportSlug: row.matched_sport_slug,
       amenitySimilarity: jaccard(amenities, signatureAmenities),
       screenSimilarity,
       neighborhoodSimilarity: (row.signature_neighborhoods ?? []).includes(

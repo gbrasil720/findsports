@@ -38,6 +38,8 @@ integrationTest('Lembrar mostra o jogo até o fim derivado', async () => {
     expect(new Set(reminders.map((r) => r.eventId))).toEqual(
       new Set([longGame, usualGame])
     )
+    for (const reminder of reminders)
+      expect(reminder.sportSlug).toStartWith('integration-')
   } finally {
     await seed.cleanup()
   }

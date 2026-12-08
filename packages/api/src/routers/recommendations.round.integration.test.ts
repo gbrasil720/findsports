@@ -133,6 +133,9 @@ integrationTest(
       'pra_variar',
       'vale_arriscar'
     ])
+    // O esporte do fato sai sempre, `null` quando não há.
+    for (const item of first.round?.items ?? [])
+      expect(item.facts.sportSlug).not.toBeUndefined()
     const runId = first.round?.runId as string
     const [liked, passed] = first.round?.items ?? []
     if (!liked || !passed) throw new Error('rodada vazia')
@@ -299,6 +302,7 @@ integrationTest(
     const { alerts } = await fan().recommendations.notices()
     expect(alerts.map((alert) => alert.eventId)).toEqual([game?.id as string])
     expect(alerts[0]?.sportName).toBe('Futebol da rodada')
+    expect(alerts[0]?.sportSlug).toBe(`rodada-${sportId}`)
 
     // Desligar o aviso tira o aviso.
     await fan().recommendations.setAlert({ barId, sportId, on: false })
