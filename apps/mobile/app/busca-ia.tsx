@@ -1305,6 +1305,29 @@ function TurnView({
           />
         </Animated.View>
       ) : null}
+      {/* "Pelos seus gostos: …" (TestFlight 13): o servidor escreve com os
+          fatos do banco, só quando eles pesaram; some se a busca foi refeita. */}
+      {reply.done?.tastes && !proposal && !reply.removed.length ? (
+        <Animated.View
+          entering={IN}
+          layout={settle}
+          style={[
+            styles.tastes,
+            {
+              backgroundColor: palette.dark
+                ? 'rgba(201,241,53,.08)'
+                : 'rgba(127,154,18,.1)'
+            }
+          ]}
+        >
+          <Icon name="star" size={15} color={palette.dark ? ACID : '#5d7010'} />
+          <Text
+            style={[text(13.5, 'Regular', 1.4), { color: palette.ink, flex: 1 }]}
+          >
+            {reply.done.tastes}
+          </Text>
+        </Animated.View>
+      ) : null}
       {approved ? (
         <Animated.View entering={IN} layout={settle}>
           <AnswerText text={answer} count={0} palette={palette} />
@@ -1414,6 +1437,14 @@ function TurnView({
 
 const styles = StyleSheet.create({
   // O palco da taça: largo, para a gota pular e o comparar caber.
+  tastes: {
+    flexDirection: 'row',
+    gap: 8,
+    alignItems: 'flex-start',
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+    borderRadius: 14
+  },
   mascotStart: { height: 168, marginHorizontal: -16, marginBottom: -8 },
   mascotDock: { height: 112, marginTop: -6, marginBottom: -12 },
   sheet: { flex: 1 },
