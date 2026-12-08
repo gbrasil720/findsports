@@ -35,6 +35,7 @@ import {
   usePressScale
 } from '@/components/motion'
 import { Skeleton } from '@/components/states'
+import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -59,6 +60,7 @@ import { trpc } from '@/lib/trpc'
 export default function Friends() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const tabBar = useTabBarSpace()
   const palette = usePalette()
   useStatusBar('auto')
   const me = useQuery(trpc.friends.me.queryOptions())
@@ -128,7 +130,7 @@ export default function Friends() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }
+          { paddingTop: insets.top + 8, paddingBottom: tabBar + 24 }
         ]}
         refreshControl={<RefreshControl {...pull} tintColor={palette.muted} />}
       >

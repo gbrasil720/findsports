@@ -1416,7 +1416,7 @@ invente layout que o projeto não tem.
   direção, pendente até aceitar; recusar ou desfazer apaga) e, em `user`, `username`,
   `friend_code` ("GB-4821", o do QR), `activity_visibility` e `friend_requests_from`
   (Privacidade, 11i). `@` e código nascem no primeiro uso (`ensureSocialIdentity`). Regras
-  em `packages/api/src/lib/friends.ts`, roteador `friends`. Telas: `app/amigos`
+  em `packages/api/src/lib/friends.ts`, roteador `friends`. Telas: `app/(fan)/voce/amigos`
   (11a, item "Amigos" do menu "Você"; no design abre pelo Ranking), `amigos-busca` (11b,
   "Perto de você" é a mesma cidade), `meu-codigo` (11c, QR do link de convite e leitor
   pelo `expo-camera`), `amigo/[id]` (11d: nível, o mês lado a lado, o jogo marcado com
