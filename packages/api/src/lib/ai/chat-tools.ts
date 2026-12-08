@@ -692,9 +692,19 @@ async function searchBars(
   const inHood = page.bars.filter(
     (b) => !hood || fold(b.neighborhood).includes(hood)
   )
+  let kept = inHood.filter((b) => !dismissed(b))
+  // Página toda de dispensados: as seguintes podem ter um que não é.
+  // ponytail: até 2 páginas a mais; quem dispensa 60 bares no raio fica sem.
+  for (let more = 0; !kept.length && page.nextCursor && more < 2; more++) {
+    page = await ctx.caller.search({ ...searchArgs, cursor: page.nextCursor })
+    const next = page.bars.filter(
+      (b) => !hood || fold(b.neighborhood).includes(hood)
+    )
+    inHood.push(...next)
+    kept = next.filter((b) => !dismissed(b))
+  }
   // Se só os dispensados passam o jogo pedido, eles ficam: melhor que nada.
   // Num pedido sem jogo ("um bar pra hoje"), não: a lista fica vazia.
-  const kept = inHood.filter((b) => !dismissed(b))
   const restore = !kept.length && asksGame
   const pool = restore ? inHood : kept
   const tastes = ctx.tastes
