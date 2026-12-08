@@ -14,7 +14,16 @@ import { GroupLabel, LineList } from '@/components/game-line'
 import { MedalImage } from '@/components/medal'
 import { EASE, haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
-import { ACID, Icon, INK, PAPER, PillButton, Text, text } from '@/components/ui'
+import {
+  ACID,
+  Icon,
+  INK,
+  PAPER,
+  PillButton,
+  Text,
+  Title,
+  text
+} from '@/components/ui'
 import {
   crownLabel,
   firstName,
@@ -210,36 +219,7 @@ export function FriendsRace({
         ) : null}
       </Scoreboard>
 
-      <View style={styles.chips}>
-        {METRICS.map((m) => {
-          const on = m.key === metric
-          return (
-            <Pressable
-              key={m.key}
-              accessibilityRole="button"
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                if (on) return
-                haptic.select()
-                onMetric(m.key)
-              }}
-              style={[
-                styles.chip,
-                { backgroundColor: on ? palette.ink : palette.mark }
-              ]}
-            >
-              <Text
-                style={[
-                  text(13.5, 'SemiBold', 1.2),
-                  { color: on ? palette.bg : palette.ink }
-                ]}
-              >
-                {m.key === 'bars' ? 'Bares' : m.label}
-              </Text>
-            </Pressable>
-          )
-        })}
-      </View>
+      <MetricPills metric={metric} onMetric={onMetric} />
 
       {rest.length ? (
         <LineList>
@@ -314,6 +294,49 @@ export function FriendsRace({
         </LineList>
       ) : null}
     </>
+  )
+}
+
+/** As métricas do ranking em pílulas (bares, jogos, bairros, conquistas). */
+export function MetricPills({
+  metric,
+  onMetric
+}: {
+  metric: Metric
+  onMetric: (metric: Metric) => void
+}) {
+  const palette = usePalette()
+  return (
+    <View style={styles.chips}>
+      {METRICS.map((m) => {
+        const on = m.key === metric
+        return (
+          <Pressable
+            key={m.key}
+            accessibilityRole="button"
+            accessibilityState={{ selected: on }}
+            onPress={() => {
+              if (on) return
+              haptic.select()
+              onMetric(m.key)
+            }}
+            style={[
+              styles.chip,
+              { backgroundColor: on ? palette.ink : palette.mark }
+            ]}
+          >
+            <Text
+              style={[
+                text(13.5, 'SemiBold', 1.2),
+                { color: on ? palette.bg : palette.ink }
+              ]}
+            >
+              {m.key === 'bars' ? 'Bares' : m.label}
+            </Text>
+          </Pressable>
+        )
+      })}
+    </View>
   )
 }
 
@@ -393,6 +416,161 @@ function Step({
         <Text style={[styles.blockValue, { color: ink }]}>{row.value}</Text>
       </Animated.View>
     </Pressable>
+  )
+}
+
+/** Um lugar vazio do pódio, tracejado: "?", "um amigo" e o degrau com a posição. */
+function GhostStep({ place }: { place: 2 | 3 }) {
+  return (
+    <View style={[styles.step, { flex: 1 }]}>
+      <View style={styles.ghostFace}>
+        <Text style={styles.ghostMark}>?</Text>
+      </View>
+      <Text
+        numberOfLines={1}
+        style={[text(13, 'Regular', 1.2), styles.ghostName]}
+      >
+        um amigo
+      </Text>
+      <View style={[styles.ghostBlock, { height: place === 2 ? 72 : 56 }]}>
+        <Text style={[styles.blockPlace, { color: '#4a4a42' }]}>{place}º</Text>
+      </View>
+    </View>
+  )
+}
+
+/**
+ * Sozinho no pódio (TestFlight 12, opção 6A): o placar de sempre com você em
+ * 1º, os dois lugares de amigo tracejados e o convite dentro dele.
+ */
+export function AlonePodium({
+  me,
+  month,
+  metric,
+  onAdd
+}: {
+  me: Row
+  month: string
+  metric: Metric
+  onAdd: () => void
+}) {
+  const label = METRICS.find((m) => m.key === metric)?.label ?? ''
+  return (
+    <Scoreboard>
+      <Head
+        left={`${monthLabel(month)} · ${metric === 'bars' ? 'bares diferentes' : label}`}
+        month={month}
+      />
+      <View style={styles.podium}>
+        <GhostStep place={2} />
+        <Step row={{ ...me, position: 1 }} metric={metric} onPress={onAdd} />
+        <GhostStep place={3} />
+      </View>
+      <View style={styles.invite}>
+        <Title
+          lines={[['Sozinho no pódio'], ['', 'não tem graça.']]}
+          size={26}
+          color={PAPER}
+          accentColor={ACID}
+        />
+        <Text style={[text(13.5, 'Regular', 1.4), styles.youSub]}>
+          Chame quem vai a bar com você. O ranking fecha todo dia 1º.
+        </Text>
+        <PillButton
+          label="Adicionar amigos"
+          leading="userplus"
+          height={50}
+          onPress={onAdd}
+        />
+      </View>
+    </Scoreboard>
+  )
+}
+
+// O histograma apagado da cidade sem cidade: a forma de sempre, sem números.
+const GHOST_BARS = [14, 26, 40, 58, 70, 66, 52, 38, 28, 18, 12, 8]
+
+/**
+ * O ranking da cidade sem cidade no perfil (TestFlight 12, opção 5A): o placar
+ * apagado, com "?º" no lugar da posição, e o botão de escolher a cidade.
+ */
+export function CityPick({
+  month,
+  onPick
+}: {
+  month: string
+  onPick: () => void
+}) {
+  const palette = usePalette()
+  return (
+    <>
+      <Scoreboard>
+        <Head left={`Sua cidade · ${monthLabel(month)}`} month={month} />
+        <View>
+          <Text style={styles.youKicker}>VOCÊ ESTÁ EM</Text>
+          <Text style={[styles.youBig, { color: '#34342d' }]}>?º</Text>
+          <Text style={[text(12.5, 'Regular', 1.3), styles.youSub]}>
+            de quantos torcedores?
+          </Text>
+        </View>
+        <View style={styles.hist}>
+          {GHOST_BARS.map((h, i) => (
+            <View
+              // biome-ignore lint/suspicious/noArrayIndexKey: barras fixas
+              key={i}
+              style={[
+                styles.histBar,
+                { height: h, backgroundColor: '#2a2a24' }
+              ]}
+            />
+          ))}
+        </View>
+        <PillButton
+          label="Escolher minha cidade"
+          leading="pin"
+          height={50}
+          onPress={onPick}
+        />
+      </Scoreboard>
+      <GroupLabel>O topo</GroupLabel>
+      <LineList>
+        {[120, 96, 108].map((w, i) => (
+          <View
+            key={w}
+            style={[
+              styles.ghostLine,
+              i > 0 && { borderTopWidth: 1, borderTopColor: palette.line }
+            ]}
+          >
+            <View style={[styles.ghostRank, { backgroundColor: palette.mark }]}>
+              <Text style={[text(13, 'Bold', 1.1), { color: palette.muted }]}>
+                {i + 1}
+              </Text>
+            </View>
+            <View
+              style={[
+                styles.ghostBar,
+                { width: w, backgroundColor: palette.mark }
+              ]}
+            />
+            <View
+              style={[
+                styles.ghostBar,
+                { width: 24, marginLeft: 'auto', backgroundColor: palette.mark }
+              ]}
+            />
+          </View>
+        ))}
+      </LineList>
+      <Text
+        style={[
+          text(13.5, 'Regular', 1.4),
+          { color: palette.muted, textAlign: 'center', paddingHorizontal: 8 }
+        ]}
+      >
+        Conta quem foi a mais bares no mês. Seu nome só aparece se você quiser.
+      </Text>
+    </>
   )
 }
 
@@ -653,6 +831,50 @@ const styles = StyleSheet.create({
   },
   clockText: { fontFamily: 'GeistMono-SemiBold', fontSize: 16, color: ACID },
   clockUnit: { fontSize: 10, color: '#aaa9a4' },
+  ghostFace: {
+    width: 46,
+    height: 46,
+    borderRadius: 23,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#4a4a42',
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  ghostMark: { fontFamily: 'Archivo-Bold', fontSize: 18, color: '#4a4a42' },
+  ghostName: { color: '#77766f' },
+  ghostBlock: {
+    alignSelf: 'stretch',
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: '#34342d',
+    borderTopLeftRadius: 12,
+    borderTopRightRadius: 12,
+    borderBottomLeftRadius: 4,
+    borderBottomRightRadius: 4,
+    alignItems: 'center',
+    paddingTop: 8
+  },
+  invite: {
+    backgroundColor: 'rgba(241,238,230,.05)',
+    borderRadius: 18,
+    padding: 14,
+    gap: 10
+  },
+  ghostLine: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingVertical: 14
+  },
+  ghostRank: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  ghostBar: { height: 12, borderRadius: 6 },
   podium: { flexDirection: 'row', alignItems: 'flex-end', gap: 6 },
   step: { alignItems: 'center', gap: 6 },
   move: {
