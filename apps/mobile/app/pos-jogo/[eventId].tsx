@@ -317,7 +317,7 @@ export default function AfterGame() {
 
         {rating ? (
           <Animated.View entering={STEP_IN}>
-            <Question title="Voltaria para ver um jogo lá?">
+            <Question title="Voltaria para assistir lá?">
               <Pair
                 left="Voltaria"
                 right="Não voltaria"

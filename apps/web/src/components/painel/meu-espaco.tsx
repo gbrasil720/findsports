@@ -1477,7 +1477,7 @@ function Avaliacoes() {
   return (
     <section className="pn-card pn-sec2" aria-labelledby="esp-av">
       <div className="pn-chd">
-        <h3 id="esp-av">Voltariam pra ver jogo aqui?</h3>
+        <h3 id="esp-av">Voltariam pra assistir aqui?</h3>
         {r && r.total > 0 ? (
           <small>
             {r.positive} sim · {r.total - r.positive} não

@@ -22,7 +22,7 @@ export type AvaliacaoDoBar = {
 }
 
 /**
- * Uma linha de "Avaliações recentes" (Hoje) e de "Voltariam pra ver jogo
+ * Uma linha de "Avaliações recentes" (Hoje) e de "Voltariam pra assistir
  * aqui?" (Meu espaço), no `.rev` do desenho: o "voltaria", o jogo, as
  * estrelas e, embaixo, o comentário aprovado ou o que pesou, quem avaliou e
  * o dia (WEB-451). Nome só de quem quis aparecer. A não verificada leva o
