@@ -738,6 +738,22 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     if (showsFloat) settle(height - top)
     else if (!expanded) settle(snaps[1])
   }, [showsFloat])
+  // Nada para listar: a folha desce até o título e o mapa fica com a tela
+  // (TestFlight, 08/12/2026). Voltando a ter bar, ela volta ao meio.
+  const nothing =
+    phone &&
+    !!board.data &&
+    (liveOnly ? liveGames.length : bars.length + quiet.length) === 0
+  const wasNothing = useRef(false)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a lista esvazia ou enche
+  useEffect(() => {
+    if (wasNothing.current === nothing) return
+    wasNothing.current = nothing
+    // O título, a linha e os chips (~136 pt) a 16 pt da barra de abas (nas
+    // abas nativas, `insets.bottom` já é o topo da barra).
+    if (!expanded && !showsFloat)
+      settle(nothing ? height - top - insets.bottom - 152 : snaps[1])
+  }, [nothing])
 
   const place = district ?? cityData?.name ?? 'São Paulo'
   // O dia escolhido além dos quatro (a busca abre um jogo de sábado) entra
@@ -1358,11 +1374,16 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         <>
           {/* O papel cobre o topo e se desfaz até o mapa, como no design
               (`.ex-top`): opaco até 74% do topo, nada no pé dos jogos. */}
+          {/* Sem a fileira de jogos, o papel só cobre a busca e se desfaz
+              sobre os dias: o resto da faixa é mapa. */}
           <LinearGradient
             pointerEvents="none"
             colors={[`rgba(${fade},1)`, `rgba(${fade},1)`, `rgba(${fade},0)`]}
-            locations={[0, 0.74, 1]}
-            style={[styles.fade, { height: insets.top + HEAD + 14 }]}
+            locations={row.length ? [0, 0.74, 1] : [0, 0.6, 1]}
+            style={[
+              styles.fade,
+              { height: insets.top + (row.length ? HEAD + 14 : 130) }
+            ]}
           />
 
           <View
@@ -1492,7 +1513,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               </GestureDetector>
             </GestureDetector>
             {/* Só com mais de um card: sozinho, o degradê cobriria o fim da lista. */}
-            {!chosen && cards.length > 1 ? (
+            {!chosen && !nothing && cards.length > 1 ? (
               <Animated.View
                 pointerEvents="none"
                 style={[
@@ -1518,7 +1539,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               lista que rola por baixo aparece distorcida. A faixa da cor da
               folha fica fixa no pé. A flutuante do iPhone fica sem ela: o
               liquid glass precisa do que está atrás para refratar. */}
-          {layout.nav === 'tabs' && !chosen ? (
+          {/* Sem nada na lista a folha desce até a barra: a faixa cobriria
+              os chips. */}
+          {layout.nav === 'tabs' && !chosen && !nothing ? (
             <View
               pointerEvents="none"
               style={[styles.veil, { top: height - tabSpace - VEIL_HEIGHT }]}
