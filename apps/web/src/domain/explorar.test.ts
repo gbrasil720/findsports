@@ -50,13 +50,23 @@ const jogo = (
 })
 
 describe('explorar', () => {
-  test('dias da régua: hoje, amanhã e os dois seguintes', () => {
+  test('dias da régua: a semana a partir de hoje, e o dia do link além dela', () => {
     expect(diasDaRegua('2026-11-05').map((d) => d.rotulo)).toEqual([
       'Hoje',
       'Amanhã',
       'Sáb 7',
-      'Dom 8'
+      'Dom 8',
+      'Seg 9',
+      'Ter 10',
+      'Qua 11'
     ])
+    // O link de um dia além da semana entra no fim; dia passado e da semana, não.
+    expect(diasDaRegua('2026-11-05', '2026-11-20').at(-1)).toEqual({
+      day: '2026-11-20',
+      rotulo: 'Sex 20'
+    })
+    expect(diasDaRegua('2026-11-05', '2026-11-01')).toHaveLength(7)
+    expect(diasDaRegua('2026-11-05', '2026-11-08')).toHaveLength(7)
   })
 
   test('estado e jogo inicial: o ao vivo antes do próximo', () => {
