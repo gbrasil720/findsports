@@ -669,7 +669,8 @@ export const friendsRouter = router({
               participants: next.participants,
               participantFreeText: next.participantFreeText,
               startsAt: next.startsAt.toISOString(),
-              endsAt: next.endsAt.toISOString()
+              endsAt: next.endsAt.toISOString(),
+              sportSlug: next.sportSlug
             }
           : null,
         barsInCommon: [...theirs.bars.values()].filter(

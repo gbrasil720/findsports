@@ -266,6 +266,7 @@ integrationTest(
       const [listed] = await ctx.fan().attendance.mine()
       expect(listed).toMatchObject({
         eventId: future,
+        sportSlug: expect.stringMatching(/^integration-/),
         code: again?.code,
         validated: true,
         ended: false,

@@ -107,8 +107,11 @@ integrationTest(
       // "Já fui" lê a mesma visita: um jogo, com a primeira validação.
       const { readVisitedGames } = await import('./attendance')
       expect(
-        (await readVisitedGames(fanId)).map((game) => game.validatedAt)
-      ).toEqual([first])
+        (await readVisitedGames(fanId)).map((game) => [
+          game.validatedAt,
+          game.sportSlug
+        ])
+      ).toEqual([[first, `visit-${sportId}`]])
     } finally {
       await db.delete(user).where(inArray(user.id, [ownerId, fanId]))
       await db.delete(sport).where(eq(sport.id, sportId))
