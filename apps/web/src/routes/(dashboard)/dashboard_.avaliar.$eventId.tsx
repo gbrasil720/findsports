@@ -1,4 +1,5 @@
 import { RATING_REASONS } from '@findsports_oficial/api/lib/rating-reasons'
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { RATING_COMMENT_MAX } from '@findsports_oficial/db/rating-limits'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
@@ -47,6 +48,12 @@ function Avaliar() {
       <Conteudo />
     </TorcedorShell>
   )
+}
+
+/** "O jogo não conta como visita." / "A corrida não conta…". */
+function naoConta(sport?: string | null) {
+  const w = eventWords(sport)
+  return `${w.the.toUpperCase()} ${w.one} não conta como visita.`
 }
 
 function Conteudo() {
@@ -112,7 +119,7 @@ function Conteudo() {
           </h1>
           <p className="sub" style={{ margin: '12px auto 0' }}>
             {enviado === 'nao'
-              ? 'O jogo não conta como visita.'
+              ? naoConta(item?.sportSlug)
               : verificada
                 ? `Sua nota já conta para o ${item?.barName ?? 'bar'}. O comentário aparece depois da revisão da Onside.`
                 : 'Avaliação gravada. Ela entra na nota do bar quando a visita é verificada: código validado no balcão ou check-in no bar.'}
@@ -127,7 +134,7 @@ function Conteudo() {
             style={{ justifyContent: 'center', marginTop: 24 }}
           >
             <Link className="btn b-ink sm" to="/dashboard/games">
-              Meus jogos
+              Minha agenda
             </Link>
             <button
               className="btn b-ghost sm"
@@ -153,13 +160,13 @@ function Conteudo() {
       <div className="page rvw">
         <Link className="btn b-ghost sm" to="/dashboard/games">
           <Ic n="back" s={18} />
-          Meus jogos
+          Minha agenda
         </Link>
         <div className="empty" style={{ marginTop: 18 }}>
           <b>Nada para avaliar</b>
           <p>
-            Este jogo já foi avaliado, ou a avaliação fechou (ela vale até 14
-            dias depois do jogo).
+            Já foi avaliado, ou a avaliação fechou (ela vale até 14 dias
+            depois).
           </p>
         </div>
       </div>
@@ -202,7 +209,7 @@ function Conteudo() {
     <div className="page rvw">
       <Link className="btn b-ghost sm" to="/dashboard/games">
         <Ic n="back" s={18} />
-        Meus jogos
+        Minha agenda
       </Link>
       <h1 className="disp" style={{ marginTop: 18 }}>
         Como foi?
@@ -244,7 +251,7 @@ function Conteudo() {
 
       {foiMesmo === false ? (
         <p className="sub" style={{ marginTop: 22 }}>
-          Tudo bem. O jogo não conta como visita.
+          Tudo bem. {naoConta(item.sportSlug)}
         </p>
       ) : null}
 
@@ -252,7 +259,7 @@ function Conteudo() {
         <>
           <fieldset className="q3">
             <legend>
-              <h2>Voltaria para ver um jogo lá?</h2>
+              <h2>Voltaria para assistir lá?</h2>
             </legend>
             <div className="yn">
               <button
