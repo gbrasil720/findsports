@@ -67,6 +67,8 @@ describe('explorar', () => {
     })
     expect(diasDaRegua('2026-11-05', '2026-11-01')).toHaveLength(7)
     expect(diasDaRegua('2026-11-05', '2026-11-08')).toHaveLength(7)
+    expect(diasDaRegua('2026-11-05', '2026-99-99')).toHaveLength(7)
+    expect(diasDaRegua('2026-11-05', '2027-02-30')).toHaveLength(7)
   })
 
   test('estado e jogo inicial: o ao vivo antes do próximo', () => {

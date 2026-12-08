@@ -60,7 +60,12 @@ export function diasDaRegua(
   escolhido?: string
 ): { day: string; rotulo: string }[] {
   const dias = [0, 1, 2, 3, 4, 5, 6].map((n) => shiftDay(hoje, n))
-  if (escolhido && escolhido > dias[6]) dias.push(escolhido)
+  // `?dia=2026-99-99` passa no formato da rota: só entra data que existe.
+  const existe =
+    escolhido !== undefined &&
+    !Number.isNaN(Date.parse(`${escolhido}T12:00:00Z`)) &&
+    new Date(`${escolhido}T12:00:00Z`).toISOString().slice(0, 10) === escolhido
+  if (existe && escolhido > dias[6]) dias.push(escolhido)
   return dias.map((day, n) => {
     if (n === 0) return { day, rotulo: 'Hoje' }
     if (n === 1) return { day, rotulo: 'Amanhã' }
