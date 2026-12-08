@@ -123,20 +123,17 @@ export function Conversations({
             />
           </Glass>
         ) : null}
-        {shown.length ? null : (
+        {!recents.length ? (
+          <NoConversations palette={palette} onNew={onNew} />
+        ) : shown.length ? null : (
           <View style={styles.empty}>
-            {recents.length ? null : (
-              <MascotStill size={64} ink={!palette.dark} />
-            )}
             <Text
               style={[
                 text(17, 'Bold', 1.3),
                 { color: palette.ink, textAlign: 'center' }
               ]}
             >
-              {recents.length
-                ? `Nada com «${query.trim()}»`
-                : 'Nenhuma conversa ainda'}
+              {`Nada com «${query.trim()}»`}
             </Text>
             <Text
               style={[
@@ -144,9 +141,7 @@ export function Conversations({
                 { color: palette.muted, textAlign: 'center' }
               ]}
             >
-              {recents.length
-                ? 'A busca olha o título de cada conversa.'
-                : 'O que você perguntar ao Jules fica aqui, só neste celular, para retomar depois.'}
+              A busca olha o título de cada conversa.
             </Text>
           </View>
         )}
@@ -225,7 +220,164 @@ export function Conversations({
   )
 }
 
+/**
+ * Sem nenhuma conversa (TestFlight 13, opção B): três linhas fantasma mostram
+ * o formato da lista, o Jules diz num balão que elas aparecem ali (a ponta
+ * do balão sai dele), e um botão só começa a primeira.
+ */
+function NoConversations({
+  palette,
+  onNew
+}: {
+  palette: AiPalette
+  onNew: () => void
+}) {
+  return (
+    <View style={styles.none}>
+      <View accessible={false} importantForAccessibility="no-hide-descendants">
+        {GHOSTS.map((g) => (
+          <View
+            key={g.title}
+            style={[
+              styles.ghost,
+              { borderColor: palette.dash, opacity: g.fade }
+            ]}
+          >
+            <View style={styles.ghostDate}>
+              <View
+                style={[
+                  styles.bar,
+                  { width: 30, backgroundColor: palette.soft }
+                ]}
+              />
+              <View
+                style={[
+                  styles.bar,
+                  { width: 38, height: 14, backgroundColor: palette.soft }
+                ]}
+              />
+            </View>
+            <View style={{ flex: 1, gap: 8, paddingTop: 2 }}>
+              <View
+                style={[
+                  styles.bar,
+                  { width: g.title, height: 12, backgroundColor: palette.soft }
+                ]}
+              />
+              <View
+                style={[
+                  styles.bar,
+                  { width: g.line, backgroundColor: palette.soft }
+                ]}
+              />
+            </View>
+          </View>
+        ))}
+        <View style={styles.speaker}>
+          <View style={[styles.balloon, { backgroundColor: palette.bubble }]}>
+            <Text
+              style={[
+                text(13.5, 'SemiBold', 1.35),
+                { color: palette.bubbleText }
+              ]}
+            >
+              Suas conversas aparecem aqui
+            </Text>
+            {/* A ponta do balão, apontando para o Jules à direita. */}
+            <View style={[styles.tail, { borderLeftColor: palette.bubble }]} />
+          </View>
+          <MascotStill size={64} ink={!palette.dark} />
+        </View>
+      </View>
+      <View style={[styles.empty, { paddingTop: 22 }]}>
+        <Text
+          style={[
+            text(18, 'Bold', 1.3),
+            { color: palette.ink, textAlign: 'center' }
+          ]}
+        >
+          Comece a primeira
+        </Text>
+        <Text
+          style={[
+            text(14, 'Regular', 1.45),
+            { color: palette.muted, textAlign: 'center' }
+          ]}
+        >
+          Cada pergunta ao Jules fica aqui, só neste celular. Toque numa para
+          retomar; segure para apagar.
+        </Text>
+        <ScalePress
+          accessibilityRole="button"
+          to={0.96}
+          onPress={onNew}
+          style={styles.start}
+        >
+          <Text style={[text(15, 'Bold', 1.2), { color: INK }]}>
+            Perguntar ao Jules
+          </Text>
+        </ScalePress>
+      </View>
+    </View>
+  )
+}
+
+const GHOSTS = [
+  { title: 170, line: 220, fade: 1 },
+  { title: 140, line: 200, fade: 0.6 },
+  { title: 190, line: 160, fade: 0.3 }
+]
+
 const styles = StyleSheet.create({
+  none: { paddingTop: 18, gap: 28 },
+  ghost: {
+    flexDirection: 'row',
+    gap: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    marginBottom: 8,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderStyle: 'dashed'
+  },
+  ghostDate: { width: 46, alignItems: 'center', gap: 6 },
+  bar: { height: 10, borderRadius: 5 },
+  // O Jules por cima da terceira linha, com o balão à esquerda dele.
+  speaker: {
+    position: 'absolute',
+    right: 4,
+    bottom: -18,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12
+  },
+  balloon: {
+    maxWidth: 240,
+    paddingVertical: 9,
+    paddingHorizontal: 12,
+    borderRadius: 14
+  },
+  tail: {
+    position: 'absolute',
+    right: -7,
+    top: '50%',
+    marginTop: -6,
+    borderTopWidth: 6,
+    borderBottomWidth: 6,
+    borderLeftWidth: 8,
+    borderTopColor: 'transparent',
+    borderBottomColor: 'transparent'
+  },
+  start: {
+    marginTop: 10,
+    height: 48,
+    paddingHorizontal: 22,
+    borderRadius: 24,
+    backgroundColor: ACID,
+    alignItems: 'center',
+    justifyContent: 'center',
+    boxShadow: `0 3px 0 ${INK}`
+  },
   column: { height: '100%', borderRightWidth: 1 },
   body: { paddingHorizontal: 14, paddingBottom: 24, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
