@@ -295,9 +295,13 @@ html[data-theme="dark"] .tc {
   background: var(--sub);
   padding: 4px;
   border-radius: 999px;
-  /* A semana inteira: no celular a fileira rola de lado, como os jogos. */
+  /* A semana inteira: no celular a fileira rola de lado, como os jogos.
+     Posicionada, para o `offsetLeft` do dia ser medido nela; sem rolar na
+     vertical pela área de toque ampliada dos botões. */
+  position: relative;
   max-width: 100%;
   overflow-x: auto;
+  overflow-y: hidden;
   overscroll-behavior-x: contain;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
