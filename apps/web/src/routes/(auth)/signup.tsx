@@ -73,12 +73,12 @@ const FAN_PANEL: AuthPanel = {
   kicker: 'Conta de torcedor · grátis',
   title: (
     <>
-      Escolha o jogo. <span>A gente acha o bar.</span>
+      Escolha o que ver. <span>A gente acha o bar.</span>
     </>
   ),
   cards: [
     [
-      'Ache o bar do jogo',
+      'Ache o bar pra assistir',
       'Busque o time ou a liga e veja quem vai passar, perto de você.'
     ],
     [

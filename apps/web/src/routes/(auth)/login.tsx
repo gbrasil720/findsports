@@ -30,7 +30,7 @@ export const Route = createFileRoute('/(auth)/login')({
       path: '/login',
       title: 'Entrar — Onside',
       description:
-        'Entre na sua conta Onside e encontre o bar certo pro seu jogo.',
+        'Entre na sua conta Onside e encontre o bar certo pra assistir.',
       indexable: false
     }),
   component: LoginPage
@@ -137,7 +137,7 @@ function LoginPage() {
         ),
         items: [
           'Veja quem vai e marque que vai também',
-          'Seu código do balcão fica em Meus jogos'
+          'Seu código do balcão fica na Minha agenda'
         ]
       }}
     >
