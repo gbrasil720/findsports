@@ -372,16 +372,23 @@ export const recommendationsRouter = router({
     .mutation(async ({ ctx, input }) => {
       const userId = ctx.session.user.id
       if (input.on) {
-        await db
-          .insert(barGameAlert)
-          .values({
-            userId,
-            barId: input.barId,
-            sportId: input.sportId ?? null,
-            teamId: input.teamId ?? null,
-            runId: input.runId ?? null
-          })
-          .onConflictDoNothing()
+        // Avisar salva o bar: Avisos só mostra o que vem de bar salvo.
+        await db.transaction(async (tx) => {
+          await tx
+            .insert(barGameAlert)
+            .values({
+              userId,
+              barId: input.barId,
+              sportId: input.sportId ?? null,
+              teamId: input.teamId ?? null,
+              runId: input.runId ?? null
+            })
+            .onConflictDoNothing()
+          await tx
+            .insert(userFavoriteBars)
+            .values({ userId, barId: input.barId })
+            .onConflictDoNothing()
+        })
       } else {
         await db.execute(sql`
           DELETE FROM bar_game_alert
@@ -453,6 +460,8 @@ export const recommendationsRouter = router({
           s.name AS sport_name, s.slug AS sport_slug, t.name AS team_name
         FROM bar_game_alert a
         JOIN bar b ON b.id = a.bar_id AND b.is_active
+        -- Só de bar salvo (dono, 08/12/2026): tirar dos salvos cala o aviso.
+        JOIN user_favorite_bars f ON f.bar_id = a.bar_id AND f.user_id = a.user_id
         JOIN event e ON e.bar_id = a.bar_id AND e.created_at >= a.created_at
         JOIN sport s ON s.id = e.sport_id
         LEFT JOIN team t ON t.id = a.team_id

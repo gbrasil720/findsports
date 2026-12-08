@@ -304,6 +304,15 @@ integrationTest(
     expect(alerts[0]?.sportName).toBe('Futebol da rodada')
     expect(alerts[0]?.sportSlug).toBe(`rodada-${sportId}`)
 
+    // Avisar salvou o bar; tirar dos salvos cala o aviso, e salvar de novo o traz.
+    expect(
+      (await fan().pubs.getFavorites()).map((favorite) => favorite.barId)
+    ).toContain(barId)
+    await fan().pubs.unfavorite({ barId })
+    expect((await fan().recommendations.notices()).alerts).toHaveLength(0)
+    await fan().pubs.favorite({ barId })
+    expect((await fan().recommendations.notices()).alerts).toHaveLength(1)
+
     // Desligar o aviso tira o aviso.
     await fan().recommendations.setAlert({ barId, sportId, on: false })
     expect((await fan().recommendations.notices()).alerts).toHaveLength(0)
