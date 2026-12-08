@@ -25,12 +25,15 @@ export function AiHeader({
   status,
   busy,
   quiet,
+  down,
   palette,
   onNew,
   onClose
 }: {
   status: string
   busy: boolean
+  /** Fora do ar: a pílula vermelha no lugar do status (TestFlight 13). */
+  down?: boolean
   /** Limite ou fora do ar: o ponto apaga. */
   quiet?: boolean
   palette: AiPalette
@@ -42,7 +45,7 @@ export function AiHeader({
       <View
         style={[styles.tile, palette.dark && { backgroundColor: '#26261f' }]}
       >
-        <MascotStill size={36} />
+        <MascotStill size={36} asleep={down} />
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
@@ -51,19 +54,44 @@ export function AiHeader({
         >
           Jules, a IA da Onside
         </Text>
-        <View style={styles.status}>
-          <StatusDot busy={busy} quiet={quiet} dark={palette.dark} />
-          {/* A frase troca com um esmaecer curto. */}
-          <Animated.Text
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            key={status}
-            entering={SWAP}
-            numberOfLines={1}
-            style={[styles.statusText, { color: palette.muted }]}
+        {down ? (
+          <View
+            accessibilityLabel="Fora do ar"
+            style={[
+              styles.down,
+              {
+                backgroundColor: palette.dark
+                  ? 'rgba(232,50,12,.16)'
+                  : 'rgba(232,50,12,.1)'
+              }
+            ]}
           >
-            {status}
-          </Animated.Text>
-        </View>
+            <View style={styles.downDot} />
+            <Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[
+                styles.downText,
+                { color: palette.dark ? '#ff7a5c' : '#c42a0a' }
+              ]}
+            >
+              FORA DO AR
+            </Text>
+          </View>
+        ) : (
+          <View style={styles.status}>
+            <StatusDot busy={busy} quiet={quiet} dark={palette.dark} />
+            {/* A frase troca com um esmaecer curto. */}
+            <Animated.Text
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              key={status}
+              entering={SWAP}
+              numberOfLines={1}
+              style={[styles.statusText, { color: palette.muted }]}
+            >
+              {status}
+            </Animated.Text>
+          </View>
+        )}
       </View>
       {onNew ? (
         <Pressable
@@ -280,5 +308,26 @@ const styles = StyleSheet.create({
     flexShrink: 1
   },
   dot: { width: 7, height: 7, borderRadius: 3.5 },
+  down: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    height: 22,
+    marginTop: 3,
+    paddingHorizontal: 9,
+    borderRadius: 11
+  },
+  downDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 3.5,
+    backgroundColor: '#e8320c'
+  },
+  downText: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 11,
+    letterSpacing: 0.9
+  },
   round: { alignItems: 'center', justifyContent: 'center' }
 })

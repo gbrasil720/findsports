@@ -40,7 +40,7 @@ import { UserMessage } from '@/components/ai/message'
 import { PromptInput } from '@/components/ai/prompt-input'
 import { Reasoning } from '@/components/ai/reasoning'
 import { AnswerText, CitedBar, FilterChips } from '@/components/ai/response'
-import { Start } from '@/components/ai/start'
+import { Asleep, AsleepAction, Start } from '@/components/ai/start'
 import { type AiPalette, useAiPalette } from '@/components/ai/theme'
 import { Chip, dayLabel } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
@@ -308,6 +308,8 @@ export default function AiSearch() {
   // campo nem chips, para o início não aparecer e trocar pelo "fora do ar"
   // logo depois (TestFlight 12).
   const checking = !dubla && !last && !off && !blocked && status.isPending
+  // Fora do ar antes de perguntar: o Jules dormindo (opção A), sem campo.
+  const asleep = off && !last
   const pending =
     lastReply?.proposal && !lastReply.decision ? lastReply.proposal : null
   const online = useOnline()
@@ -753,23 +755,22 @@ export default function AiSearch() {
             collapsable={false}
             style={[styles.body, sheet ? null : { paddingHorizontal: pad }]}
           >
-            {!turns.length ? (
+            {asleep ? <Asleep palette={palette} /> : null}
+            {!turns.length && !asleep ? (
               <Mascot
                 state={mascot}
                 palette={palette}
                 style={styles.mascotStart}
               />
             ) : null}
-            {!turns.length && !checking ? (
+            {!turns.length && !checking && !asleep ? (
               <Start
                 recents={convo ? [] : recents}
                 now={now}
                 notice={
-                  off
-                    ? 'O Jules está fora do ar agora. A busca normal continua funcionando.'
-                    : blocked
-                      ? `Você usou as perguntas ${blocked.scope === 'day' ? 'de hoje' : 'deste mês'}. O chat volta ${resumeLabel(blocked.resumesAt, now)}; a busca normal continua.`
-                      : null
+                  blocked
+                    ? `Você usou as perguntas ${blocked.scope === 'day' ? 'de hoje' : 'deste mês'}. O chat volta ${resumeLabel(blocked.resumesAt, now)}; a busca normal continua.`
+                    : null
                 }
                 palette={palette}
                 onAsk={(q) => send(q)}
@@ -869,8 +870,9 @@ export default function AiSearch() {
             status={subtitle}
             busy={spinning}
             quiet={!!blocked || off}
+            down={asleep}
             palette={palette}
-            onNew={newConversation}
+            onNew={asleep ? undefined : newConversation}
             onClose={() => router.back()}
           />
         </View>
@@ -918,7 +920,14 @@ export default function AiSearch() {
         {turns.length ? (
           <Mascot state={mascot} palette={palette} style={styles.mascotDock} />
         ) : null}
-        {checking ? null : blocked || off ? (
+        {asleep ? (
+          <AsleepAction
+            onPress={() => {
+              router.back()
+              router.push('/busca')
+            }}
+          />
+        ) : checking ? null : blocked || off ? (
           <View style={styles.pills}>
             <Chip
               label="Abrir a busca"
@@ -931,7 +940,7 @@ export default function AiSearch() {
             />
           </View>
         ) : null}
-        {checking ? null : (
+        {checking || asleep ? null : (
           <PromptInput
             inputRef={input}
             draft={draft}
