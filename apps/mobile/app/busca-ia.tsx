@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import {
   Alert,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   Share,
@@ -279,6 +280,8 @@ export default function AiSearch() {
     () => session.data?.user.searchRadiusKm ?? 3
   )
   const [example, setExample] = useState(0)
+  // A folha de conversas anteriores do celular (TestFlight 13, opção A).
+  const [history, setHistory] = useState(false)
   const [introHeight, setIntroHeight] = useState(0)
   const [toggles, setToggles] = useState<boolean[]>([])
   const [flash, setFlash] = useState<{ id: string; at: number } | null>(null)
@@ -648,6 +651,15 @@ export default function AiSearch() {
     setConversation({ id: newId(), turns: [] })
   }
 
+  const forget = (recent: Recent) => {
+    haptic.select()
+    setRecents((list) => {
+      const next = list.filter((r) => r.id !== recent.id)
+      writeRecents(next)
+      return next
+    })
+  }
+
   const reopen = (recent: Recent) => {
     haptic.select()
     setRestored(true)
@@ -949,7 +961,7 @@ export default function AiSearch() {
             quiet={!!blocked || off}
             down={asleep}
             palette={palette}
-            onNew={asleep ? undefined : newConversation}
+            onHistory={asleep ? undefined : () => setHistory(true)}
             onClose={() => router.back()}
           />
         </View>
@@ -1056,6 +1068,31 @@ export default function AiSearch() {
           </View>
         ) : null}
       </Animated.View>
+      {/* A lista do tablet numa folha, com o "+" de conversa nova dentro. */}
+      <Modal
+        visible={history}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setHistory(false)}
+      >
+        <Conversations
+          recents={recents}
+          current={conversation.id}
+          now={now}
+          palette={palette}
+          top={22}
+          inSheet
+          onOpen={(r) => {
+            setHistory(false)
+            reopen(r)
+          }}
+          onNew={() => {
+            setHistory(false)
+            newConversation()
+          }}
+          onDelete={forget}
+        />
+      </Modal>
     </>
   )
   if (sheet) return chat

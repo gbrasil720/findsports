@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Glass } from '@/components/glass'
 import { ScalePress } from '@/components/motion'
 import { ACID, Icon, INK, Text, TextInput, text } from '@/components/ui'
@@ -26,7 +26,9 @@ export function Conversations({
   top,
   onOpen,
   onNew,
-  onBack
+  onBack,
+  onDelete,
+  inSheet
 }: {
   recents: Recent[]
   /** A conversa aberta, marcada na lista. */
@@ -42,6 +44,10 @@ export function Conversations({
    * o voltar entra antes do título, o menor acréscimo.
    */
   onBack?: () => void
+  /** Segurar a conversa oferece apagar (a folha do celular). */
+  onDelete?: (recent: Recent) => void
+  /** Na folha do celular (TestFlight 13): sem a borda da coluna. */
+  inSheet?: boolean
 }) {
   const [query, setQuery] = useState('')
   const q = query.trim().toLocaleLowerCase('pt-BR')
@@ -55,7 +61,8 @@ export function Conversations({
         {
           backgroundColor: palette.dark ? '#161613' : '#ebe8df',
           borderRightColor: palette.line
-        }
+        },
+        inSheet && { borderRightWidth: 0 }
       ]}
     >
       <ScrollView
@@ -111,6 +118,19 @@ export function Conversations({
                 accessibilityState={{ selected: on }}
                 accessibilityLabel={`Reabrir: ${r.title}`}
                 onPress={() => onOpen(r)}
+                onLongPress={
+                  onDelete
+                    ? () =>
+                        Alert.alert('Apagar esta conversa?', r.title, [
+                          { text: 'Cancelar', style: 'cancel' },
+                          {
+                            text: 'Apagar',
+                            style: 'destructive',
+                            onPress: () => onDelete(r)
+                          }
+                        ])
+                    : undefined
+                }
                 style={[
                   styles.item,
                   on && {
