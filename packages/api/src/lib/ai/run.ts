@@ -189,16 +189,18 @@ export async function aiGate(
   userId: string,
   now = new Date()
 ): Promise<AiGate> {
-  const [enabled, limits] = await Promise.all([
+  // O uso junto da configuração (uma ida ao banco a menos): com a IA
+  // desligada ele sobra, e a resposta segue sem ele.
+  const [enabled, limits, usage] = await Promise.all([
     getAppConfig('ai.enabled'),
-    getAppConfig('ai.limits')
+    getAppConfig('ai.limits'),
+    readUserUsage(userId, now)
   ])
   if (!enabled) return { ok: false, reason: 'disabled', usage: null, limits }
   const binding = await getAiBinding().catch(() => null)
   const gatewayId = aiGatewayId()
   if (!binding || !gatewayId)
     return { ok: false, reason: 'unavailable', usage: null, limits }
-  const usage = await readUserUsage(userId, now)
   const block = budgetBlock(usage, limits)
   if (block) return { ok: false, reason: block, usage, limits }
   return { ok: true, deps: { binding, gatewayId }, usage, limits }
