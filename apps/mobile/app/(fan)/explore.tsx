@@ -781,7 +781,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     if (!changed && !(nothing && emptyHeight)) return
     // O título, a linha e os chips (~136 pt) e o vazio a 16 pt da barra de
     // abas (nas abas nativas, `insets.bottom` já é o topo da barra).
-    const below = showsEmpty && emptyHeight ? emptyHeight + 12 : 0
+    const below = showsEmpty && emptyHeight ? emptyHeight + 20 : 0
     if (!expanded && !showsFloat)
       settle(nothing ? height - top - insets.bottom - 152 - below : snaps[1])
   }, [nothing, emptyHeight])
