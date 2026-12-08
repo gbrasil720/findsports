@@ -1,4 +1,4 @@
-import Svg, { Circle, G, Path, Rect } from 'react-native-svg'
+import Svg, { G, Path, Rect } from 'react-native-svg'
 
 /*
  * Os ícones do chat que o resto do app não tem, com as camadas do design
@@ -79,22 +79,6 @@ const GLYPHS = {
         strokeLinecap="round"
       />
       <Path d="M14.5 2.5h6.5V9z" fill={a} />
-    </>
-  ),
-  /**
-   * Conversa (TestFlight 13): o balão redondo, com a bola da marca na borda,
-   * como no `OnsideMark`, no lugar do balão quadrado de antes.
-   */
-  talk: (c: string, a: string) => (
-    <>
-      <Path
-        d="M12 3.8c4.6 0 8.2 3.2 8.2 7.2s-3.6 7.2-8.2 7.2c-1 0-2-.15-2.9-.45L4.6 19.6l1.3-3.7C4.6 14.6 3.8 12.9 3.8 11c0-4 3.6-7.2 8.2-7.2z"
-        fill="none"
-        stroke={c}
-        strokeWidth={2.3}
-        strokeLinejoin="round"
-      />
-      <Circle cx={17.8} cy={16.1} r={2.5} fill={a} />
     </>
   ),
   /** Conversas anteriores: o relógio que volta, com a seta no acento. */

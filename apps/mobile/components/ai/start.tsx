@@ -10,9 +10,14 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import { enterAt, ScalePress } from '@/components/motion'
-import { DISPLAY_FONT_SCALE, PillButton, Text, text } from '@/components/ui'
+import {
+  DISPLAY_FONT_SCALE,
+  Icon,
+  PillButton,
+  Text,
+  text
+} from '@/components/ui'
 import { type Recent, recentMeta } from '@/lib/ai-chat'
-import { AiIcon } from './icons'
 import { MascotStill } from './mascot'
 import type { AiPalette } from './theme'
 
@@ -99,12 +104,7 @@ export function Resume({
       onPress={onPress}
       style={styles.resume}
     >
-      <AiIcon
-        name="talk"
-        size={16}
-        color={palette.muted}
-        accent={palette.accent}
-      />
+      <Icon name="chat" size={15} color={palette.muted} />
       <Text
         numberOfLines={1}
         style={[
