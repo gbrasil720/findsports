@@ -378,7 +378,7 @@ export function SearchEmpty({
  * O Jules na cena "não achei" (um só por tela). Com "reduzir movimento", a
  * taça parada num ladrilho escuro, como no cabeçalho da busca com IA.
  */
-function JulesEmpty() {
+export function JulesEmpty() {
   const reduced = useReducedMotion()
   const palette = useAiPalette()
   if (reduced)
