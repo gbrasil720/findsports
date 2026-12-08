@@ -342,14 +342,10 @@ export default function AiSearch() {
   // Antes do `ai.status`, a tela não promete nada: só o Jules, sem título,
   // campo nem chips, para o início não aparecer e trocar pelo "fora do ar"
   // logo depois (TestFlight 12).
-  // Sem rede na primeira abertura a leitura fica pausada: não é "Chamando".
-  const checking =
-    !dubla &&
-    !last &&
-    !off &&
-    !blocked &&
-    status.isPending &&
-    status.fetchStatus !== 'paused'
+  const checking = !dubla && !last && !off && !blocked && status.isPending
+  // Sem rede na primeira abertura a leitura fica pausada: a mesma tela, sem
+  // campo (a pergunta não sairia), mas dizendo o motivo em vez de "Chamando".
+  const noSignal = checking && status.fetchStatus === 'paused'
   // Fora do ar antes de perguntar: o Jules dormindo (opção A), sem campo.
   const asleep = off && !last
   const pending =
@@ -674,31 +670,33 @@ export default function AiSearch() {
   }
 
   const lastBars = last && lastReply ? barsOf(last, lastReply) : []
-  const subtitle = checking
-    ? 'Chamando o Jules…'
-    : busy
-      ? lastReply?.proposal
-        ? 'Esperando sua confirmação'
-        : 'Procurando…'
-      : blocked
-        ? `Volta ${resumeLabel(blocked.resumesAt, now)}`
-        : off
-          ? 'Fora do ar agora'
-          : lastReply?.decision?.kind === 'sending'
-            ? 'Confirmando…'
-            : lastReply?.decision?.kind === 'approved'
-              ? 'Feito'
-              : lastReply?.decision?.kind === 'refused'
-                ? 'Nada foi feito'
-                : pending
-                  ? 'Esperando sua confirmação'
-                  : lastReply?.state === 'stopped'
-                    ? 'Parei aqui'
-                    : lastReply?.done && !lastReply.proposal
-                      ? lastBars.length
-                        ? `Achei ${lastBars.length} ${lastBars.length === 1 ? 'bar' : 'bares'} para você`
-                        : 'Nenhum bar com esse pedido'
-                      : 'Conhece os bares, a agenda e os seus gostos'
+  const subtitle = noSignal
+    ? 'Sem conexão'
+    : checking
+      ? 'Chamando o Jules…'
+      : busy
+        ? lastReply?.proposal
+          ? 'Esperando sua confirmação'
+          : 'Procurando…'
+        : blocked
+          ? `Volta ${resumeLabel(blocked.resumesAt, now)}`
+          : off
+            ? 'Fora do ar agora'
+            : lastReply?.decision?.kind === 'sending'
+              ? 'Confirmando…'
+              : lastReply?.decision?.kind === 'approved'
+                ? 'Feito'
+                : lastReply?.decision?.kind === 'refused'
+                  ? 'Nada foi feito'
+                  : pending
+                    ? 'Esperando sua confirmação'
+                    : lastReply?.state === 'stopped'
+                      ? 'Parei aqui'
+                      : lastReply?.done && !lastReply.proposal
+                        ? lastBars.length
+                          ? `Achei ${lastBars.length} ${lastBars.length === 1 ? 'bar' : 'bares'} para você`
+                          : 'Nenhum bar com esse pedido'
+                        : 'Conhece os bares, a agenda e os seus gostos'
   const spinning =
     (busy && !lastReply?.proposal) || lastReply?.decision?.kind === 'sending'
 
