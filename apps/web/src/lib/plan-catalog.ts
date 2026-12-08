@@ -322,7 +322,7 @@ export interface Plan {
 const UNLIMITED_EVENTS_FEATURE = 'Jogos ilimitados na agenda'
 
 /** Todo plano tem; a página de planos a cobre com "Perfil completo com agenda e rota". */
-const BAR_PROFILE_FEATURE = 'Perfil do bar no Onside'
+const BAR_PROFILE_FEATURE = 'Perfil do bar na Onside'
 
 export const PLAN_CATALOG: Plan[] = [
   {

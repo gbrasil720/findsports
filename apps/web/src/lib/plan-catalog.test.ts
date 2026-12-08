@@ -295,9 +295,9 @@ describe('Feature text consistency', () => {
     }
   })
 
-  test('starter includes "Perfil do bar no Onside"', () => {
+  test('starter includes "Perfil do bar na Onside"', () => {
     const starter = getPlan('starter')
-    expect(starter.features).toContain('Perfil do bar no Onside')
+    expect(starter.features).toContain('Perfil do bar na Onside')
   })
 
   test('no plan promises boost/impulsionamento features', () => {
@@ -870,7 +870,7 @@ describe('getPlanCardLists', () => {
   test('nenhum item do catálogo some da página', () => {
     const shown = new Set([
       ...getCommonPlanItems(),
-      'Perfil do bar no Onside',
+      'Perfil do bar na Onside',
       ...PLAN_CATALOG.flatMap((plan) => {
         const lists = getPlanCardLists(plan)
         return [...lists.panel, ...lists.profile.map((perk) => perk.label)]

@@ -76,7 +76,7 @@ export const Route = createFileRoute('/plan')({
       { title: 'Plano e cobrança — Onside' },
       {
         name: 'description',
-        content: 'Escolha o plano ideal para o seu bar no Onside.'
+        content: 'Escolha o plano ideal para o seu bar na Onside.'
       },
       { name: 'robots', content: 'noindex' },
       ...PWA_META

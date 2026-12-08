@@ -40,7 +40,7 @@ export const Route = createFileRoute('/(auth)/signup')({
       path: '/signup',
       title: 'Criar conta — Onside',
       description:
-        'Crie sua conta no Onside e nunca mais perca o apito inicial.',
+        'Crie sua conta na Onside e nunca mais perca o apito inicial.',
       indexable: false
     }),
   component: SignupPage
