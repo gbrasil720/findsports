@@ -65,46 +65,6 @@
   translate: 0 0;
 }
 
-/* ─── Shell ─── */
-.onside-app .onside-app-shell {
-  width: min(100% - (var(--onside-shell-gutter) * 2), var(--onside-max));
-  max-width: var(--onside-max);
-  margin-inline: auto;
-}
-
-.onside-app .onside-app-header {
-  position: sticky;
-  top: var(--banner-h, 0px);
-  z-index: 40;
-  border-bottom: 1px solid var(--onside-line);
-  background: var(--onside-paper);
-}
-
-@supports (backdrop-filter: blur(16px)) {
-  .onside-app .onside-app-header {
-    background: color-mix(in srgb, var(--onside-paper) 90%, transparent);
-    backdrop-filter: blur(16px);
-  }
-}
-
-.onside-app .onside-app-header-inner {
-  height: var(--onside-header-h);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-}
-
-.onside-app .onside-app-main {
-  padding-block: 32px 48px;
-}
-
-@media (min-width: 768px) {
-  .onside-app .onside-app-main {
-    padding-block: 40px 64px;
-  }
-}
-
 /* ─── Map chrome ─── */
 .onside-app .onside-map-frame {
   position: relative;
