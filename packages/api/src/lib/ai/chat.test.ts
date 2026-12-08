@@ -455,7 +455,7 @@ describe('eventos da conversa (R24)', () => {
     ).toMatchObject({
       params: [
         ['raio', '3 km'],
-        ['tem', 'pix, cartão, chopp, drinks, telão, som do jogo']
+        ['tem', 'pix, cartão, chopp, drinks, telão, som ligado']
       ]
     })
     expect(result.reply.search?.chips.map((c) => c.key)).not.toContain(

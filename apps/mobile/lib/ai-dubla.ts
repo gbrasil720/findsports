@@ -259,7 +259,7 @@ export async function* dublaConverse(
     })),
     suggestions: ['Só com oferta da casa', 'E amanhã?', 'Qual tem mesa?'],
     tastes: bars[0]
-      ? `Pelos seus gostos: ${bars[0].name}: você já foi 3 vezes, tem som do jogo, que você costuma elogiar.`
+      ? `Pelos seus gostos: ${bars[0].name}: você já foi 3 vezes, tem som ligado, que você costuma elogiar.`
       : undefined,
     remainingToday: 7
   }

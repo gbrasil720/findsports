@@ -38,7 +38,7 @@ describe('tastesLine', () => {
       praises: ['sound' as const]
     }
     expect(tastesLine(t, [ze], ['Arena 9'], 'bar tranquilo hoje')).toBe(
-      'Pelos seus gostos: Corinthians joga; Bar do Zé: você já foi 3 vezes, tem som do jogo, que você costuma elogiar; Arena 9 ficou de fora: você dispensou.'
+      'Pelos seus gostos: Corinthians joga; Bar do Zé: você já foi 3 vezes, tem som ligado, que você costuma elogiar; Arena 9 ficou de fora: você dispensou.'
     )
   })
 
