@@ -7,6 +7,7 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
+import { MascotStill } from '@/components/ai/mascot'
 import { HardShadow, Photo, Tag } from '@/components/explore'
 import { EASE, haptic, usePressScale } from '@/components/motion'
 import { usePalette } from '@/components/theme'
@@ -590,9 +591,8 @@ export function WidenBlock({
 }
 
 /**
- * Nenhum jogo no raio (TestFlight 12, opção 4A): o telão apagado, com "SEM
- * JOGO" nos pontos de LED, e as três saídas: ampliar, outro dia com jogo e os
- * filtros.
+ * Nenhum jogo no raio (TestFlight 12, opção 4A): o Jules conta que procurou
+ * e não achou, e as três saídas: ampliar, outro dia com jogo e os filtros.
  */
 export function NoGamesBlock({
   km,
@@ -626,23 +626,16 @@ export function NoGamesBlock({
       onLayout={(e) => onLayout?.(e.nativeEvent.layout.height)}
       style={{ gap: 14, paddingTop: 4 }}
     >
+      {/* O Jules procurou e não achou (opção 1 do desenho, 08/12/2026). */}
       <View style={styles.noGames}>
-        <OffScreen palette={palette} />
-        <Text
-          style={[
-            text(15, 'Regular', 1.4),
-            { color: palette.muted, textAlign: 'center', maxWidth: 300 }
-          ]}
-        >
-          {`Nenhum bar marcou jogo ${dayText} até ${km.toLocaleString('pt-BR')} km.`}
-          {widen && nextDay
-            ? ' Quer olhar mais longe ou outro dia?'
-            : widen
-              ? ' Quer olhar mais longe?'
-              : nextDay
-                ? ' Quer ver outro dia?'
-                : ' Que tal mudar os filtros?'}
-        </Text>
+        <View style={styles.jules} accessibilityLabel="Jules">
+          <MascotStill size={84} />
+        </View>
+        <View style={[styles.bubble, { backgroundColor: palette.card }]}>
+          <Text style={[text(14.5, 'SemiBold', 1.35), { color: palette.ink }]}>
+            {`Procurei até ${km.toLocaleString('pt-BR')} km e ninguém marcou jogo ${dayText}.`}
+          </Text>
+        </View>
       </View>
       {widen ? (
         <PillButton
@@ -702,105 +695,6 @@ function OutlinePill({
         </Text>
       </Animated.View>
     </Pressable>
-  )
-}
-
-// "SEM JOGO" em pontos de LED, 5 x 7 por letra (# aceso).
-const GLYPHS: Record<string, string[]> = {
-  S: ['.####', '#....', '#....', '.###.', '....#', '....#', '####.'],
-  E: ['#####', '#....', '#....', '####.', '#....', '#....', '#####'],
-  M: ['#...#', '##.##', '#.#.#', '#.#.#', '#...#', '#...#', '#...#'],
-  J: ['..###', '...#.', '...#.', '...#.', '...#.', '#..#.', '.##..'],
-  O: ['.###.', '#...#', '#...#', '#...#', '#...#', '#...#', '.###.'],
-  G: ['.###.', '#...#', '#....', '#.###', '#...#', '#...#', '.###.']
-}
-const LED = 3.3
-const SCREEN = { x: 10, y: 10, cols: 50, rows: 15 }
-/** Os pontos acesos de "SEM JOGO", centrados na tela. */
-const LIT = (() => {
-  const dots: [number, number][] = []
-  let col = 0
-  const text = 'SEM JOGO'
-  const width = [...text].reduce((w, c) => w + (c === ' ' ? 3 : 6), -1)
-  const left = Math.floor((SCREEN.cols - width) / 2)
-  const top = Math.floor((SCREEN.rows - 7) / 2)
-  for (const char of text) {
-    const glyph = GLYPHS[char]
-    if (glyph)
-      glyph.forEach((line, row) => {
-        for (let c = 0; c < 5; c++)
-          if (line[c] === '#') dots.push([left + col + c, top + row])
-      })
-    col += char === ' ' ? 3 : 6
-  }
-  return dots
-})()
-
-/**
- * O telão apagado: o painel de LED desligado, só com "SEM JOGO" aceso, no
- * suporte. É tinta nos dois temas, como o telão de verdade.
- */
-function OffScreen({ palette }: { palette: ReturnType<typeof usePalette> }) {
-  const w = SCREEN.cols * LED
-  const h = SCREEN.rows * LED
-  const tv = { w: w + SCREEN.x * 2, h: h + SCREEN.y * 2 }
-  return (
-    <Svg width={tv.w} height={tv.h + 16} viewBox={`0 0 ${tv.w} ${tv.h + 16}`}>
-      <Defs>
-        <Pattern
-          id="ledOff"
-          x={SCREEN.x}
-          y={SCREEN.y}
-          width={LED}
-          height={LED}
-          patternUnits="userSpaceOnUse"
-        >
-          <Circle cx={LED / 2} cy={LED / 2} r={0.75} fill="#2e2e28" />
-        </Pattern>
-      </Defs>
-      <Rect
-        x={tv.w / 2 - 7}
-        y={tv.h - 2}
-        width={14}
-        height={12}
-        fill={palette.dark ? '#34342d' : INK}
-      />
-      <Rect
-        x={tv.w / 2 - 30}
-        y={tv.h + 9}
-        width={60}
-        height={6}
-        rx={3}
-        fill={palette.dark ? '#34342d' : INK}
-      />
-      <Rect
-        x={1.5}
-        y={1.5}
-        width={tv.w - 3}
-        height={tv.h - 3}
-        rx={14}
-        fill="#0c0c0a"
-        stroke="#34342d"
-        strokeWidth={3}
-      />
-      <Rect
-        x={SCREEN.x}
-        y={SCREEN.y}
-        width={w}
-        height={h}
-        fill="url(#ledOff)"
-      />
-      {LIT.map(([c, r]) => (
-        <Circle
-          key={`${c}-${r}`}
-          cx={SCREEN.x + c * LED + LED / 2}
-          cy={SCREEN.y + r * LED + LED / 2}
-          r={1.25}
-          fill={ACID}
-          fillOpacity={0.85}
-        />
-      ))}
-    </Svg>
   )
 }
 
@@ -1327,8 +1221,23 @@ const styles = StyleSheet.create({
     backgroundColor: INK
   },
   noGames: {
-    alignItems: 'center',
-    gap: 12
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    gap: 8
+  },
+  jules: { transform: [{ rotate: '-8deg' }] },
+  // O balão da fala: a ponta embaixo, do lado do Jules.
+  bubble: {
+    flexShrink: 1,
+    maxWidth: 220,
+    marginBottom: 30,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderTopLeftRadius: 18,
+    borderTopRightRadius: 18,
+    borderBottomRightRadius: 18,
+    borderBottomLeftRadius: 4
   },
   outlinePill: {
     height: 48,
