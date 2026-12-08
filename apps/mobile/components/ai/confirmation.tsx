@@ -1,3 +1,4 @@
+import { eventWords } from '@findsports_oficial/db/event-noun'
 import { useEffect } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
@@ -123,12 +124,13 @@ function ActionText({
     return (
       <>
         Chamar <Text style={B}>{action.label.replace(/^Chamar\s+/, '')}</Text>{' '}
-        para o mesmo jogo. O chamado chega em Avisos.
+        {`para ${eventWords(proposal.game.sportSlug).same} ${eventWords(proposal.game.sportSlug).one}. O chamado chega em Avisos.`}
       </>
     )
   return (
     <>
-      Lembrar você <Text style={B}>3 h antes</Text> do jogo.
+      Lembrar você <Text style={B}>3 h antes</Text>{' '}
+      {`${eventWords(proposal.game.sportSlug).of} ${eventWords(proposal.game.sportSlug).one}.`}
     </>
   )
 }

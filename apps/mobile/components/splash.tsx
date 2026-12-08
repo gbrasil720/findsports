@@ -1,3 +1,4 @@
+import { eventTotal } from '@findsports_oficial/db/event-noun'
 import { createContext, useEffect } from 'react'
 import { Image, StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, {
@@ -81,7 +82,12 @@ function Twinkle({
   return <Animated.Image source={source} style={[styles.layer, size, style]} />
 }
 
-export type TodayGames = { games: number; live: number }
+export type TodayGames = {
+  games: number
+  live: number
+  /** O esporte de cada um: "2 CORRIDAS HOJE", "5 NA TELA HOJE". */
+  sports?: (string | null)[]
+}
 
 export function Splash({
   today,
@@ -118,7 +124,7 @@ export function Splash({
 
   const games = today?.games ?? 0
   const live = today?.live ?? 0
-  const count = `${games} ${games === 1 ? 'JOGO' : 'JOGOS'} HOJE`
+  const count = `${eventTotal(games, today?.sports ?? [])} hoje`.toUpperCase()
 
   return (
     <Animated.View
