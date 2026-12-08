@@ -177,7 +177,7 @@ export function YouMenu({
             <View style={styles.guard}>
               <Text style={styles.guardTitle}>SUA CONTA GUARDA TUDO</Text>
               <Text style={[text(14.5, 'Regular', 1.45), { color: '#c9c7c0' }]}>
-                Bares salvos, os jogos que você vai ver, o código do balcão e as
+                Bares salvos, o que você vai assistir, o código do balcão e as
                 conquistas de cada visita.
               </Text>
               <View style={styles.guardActions}>

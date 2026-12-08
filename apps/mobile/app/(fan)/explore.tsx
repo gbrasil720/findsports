@@ -1777,8 +1777,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               title={
                 liveOnly
                   ? 'Rolando agora'
-                  : (game?.title ??
-                    (failed ? 'Onde vai ser?' : 'Nada na tela'))
+                  : (game?.title ?? (failed ? 'Onde vai ser?' : 'Nada na tela'))
               }
               size={titleSize}
               color={palette.ink}
@@ -1928,7 +1927,9 @@ function Cover({
     return (
       <View style={[StyleSheet.absoluteFill, styles.coverEmpty]}>
         <Text style={[text(14, 'Regular', 1.4), styles.coverEmptyText]}>
-          {searching ? 'Buscando o que passa…' : 'Nenhum bar por perto com algo marcado.'}
+          {searching
+            ? 'Buscando o que passa…'
+            : 'Nenhum bar por perto com algo marcado.'}
         </Text>
       </View>
     )

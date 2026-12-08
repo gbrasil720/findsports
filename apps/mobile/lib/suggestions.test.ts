@@ -188,7 +188,7 @@ describe('jogo, rodada e resumo', () => {
       item({ barId: 'b5', decision: 'passed' })
     ])
     expect(roundSummary(r, NOW)).toBe(
-      'Três bares curtidos, um com jogo hoje, e dois que você passou. As próximas sugestões já levam isso em conta.'
+      'Três bares curtidos, um com algo marcado hoje, e dois que você passou. As próximas sugestões já levam isso em conta.'
     )
     expect(stripLabel(r.items[0] as Suggestion, NOW)).toBe('VOU')
     expect(stripLabel(r.items[1] as Suggestion, NOW)).toBe('PASSEI')

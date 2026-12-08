@@ -32,7 +32,7 @@ const STARTERS = [
   'Corinthians hoje com telão perto',
   'Lugar tranquilo pra F1 domingo cedo',
   'Bar com oferta da casa até 3 km',
-  'Onde a galera vai ver o jogo hoje',
+  'Onde a galera vai assistir hoje',
   'Bar com área externa pra ver futebol'
 ]
 

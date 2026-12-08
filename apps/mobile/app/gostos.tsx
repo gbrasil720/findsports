@@ -115,8 +115,8 @@ export default function Gostos() {
         accentColor={palette.dark ? ACID : palette.live}
       />
       <Text style={[text(15, 'Regular', 1.45), { color: palette.muted }]}>
-        Assim os jogos e os bares que importam pra você aparecem primeiro. Tudo
-        opcional.
+        Assim o que passa e os bares que importam pra você aparecem primeiro.
+        Tudo opcional.
       </Text>
 
       <View
@@ -168,7 +168,7 @@ export default function Gostos() {
             { color: palette.muted, marginTop: -6 }
           ]}
         >
-          Avisamos quando um bar perto passar o jogo deles.
+          Avisamos quando um bar perto for passar seus times.
         </Text>
         {searching ? (
           <TextInput

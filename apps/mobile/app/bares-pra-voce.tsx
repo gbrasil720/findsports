@@ -1,3 +1,4 @@
+import { eventTotal } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Location from 'expo-location'
@@ -654,7 +655,7 @@ function Match({
               {item.name}
             </Text>{' '}
             foi para os seus Salvos.
-            {game ? '' : ' Ainda não tem jogo marcado lá.'}
+            {game ? '' : ' Ainda não tem nada marcado lá.'}
           </Text>
         </Animated.View>
 
@@ -1265,8 +1266,8 @@ function Short({
           {tomorrow?.games ? (
             <Row
               icon="calendar"
-              title="Ver bares com jogo amanhã"
-              sub={`${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} tem ${tomorrow.games} ${tomorrow.games === 1 ? 'jogo' : 'jogos'} perto`}
+              title="Ver o que passa amanhã"
+              sub={`${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} tem ${eventTotal(tomorrow.games, tomorrow.sports ?? [])} perto`}
               onPress={() => {
                 state.setFilters({ ...state.filters, date: dayKey(now, 1) })
                 router.dismissTo('/explore')
@@ -1281,7 +1282,7 @@ function Short({
           { color: palette.muted, textAlign: 'center' }
         ]}
       >
-        Novas sugestões chegam quando um bar perto publica um jogo.
+        Novas sugestões chegam quando um bar perto marca algo.
       </Text>
     </ScrollView>
   )
@@ -1314,7 +1315,7 @@ function Empty({
   const span = ((radiusKm * 2) / 111) * (250 / 168)
   const invite = () =>
     Share.share({
-      message: `Conhece um bar que passa jogo aqui perto? Ele pode entrar na Onside de graça e aparecer para quem procura onde assistir: ${env.EXPO_PUBLIC_SERVER_URL}/signup?role=pub`
+      message: `Conhece um bar que passa esporte aqui perto? Ele pode entrar na Onside de graça e aparecer para quem procura onde assistir: ${env.EXPO_PUBLIC_SERVER_URL}/signup?role=pub`
     }).catch(() => {})
   return (
     <ScrollView contentContainerStyle={styles.endBody}>
@@ -1456,7 +1457,7 @@ function SeenAll({
       />
       <Text style={[text(16, 'Regular', 1.45), { color: palette.muted }]}>
         Não sobrou nenhum bar diferente para mostrar agora. Curtir, avaliar e ir
-        aos jogos melhora a próxima rodada.
+        aos bares melhora a próxima rodada.
       </Text>
       <View style={{ flex: 1 }} />
       {liked ? (

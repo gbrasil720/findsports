@@ -120,6 +120,6 @@ export const DONE_TEXT: Record<Done['kind'], [string, string, string]> = {
   fav: [
     'Conta criada e bar salvo',
     'Bar salvo',
-    'Ele está em Seus bares, com a semana de jogos.'
+    'Ele está em Seus bares, com a semana dele.'
   ]
 }

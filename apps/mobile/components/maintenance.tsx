@@ -165,7 +165,7 @@ function Ticker() {
       style={styles.ticker}
       onLayout={(e) => setBox(e.nativeEvent.layout.width)}
       accessible
-      accessibilityLabel={`Jogos de hoje: ${items.join(', ')}`}
+      accessibilityLabel={`Hoje na tela: ${items.join(', ')}`}
     >
       <Animated.View style={[styles.tickRow, run]}>
         {laps.map((copy, n) => strip(copy, n === 0))}

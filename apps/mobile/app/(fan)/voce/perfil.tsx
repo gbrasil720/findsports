@@ -199,7 +199,7 @@ export default function Profile() {
                 </View>
               </View>
               <PillButton
-                label="Ver jogos de hoje"
+                label="Ver o que passa hoje"
                 edge="#7f9a12"
                 onPress={() => router.navigate('/explore')}
               />

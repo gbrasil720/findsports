@@ -310,7 +310,8 @@ export default function AfterGame() {
               Obrigado por avisar
             </Text>
             <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
-              Sem avaliação deste jogo. Da próxima vez, ela abre na Minha agenda.
+              Sem avaliação deste jogo. Da próxima vez, ela abre na Minha
+              agenda.
             </Text>
           </Animated.View>
         ) : null}

@@ -57,7 +57,7 @@ const SECTIONS: {
     tab: 'avisos',
     icon: 'bell',
     title: 'Avisos',
-    sub: 'Jogos, amigos e silenciar no jogo'
+    sub: 'Agenda, amigos e silenciar na hora'
   },
   {
     tab: 'conta',

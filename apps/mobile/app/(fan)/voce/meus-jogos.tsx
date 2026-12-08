@@ -377,11 +377,7 @@ function CoverEmpty() {
   return (
     <View style={[styles.cover, { paddingTop: Math.max(insets.top, 40) }]}>
       <Text style={styles.coverKicker}>MINHA AGENDA</Text>
-      <Title
-        lines={[['Nada'], ['marcado hoje']]}
-        size={26}
-        color={PAPER}
-      />
+      <Title lines={[['Nada'], ['marcado hoje']]} size={26} color={PAPER} />
       {top ? (
         <Text style={[text(12.5, 'Regular', 1.4), { color: '#aaa9a4' }]}>
           {top.title} às {formatTime(top.startsAt)} em {top.bars}{' '}

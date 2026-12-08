@@ -26,7 +26,7 @@ import { trpc } from '@/lib/trpc'
  *   têm jogo hoje em cada uma, e "Continuar com São Paulo";
  * - com ela (ou com a cidade escolhida), o raio: o mapa com as gotas de
  *   verdade, o círculo tracejado e o seu ponto, e o seletor de distância. A
- *   nota conta os bares com jogo hoje no raio (`pubs.countTodayNear`).
+ *   nota conta os bares com algo marcado hoje no raio (`pubs.countTodayNear`).
  * A carteirinha acende a Base na cidade e o Raio no raio.
  */
 
@@ -113,7 +113,7 @@ function CityStep({ onPick }: { onPick: (city: City) => void }) {
                 <NoteStrong>
                   {chosenCount} {chosenCount === 1 ? 'bar' : 'bares'}
                 </NoteStrong>{' '}
-                com jogo hoje
+                com algo marcado hoje
               </>
             ) : null}
           </>
@@ -220,7 +220,7 @@ function CityStep({ onPick }: { onPick: (city: City) => void }) {
                     <Text
                       style={[styles.cityLabel, { color: fg, opacity: 0.75 }]}
                     >
-                      {index === 0 ? 'com jogo hoje' : 'hoje'}
+                      {index === 0 ? 'com algo hoje' : 'hoje'}
                     </Text>
                   </View>
                 ) : (
@@ -293,14 +293,14 @@ function RadiusStep({ center }: { center: { lat: number; lng: number } }) {
             <NoteStrong>
               {n} {n === 1 ? 'bar' : 'bares'}
             </NoteStrong>{' '}
-            com jogo hoje no raio
+            com algo marcado hoje no raio
           </>
         ) : quietCount ? (
           <>
             <NoteStrong>
               {quietCount} {quietCount === 1 ? 'bar' : 'bares'}
             </NoteStrong>{' '}
-            no raio · nenhum com jogo marcado hoje
+            no raio · nenhum com algo marcado hoje
           </>
         ) : (
           `Nenhum bar até ${choices.radius} km ainda`

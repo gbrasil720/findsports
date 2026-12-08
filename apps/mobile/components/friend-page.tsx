@@ -225,8 +225,8 @@ export function FriendPage({
                     value={String(person.together.games)}
                     label={
                       person.together.games === 1
-                        ? 'jogo com você'
-                        : 'jogos com você'
+                        ? 'vez com você'
+                        : 'vezes com você'
                     }
                     flex={0.8}
                   />
@@ -303,8 +303,8 @@ export function FriendPage({
                 style={[text(14, 'Regular', 1.45), { color: palette.muted }]}
               >
                 {person.relation === 'friends'
-                  ? `${firstName} não mostra a ninguém os bares e os jogos.`
-                  : `${firstName} mostra os bares e os jogos só para amigos.`}
+                  ? `${firstName} não mostra a ninguém os bares e o que assiste.`
+                  : `${firstName} mostra os bares e o que assiste só para amigos.`}
               </Text>
             ) : null}
           </>

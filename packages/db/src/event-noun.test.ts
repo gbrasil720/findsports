@@ -6,6 +6,7 @@ import {
   eventBreakdown,
   eventCount,
   eventNoun,
+  eventTotal,
   yourEvent
 } from './event-noun'
 
@@ -47,6 +48,9 @@ describe('event-noun', () => {
     expect(eventCount(['formula-1', 'formula-1'])).toBe('2 corridas')
     expect(eventCount(['futebol', 'mma-ufc'])).toBe('2 na tela')
     expect(eventCount([])).toBe('0 jogos')
+    expect(eventTotal(4, ['basquete', 'futebol'])).toBe('4 jogos')
+    expect(eventTotal(1, ['formula-1'])).toBe('1 corrida')
+    expect(eventTotal(3, ['formula-1', 'mma-ufc'])).toBe('3 na tela')
   })
 
   test('a conta por tipo e a concordância', () => {

@@ -65,11 +65,11 @@ describe('conquistas', () => {
 
   it('texto da medalha ganha e da que falta', () => {
     expect(describeMedal(bares[1] as Achievement)).toBe(
-      'Você assistiu a jogos em 5 bares diferentes, com o código validado por cada um.'
+      'Você assistiu em 5 bares diferentes, com o código validado por cada um.'
     )
     expect(describeMedal(bares[2] as Achievement)).toContain('Faltam 5 bares.')
     expect(unlockedLine(bares[1] as Achievement)).toBe(
-      'Boteco Sete validou seu código. É o 5º bar diferente onde você assistiu a um jogo pela Onside.'
+      'Boteco Sete validou seu código. É o 5º bar diferente onde você assistiu pela Onside.'
     )
   })
 

@@ -199,8 +199,8 @@ export function axisLine(item: Suggestion, key: AxisKey, radiusKm: number) {
       if (f.sport) return `Passa ${sportWord(f.sport)}, que você acompanha.`
       if (f.team) return `Tem jogo do ${f.team}, que você viu.`
       if (item.axes.sportsAffinity > 0)
-        return 'Tem jogo marcado, mas não dos seus esportes.'
-      return 'Ainda sem jogo marcado dos seus esportes.'
+        return 'Tem algo marcado, mas não dos seus esportes.'
+      return 'Ainda sem nada marcado dos seus esportes.'
     case 'distance':
       return item.distanceKm <= radiusKm
         ? `A ${distanceText(item.distanceKm)}, dentro do seu raio de ${radiusKm} km.`
@@ -255,7 +255,7 @@ export function usualLine(item: Suggestion) {
   const names = item.facts.usualSports.map((sport) => sportWord(sport.name))
   return names.length
     ? `Costuma passar ${listWords(names)}`
-    : 'Ainda não marcou jogo na Onside'
+    : 'Ainda não marcou nada na Onside'
 }
 
 /** O selo da miniatura na 23f/23h: VOU, CURTI ou PASSEI. */
@@ -294,7 +294,7 @@ export function roundSummary(round: Round, now: number) {
     liked.length
       ? `${numberWord(liked.length)} ${liked.length === 1 ? 'bar curtido' : 'bares curtidos'}`
       : 'nenhum bar curtido',
-    withGame ? `${numberWord(withGame)} com jogo hoje` : null,
+    withGame ? `${numberWord(withGame)} com algo marcado hoje` : null,
     passed.length ? `${numberWord(passed.length)} que você passou` : null
   ].filter((part): part is string => Boolean(part))
   const joined =

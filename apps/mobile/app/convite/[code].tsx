@@ -183,7 +183,7 @@ export default function Invite() {
                 [
                   ['people', `Ver onde ${first} vai e ir junto`],
                   ['ranking', 'Duelo e ranking do mês'],
-                  ['ticket', 'Chamar para o jogo']
+                  ['ticket', 'Chamar para assistir']
                 ] as const
               ).map(([icon, label]) => (
                 <View

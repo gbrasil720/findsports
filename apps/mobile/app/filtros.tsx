@@ -1,3 +1,4 @@
+import { eventTotal } from '@findsports_oficial/db/event-noun'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
@@ -278,7 +279,7 @@ export default function FiltersSheet() {
                         : { color: palette.muted }
                     ]}
                   >
-                    {d.games} {d.games === 1 ? 'jogo' : 'jogos'}
+                    {eventTotal(d.games, d.sports ?? [])}
                   </Text>
                 </ScalePress>
               )

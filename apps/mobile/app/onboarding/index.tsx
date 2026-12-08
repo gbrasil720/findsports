@@ -15,8 +15,8 @@ import { queryClient, trpc } from '@/lib/trpc'
  */
 
 const USES = [
-  { icon: 'calendar', label: 'Os jogos dos seus times aparecem primeiro' },
-  { icon: 'bell', label: 'Aviso quando um bar perto passar o jogo deles' },
+  { icon: 'calendar', label: 'Seus times aparecem primeiro' },
+  { icon: 'bell', label: 'Aviso quando um bar perto for passar seus times' },
   { icon: 'medal', label: 'Conquistas e ranking com o seu nome' }
 ] as const
 

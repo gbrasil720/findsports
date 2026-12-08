@@ -1209,7 +1209,7 @@ function CityTop({ data, onAll }: { data: CityBoard; onAll: () => void }) {
       <View style={styles.meta}>
         <Text style={[text(13.5), { color: palette.muted }]}>
           Top de {monthLabel(data.month).toLocaleLowerCase('pt-BR')} ·{' '}
-          {data.metric === 'bars' ? 'bares diferentes' : 'jogos'}
+          {data.metric === 'bars' ? 'bares diferentes' : 'assistidos'}
         </Text>
         <Pressable
           accessibilityRole="link"

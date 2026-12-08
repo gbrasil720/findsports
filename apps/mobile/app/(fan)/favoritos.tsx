@@ -1295,9 +1295,7 @@ function Saved({
                     }
                     name={s.bar.name}
                     line={`${s.bar.neighborhood} · ${
-                      s.bar.events.length
-                        ? 'nada esta semana'
-                        : 'nada marcado'
+                      s.bar.events.length ? 'nada esta semana' : 'nada marcado'
                     }`}
                     saved
                     onOpen={open(s.barId, `idle:${s.barId}`)}

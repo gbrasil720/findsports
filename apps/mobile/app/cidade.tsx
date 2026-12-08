@@ -304,7 +304,7 @@ function CityPhone({
               </Text>
               <Text style={[text(13.5, 'Regular', 1.3), { color: '#aaa9a4' }]}>
                 {here
-                  ? `${here.bars} ${here.bars === 1 ? 'bar' : 'bares'} · ${here.today} com jogo hoje`
+                  ? `${here.bars} ${here.bars === 1 ? 'bar' : 'bares'} · ${here.today} com algo marcado hoje`
                   : current.uf}
               </Text>
             </View>
@@ -398,7 +398,7 @@ function CityPhone({
                         {city.today}
                       </Text>
                       <Text style={[styles.mono, { color: muted }]}>
-                        {index === 0 ? 'com jogo hoje' : 'hoje'}
+                        {index === 0 ? 'com algo hoje' : 'hoje'}
                       </Text>
                     </View>
                   ) : (

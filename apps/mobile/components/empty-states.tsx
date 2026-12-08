@@ -180,7 +180,7 @@ export function SavedEmpty({ onExplore }: { onExplore: () => void }) {
       <Copy
         plain="Nenhum bar "
         accent="salvo ainda."
-        body="Toque no coração de qualquer bar para guardar aqui. Você recebe aviso quando ele publicar um jogo dos seus times."
+        body="Toque no coração de qualquer bar para guardar aqui. Você recebe aviso quando ele for passar seus times."
       />
       <PillButton label="Explorar bares" leading="map" onPress={onExplore} />
     </View>
@@ -207,7 +207,7 @@ export function MyGamesEmpty({ week }: { week: WeekGame[] }) {
           <View style={styles.stamp}>
             {/* Uma linha por palavra: com quebra automática o Anton fica com
                 a entrelinha natural (1,5), longe do 1 do design. */}
-            {['Nenhum', 'jogo'].map((word) => (
+            {['Nada', 'marcado'].map((word) => (
               <Text
                 key={word}
                 maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
@@ -220,7 +220,7 @@ export function MyGamesEmpty({ week }: { week: WeekGame[] }) {
         </View>
       </View>
       <Copy
-        plain="Nenhum jogo "
+        plain="Nada "
         accent="marcado."
         body="Toque em “Vou assistir aqui” na página de um bar. O código sai na hora e fica guardado aqui."
         size={30}
@@ -228,7 +228,7 @@ export function MyGamesEmpty({ week }: { week: WeekGame[] }) {
       {week.length ? (
         <>
           <Text style={[text(13, 'Bold'), { color: palette.ink }]}>
-            Jogos desta semana perto de você
+            Esta semana perto de você
           </Text>
           <Card shadow={palette.dark ? 'rgba(201,241,53,.28)' : undefined}>
             <View style={{ paddingHorizontal: 14 }}>
@@ -699,7 +699,7 @@ export function NoticesEmpty({
       <Copy
         plain="Tudo "
         accent="em dia."
-        body="Quando um bar perto publicar jogo dos seus times, ou alguém te adicionar, aparece aqui."
+        body="Quando um bar perto for passar seus times, ou alguém te adicionar, aparece aqui."
       />
       {/* Não há preferência de avisos no servidor: os interruptores do
           design ficam desligados e apagados, com o "em breve" das
