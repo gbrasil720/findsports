@@ -818,7 +818,7 @@ Telas e contas em `apps/web/src/components/bar-page/`; título, descrição, car
 WhatsApp e JSON-LD (`BarOrPub` + um `Event` por jogo) em `bar-page-model.ts`. Ver
 `docs/seo.md`.
 
-Performance da home no celular (pôster com `srcset`, prioridade das fontes,
+Performance da home no celular (prioridade das fontes,
 o que não pode entrar no JavaScript de entrada) e como medir com Lighthouse:
 `docs/perf-home.md`.
 
