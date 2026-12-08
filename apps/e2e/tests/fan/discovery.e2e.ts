@@ -95,8 +95,12 @@ test('visitante salva o bar pela folha e ele fica salvo', async ({ page }) => {
     .getByRole('button', { name: `Salvar ${pub.name}` })
     .click()
   const folha = page.getByRole('dialog', { name: 'Entre para salvar este bar' })
+  // A senha primeiro, tecla a tecla, logo que a folha abre: o foco do e-mail
+  // (300 ms depois de abrir) roubava o campo no meio, e o resto da senha ia
+  // parar no e-mail.
+  await folha.getByLabel('Senha').pressSequentially(fan.password, { delay: 60 })
   await folha.getByLabel('E-mail').fill(fan.email)
-  await folha.getByLabel('Senha').fill(fan.password)
+  await expect(folha.getByLabel('Senha')).toHaveValue(fan.password)
   await folha.getByRole('button', { name: 'Entrar e salvar' }).click()
 
   await expect.poll(() => isFavorite(fan.id, pub.barId)).toBe(true)
