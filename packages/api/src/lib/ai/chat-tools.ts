@@ -385,7 +385,7 @@ export type ToolState = {
   /** Ids da última lista mandada no evento `bars`. */
   shown: string[]
   /** Bares que a busca tirou por terem sido dispensados (gostos). */
-  dismissedOut?: string[]
+  dismissedOut?: { id: string; name: string }[]
 }
 
 export type ToolContext = {
@@ -403,6 +403,38 @@ export type ToolContext = {
   emit: Emit
   /** "Meus gostos" ligado: visitas, salvos e dispensados (`tastes.ts`). */
   tastes?: Tastes | null
+  /**
+   * O que o torcedor escreveu na conversa toda (esta mensagem e as de
+   * antes): um time pedido lá atrás ("Corinthians hoje?", depois "E
+   * amanhã?") não é filtro dos gostos. Sem ela, só a mensagem.
+   */
+  asked?: string
+}
+
+/**
+ * O bar como os gostos o leem: telão e som do jogo da lista, não só do bar
+ * (o jogo pode desligar o som, `lib/event-screen.ts`); sem jogo, os do bar.
+ */
+export function lineBar(b: {
+  id: string
+  name: string
+  amenities: number[]
+  nextEvent?: (TitledGame & { onBigScreen: boolean; withSound: boolean }) | null
+}) {
+  const game = b.nextEvent
+  const amenities = game
+    ? [
+        ...b.amenities.filter((id) => id !== 1 && id !== 2),
+        ...(game.onBigScreen ? [1] : []),
+        ...(game.withSound ? [2] : [])
+      ]
+    : b.amenities
+  return {
+    id: b.id,
+    name: b.name,
+    amenities,
+    gameTitle: game ? gameTitle(game) : null
+  }
 }
 
 type Args = Record<string, unknown>
@@ -612,7 +644,7 @@ async function searchBars(
   if (!page.bars.length && ctx.tastes) {
     const drop = tasteOnlyFilters(
       ctx.tastes,
-      ctx.message,
+      ctx.asked ?? ctx.message,
       teams.map((t) => t.name),
       terms.map((t) => AMENITY_TERMS[t][0])
     )
@@ -654,37 +686,29 @@ async function searchBars(
   })
   const hood = neighborhood ? fold(neighborhood) : null
   // Dispensado em Bares pra você fica fora, a menos que o pedido o cite.
-  const asked = fold(ctx.message)
+  const asked = fold(ctx.asked ?? ctx.message)
   const dismissed = (b: SearchBar) =>
     !!ctx.tastes?.dismissed.has(b.id) && !asked.includes(fold(b.name))
   const inHood = page.bars.filter(
     (b) => !hood || fold(b.neighborhood).includes(hood)
   )
   // Se só os dispensados passam o jogo pedido, eles ficam: melhor que nada.
+  // Num pedido sem jogo ("um bar pra hoje"), não: a lista fica vazia.
   const kept = inHood.filter((b) => !dismissed(b))
+  const restore = !kept.length && asksGame
+  const pool = restore ? inHood : kept
   const tastes = ctx.tastes
   const bars = (
     tastes
-      ? (kept.length ? kept : inHood)
-          .map((b, i) => ({
-            b,
-            i,
-            score: tasteScore(tastes, {
-              id: b.id,
-              name: b.name,
-              amenities: b.amenities,
-              gameTitle: b.nextEvent ? gameTitle(b.nextEvent) : null
-            })
-          }))
+      ? pool
+          .map((b, i) => ({ b, i, score: tasteScore(tastes, lineBar(b)) }))
           .sort((x, y) => y.score - x.score || x.i - y.i)
           .map((x) => x.b)
-      : kept.length
-        ? kept
-        : inHood
+      : pool
   ).slice(0, 8)
-  state.dismissedOut = kept.length
-    ? inHood.filter(dismissed).map((b) => b.name)
-    : []
+  state.dismissedOut = restore
+    ? []
+    : inHood.filter(dismissed).map((b) => ({ id: b.id, name: b.name }))
   for (const b of bars) state.bars.set(b.id, b)
   if (bars.length) {
     state.shown = bars.map((b) => b.id)

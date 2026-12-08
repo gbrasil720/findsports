@@ -18,6 +18,7 @@ import {
   contextCaller,
   dateOf,
   hour,
+  lineBar,
   type PendingProposal,
   PROPOSAL_NAMES,
   runTool,
@@ -256,6 +257,10 @@ async function talk(
   const toolCtx = {
     caller: contextCaller(ctx),
     message: input.message,
+    asked: [
+      ...input.history.filter((t) => t.role === 'user').map((t) => t.content),
+      input.message
+    ].join('\n'),
     origin: input.origin,
     radiusKm,
     now,
@@ -364,14 +369,11 @@ async function talk(
           tastes:
             tastesLine(
               tastes,
-              reply.bars.map((b) => ({
-                id: b.id,
-                name: b.name,
-                amenities: b.amenities,
-                gameTitle: b.nextEvent ? gameTitle(b.nextEvent) : null
-              })),
-              state.dismissedOut ?? [],
-              input.message
+              reply.bars.map(lineBar),
+              (state.dismissedOut ?? [])
+                .filter((d) => !reply.bars.some((b) => b.id === d.id))
+                .map((d) => d.name),
+              toolCtx.asked
             ) ?? undefined
         }
       : {}),

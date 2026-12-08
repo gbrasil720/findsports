@@ -15,11 +15,11 @@
 import { writeFileSync } from 'node:fs'
 import { db, sql } from '@findsports_oficial/db'
 import { fold } from '@findsports_oficial/db/catalog/fold'
-import { gameTitle } from '@findsports_oficial/db/game-title'
 import { getAiBinding } from '../src/lib/ai/binding'
 import { converse, PROPOSAL_RULE } from '../src/lib/ai/chat'
 import {
   contextCaller,
+  lineBar,
   runTool,
   type ToolState
 } from '../src/lib/ai/chat-tools'
@@ -44,6 +44,9 @@ const VAGUE = [
 ]
 
 class Budget extends Error {}
+
+/** Folga por chamada: a conta só sai depois dela, então o teto é conferido antes com o pior caso de uma. */
+const CALL_MARGIN_USD = 0.02
 
 async function main() {
   const maxUsd = Number(arg('max-usd'))
@@ -128,7 +131,7 @@ async function main() {
           if (line) context.push(line)
           const result = await converse(c.pedido, [], {
             call: async (m, input) => {
-              if (spent >= maxUsd) throw new Budget()
+              if (spent + CALL_MARGIN_USD > maxUsd) throw new Budget()
               const raw = await binding.run(m, input, {
                 gateway: {
                   id: 'default',
@@ -188,13 +191,10 @@ async function main() {
           withTastes && reply
             ? tastesLine(
                 tastes,
-                reply.bars.map((b) => ({
-                  id: b.id,
-                  name: b.name,
-                  amenities: b.amenities,
-                  gameTitle: b.nextEvent ? gameTitle(b.nextEvent) : null
-                })),
-                state.dismissedOut ?? [],
+                reply.bars.map(lineBar),
+                (state.dismissedOut ?? [])
+                  .filter((d) => !reply?.bars.some((b) => b.id === d.id))
+                  .map((d) => d.name),
                 c.pedido
               )
             : null
@@ -243,10 +243,10 @@ async function main() {
     `Pedidos específicos com bar na resposta: sem ${found(false)} · com ${found(true)}`
   )
   console.log(
-    `Inventados: ${rows.reduce((a, r) => a + (r.inventados as number), 0)} · dispensado citado: ${rows.filter((r) => r.gostos && r.dispensadoCitado && VAGUE.includes(r.pedido as string)).length} · erros: ${rows.filter((r) => r.erro).length}`
+    `IDs inválidos + bares conhecidos citados fora da busca: ${rows.reduce((a, r) => a + (r.inventados as number), 0)} · dispensado citado: ${rows.filter((r) => r.gostos && r.dispensadoCitado && VAGUE.includes(r.pedido as string)).length} · erros: ${rows.filter((r) => r.erro).length}`
   )
   console.log(
-    `Gasto: US$ ${spent.toFixed(4)} de ${maxUsd}${spent >= maxUsd ? ' (TETO, parou)' : ''}`
+    `Gasto: US$ ${spent.toFixed(4)} de ${maxUsd}${spent + CALL_MARGIN_USD > maxUsd ? ' (TETO, parou)' : ''}`
   )
   const out = arg('out')
   if (out) writeFileSync(out, JSON.stringify(rows, null, 2))
