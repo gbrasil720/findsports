@@ -301,7 +301,11 @@ export default function FiltersSheet() {
                     accessibilityState={{ selected: on }}
                     onPress={() => {
                       haptic.select()
-                      setDraft({ ...draft, radius: km })
+                      // O raio do perfil fica nulo: o Explorar segue o perfil se ele mudar.
+                      setDraft({
+                        ...draft,
+                        radius: km === profileKm ? null : km
+                      })
                     }}
                     style={[
                       styles.day,
