@@ -77,10 +77,13 @@ type Unavailable = { kind: 'unavailable' }
 
 async function readGate(userId: string, now: Date) {
   // Exceção do Houdini: IA desligada para a pessoa no chat, "indisponível".
-  const override = await readOverride(userId, 'chat', now)
+  // Os dois juntos: a tela do Jules espera esta leitura para abrir.
+  const [override, gate] = await Promise.all([
+    readOverride(userId, 'chat', now),
+    aiGate(userId, now)
+  ])
   if (override?.rule === 'off')
     return { blocked: { kind: 'unavailable' } satisfies Unavailable }
-  const gate = await aiGate(userId, now)
   if (!gate.ok) {
     // Trava da própria pessoa: a tela diz quando volta. O resto (chave
     // desligada, sem Gateway, teto do mês de todo mundo) é "indisponível".
