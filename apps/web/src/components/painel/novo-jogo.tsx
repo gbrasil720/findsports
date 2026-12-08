@@ -768,11 +768,11 @@ function Formulario({
             </div>
             <div className="pn-sw">
               <Sound size={20} />
-              <span>Som do jogo ligado</span>
+              <span>Som ligado</span>
               <Interruptor
                 ligado={withSound}
                 onChange={setWithSound}
-                rotulo="Som do jogo ligado"
+                rotulo="Som ligado"
               />
             </div>
             {elite ? (

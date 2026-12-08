@@ -248,7 +248,7 @@ integrationTest(
       const ofB = mine.find((item) => !item.identified)
       expect(ofB?.verified).toBe(false)
       // O que pesou, em palavras e na ordem da tela, e o jogo avaliado.
-      expect(ofA?.reasons).toEqual(['Som do jogo', 'Telão'])
+      expect(ofA?.reasons).toEqual(['Som ligado', 'Telão'])
       expect(ofB?.reasons).toEqual([])
       expect(ofA?.gameTitle).toBeTruthy()
       expect(ofA?.gameStartsAt).toBeInstanceOf(Date)

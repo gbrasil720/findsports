@@ -18,7 +18,7 @@
  */
 
 export const AMENITY_GROUPS = [
-  { key: 'watch', label: 'Para ver o jogo' },
+  { key: 'watch', label: 'Para assistir' },
   { key: 'space', label: 'O espaço' },
   { key: 'food', label: 'Comida e bebida' },
   { key: 'payment', label: 'Pagamento' },
@@ -47,7 +47,7 @@ export const AMENITIES: readonly Amenity[] = [
     label: 'Telão / projetor',
     group: 'watch'
   },
-  { id: 2, slug: 'match_audio', label: 'Som do jogo ligado', group: 'watch' },
+  { id: 2, slug: 'match_audio', label: 'Som ligado', group: 'watch' },
   {
     id: 3,
     slug: 'closed_channel',

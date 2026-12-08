@@ -69,7 +69,7 @@ const OTHERS = AMENITIES.filter(
 )
 const SHORT: Record<number, string> = {
   1: 'Telão',
-  2: 'Som do jogo',
+  2: 'Som ligado',
   3: 'Premiere'
 }
 
@@ -457,7 +457,7 @@ export default function CadastroBar() {
         ) : step === 'features' ? (
           <>
             <Title a="O QUE O TORCEDOR " b="ENCONTRA?" />
-            <Label>Para ver o jogo</Label>
+            <Label>Para assistir</Label>
             <View style={styles.chips}>
               {WATCH.map((a) => (
                 <Chip

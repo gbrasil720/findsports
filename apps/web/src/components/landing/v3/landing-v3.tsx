@@ -1006,7 +1006,7 @@ export function LandingV3() {
                 <div className="weigh">
                   <p>O que pesou</p>
                   <div className="chips">
-                    <span className="chip">Som do jogo</span>
+                    <span className="chip">Som ligado</span>
                     <span className="chip">Telão</span>
                     <span className="chip">Atendimento</span>
                     <span className="chip neg">Lotado</span>

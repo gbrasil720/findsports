@@ -7,7 +7,7 @@ import { z } from 'zod'
  * reusado; a posição na lista é a ordem da tela (3g).
  */
 export const RATING_REASONS = [
-  { id: 'sound', label: 'Som do jogo' },
+  { id: 'sound', label: 'Som ligado' },
   { id: 'screen', label: 'Telão' },
   { id: 'service', label: 'Atendimento' },
   { id: 'price', label: 'Preço' },

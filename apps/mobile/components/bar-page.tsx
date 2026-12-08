@@ -116,7 +116,7 @@ export function TodayCard({
             <View style={styles.screen}>
               <Icon name="sound" size={15} color="#cfccc4" />
               <Text style={[text(13, 'Regular', 1.3), { color: '#cfccc4' }]}>
-                Som do jogo ligado
+                Som ligado
               </Text>
             </View>
           ) : null}

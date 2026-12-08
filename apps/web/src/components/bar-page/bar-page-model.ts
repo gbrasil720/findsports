@@ -170,7 +170,7 @@ export function amenityGroups(ids: readonly number[]) {
 function highlightParts(bar: PageBar): string[] {
   return [
     screensLabel(bar)?.toLowerCase(),
-    bar.amenities.includes(2) ? 'som do jogo' : null,
+    bar.amenities.includes(2) ? 'som ligado' : null,
     bar.amenities.includes(4) ? 'área externa' : null
   ].filter((part): part is string => Boolean(part))
 }
