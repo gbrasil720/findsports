@@ -396,23 +396,25 @@ export function PhoneSaved({
   const palette = usePalette()
   const today = dayKey(now)
   const last = dayKey(now + 6 * 86_400_000)
-  // O mesmo jogo em dois salvos vira uma linha com os dois bares.
+  // Uma linha por bar e jogo: o bar salvo é o que a pessoa procura aqui
+  // (TestFlight 16), então ele vem na frente, com a foto ou a sigla.
   const games = new Map<
     string,
-    { at: string; title: string; bars: { id: string; name: string }[] }
+    {
+      at: string
+      title: string
+      bar: { id: string; name: string; photo: string | null }
+    }
   >()
   for (const s of saved)
     for (const game of s.bar.events) {
       const day = dayKey(game.startsAt)
       if (day < today || day > last) continue
-      const key = `${game.startsAt}|${gameTitle(game)}`
-      const row = games.get(key) ?? {
+      games.set(game.id, {
         at: game.startsAt,
         title: gameTitle(game),
-        bars: []
-      }
-      row.bars.push({ id: s.barId, name: s.bar.name })
-      games.set(key, row)
+        bar: { id: s.barId, name: s.bar.name, photo: s.bar.photoUrl ?? null }
+      })
     }
   const byDay = new Map<
     string,
@@ -458,35 +460,42 @@ export function PhoneSaved({
             <View style={{ flex: 1, gap: 6 }}>
               {rows.map((row) => (
                 <Pressable
-                  key={`${row.at}${row.title}`}
+                  key={`${row.bar.id}${row.at}${row.title}`}
                   accessibilityRole="button"
-                  onPress={() => {
-                    const bar = row.bars[0]
-                    if (bar) onOpen(bar.id)
-                  }}
+                  onPress={() => onOpen(row.bar.id)}
                   style={[
                     styles.dayGame,
                     { backgroundColor: palette.card, shadowColor: palette.drop }
                   ]}
                 >
-                  <Text style={[styles.dayTime, { color: palette.ink }]}>
-                    {formatTime(row.at)}
-                  </Text>
+                  <Photo
+                    uri={row.bar.photo}
+                    name={row.bar.name}
+                    style={styles.dayPhoto}
+                  />
                   <View style={{ flex: 1, minWidth: 0 }}>
                     <Text
                       numberOfLines={1}
-                      style={[text(14, 'Bold', 1.2), { color: palette.ink }]}
+                      style={[text(14.5, 'Bold', 1.2), { color: palette.ink }]}
                     >
-                      {row.title}
+                      {row.bar.name}
                     </Text>
                     <Text
                       numberOfLines={1}
                       style={[
-                        text(12, 'Regular', 1.3),
+                        text(12.5, 'Regular', 1.3),
                         { color: palette.muted }
                       ]}
                     >
-                      {row.bars.map((b) => b.name).join(' · ')}
+                      <Text
+                        style={{
+                          fontFamily: 'GeistMono-SemiBold',
+                          color: palette.ink
+                        }}
+                      >
+                        {formatTime(row.at)}
+                      </Text>
+                      {`  ${row.title}`}
                     </Text>
                   </View>
                 </Pressable>
@@ -820,6 +829,7 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }
   },
+  dayPhoto: { width: 40, height: 40, borderRadius: 10, overflow: 'hidden' },
   dayTime: { fontFamily: 'GeistMono-SemiBold', fontSize: 15 },
   sorts: { flexDirection: 'row', gap: 8 },
   sort: {
