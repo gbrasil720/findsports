@@ -132,8 +132,19 @@ export function tasteScore(t: Tastes, b: LineBar) {
 
 /** Como a pessoa escreveria telão e som (elogio, ou pedido na conversa). */
 export const AMENITY_WORDS: Record<number, string[]> = {
-  1: ['telao', 'teloes', 'tela', 'telas', 'tv', 'televisao', 'projetor'],
-  2: ['som', 'audio', 'narracao']
+  1: [
+    'telao',
+    'teloes',
+    'tela',
+    'telas',
+    'tv',
+    'tvs',
+    'televisao',
+    'televisoes',
+    'projetor',
+    'projetores'
+  ],
+  2: ['som', 'sons', 'audio', 'narracao']
 }
 
 /**

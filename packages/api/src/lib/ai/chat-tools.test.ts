@@ -85,6 +85,9 @@ test('telão e som que ninguém escreveu saem da busca do Jules', () => {
   expect(
     unaskedScreenTerms(['som_do_jogo', 'telao'], 'Bar com telão e com som?')
   ).toEqual([])
+  expect(unaskedScreenTerms(['telao'], 'Quero um bar com projetores')).toEqual(
+    []
+  )
   // Palavra inteira: "somente" não pede som.
   expect(unaskedScreenTerms(['som_do_jogo'], 'somente hoje')).toEqual([
     'som_do_jogo'
