@@ -989,6 +989,7 @@ export default function AiSearch() {
               quiet={!!blocked || off}
               down={asleep}
               palette={palette}
+              onNew={turns.length && !asleep ? newConversation : undefined}
               onHistory={asleep ? undefined : () => setHistory(true)}
               onClose={() => router.back()}
             />
