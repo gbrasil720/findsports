@@ -451,7 +451,7 @@ function NextQuestions({
   onAsk: (question: string) => void
 }) {
   const user = authClient.useSession().data?.user
-  const { device, localCity } = useExploreState()
+  const { device } = useExploreState()
   const teams = useQuery({
     ...trpc.pubs.getMyTeams.queryOptions(),
     enabled: !!user
@@ -460,8 +460,12 @@ function NextQuestions({
     ...trpc.pubs.getMyCity.queryOptions(),
     enabled: !!user
   })
-  const center = device ?? city.data ?? localCity
-  const names = (teams.data ?? [])
+  // Os mesmos lugares que o chat usa (aparelho ou cidade do perfil): a
+  // cidade escolhida só no aparelho não chega ao Jules, e a pergunta
+  // ficaria "sem localização".
+  const center = device ?? city.data
+  // Depois de sair da conta o cache dos times ainda existe: só com sessão.
+  const names = (user ? (teams.data ?? []) : [])
     .filter((team) => team.kind !== 'race')
     .map((team) => team.name)
   const days = useQueries({

@@ -15,6 +15,7 @@ import {
   type QuietBar,
   quietBars,
   teamGames,
+  teamPlays,
   walkLabel,
   withChosenDay
 } from './explore-board'
@@ -216,4 +217,15 @@ describe('walkLabel', () => {
   test('mais longe, a distância', () => {
     expect(walkLabel(2.5)).toEqual({ walk: false, label: '2,5 km' })
   })
+})
+
+test('teamPlays compara cada lado, sem pedaço de nome', () => {
+  expect(teamPlays('Corinthians × Palmeiras', 'Corinthians')).toBe(true)
+  expect(teamPlays('São Paulo × Grêmio', 'gremio')).toBe(true)
+  expect(teamPlays('Santos Laguna × Tigres', 'Santos')).toBe(false)
+  expect(teamPlays('Internacional de Lages × Avaí', 'Internacional')).toBe(
+    false
+  )
+  expect(teamPlays('Copa do Brasil', 'Brasil')).toBe(false)
+  expect(teamPlays('Lakers × Celtics', '')).toBe(false)
 })
