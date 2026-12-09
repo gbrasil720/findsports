@@ -107,7 +107,8 @@ export function PromptInput({
           <CyclePill key={p.key} pill={p} palette={palette} />
         ))}
         <View style={{ flex: 1 }} />
-        {/* Ocupado, o botão vira o parar (o X sobre cinza, `.go.stop`). */}
+        {/* Ocupado, o botão vira o parar (o X sobre cinza, `.go.stop`).
+            Sem o que mandar, apagado (TestFlight 14: parecia ativo vazio). */}
         <ScalePress
           accessibilityRole="button"
           accessibilityLabel={busy ? 'Parar' : 'Enviar'}
@@ -117,14 +118,20 @@ export function PromptInput({
           onPress={busy ? onStop : onSend}
           style={[
             styles.send,
-            { backgroundColor: busy ? palette.mark : palette.ink }
+            {
+              backgroundColor: busy
+                ? palette.mark
+                : ready
+                  ? palette.ink
+                  : palette.softer
+            }
           ]}
         >
           <Animated.View key={busy ? 'stop' : 'send'} entering={ICON_IN}>
             <Icon
               name={busy ? 'close' : 'arrowUp'}
               size={busy ? 16 : 18}
-              color={busy ? palette.ink : palette.bg}
+              color={busy ? palette.ink : ready ? palette.bg : palette.muted}
             />
           </Animated.View>
         </ScalePress>
