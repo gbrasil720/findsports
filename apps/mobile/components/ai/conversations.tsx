@@ -1,5 +1,8 @@
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
+import { useQueries, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { ScalePress } from '@/components/motion'
 import {
@@ -17,6 +20,10 @@ import {
   type Recent,
   shownReply
 } from '@/lib/ai-chat'
+import { authClient } from '@/lib/auth-client'
+import { formatTime } from '@/lib/explore'
+import { gameDayLabel, teamGames } from '@/lib/explore-board'
+import { trpc } from '@/lib/trpc'
 import { Round, RoundButton } from './header'
 import { AiIcon } from './icons'
 import { MascotStill } from './mascot'
@@ -143,7 +150,7 @@ export function Conversations({
         ) : shown.length ? null : (
           <NoMatch query={query.trim()} palette={palette} onAsk={onAsk} />
         )}
-        <View style={{ gap: 4 }}>
+        <View style={{ gap: 8 }}>
           {shown.map((r) => {
             const on = r.id === current
             const date = conversationDate(r.at, now)
@@ -171,10 +178,13 @@ export function Conversations({
                 }
                 style={[
                   styles.item,
-                  on && {
-                    backgroundColor: palette.dark ? '#262621' : '#fff',
-                    borderColor: palette.dark ? 'rgba(241,238,230,.6)' : INK,
-                    boxShadow: `3px 3px 0 ${ACID}`
+                  {
+                    backgroundColor: on
+                      ? palette.dark
+                        ? '#262621'
+                        : '#fff'
+                      : palette.card,
+                    borderColor: on ? palette.outline : palette.line
                   }
                 ]}
               >
@@ -213,6 +223,11 @@ export function Conversations({
             )
           })}
         </View>
+        {/* Com pouca conversa, o resto da folha sugere a próxima
+            (TestFlight 14, 2C com o A). */}
+        {onAsk && !q && recents.length > 0 && recents.length < FEW ? (
+          <NextQuestions palette={palette} now={now} onAsk={onAsk} />
+        ) : null}
       </ScrollView>
     </View>
   )
@@ -411,6 +426,149 @@ function NoMatch({
   )
 }
 
+/** Abaixo disso a folha sobra: entram os jogos dos times e os pedidos. */
+const FEW = 4
+/** Pedidos prontos do "Pergunte outra": um toque abre conversa nova. */
+const STARTERS = [
+  'Bar com telão perto de mim hoje',
+  'Onde ver o jogo amanhã com área externa?',
+  'Um bar com som ligado para ver com os amigos'
+]
+
+/**
+ * "Seus times jogam" e "Pergunte outra" (TestFlight 14, 2C e 2A): os
+ * próximos jogos dos times favoritos nos três dias da régua, cada um com
+ * "Perguntar onde passa", e o Jules com três pedidos prontos. Sem time ou sem
+ * jogo, só o segundo.
+ */
+function NextQuestions({
+  palette,
+  now,
+  onAsk
+}: {
+  palette: AiPalette
+  now: number
+  onAsk: (question: string) => void
+}) {
+  const user = authClient.useSession().data?.user
+  const { device, localCity } = useExploreState()
+  const teams = useQuery({
+    ...trpc.pubs.getMyTeams.queryOptions(),
+    enabled: !!user
+  })
+  const city = useQuery({
+    ...trpc.pubs.getMyCity.queryOptions(),
+    enabled: !!user
+  })
+  const center = device ?? city.data ?? localCity
+  const names = (teams.data ?? [])
+    .filter((team) => team.kind !== 'race')
+    .map((team) => team.name)
+  const days = useQueries({
+    queries: [0, 1, 2].map((plus) => ({
+      ...trpc.pubs.gameBoard.queryOptions({
+        lat: center?.lat ?? 0,
+        lng: center?.lng ?? 0,
+        radiusKm: 20,
+        day: brasiliaDay(now, plus)
+      }),
+      enabled: !!center && names.length > 0
+    }))
+  })
+  const games = teamGames(
+    days.map((day) => day.data?.games ?? []),
+    names,
+    now
+  )
+  return (
+    <View style={styles.next}>
+      {games.length ? (
+        <View style={{ gap: 8 }}>
+          <Text
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            style={[styles.section, { color: palette.ink }]}
+          >
+            Seus times jogam
+          </Text>
+          <Text style={[styles.hint, { color: palette.muted }]}>
+            um toque pergunta ao Jules onde passa
+          </Text>
+          {games.map((game) => {
+            const day = gameDayLabel(game.startsAt, now)
+            const time = formatTime(game.startsAt)
+            return (
+              <ScalePress
+                key={game.key}
+                to={0.98}
+                accessibilityRole="button"
+                accessibilityLabel={`Perguntar onde passa ${game.title}, ${day} às ${time}`}
+                onPress={() =>
+                  onAsk(`Onde passa ${game.title} ${day} às ${time}?`)
+                }
+                style={[
+                  styles.game,
+                  { backgroundColor: palette.card, borderColor: palette.line }
+                ]}
+              >
+                <Text
+                  numberOfLines={1}
+                  style={[styles.gameWhen, { color: palette.hot }]}
+                >
+                  {`${day} · ${time} · ${game.championship}`.toLocaleUpperCase(
+                    'pt-BR'
+                  )}
+                </Text>
+                <Text
+                  numberOfLines={1}
+                  style={[text(15.5, 'Bold', 1.3), { color: palette.ink }]}
+                >
+                  {game.title}
+                </Text>
+                <Text
+                  style={[text(13, 'Regular', 1.35), { color: palette.muted }]}
+                >
+                  Perguntar onde passa ›
+                </Text>
+              </ScalePress>
+            )
+          })}
+        </View>
+      ) : null}
+      <View style={{ gap: 8 }}>
+        <View style={styles.askHead}>
+          <MascotStill size={44} ink={!palette.dark} />
+          <Text
+            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+            style={[styles.section, { color: palette.ink, flex: 1 }]}
+          >
+            Pergunte outra
+          </Text>
+        </View>
+        {STARTERS.map((question) => (
+          <ScalePress
+            key={question}
+            to={0.98}
+            accessibilityRole="button"
+            accessibilityLabel={`Perguntar ao Jules: ${question}`}
+            onPress={() => onAsk(question)}
+            style={[styles.starter, { borderColor: palette.dash }]}
+          >
+            <Text
+              style={[
+                text(14.5, 'SemiBold', 1.35),
+                { color: palette.ink, flex: 1 }
+              ]}
+            >
+              {question}
+            </Text>
+            <Icon name="next" size={16} color={palette.hot} />
+          </ScalePress>
+        ))}
+      </View>
+    </View>
+  )
+}
+
 const GHOSTS = [
   { title: 170, line: 220, fade: 1 },
   { title: 140, line: 200, fade: 0.6 },
@@ -418,6 +576,34 @@ const GHOSTS = [
 ]
 
 const styles = StyleSheet.create({
+  next: { paddingTop: 20, gap: 26 },
+  // Anton: margem negativa no lugar de `lineHeight` menor (corta o topo).
+  section: {
+    fontFamily: 'Anton',
+    fontSize: 22,
+    textTransform: 'uppercase',
+    marginVertical: -5
+  },
+  askHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  game: {
+    gap: 3,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 1
+  },
+  gameWhen: { fontFamily: 'GeistMono-SemiBold', fontSize: 11 },
+  starter: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    minHeight: 52,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    borderRadius: 18,
+    borderWidth: 1.5,
+    borderStyle: 'dashed'
+  },
   none: { paddingTop: 18, gap: 28 },
   noMatch: { paddingTop: 18, gap: 18 },
   headline: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
@@ -456,7 +642,7 @@ const styles = StyleSheet.create({
     paddingVertical: 11,
     paddingHorizontal: 12,
     marginBottom: 8,
-    borderRadius: 6,
+    borderRadius: 18,
     borderWidth: 1.5,
     borderStyle: 'dashed'
   },
@@ -499,7 +685,7 @@ const styles = StyleSheet.create({
     boxShadow: `0 3px 0 ${INK}`
   },
   column: { height: '100%', borderRightWidth: 1 },
-  body: { paddingHorizontal: 14, paddingBottom: 24, gap: 12 },
+  body: { paddingHorizontal: 14, paddingBottom: 32, gap: 12 },
   head: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   empty: {
     alignItems: 'center',
@@ -528,11 +714,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: 12,
-    paddingVertical: 11,
+    paddingVertical: 12,
     paddingHorizontal: 12,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: 'transparent'
+    // O cartão do app de hoje (TestFlight 14, 4A): canto 18, sem a sombra
+    // acid deslocada do desenho anterior.
+    borderRadius: 18,
+    borderWidth: 1
   },
   date: { width: 46, alignItems: 'center', gap: 4 },
   dateTop: { fontFamily: 'GeistMono-SemiBold', fontSize: 11 },
