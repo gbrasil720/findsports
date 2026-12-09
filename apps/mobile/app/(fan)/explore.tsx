@@ -816,10 +816,14 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // No meio, o primeiro bar inteiro e os seguintes apagados, espiando acima
   // da barra de abas: diz que a lista continua. Puxar acende (TestFlight 14,
   // 7B, no lugar do degradê que escondia o card).
+  // Aberta (snaps[0]) os cards ficam inteiros, mesmo em tela baixa, em que o
+  // meio fica a menos de 120 pt dela.
+  const peekFrom = Math.max(snaps[0], snaps[1] - 120)
+  const peekTo = Math.max(peekFrom + 1, snaps[1] - 8)
   const peek = useAnimatedStyle(() => ({
     opacity: interpolate(
       y.get(),
-      [snaps[1] - 120, snaps[1] - 8],
+      [peekFrom, peekTo],
       [1, PEEK_OPACITY],
       Extrapolation.CLAMP
     )
@@ -906,6 +910,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       live={gameOf(bar)?.live ?? false}
       favorite={favorites.ids.has(bar.barId)}
       chosen={beside?.id === bar.barId || (tablet && selected === bar.barId)}
+      near={!!device}
       onFavorite={() => favorites.toggle(bar.barId)}
       onPress={() => open(bar)}
     />
@@ -1103,6 +1108,16 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         // No celular, a régua na folha; no resto, a folha de filtros.
         onPress={() => (phone ? setRuler(!ruler) : router.push('/filtros'))}
       />
+      {/* No celular o chip da distância abre a régua: a folha de filtros
+          inteira fica no chip dela. */}
+      {phone ? (
+        <SheetChip
+          icon="sliders"
+          label="Filtros"
+          on={false}
+          onPress={() => router.push('/filtros')}
+        />
+      ) : null}
       {/* Sem a localização, a busca parte da cidade: "Trocar cidade". */}
       {device ? null : (
         <SheetChip
@@ -1662,7 +1677,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                   )}
                   {/* A régua do chip de distância abre aqui, na folha, sem
                       cobrir o mapa (TestFlight 14, 6B). */}
-                  {ruler && !chosen ? (
+                  {ruler && !chosen && !showsEmpty ? (
                     <Animated.View entering={RULER_IN} exiting={RULER_OUT}>
                       <RadiusRuler
                         radii={radii}
