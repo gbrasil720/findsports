@@ -1,6 +1,7 @@
 import { eventTotal, eventWords } from '@findsports_oficial/db/event-noun'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
@@ -8,9 +9,11 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
+import { scheduleOnRN } from 'react-native-worklets'
 import { AiIcon } from '@/components/ai/icons'
 import { MascotStill } from '@/components/ai/mascot'
 import { HardShadow, Photo, Tag } from '@/components/explore'
+import { Glass } from '@/components/glass'
 import { EASE, haptic, usePressScale } from '@/components/motion'
 import { PillMenu, usePillMenu } from '@/components/pill-menu'
 import { usePalette } from '@/components/theme'
@@ -629,6 +632,167 @@ export function QuietCard({
       </View>
       <Heart on={favorite} onPress={onFavorite} />
     </Pressable>
+  )
+}
+
+/**
+ * A régua de distância (TestFlight 14, 6B): o chip "Até 3 km" a abre sobre o
+ * mapa, sem a folha de filtros. Cada parada diz quantos bares passam o jogo
+ * ali; tocar ou arrastar troca o raio na hora, e o mapa acompanha.
+ */
+export function RadiusRuler({
+  radii,
+  counts,
+  value,
+  onChange
+}: {
+  radii: readonly number[]
+  /** Bares em cada parada; `null` enquanto conta. */
+  counts: number[] | null
+  value: number
+  onChange: (km: number) => void
+}) {
+  const palette = usePalette()
+  const [width, setWidth] = useState(0)
+  const last = radii.length - 1
+  const at = Math.max(0, radii.indexOf(value))
+  const step = last ? width / last : 0
+  const pick = (index: number) => {
+    const km = radii[index]
+    if (km === undefined || km === value) return
+    haptic.select()
+    onChange(km)
+  }
+  // Tocar ou arrastar: a parada mais perto do dedo.
+  const choose = (x: number) => {
+    'worklet'
+    if (!step) return
+    scheduleOnRN(pick, Math.min(last, Math.max(0, Math.round(x / step))))
+  }
+  const pan = Gesture.Pan()
+    .minDistance(0)
+    .onBegin((e) => choose(e.x))
+    .onUpdate((e) => choose(e.x))
+  return (
+    <Glass
+      tone={palette.dark ? 'dark' : 'light'}
+      style={[styles.ruler, { borderColor: palette.line }]}
+    >
+      <Text style={[styles.rulerHead, { color: palette.muted }]}>
+        DISTÂNCIA
+      </Text>
+      <GestureDetector gesture={pan}>
+        <View
+          accessibilityRole="adjustable"
+          accessibilityLabel="Distância"
+          accessibilityValue={{ text: `até ${value} km` }}
+          accessibilityActions={[{ name: 'increment' }, { name: 'decrement' }]}
+          onAccessibilityAction={(e) =>
+            pick(at + (e.nativeEvent.actionName === 'increment' ? 1 : -1))
+          }
+          onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+          style={styles.rulerTrack}
+        >
+          <View style={[styles.rulerLine, { backgroundColor: palette.line }]} />
+          <View
+            style={[
+              styles.rulerFill,
+              { width: at * step, backgroundColor: palette.hot }
+            ]}
+          />
+          {radii.map((km, i) => (
+            <View
+              key={km}
+              style={[
+                styles.rulerStop,
+                { left: i * step - 9 },
+                { backgroundColor: i <= at ? palette.hot : palette.mark },
+                i === at && styles.rulerOn
+              ]}
+            />
+          ))}
+        </View>
+      </GestureDetector>
+      <View style={styles.rulerLabels}>
+        {radii.map((km, i) => {
+          const n = counts?.[i]
+          return (
+            <View key={km} style={[styles.rulerLabel, { left: i * step - 34 }]}>
+              <Text
+                style={[
+                  text(13.5, i === at ? 'Bold' : 'SemiBold', 1.2),
+                  { color: palette.ink }
+                ]}
+              >
+                {km} km
+              </Text>
+              <Text
+                style={[
+                  styles.rulerCount,
+                  { color: n ? palette.hot : palette.muted }
+                ]}
+              >
+                {n === undefined ? '…' : `${n} ${n === 1 ? 'bar' : 'bares'}`}
+              </Text>
+            </View>
+          )
+        })}
+      </View>
+    </Glass>
+  )
+}
+
+/**
+ * O fim da lista (TestFlight 14): diz que acabou, quantos bares e até onde, e
+ * oferece o raio maior. Fica logo depois do último card, sem sobra embaixo.
+ */
+export function ListEnd({
+  count,
+  km,
+  wider,
+  onWiden
+}: {
+  count: number
+  km: number
+  /** O raio do "Ampliar"; `null` quando já está no máximo. */
+  wider: number | null
+  onWiden: () => void
+}) {
+  const palette = usePalette()
+  return (
+    <View style={styles.listEnd}>
+      <MascotStill size={30} ink={!palette.dark} />
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[text(14, 'Bold', 1.3), { color: palette.ink }]}>
+          {count === 1 ? 'Esse é o único bar' : `Esses são os ${count} bares`}{' '}
+          até {km.toLocaleString('pt-BR')} km
+        </Text>
+        {wider ? (
+          <Pressable
+            accessibilityRole="button"
+            hitSlop={8}
+            onPress={() => {
+              haptic.select()
+              onWiden()
+            }}
+          >
+            <Text
+              style={[
+                text(13.5, 'SemiBold', 1.3),
+                styles.listEndLink,
+                { color: palette.hot }
+              ]}
+            >
+              Ampliar para {wider.toLocaleString('pt-BR')} km
+            </Text>
+          </Pressable>
+        ) : (
+          <Text style={[text(13.5, 'Regular', 1.3), { color: palette.muted }]}>
+            É o raio máximo da busca.
+          </Text>
+        )}
+      </View>
+    </View>
   )
 }
 
@@ -1310,6 +1474,52 @@ const styles = StyleSheet.create({
     borderWidth: 1
   },
   quietPhoto: { width: 46, height: 46, borderRadius: 10 },
+  listEnd: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    paddingTop: 8,
+    paddingHorizontal: 4
+  },
+  listEndLink: { textDecorationLine: 'underline' },
+  ruler: {
+    borderRadius: 22,
+    borderWidth: StyleSheet.hairlineWidth,
+    paddingTop: 12,
+    paddingBottom: 14,
+    paddingHorizontal: 34,
+    overflow: 'hidden'
+  },
+  rulerHead: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 11,
+    marginHorizontal: -18,
+    marginBottom: 6
+  },
+  // A faixa de toque é alta; a linha, fina no meio dela.
+  rulerTrack: { height: 32, justifyContent: 'center' },
+  rulerLine: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    height: 4,
+    borderRadius: 2
+  },
+  rulerFill: { position: 'absolute', left: 0, height: 4, borderRadius: 2 },
+  rulerStop: {
+    position: 'absolute',
+    top: 7,
+    width: 18,
+    height: 18,
+    borderRadius: 9
+  },
+  rulerOn: {
+    transform: [{ scale: 1.3 }],
+    boxShadow: '0 0 0 4px rgba(201,241,53,.25)'
+  },
+  rulerLabels: { height: 36 },
+  rulerLabel: { position: 'absolute', width: 68, alignItems: 'center' },
+  rulerCount: { fontFamily: 'GeistMono-SemiBold', fontSize: 11, marginTop: 2 },
   widen: {
     flexDirection: 'row',
     alignItems: 'center',
