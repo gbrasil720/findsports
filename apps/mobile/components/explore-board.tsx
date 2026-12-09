@@ -8,7 +8,7 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Circle, Defs, G, Path, Pattern, Rect } from 'react-native-svg'
+import Svg, { Circle, G, Path } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import { AiIcon } from '@/components/ai/icons'
 import { MascotStill } from '@/components/ai/mascot'
@@ -932,6 +932,32 @@ export function QuietDivider({ alone }: { alone: boolean }) {
   )
 }
 
+/**
+ * "Ao vivo" (build 16): o jogo rolando como uma linha acima dos cards dos
+ * bares dele, no lugar do cartão escuro antigo.
+ */
+export function LiveGroupHead({
+  title,
+  started
+}: {
+  title: string
+  started: string
+}) {
+  const palette = usePalette()
+  return (
+    <View accessibilityRole="header" style={styles.divider}>
+      <View style={[styles.liveDot, { backgroundColor: palette.live }]} />
+      <Text
+        numberOfLines={1}
+        style={[styles.mono10, { color: palette.muted, flexShrink: 1 }]}
+      >
+        {title.toLocaleUpperCase('pt-BR')} · COMEÇOU {started}
+      </Text>
+      <View style={[styles.dash, { borderColor: palette.dash }]} />
+    </View>
+  )
+}
+
 /** Bar perto sem jogo no dia: cinza, só com o coração. */
 export function QuietCard({
   bar,
@@ -1314,110 +1340,6 @@ function OutlinePill({
   )
 }
 
-/**
- * Um jogo ao vivo (tela 3c, atalho "Ao vivo"): cartão escuro nos dois temas,
- * a faixa "AO VIVO" com o início (a Onside não tem o minuto), os times em
- * Anton e os bares que passam, cada um com quantos vão.
- */
-export function LiveGameCard({
-  game,
-  bars,
-  onOpen
-}: {
-  game: RowGame
-  bars: BoardBar[]
-  onOpen: (bar: BoardBar) => void
-}) {
-  return (
-    <View style={styles.liveCard}>
-      {/* A trama de pontos do placar (`.qlv`). */}
-      <Svg style={styles.liveDots} pointerEvents="none">
-        <Defs>
-          <Pattern
-            id="placar"
-            width={7}
-            height={7}
-            patternUnits="userSpaceOnUse"
-          >
-            <Circle cx={3.5} cy={3.5} r={1.2} fill="rgba(241,238,230,.07)" />
-          </Pattern>
-        </Defs>
-        <Rect width="100%" height="100%" fill="url(#placar)" />
-      </Svg>
-      <View style={styles.liveHead}>
-        <View style={[styles.boardTag, { backgroundColor: '#f3421d' }]}>
-          <View style={styles.boardTagDot} />
-          <Text style={[styles.boardTagText, { color: INK }]}>AO VIVO</Text>
-        </View>
-        <Text style={[styles.mono11, { color: '#aaa9a4', flex: 1 }]}>
-          começou {formatTime(game.startsAt)}
-        </Text>
-        <Text
-          numberOfLines={1}
-          style={[styles.mono10, { color: '#aaa9a4', maxWidth: 120 }]}
-        >
-          {game.championship.toUpperCase()}
-        </Text>
-      </View>
-      <GameTitle
-        title={game.title}
-        size={32}
-        color={PAPER}
-        accent="#6a6a63"
-        cross={0.625}
-      />
-      {bars.map((bar) => (
-        <Pressable
-          key={bar.barId}
-          accessibilityRole="button"
-          accessibilityLabel={bar.name}
-          onPress={() => onOpen(bar)}
-          style={styles.liveBar}
-        >
-          <Photo uri={bar.photoUrl} name={bar.name} style={styles.quietPhoto} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            <Text
-              numberOfLines={1}
-              style={[text(14, 'Bold', 1.25), { color: PAPER }]}
-            >
-              {bar.name}
-            </Text>
-            <Text
-              numberOfLines={1}
-              style={[text(12, 'Regular', 1.3), { color: '#aaa9a4' }]}
-            >
-              {[
-                bar.neighborhood,
-                distance(bar.distanceKm),
-                bar.onBigScreen && bar.withSound
-                  ? 'telão e som'
-                  : bar.onBigScreen
-                    ? 'telão'
-                    : bar.withSound
-                      ? 'som'
-                      : null
-              ]
-                .filter(Boolean)
-                .join(' · ')}
-            </Text>
-          </View>
-          {bar.going ? (
-            // `.qn`: o número em Anton acid e o rótulo em duas linhas.
-            <View style={styles.liveCount}>
-              <Text style={styles.liveNumber}>
-                {bar.going.count.toLocaleString('pt-BR')}
-              </Text>
-              <Text style={styles.liveLabel}>
-                {bar.going.count === 1 ? 'VAI' : 'VÃO'}
-              </Text>
-            </View>
-          ) : null}
-        </Pressable>
-      ))}
-    </View>
-  )
-}
-
 /** No fim da lista, para quem não tem conta: o que a conta dá. */
 export function AccountNudge({ onPress }: { onPress: () => void }) {
   const palette = usePalette()
@@ -1761,9 +1683,6 @@ const styles = StyleSheet.create({
     gap: 7
   },
   liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: LIVE },
-  screens: { flexDirection: 'row', gap: 6, marginTop: 7 },
-  screen: { flexDirection: 'row', gap: 4, alignItems: 'center' },
-  mono11: { fontFamily: MONO, fontSize: 11 },
   mono10: { fontFamily: MONO, fontSize: 11, letterSpacing: 0.5 },
   goingNumber: {
     fontFamily: MONO,
@@ -1789,14 +1708,6 @@ const styles = StyleSheet.create({
     borderColor: ACID,
     zIndex: 1
   },
-  card: {
-    flexDirection: 'row',
-    gap: 12,
-    padding: 12,
-    borderRadius: 20,
-    alignItems: 'center'
-  },
-  photo: { width: 84, height: 84, borderRadius: 14 },
   // A Ficha (TestFlight 14): topo com a foto, rodapé de fatos e a oferta.
   ficha: { padding: 12, borderRadius: 20, gap: 10 },
   fichaTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
@@ -1865,30 +1776,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 7
   },
-  tags: { flexDirection: 'row', gap: 6 },
   // `.tag` do redesign: 24 de altura, mono 11 em caixa alta.
-  boardTag: {
-    height: 24,
-    paddingHorizontal: 8,
-    borderRadius: 6,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6
-  },
-  boardTagDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: INK },
-  boardTagText: { fontFamily: MONO, fontSize: 11, letterSpacing: 0.77 },
-  liveTag: {
-    alignSelf: 'flex-start',
-    paddingVertical: 3,
-    paddingHorizontal: 6,
-    borderRadius: 3
-  },
-  cardSide: {
-    alignSelf: 'stretch',
-    justifyContent: 'space-between',
-    alignItems: 'flex-end',
-    paddingVertical: 2
-  },
   divider: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1994,46 +1882,7 @@ const styles = StyleSheet.create({
     backgroundColor: ACID,
     justifyContent: 'center'
   },
-  liveCard: {
-    backgroundColor: '#1c1c18',
-    borderRadius: 24,
-    borderWidth: 1.5,
-    borderColor: 'rgba(243,66,29,.5)',
-    padding: 14,
-    gap: 10,
-    shadowColor: '#000',
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 4 }
-  },
   // A trama dentro da borda arredondada (o card fica sem `overflow`, pela sombra).
-  liveDots: {
-    ...StyleSheet.absoluteFill,
-    borderRadius: 22.5,
-    overflow: 'hidden'
-  },
-  liveHead: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  liveBar: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 10,
-    paddingTop: 10,
-    borderTopWidth: 1,
-    borderTopColor: 'rgba(241,238,230,.1)'
-  },
-  liveCount: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  liveNumber: {
-    fontFamily: 'Anton',
-    fontSize: 32,
-    color: ACID,
-    marginVertical: -7.8
-  },
-  liveLabel: {
-    fontFamily: MONO,
-    fontSize: 11,
-    letterSpacing: 0.57,
-    color: '#aaa9a4'
-  },
   nudge: {
     flexDirection: 'row',
     alignItems: 'center',
