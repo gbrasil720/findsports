@@ -2,7 +2,12 @@ import { eventWords } from '@findsports_oficial/db/event-noun'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Brightness from 'expo-brightness'
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
+import {
+  type Href,
+  useFocusEffect,
+  useLocalSearchParams,
+  useRouter
+} from 'expo-router'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
 import {
   ActivityIndicator,
@@ -40,6 +45,7 @@ import { formatTime, isLive } from '@/lib/explore'
 import { readTodayCode } from '@/lib/maintenance'
 import { formatCode } from '@/lib/my-games'
 import { trpc } from '@/lib/trpc'
+import { useUnmark } from '@/lib/unmark'
 
 /*
  * O código no balcão (rodada 3 do redesign, telas 2, 3 e 5): um ingresso de
@@ -120,6 +126,10 @@ export default function CounterCode() {
   useMaxBrightness()
   const queryClient = useQueryClient()
   const now = useMinute()
+  // Desmarcado aqui, o código some: volta para onde a pessoa estava.
+  const unmark = useUnmark(() =>
+    router.canGoBack() ? router.back() : router.replace('/explore')
+  )
   // Enquanto o código espera o balcão, a tela pergunta de 5 em 5 s:
   // validado, ela troca para "Validado" e a conquista nova (se houver) abre.
   // Sem jogo, sem código ou com erro não há o que esperar.
@@ -301,6 +311,30 @@ export default function CounterCode() {
             </Text>
           </Animated.View>
         ) : null}
+        {fromDevice || validated || !('barId' in game) ? null : (
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => router.push(`/bar/${game.barId}` as Href)}
+              style={styles.action}
+            >
+              <Icon name="bar" size={18} color={PAPER} accent={ACID} />
+              <Text style={[text(14.5, 'Bold', 1.2), { color: PAPER }]}>
+                Ver o bar
+              </Text>
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => unmark.ask(game)}
+              style={styles.action}
+            >
+              <Icon name="close" size={18} color={PAPER} />
+              <Text style={[text(14.5, 'Bold', 1.2), { color: PAPER }]}>
+                Não vou mais
+              </Text>
+            </Pressable>
+          </View>
+        )}
         <View style={{ flex: 1, minHeight: 24 }} />
         {/* Sem rede, só o ingresso (tela 3). */}
         {fromDevice ? null : (
@@ -563,6 +597,18 @@ const styles = StyleSheet.create({
     backgroundColor: RAISED,
     alignItems: 'center',
     justifyContent: 'center'
+  },
+  actions: { flexDirection: 'row', gap: 8 },
+  action: {
+    flex: 1,
+    height: 44,
+    borderRadius: 22,
+    borderWidth: 1.5,
+    borderColor: 'rgba(241,238,230,.3)',
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8
   },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
   body: { flexGrow: 1, paddingHorizontal: 18, paddingTop: 14, gap: 14 },
