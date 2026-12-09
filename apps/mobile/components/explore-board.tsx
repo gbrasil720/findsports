@@ -795,6 +795,7 @@ export function BoardCard({
         }
       : null
   ].filter((fact) => fact !== null)
+  const lone = facts.length === 1 ? facts[0] : null
   return (
     <Pressable
       accessibilityRole="button"
@@ -847,10 +848,23 @@ export function BoardCard({
                   {way.label}
                 </Text>
               </View>
+              {/* Um número só não ganha faixa própria: fica junto do nome,
+                  sem a linha larga e vazia embaixo. */}
+              {lone ? (
+                <View style={styles.lone}>
+                  <Fact
+                    first
+                    inline
+                    lead={'lead' in lone}
+                    top={lone.top}
+                    label={lone.label}
+                  />
+                </View>
+              ) : null}
             </View>
             <Heart on={favorite} onPress={onFavorite} />
           </View>
-          {facts.length ? (
+          {facts.length > 1 ? (
             <View style={[styles.facts, { borderColor: palette.line }]}>
               {facts.map((fact, index) => (
                 <Fact
@@ -1803,6 +1817,7 @@ const styles = StyleSheet.create({
     paddingTop: 9
   },
   fact: { flex: 1, minWidth: 0, gap: 3 },
+  lone: { marginTop: 7, flexDirection: 'row' },
   factInline: {
     flexDirection: 'row',
     alignItems: 'center',
