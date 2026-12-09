@@ -121,6 +121,17 @@ export function distance(km: number): string {
   return `${km.toFixed(1).replace('.', ',')} km`
 }
 
+/**
+ * O caminho até o bar: "7 min a pé" a 80 m por minuto, até meia hora; mais
+ * longe, a distância (`distance`). `walk` diz se é a pé (o card põe o ícone).
+ */
+export function walkLabel(km: number): { walk: boolean; label: string } {
+  const minutes = Math.max(1, Math.round((km * 1000) / 80))
+  return minutes <= 30
+    ? { walk: true, label: `${minutes} min a pé` }
+    : { walk: false, label: distance(km) }
+}
+
 const WEEKDAY = new Intl.DateTimeFormat('pt-BR', {
   timeZone: 'UTC',
   weekday: 'short'
