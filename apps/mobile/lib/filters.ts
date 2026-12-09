@@ -43,6 +43,70 @@ export const SEARCH_LIMIT = 30
 export const searchRadius = (f: Filters, profileKm: number) =>
   Math.min(f.radius ?? profileKm, SEARCH_RADIUS_MAX_KM)
 
+/** O que a folha de filtros mudou em relação ao que o Explorar usa. */
+export type FilterChanges = {
+  date: boolean
+  radius: boolean
+  sport: boolean
+  /** As características ligadas ou desligadas, para marcar o grupo delas. */
+  amenities: number[]
+  gamesOnly: boolean
+  shortcuts: boolean
+}
+
+/**
+ * As mudanças do rascunho (TestFlight 14, 5A): a folha marca o grupo mexido
+ * e o botão passa a dizer "Aplicar". O raio compara o efetivo: 3 km nulo (o
+ * do perfil) e 3 km escolhido são o mesmo.
+ */
+export function filterChanges(
+  before: Filters,
+  after: Filters,
+  profileKm: number,
+  pinsBefore: readonly string[] = [],
+  pinsAfter: readonly string[] = pinsBefore
+): FilterChanges {
+  const was = new Set(before.amenities)
+  const is = new Set(after.amenities)
+  return {
+    date: before.date !== after.date,
+    radius: searchRadius(before, profileKm) !== searchRadius(after, profileKm),
+    sport:
+      before.sportId !== after.sportId ||
+      (before.league ?? null) !== (after.league ?? null),
+    amenities: [
+      ...after.amenities.filter((id) => !was.has(id)),
+      ...before.amenities.filter((id) => !is.has(id))
+    ],
+    gamesOnly: before.gamesOnly !== after.gamesOnly,
+    shortcuts: pinsBefore.join() !== pinsAfter.join()
+  }
+}
+
+/**
+ * "1 mudança · distância 3 → 10 km", "3 mudanças · dia, esporte, no bar".
+ * Sem mudança, nulo.
+ */
+export function changeSummary(
+  changes: FilterChanges,
+  before: Filters,
+  after: Filters,
+  profileKm: number
+): string | null {
+  const parts = [
+    changes.date && 'dia',
+    changes.radius &&
+      `distância ${searchRadius(before, profileKm)} → ${searchRadius(after, profileKm)} km`,
+    changes.sport && 'esporte',
+    changes.gamesOnly && 'só com algo marcado',
+    changes.amenities.length > 0 && 'no bar',
+    changes.shortcuts && 'atalhos'
+  ].filter((part): part is string => !!part)
+  if (!parts.length) return null
+  const n = parts.length
+  return `${n} ${n === 1 ? 'mudança' : 'mudanças'} · ${parts.join(', ')}`
+}
+
 /**
  * A entrada de `pubs.search` para os filtros: a mesma no Explorar e no
  * "Ver N bares" da folha de filtros, para o número do botão ser o que o mapa
