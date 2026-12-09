@@ -4,6 +4,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useExploreState } from '@/components/explore-state'
 import { haptic, ScalePress } from '@/components/motion'
@@ -14,9 +15,11 @@ import { authClient } from '@/lib/auth-client'
 import { searchCenter } from '@/lib/explore'
 import { barCount, gameRow } from '@/lib/explore-board'
 import {
+  changeSummary,
   defaultShortcuts,
   FILTER_GROUPS,
   type Filters,
+  filterChanges,
   LEAGUES,
   MAX_SHORTCUTS,
   NO_FILTERS,
@@ -32,7 +35,7 @@ import { trpc } from '@/lib/trpc'
 
 /*
  * Filtros (Tela 2 da rodada 5, 19d): folha sobre o Explorar. Mexe num
- * rascunho dos filtros e da fileira de atalhos; "Ver N bares" aplica e o X
+ * rascunho dos filtros e da fileira de atalhos; "Aplicar · N bares" aplica e o X
  * descarta. No topo, "Atalhos no mapa": o que está fixado, as vagas e
  * "Ordenar" (a 19e). Cada filtro tem o alfinete, que fixa ou tira do topo.
  * "Só bares com algo marcado" fica no alto porque muda tudo embaixo, e
@@ -109,6 +112,17 @@ export default function FiltersSheet() {
   )
   const full = pins.length >= MAX_SHORTCUTS
 
+  // O que mudou (TestFlight 14, 5A): ponto no grupo e "Aplicar" no botão.
+  const pinsBase =
+    state.shortcuts ?? defaultShortcuts(prefs.data?.[0]?.sport.slug ?? null)
+  const changes = filterChanges(state.filters, draft, profileKm, pinsBase, pins)
+  const summary = changeSummary(changes, state.filters, draft, profileKm)
+  const bars = preview.isFetching
+    ? null
+    : count || !preview.isFetched
+      ? `${count} ${count === 1 ? 'bar' : 'bares'}`
+      : 'nenhum bar'
+
   const pin = (key: Shortcut) => {
     haptic.select()
     setPins((list) => toggleShortcut(list, key))
@@ -128,7 +142,7 @@ export default function FiltersSheet() {
         style={[styles.screen, { backgroundColor: palette.sheet }]}
         contentContainerStyle={[
           styles.body,
-          { paddingBottom: insets.bottom + 110 }
+          { paddingBottom: insets.bottom + 132 }
         ]}
       >
         <View style={styles.head}>
@@ -239,7 +253,7 @@ export default function FiltersSheet() {
           <Switch on={draft.gamesOnly} />
         </Pressable>
 
-        <Group title="Quando">
+        <Group title="Quando" changed={changes.date}>
           <View style={styles.days}>
             {(days.data ?? []).slice(0, 3).map((d, i) => {
               const on = draft.date === d.day
@@ -287,7 +301,7 @@ export default function FiltersSheet() {
           </View>
         </Group>
 
-        <Group title="Distância">
+        <Group title="Distância" changed={changes.radius}>
           <View style={styles.days}>
             {[...new Set([...RADII, profileKm, radiusKm])]
               .sort((a, b) => a - b)
@@ -334,7 +348,7 @@ export default function FiltersSheet() {
           </View>
         </Group>
 
-        <Group title="Esporte">
+        <Group title="Esporte" changed={changes.sport}>
           {sportList.flatMap((sport) => {
             const look = sportLook(sport)
             // Basquete vira NBA e NBB (dono, 10/11/2026).
@@ -386,7 +400,13 @@ export default function FiltersSheet() {
         </Group>
 
         {FILTER_GROUPS.map((group) => (
-          <Group key={group.title} title={group.title}>
+          <Group
+            key={group.title}
+            title={group.title}
+            changed={group.items.some((item) =>
+              changes.amenities.includes(item.id)
+            )}
+          >
             {group.items.map((item) => {
               const key = `item:${item.id}`
               return (
@@ -416,31 +436,58 @@ export default function FiltersSheet() {
           }
         ]}
       >
-        <Pressable
-          accessibilityRole="button"
-          // Limpar vale na hora, sem o "Ver N bares": sair da folha depois
-          // de limpar não devolve os filtros antigos.
-          onPress={() => {
-            haptic.select()
-            setDraft(NO_FILTERS)
-            state.setFilters(NO_FILTERS)
-          }}
-          style={[styles.clear, { borderColor: palette.line }]}
-        >
-          <Text style={[text(16, 'Bold'), { color: palette.ink }]}>Limpar</Text>
-        </Pressable>
-        <View style={{ flex: 1 }}>
-          <PillButton
-            label={
-              preview.isFetching
-                ? 'Contando…'
-                : count || !preview.isFetched
-                  ? `Ver ${count} ${count === 1 ? 'bar' : 'bares'}`
-                  : 'Nenhum bar'
-            }
-            height={52}
-            onPress={apply}
-          />
+        {summary ? (
+          <Text
+            numberOfLines={1}
+            style={[styles.summary, { color: palette.muted }]}
+          >
+            {summary}
+          </Text>
+        ) : null}
+        <View style={styles.footRow}>
+          {summary ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Desfazer as mudanças"
+              onPress={() => {
+                haptic.select()
+                setDraft(state.filters)
+                setPins(pinsBase)
+              }}
+              style={[styles.clear, { borderColor: palette.line }]}
+            >
+              <Text style={[text(16, 'Bold'), { color: palette.ink }]}>
+                Desfazer
+              </Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              accessibilityRole="button"
+              // Limpar vale na hora, sem o "Aplicar": sair da folha depois
+              // de limpar não devolve os filtros antigos.
+              onPress={() => {
+                haptic.select()
+                setDraft(NO_FILTERS)
+                state.setFilters(NO_FILTERS)
+              }}
+              style={[styles.clear, { borderColor: palette.line }]}
+            >
+              <Text style={[text(16, 'Bold'), { color: palette.ink }]}>
+                Limpar
+              </Text>
+            </Pressable>
+          )}
+          <View style={{ flex: 1 }}>
+            {/* Sem mudança o botão só fecha; com mudança diz que aplica e
+                quantos bares vêm (TestFlight 14, 5A). */}
+            <PillButton
+              label={
+                summary ? (bars ? `Aplicar · ${bars}` : 'Contando…') : 'Fechar'
+              }
+              height={52}
+              onPress={summary ? apply : () => router.back()}
+            />
+          </View>
         </View>
       </View>
     </>
@@ -457,11 +504,30 @@ function dayName(day: string, index: number) {
   return `${weekday.replace(/^./, (c) => c.toUpperCase())} ${Number(day.slice(8))}`
 }
 
-function Group({ title, children }: { title: string; children: ReactNode }) {
+function Group({
+  title,
+  changed,
+  children
+}: {
+  title: string
+  /** Mexido no rascunho: um ponto ao lado do título (TestFlight 14, 5A). */
+  changed?: boolean
+  children: ReactNode
+}) {
   const palette = usePalette()
   return (
     <View style={{ gap: 9 }}>
-      <Text style={[text(15, 'Bold'), { color: palette.ink }]}>{title}</Text>
+      <View style={styles.groupHead}>
+        <Text style={[text(15, 'Bold'), { color: palette.ink }]}>{title}</Text>
+        {changed ? (
+          <Animated.View
+            entering={FadeIn.duration(160)}
+            exiting={FadeOut.duration(120)}
+            accessibilityLabel="mudou"
+            style={[styles.changed, { backgroundColor: palette.hot }]}
+          />
+        ) : null}
+      </View>
       <View style={styles.chips}>{children}</View>
     </View>
   )
@@ -660,12 +726,15 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    flexDirection: 'row',
-    gap: 10,
+    gap: 8,
     paddingTop: 12,
     paddingHorizontal: 18,
     borderTopWidth: StyleSheet.hairlineWidth
   },
+  footRow: { flexDirection: 'row', gap: 10 },
+  summary: { fontFamily: 'GeistMono-SemiBold', fontSize: 12 },
+  groupHead: { flexDirection: 'row', alignItems: 'center', gap: 7 },
+  changed: { width: 7, height: 7, borderRadius: 3.5 },
   clear: {
     height: 52,
     paddingHorizontal: 18,
