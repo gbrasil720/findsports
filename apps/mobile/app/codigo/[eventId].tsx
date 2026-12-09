@@ -214,7 +214,9 @@ export default function CounterCode() {
       >
         {top}
         <View style={styles.center}>
-          {mine.isPending ? (
+          {/* Vindo de marcar agora, a lista em cache ainda não tem o jogo:
+              espera a releitura em vez de dizer que não há código. */}
+          {mine.isPending || mine.isFetching ? (
             <ActivityIndicator color={PAPER} />
           ) : (
             <Text style={[text(15, 'SemiBold'), { color: PAPER }]}>
