@@ -556,7 +556,8 @@ describe('eventos da conversa (R24)', () => {
     })
     const bars = events.filter((e) => e.type === 'bars')
     expect(bars).toHaveLength(2)
-    expect(bars[1]).toMatchObject({ bars: [{ id: CASA.id }] })
+    // A citada primeiro; os outros da busca vêm depois, sem número.
+    expect(bars[1]).toMatchObject({ bars: [{ id: CASA.id }, { id: ZE.id }] })
     expect(events.at(-2)?.type).toBe('bars')
     // Sem time pedido: nada de "Achei o jogo".
     expect(events.some((e) => e.type === 'step' && e.id === 'game')).toBe(false)
