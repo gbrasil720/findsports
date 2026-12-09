@@ -440,10 +440,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
   // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13).
   const floor = showsEmpty && emptyHeight ? Math.max(0, emptyRest) : 0
-  // No meio, a borda da folha fica a 296 pt do pé da tela (20a, 20b).
+  // No meio, a borda da folha fica a 340 pt do pé da tela (20a, 20b; 296
+  // antes): sobra o topo do bar seguinte, apagado, acima das abas (7B).
   const snaps = [
     floor,
-    Math.max(floor, height - top - 296),
+    Math.max(floor, height - top - 340),
     height - top - 150 - tabSpace
   ]
   const resting = state.resting ?? snaps[1]
