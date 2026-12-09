@@ -15,6 +15,7 @@ import {
   type QuietBar,
   quietBars,
   teamGames,
+  walkLabel,
   withChosenDay
 } from './explore-board'
 
@@ -204,4 +205,15 @@ test('bares por raio: cada bar uma vez, pela distância, com as características
   ]
   expect(barsByRadius(row, [], [1, 3, 5, 20])).toEqual([1, 1, 2, 3])
   expect(barsByRadius(row, [99], [20])).toEqual([0])
+})
+
+describe('walkLabel', () => {
+  test('a pé até meia hora, a 80 m por minuto', () => {
+    expect(walkLabel(0.52)).toEqual({ walk: true, label: '7 min a pé' })
+    expect(walkLabel(0.01)).toEqual({ walk: true, label: '1 min a pé' })
+    expect(walkLabel(2.4)).toEqual({ walk: true, label: '30 min a pé' })
+  })
+  test('mais longe, a distância', () => {
+    expect(walkLabel(2.5)).toEqual({ walk: false, label: '2,5 km' })
+  })
 })
