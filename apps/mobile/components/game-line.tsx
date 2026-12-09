@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { usePalette } from '@/components/theme'
-import { ACID, INK, Text, text } from '@/components/ui'
+import { ACID, Icon, INK, Text, text } from '@/components/ui'
 
 /*
  * As listas da rodada 4 (`.list`, `.li`, `.dl`, `.st2`): o cartão com as
@@ -92,6 +92,51 @@ export function GameLine({
   )
 }
 
+/**
+ * Uma linha de ação no mesmo cartão (TestFlight 16: os vazios saem do
+ * cartão antigo): o ícone num círculo, o título, a explicação e a seta.
+ */
+export function ActionLine({
+  icon,
+  title,
+  sub,
+  first,
+  onPress
+}: {
+  icon: Parameters<typeof Icon>[0]['name']
+  title: string
+  sub: string
+  first?: boolean
+  onPress: () => void
+}) {
+  const palette = usePalette()
+  return (
+    <Pressable
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.line,
+        { paddingVertical: 14, gap: 12 },
+        !first && { borderTopWidth: 1, borderTopColor: palette.line },
+        pressed && { opacity: 0.7 }
+      ]}
+    >
+      <View style={[styles.actionIcon, { backgroundColor: palette.mark }]}>
+        <Icon name={icon} size={18} color={palette.ink} />
+      </View>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        <Text style={[text(15, 'Bold', 1.2), { color: palette.ink }]}>
+          {title}
+        </Text>
+        <Text style={[text(12.5, 'Regular', 1.35), { color: palette.muted }]}>
+          {sub}
+        </Text>
+      </View>
+      <Icon name="next" size={16} color={palette.muted} />
+    </Pressable>
+  )
+}
+
 /** O estado à direita: "Avaliar" em acid, "★ 4", "Não fui". */
 export function LineState({
   kind,
@@ -163,6 +208,13 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.6,
     marginTop: 4
+  },
+  actionIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center'
   },
   state: { paddingVertical: 7, paddingHorizontal: 9, borderRadius: 999 },
   stateText: {
