@@ -686,10 +686,16 @@ const PILE_COLORS = [
 /** Uma coluna do rodapé do card: o número em Anton e a legenda em mono. */
 function Fact({
   first,
+  inline,
+  lead,
   top,
   label
 }: {
   first: boolean
+  /** Na linha, a legenda vem antes do número ("ABERTO ATÉ 00:00"). */
+  lead?: boolean
+  /** Com menos de três números, cada um numa linha só, sem coluna vazia. */
+  inline: boolean
   top: ReactNode
   label: string
 }) {
@@ -697,21 +703,23 @@ function Fact({
   return (
     <View
       style={[
-        styles.fact,
+        inline ? styles.factInline : styles.fact,
         !first && {
           borderLeftWidth: 1,
           borderColor: palette.line,
-          paddingLeft: 10
+          paddingLeft: inline ? 12 : 10,
+          marginLeft: inline ? 12 : 0
         }
       ]}
     >
-      {top}
+      {inline && lead ? null : top}
       <Text
         numberOfLines={1}
         style={[styles.factLabel, { color: palette.muted }]}
       >
         {label}
       </Text>
+      {inline && lead ? top : null}
     </View>
   )
 }
@@ -782,7 +790,8 @@ export function BoardCard({
               {bar.closes}
             </Text>
           ),
-          label: 'ABERTO ATÉ'
+          label: 'ABERTO ATÉ',
+          lead: true
         }
       : null
   ].filter((fact) => fact !== null)
@@ -847,6 +856,8 @@ export function BoardCard({
                 <Fact
                   key={fact.key}
                   first={index === 0}
+                  inline={facts.length < 3}
+                  lead={'lead' in fact}
                   top={fact.top}
                   label={fact.label}
                 />
@@ -1792,6 +1803,13 @@ const styles = StyleSheet.create({
     paddingTop: 9
   },
   fact: { flex: 1, minWidth: 0, gap: 3 },
+  factInline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    flexShrink: 1,
+    minWidth: 0,
+    gap: 7
+  },
   factRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   factNumber: {
     fontFamily: 'Anton',
