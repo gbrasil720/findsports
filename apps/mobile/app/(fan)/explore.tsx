@@ -25,6 +25,8 @@ import Animated, {
   cancelAnimation,
   type EntryExitAnimationFunction,
   Extrapolation,
+  FadeIn,
+  FadeOut,
   interpolate,
   LinearTransition,
   useAnimatedScrollHandler,
@@ -56,10 +58,12 @@ import {
   DayRow,
   GameRow,
   GameTitle,
+  ListEnd,
   LiveGameCard,
   NoGamesBlock,
   QuietCard,
   QuietDivider,
+  RadiusRuler,
   SheetChip,
   sheetLine,
   WidenBlock
@@ -93,6 +97,7 @@ import { authClient } from '@/lib/auth-client'
 import { formatTime, searchCenter } from '@/lib/explore'
 import {
   type BoardBar,
+  barsByRadius,
   barsOfGame,
   chosenGame,
   dayChoices,
@@ -108,6 +113,7 @@ import { useFavorites } from '@/lib/favorites'
 import {
   applyShortcut,
   defaultShortcuts,
+  RADII,
   searchRadius,
   shortcutLabel,
   shortcutOn
@@ -296,6 +302,32 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           .map((bar) => bar.barId)
       ).size
     : null
+  // A régua de distância do chip (TestFlight 14, 6B): as paradas da folha
+  // de filtros, cada uma com quantos bares passam o jogo, contados da régua
+  // do maior raio.
+  const [ruler, setRuler] = useState(false)
+  const profileKm = session.data?.user.searchRadiusKm ?? 3
+  const radii = [...new Set([...RADII, profileKm, radiusKm])].sort(
+    (a, b) => a - b
+  )
+  const widest = radii[radii.length - 1] ?? radiusKm
+  const rulerBoard = useQuery({
+    ...trpc.pubs.gameBoard.queryOptions({ ...boardInput, radiusKm: widest }),
+    enabled: ready && ruler
+  })
+  const rulerRow = gameRow(
+    rulerBoard.data?.games ?? [],
+    sportSlug,
+    now,
+    filters.league ?? null
+  )
+  const rulerCounts = rulerBoard.data
+    ? barsByRadius(
+        game ? rulerRow.filter((g) => g.key === game.key) : rulerRow,
+        filters.amenities,
+        radii
+      )
+    : null
   const gameDays = useQuery({
     ...trpc.pubs.gameDays.queryOptions({
       lat: center.lat,
@@ -357,7 +389,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // card, para sobrar mapa, 20d) e baixa (só o título). A alta para 20 pt
   // abaixo da fileira de jogos (`.sheet` alta do redesign, top 250): o dia e
   // os jogos continuam à mão.
-  const top = insets.top + HEAD + 20
+  // No celular os chips ficam sobre o mapa, sob os jogos (TestFlight 14,
+  // 7B): a folha alta para abaixo deles.
+  const top = insets.top + HEAD + 20 + (phone ? CHIPS_ROW : 0)
   const [selected, setSelected] = useState<string | null>(null)
   // Em pé, onde acaba a busca por cima do mapa (a faixa livre começa ali).
   const [headBottom, setHeadBottom] = useState(220)
@@ -443,7 +477,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // cima da mola. No `split`, entre a barra de status e a barra flutuante.
   const padding =
     phone || cover
-      ? { top: insets.top + HEAD, bottom: height - (top + snaps[1]) }
+      ? {
+          top: insets.top + HEAD + CHIPS_ROW,
+          bottom: height - (top + snaps[1])
+        }
       : table
         ? // Os chips passam por cima do mapa, no topo.
           { top: insets.top + 64, bottom: 16 }
@@ -777,13 +814,14 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const sheet = useAnimatedStyle(() => ({
     transform: [{ translateY: y.get() }]
   }))
-  // No meio, o segundo card aparece e some num degradê antes da barra de
-  // abas: diz que a lista continua. O degradê se desfaz quando a folha sobe.
-  const veil = useAnimatedStyle(() => ({
+  // No meio, o primeiro bar inteiro e os seguintes apagados, espiando acima
+  // da barra de abas: diz que a lista continua. Puxar acende (TestFlight 14,
+  // 7B, no lugar do degradê que escondia o card).
+  const peek = useAnimatedStyle(() => ({
     opacity: interpolate(
       y.get(),
       [snaps[1] - 120, snaps[1] - 8],
-      [0, 1],
+      [1, PEEK_OPACITY],
       Extrapolation.CLAMP
     )
   }))
@@ -1063,7 +1101,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         // Abre os filtros (o desenho não tem o botão próprio).
         label={`Até ${radiusKm.toLocaleString('pt-BR')} km`}
         on
-        onPress={() => router.push('/filtros')}
+        // No celular, a régua sobre o mapa; no resto, a folha de filtros.
+        onPress={() => (phone ? setRuler(!ruler) : router.push('/filtros'))}
       />
       {/* Sem a localização, a busca parte da cidade: "Trocar cidade". */}
       {device ? null : (
@@ -1170,6 +1209,16 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           km={wider}
           gain={widerGain}
           sport={game?.sport.slug}
+          onWiden={() => state.setFilters({ ...filters, radius: wider })}
+        />
+      ) : board.data &&
+        !liveOnly &&
+        !board.isError &&
+        bars.length + quiet.length > 1 ? (
+        <ListEnd
+          count={bars.length + quiet.length}
+          km={radiusKm}
+          wider={wider > radiusKm ? wider : null}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
         />
       ) : null}
@@ -1489,7 +1538,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
             locations={row.length ? [0, 0.74, 1] : [0, 0.6, 1]}
             style={[
               styles.fade,
-              { height: insets.top + (row.length ? HEAD + 14 : 130) }
+              {
+                height:
+                  insets.top + (row.length ? HEAD + 14 + CHIPS_ROW : 130 + 40)
+              }
             ]}
           />
 
@@ -1511,6 +1563,61 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           >
             {gameStrip}
           </View>
+          <View
+            ref={tourFilters}
+            collapsable={false}
+            style={[
+              styles.chips,
+              {
+                top: insets.top + (row.length ? HEAD + 4 : 68),
+                right: navInsets.right
+              }
+            ]}
+          >
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.sheetChips}
+            >
+              {chipItems}
+            </ScrollView>
+          </View>
+          {ruler ? (
+            <>
+              {/* Tocar fora fecha a régua; o raio já valeu no toque. */}
+              <Pressable
+                accessibilityLabel="Fechar a distância"
+                onPress={() => setRuler(false)}
+                style={[
+                  StyleSheet.absoluteFill,
+                  { top: insets.top + (row.length ? HEAD + 4 : 68) + 44 }
+                ]}
+              />
+              <Animated.View
+                entering={RULER_IN}
+                exiting={RULER_OUT}
+                style={[
+                  styles.rulerSpot,
+                  {
+                    top: insets.top + (row.length ? HEAD + 4 : 68) + 48,
+                    right: 16 + navInsets.right
+                  }
+                ]}
+              >
+                <RadiusRuler
+                  radii={radii}
+                  counts={rulerCounts}
+                  value={radiusKm}
+                  onChange={(km) =>
+                    state.setFilters({
+                      ...filters,
+                      radius: km === profileKm ? null : km
+                    })
+                  }
+                />
+              </Animated.View>
+            </>
+          ) : null}
 
           <Animated.View
             ref={tourSheet}
@@ -1587,57 +1694,33 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                     paddingHorizontal: 16,
                     paddingTop: 2,
                     // A barra fica por cima e, no meio, a folha passa da tela: o
-                    // último card precisa subir acima das duas.
-                    paddingBottom: tabSpace + 24 + top + resting,
+                    // último card sobe acima da barra, e no meio também acima
+                    // do que a folha tem fora da tela. Aberta, nada sobra depois
+                    // do fim da lista (TestFlight 14).
+                    paddingBottom: tabSpace + 24 + resting,
                     gap: 12
                   }}
                   showsVerticalScrollIndicator={false}
                 >
-                  {chosen ? null : (
-                    <View ref={tourFilters} collapsable={false}>
-                      <ScrollView
-                        horizontal
-                        showsHorizontalScrollIndicator={false}
-                        style={{ marginHorizontal: -16, flexGrow: 0 }}
-                        contentContainerStyle={styles.sheetChips}
-                      >
-                        {chipItems}
-                      </ScrollView>
-                    </View>
-                  )}
                   {listBody(
                     // Bar tocado no mapa (20c): a folha troca para o card dele.
                     chosen
                       ? 'eventId' in chosen
                         ? boardCard(chosen)
                         : quietCard(chosen)
-                      : cards
+                      : cards.map((card, i) =>
+                          i === 0 ? (
+                            card
+                          ) : (
+                            <Animated.View key={card.key} style={peek}>
+                              {card}
+                            </Animated.View>
+                          )
+                        )
                   )}
                 </Animated.ScrollView>
               </GestureDetector>
             </GestureDetector>
-            {/* Só com mais de um card: sozinho, o degradê cobriria o fim da lista. */}
-            {!chosen && !nothing && cards.length > 1 ? (
-              <Animated.View
-                pointerEvents="none"
-                style={[
-                  styles.veil,
-                  {
-                    top: height - top - snaps[1] - tabSpace - VEIL_ABOVE_TABS
-                  },
-                  veil
-                ]}
-              >
-                <LinearGradient
-                  colors={[
-                    palette.dark ? 'rgba(22,22,19,0)' : 'rgba(241,238,230,0)',
-                    palette.sheet
-                  ]}
-                  style={{ height: VEIL_HEIGHT }}
-                />
-                <View style={{ flex: 1, backgroundColor: palette.sheet }} />
-              </Animated.View>
-            ) : null}
           </Animated.View>
           {/* A barra nativa (Android) é de vidro: sem fundo atrás dela, a
               lista que rola por baixo aparece distorcida. A faixa da cor da
@@ -1648,14 +1731,14 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           {layout.nav === 'tabs' && !chosen && !nothing ? (
             <View
               pointerEvents="none"
-              style={[styles.veil, { top: height - tabSpace - VEIL_HEIGHT }]}
+              style={[styles.veil, { top: height - tabSpace - BAR_VEIL }]}
             >
               <LinearGradient
                 colors={[
                   palette.dark ? 'rgba(22,22,19,0)' : 'rgba(241,238,230,0)',
                   palette.sheet
                 ]}
-                style={{ height: VEIL_HEIGHT }}
+                style={{ height: BAR_VEIL }}
               />
               <View style={{ flex: 1, backgroundColor: palette.sheet }} />
             </View>
@@ -1867,10 +1950,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   )
 }
 
-/** O degradê da folha no meio: começa tantos pt acima da barra de abas… */
-const VEIL_ABOVE_TABS = 16
-/** …e chega à cor da folha nesta altura, já por baixo do vidro da barra. */
-const VEIL_HEIGHT = 64
+/**
+ * A faixa da cor da folha atrás da barra de abas sobe só isto acima dela:
+ * mais alta, apagava o primeiro card na folha do meio (TestFlight 14, 7B).
+ */
+const BAR_VEIL = 20
+/** Os cards depois do primeiro, com a folha no meio: espiam apagados. */
+const PEEK_OPACITY = 0.35
 
 /** O zoom de rua do design adaptativo (tiles do nível 15 a 410 px). */
 
@@ -1892,6 +1978,12 @@ const FEW_BARS = 5
  * segura: a faixa livre do mapa começa depois dele.
  */
 const HEAD = 132
+/** A fileira de chips sobre o mapa, no celular (TestFlight 14, 7B). */
+const CHIPS_ROW = 44
+
+/** A régua de distância entra descendo do chip e sai apagando. */
+const RULER_IN = FadeIn.duration(180)
+const RULER_OUT = FadeOut.duration(120)
 
 /** O fade da troca de "O jogo de hoje" para o Explorar. */
 const FADE_MS = 300
@@ -2269,6 +2361,7 @@ const styles = StyleSheet.create({
     marginVertical: -10
   },
   chips: { position: 'absolute', left: 0, right: 0, flexGrow: 0 },
+  rulerSpot: { position: 'absolute', left: 16 },
   sheet: {
     position: 'absolute',
     left: 0,
