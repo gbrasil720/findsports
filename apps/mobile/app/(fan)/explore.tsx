@@ -203,6 +203,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // perfil ou São Paulo. Localização, filtros e folha vêm do estado que as
   // abas dividem (a aba "Você" mostra este mesmo Explorar sob o menu).
   const state = useExploreState()
+  const { ruler, setRuler } = state
   const shotSource = useShotSource('explore', capture)
   const { device, district, liveOnly, filters } = state
   // Sem conta: sem cidade do perfil nem preferências (o app abre aberto).
@@ -305,7 +306,6 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // A régua de distância do chip (TestFlight 14, 6B): as paradas da folha
   // de filtros, cada uma com quantos bares passam o jogo, contados da régua
   // do maior raio.
-  const [ruler, setRuler] = useState(false)
   const profileKm = session.data?.user.searchRadiusKm ?? 3
   const radii = [...new Set([...RADII, profileKm, radiusKm])].sort(
     (a, b) => a - b
@@ -1731,7 +1731,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           {layout.nav === 'tabs' && !chosen && !nothing ? (
             <View
               pointerEvents="none"
-              style={[styles.veil, { top: height - tabSpace - BAR_VEIL }]}
+              // O `insets.bottom` das abas nativas já conta a barra: a faixa
+              // começa onde ela começa, não `tabSpace` acima (TestFlight 14).
+              style={[styles.veil, { top: height - insets.bottom - BAR_VEIL }]}
             >
               <LinearGradient
                 colors={[

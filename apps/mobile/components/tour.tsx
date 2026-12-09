@@ -522,8 +522,8 @@ export function TourInvite({
       alive = false
     }
   }, [])
-  // Logo abaixo da fileira de jogos; sem jogo perto ela some, e o convite
-  // sobe para baixo dos dias em vez de ficar solto no meio do mapa.
+  // Logo abaixo dos chips sobre o mapa (TestFlight 14, 7B); sem eles, da
+  // fileira de jogos, em vez de ficar solto no meio do mapa.
   const [below, setBelow] = useState<number | null>(null)
   useEffect(() => {
     if (!show) return
@@ -535,7 +535,7 @@ export function TourInvite({
         setBelow(y + h + 10)
       })
     }
-    const measure = () => place('jogos', 'dias')
+    const measure = () => place('filtros', 'jogos')
     measure()
     // Os jogos chegam depois do convite: segue a fileira enquanto ele está.
     const timer = setInterval(measure, 500)
