@@ -23,6 +23,7 @@ import {
   LEAGUES,
   MAX_SHORTCUTS,
   NO_FILTERS,
+  RADII,
   type Shortcut,
   searchRadius,
   shortcutLabel,
@@ -44,9 +45,6 @@ import { trpc } from '@/lib/trpc'
  * Configurações): o chip "Até N km" abre esta folha.
  */
 
-/** Os raios da folha; o do perfil, se for outro, entra na ordem. */
-const RADII = [1, 3, 5, 10, 20]
-
 export default function FiltersSheet() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
@@ -65,15 +63,19 @@ export default function FiltersSheet() {
   const mine = (prefs.data ?? []).map((p) => p.sportId)
   const sportList = sportsMineFirst(sports.data ?? [], mine)
   const [draft, setDraft] = useState<Filters>(state.filters)
-  const [pins, setPins] = useState<Shortcut[]>(
+  // A fileira salva, ou a padrão (que muda quando as preferências chegam).
+  // O rascunho fica nulo até a pessoa mexer, senão a padrão de antes das
+  // preferências contava como mudança (como em `atalhos.tsx`).
+  const pinsBase =
     state.shortcuts ?? defaultShortcuts(prefs.data?.[0]?.sport.slug ?? null)
-  )
+  const [edited, setEdited] = useState<Shortcut[] | null>(null)
+  const pins = edited ?? pinsBase
   // Voltando da edição (19e), a fileira salva lá vale também aqui. A
   // comparação é na renderização, não em efeito, como no resto do app.
   const [seen, setSeen] = useState(state.shortcuts)
   if (seen !== state.shortcuts) {
     setSeen(state.shortcuts)
-    if (state.shortcuts) setPins(state.shortcuts)
+    setEdited(null)
   }
   const center = searchCenter(state.device, fan ? city.data : state.localCity)
   const profileKm = session.data?.user.searchRadiusKm ?? 3
@@ -113,8 +115,6 @@ export default function FiltersSheet() {
   const full = pins.length >= MAX_SHORTCUTS
 
   // O que mudou (TestFlight 14, 5A): ponto no grupo e "Aplicar" no botão.
-  const pinsBase =
-    state.shortcuts ?? defaultShortcuts(prefs.data?.[0]?.sport.slug ?? null)
   const changes = filterChanges(state.filters, draft, profileKm, pinsBase, pins)
   const summary = changeSummary(changes, state.filters, draft, profileKm)
   const bars = preview.isFetching
@@ -125,12 +125,12 @@ export default function FiltersSheet() {
 
   const pin = (key: Shortcut) => {
     haptic.select()
-    setPins((list) => toggleShortcut(list, key))
+    setEdited(toggleShortcut(pins, key))
   }
   const apply = () => {
     haptic.success()
     state.setFilters(draft)
-    state.setShortcuts(pins)
+    if (edited) state.setShortcuts(edited)
     router.back()
   }
 
@@ -452,7 +452,7 @@ export default function FiltersSheet() {
               onPress={() => {
                 haptic.select()
                 setDraft(state.filters)
-                setPins(pinsBase)
+                setEdited(null)
               }}
               style={[styles.clear, { borderColor: palette.line }]}
             >

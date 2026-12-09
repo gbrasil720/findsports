@@ -342,8 +342,8 @@ export function sportLook(sport: { slug: string; name: string }): {
   return { label: look?.short ?? sport.name, icon: look?.icon }
 }
 
-/** Raios do filtro de distância. */
-export const RADII = [1, 2, 5, 10] as const
+/** Raios do filtro de distância: a folha de filtros e a régua do chip. */
+export const RADII = [1, 3, 5, 10, 20] as const
 
 /** Nome e ícone do atalho, para o chip do mapa e a lista da 19e. */
 export function shortcutLabel(
