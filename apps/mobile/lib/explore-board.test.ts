@@ -8,10 +8,12 @@ import {
   chosenGame,
   dayChoices,
   distance,
+  gameDayLabel,
   gameRow,
   nextGameDay,
   type QuietBar,
   quietBars,
+  teamGames,
   withChosenDay
 } from './explore-board'
 
@@ -29,10 +31,12 @@ const game = (
   key: string,
   startsAt: string,
   bars: BoardBar[],
-  slug = 'futebol'
+  slug = 'futebol',
+  title = key
 ) =>
   ({
     key,
+    title,
     startsAt,
     endsAt: null,
     sport: { slug, name: slug },
@@ -158,4 +162,30 @@ describe('nextGameDay', () => {
   test('sem nenhum depois, nada', () => {
     expect(nextGameDay(days, '2026-12-11')).toBeNull()
   })
+})
+
+test('jogos dos times: só os dos times, sem repetir nem os que acabaram, pela hora', () => {
+  const now = at('2026-12-09T15:00:00Z')
+  const hoje = [
+    game('a', '2026-12-09T23:00:00Z', [], 'futebol', 'Corinthians × Palmeiras'),
+    game('b', '2026-12-09T12:00:00Z', [], 'futebol', 'Santos × Corinthians'),
+    game('c', '2026-12-09T22:00:00Z', [], 'futebol', 'Grêmio × Inter')
+  ]
+  const amanha = [
+    game('a', '2026-12-09T23:00:00Z', [], 'futebol', 'Corinthians × Palmeiras'),
+    game('d', '2026-12-10T19:00:00Z', [], 'futebol', 'Flamengo × Corinthians')
+  ]
+  expect(
+    teamGames([amanha, hoje], ['Corinthians'], now).map((g) => g.key)
+  ).toEqual(['a', 'd'])
+  expect(teamGames([hoje], [], now)).toEqual([])
+  expect(teamGames([hoje, amanha], ['Corinthians'], now, 1)).toHaveLength(1)
+})
+
+test('dia do jogo: hoje, amanhã ou o dia da semana, no relógio de Brasília', () => {
+  const now = at('2026-12-09T15:00:00Z')
+  // 01:00 UTC do dia 10 ainda é dia 9 em Brasília.
+  expect(gameDayLabel('2026-12-10T01:00:00Z', now)).toBe('hoje')
+  expect(gameDayLabel('2026-12-10T20:00:00Z', now)).toBe('amanhã')
+  expect(gameDayLabel('2026-12-12T23:00:00Z', now)).toBe('sáb 12')
 })

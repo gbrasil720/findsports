@@ -1,5 +1,9 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
-import { hasEventEnded, isEventLive } from '@findsports_oficial/db/event-window'
+import {
+  brasiliaDay,
+  hasEventEnded,
+  isEventLive
+} from '@findsports_oficial/db/event-window'
 import type { inferRouterOutputs } from '@trpc/server'
 
 type Outputs = inferRouterOutputs<AppRouter>
@@ -152,4 +156,39 @@ export function dayChoices(
       label: `${week.charAt(0).toUpperCase()}${week.slice(1, 3)} ${at.getUTCDate()}`
     }
   })
+}
+
+/**
+ * Os próximos jogos dos times da pessoa, das réguas de alguns dias
+ * (Conversas com pouca coisa, TestFlight 14, 2C): um por jogo, pela hora, até
+ * `limit`. O time casa pelo nome no título, como em `onboarding/pronto`.
+ */
+export function teamGames(
+  days: BoardGame[][],
+  teams: string[],
+  now: number,
+  limit = 3
+): RowGame[] {
+  if (!teams.length) return []
+  const seen = new Set<string>()
+  return gameRow(days.flat(), null, now)
+    .filter((game) => {
+      if (seen.has(game.key)) return false
+      seen.add(game.key)
+      return teams.some((team) => game.title.includes(team))
+    })
+    .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
+    .slice(0, limit)
+}
+
+/** "hoje", "amanhã" ou "sáb 13": o dia do jogo no relógio de Brasília. */
+export function gameDayLabel(startsAt: string, now: number) {
+  const day = brasiliaDay(startsAt)
+  if (day === brasiliaDay(now)) return 'hoje'
+  if (day === brasiliaDay(now, 1)) return 'amanhã'
+  const date = new Date(`${day}T12:00:00Z`)
+  const weekday = date
+    .toLocaleDateString('pt-BR', { weekday: 'short', timeZone: 'UTC' })
+    .replace('.', '')
+  return `${weekday} ${date.getUTCDate()}`
 }
