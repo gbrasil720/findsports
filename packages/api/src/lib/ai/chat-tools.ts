@@ -1,4 +1,4 @@
-import { db, sql } from '@findsports_oficial/db'
+import { and, db, inArray, isNotNull, sql } from '@findsports_oficial/db'
 import { fold } from '@findsports_oficial/db/catalog/fold'
 import {
   eventCount,
@@ -10,12 +10,15 @@ import {
   brasiliaDay,
   isEventLive
 } from '@findsports_oficial/db/event-window'
+import { eventNotEndedSql } from '@findsports_oficial/db/event-window-sql'
 import { gameTitle, type TitledGame } from '@findsports_oficial/db/game-title'
+import { event } from '@findsports_oficial/db/schema/platform'
 
 import type { Context } from '../../context'
 import { pubsRouter } from '../../routers/pubs'
 import { AMENITIES, MAX_AMENITY_FILTER } from '../amenities'
 import { friendIdsOf } from '../friends'
+import { byMatchOrder } from '../game-participants'
 import type { ChatBar, ChatEvent, Emit, FilterChip, Proposal } from './events'
 import {
   AMENITY_WORDS,
@@ -838,6 +841,10 @@ async function searchBars(
       { key: `radiusKm:${radiusKm}`, label: `até ${radiusKm} km`, icon: 'pin' }
     ]
   }
+  // Detalhe a mais: se a leitura falhar, a busca responde sem ele.
+  const sameDay = await sameDayGames(bars, ctx.now).catch(
+    () => new Map<string, { titulo: string; inicio: string }[]>()
+  )
   return data({
     ...(unasked.length
       ? {
@@ -876,6 +883,11 @@ async function searchBars(
             inicio: brt(b.nextEvent.startsAt)
           }
         : null,
+      // O mesmo bar com mais de um evento do mesmo esporte no dia (duas
+      // lutas do card, TestFlight 16): todos vão ao modelo, não só o primeiro.
+      ...(sameDay.get(b.id)?.length
+        ? { outros_no_mesmo_dia: sameDay.get(b.id) }
+        : {}),
       gasto_medio_reais:
         b.averageSpendCents === null ? null : b.averageSpendCents / 100,
       voltariam_pct: b.rating?.percentage ?? null,
@@ -889,6 +901,54 @@ async function searchBars(
       ...(ctx.tastes?.saved.has(b.id) ? { salvo: true } : {})
     }))
   })
+}
+
+/**
+ * Os outros eventos publicados de cada bar no mesmo dia (Brasília) e esporte
+ * do `nextEvent` que a busca devolveu, até 4 por bar.
+ */
+async function sameDayGames(
+  bars: {
+    id: string
+    nextEvent?: { id: string; startsAt: string; sport: { slug: string } } | null
+  }[],
+  now: Date
+) {
+  const out = new Map<string, { titulo: string; inicio: string }[]>()
+  const withGame = bars.filter((b) => b.nextEvent)
+  if (!withGame.length) return out
+  const rows = await db.query.event.findMany({
+    where: and(
+      inArray(
+        event.barId,
+        withGame.map((b) => b.id)
+      ),
+      isNotNull(event.publishedAt),
+      eventNotEndedSql(event, now)
+    ),
+    with: {
+      sport: true,
+      participants: { with: { team: true }, orderBy: byMatchOrder }
+    },
+    orderBy: (e, { asc }) => [asc(e.startsAt)]
+  })
+  for (const b of withGame) {
+    const first = b.nextEvent
+    if (!first) continue
+    const day = brasiliaDay(first.startsAt)
+    const games = rows
+      .filter(
+        (e) =>
+          e.barId === b.id &&
+          e.id !== first.id &&
+          e.sport?.slug === first.sport.slug &&
+          brasiliaDay(e.startsAt) === day
+      )
+      .slice(0, 4)
+      .map((e) => ({ titulo: gameTitle(e), inicio: brt(e.startsAt) }))
+    if (games.length) out.set(b.id, games)
+  }
+  return out
 }
 
 const UUID = /^[0-9a-f-]{36}$/i
