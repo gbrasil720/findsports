@@ -204,10 +204,26 @@ export function teamGames(
     .filter((game) => {
       if (seen.has(game.key)) return false
       seen.add(game.key)
-      return teams.some((team) => game.title.includes(team))
+      return teams.some((team) => teamPlays(game.title, team))
     })
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
     .slice(0, limit)
+}
+
+const fold = (text: string) =>
+  text.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().trim()
+
+/**
+ * O time joga este jogo: um dos lados de "A × B" é ele, por inteiro. Título
+ * sem os dois lados é texto livre ou o campeonato (`gameTitle`): não conta,
+ * senão "Brasil" pegaria "Copa do Brasil" e "Santos", "Santos Laguna".
+ */
+export function teamPlays(title: string, team: string) {
+  const name = fold(team)
+  const sides = title.split(' × ')
+  return (
+    !!name && sides.length === 2 && sides.some((side) => fold(side) === name)
+  )
 }
 
 /** "hoje", "amanhã" ou "sáb 13": o dia do jogo no relógio de Brasília. */

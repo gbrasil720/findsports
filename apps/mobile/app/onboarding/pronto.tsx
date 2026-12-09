@@ -14,7 +14,7 @@ import { usePalette } from '@/components/theme'
 import { Icon, Text, text } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
 import { formatTime, SAO_PAULO } from '@/lib/explore'
-import { distance, gameRow } from '@/lib/explore-board'
+import { distance, gameRow, teamPlays } from '@/lib/explore-board'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -72,7 +72,7 @@ export default function Pronto() {
         (id) => sportList.data?.find((item) => item.id === id)?.slug ?? []
       )
     : (prefs.data ?? []).map((pref) => pref.sport.slug)
-  const mine = (title: string) => clubs.some((name) => title.includes(name))
+  const mine = (title: string) => clubs.some((name) => teamPlays(title, name))
   // Os jogos dos times primeiro, depois os dos esportes; até três.
   const row = gameRow(board.data?.games ?? [], null, now)
   const games = [
