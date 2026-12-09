@@ -46,6 +46,9 @@ export function useFavorites() {
   const remove = useMutation(
     trpc.pubs.unfavorite.mutationOptions({
       onMutate: async ({ barId }) => {
+        // Tirado logo depois de salvar, antes de a lista voltar: o bar ainda
+        // estava no conjunto local e o coração só apagava no segundo toque.
+        adjust(barId, false)
         await queryClient.cancelQueries({ queryKey: key })
         before.current = queryClient.getQueryData<List>(key)
         queryClient.setQueryData<List>(key, (list = []) =>
