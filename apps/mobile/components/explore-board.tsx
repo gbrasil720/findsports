@@ -13,7 +13,6 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { AiIcon } from '@/components/ai/icons'
 import { MascotStill } from '@/components/ai/mascot'
 import { HardShadow, Photo, Tag } from '@/components/explore'
-import { Glass } from '@/components/glass'
 import { EASE, haptic, usePressScale } from '@/components/motion'
 import { PillMenu, usePillMenu } from '@/components/pill-menu'
 import { usePalette } from '@/components/theme'
@@ -674,9 +673,13 @@ export function RadiusRuler({
     .onBegin((e) => choose(e.x))
     .onUpdate((e) => choose(e.x))
   return (
-    <Glass
-      tone={palette.dark ? 'dark' : 'light'}
-      style={[styles.ruler, { borderColor: palette.line }]}
+    // Cartão cheio, não vidro: sobre o mapa o vidro sumia e ficavam só os
+    // rótulos soltos.
+    <View
+      style={[
+        styles.ruler,
+        { backgroundColor: palette.card, borderColor: palette.line }
+      ]}
     >
       <Text style={[styles.rulerHead, { color: palette.muted }]}>
         DISTÂNCIA
@@ -738,7 +741,7 @@ export function RadiusRuler({
           )
         })}
       </View>
-    </Glass>
+    </View>
   )
 }
 
@@ -1488,7 +1491,11 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     paddingBottom: 14,
     paddingHorizontal: 34,
-    overflow: 'hidden'
+    shadowColor: '#000',
+    shadowOpacity: 0.18,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 8
   },
   rulerHead: {
     fontFamily: 'GeistMono-SemiBold',
