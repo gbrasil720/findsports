@@ -602,16 +602,16 @@ function Selos({ live, elite }: { live: boolean; elite: boolean }) {
     <View style={styles.selos}>
       {live ? (
         <Tarja
-          bg={palette.dark ? 'rgba(243,66,29,0.2)' : 'rgba(243,66,29,0.12)'}
-          color={palette.dark ? '#FF6A4A' : '#C9300F'}
+          bg={palette.liveTagBg}
+          color={palette.liveTagFg}
           icon={<SignalMark size={15} />}
           label="AO VIVO"
         />
       ) : null}
       {elite ? (
         <Tarja
-          bg={palette.dark ? 'rgba(212,245,60,0.15)' : 'rgba(200,245,42,0.5)'}
-          color={palette.dark ? ACID : INK}
+          bg={palette.eliteTagBg}
+          color={palette.eliteTagFg}
           icon={<CrownMark size={15} />}
           label="ELITE"
         />
@@ -644,7 +644,7 @@ function GoingPile({ count, initials }: { count: number; initials: string[] }) {
           >
             <Text
               style={[
-                text(9, 'Bold', 1.2),
+                text(11, 'Bold', 1.2),
                 { color: fg === 'card' ? palette.card : fg }
               ]}
               maxFontSizeMultiplier={1}
@@ -735,12 +735,15 @@ export function BoardCard({
   live,
   favorite,
   chosen,
+  near,
   onFavorite,
   onPress
 }: {
   bar: BoardBar
   live: boolean
   favorite: boolean
+  /** A distância é do aparelho: vira minutos a pé. Da cidade, só km. */
+  near: boolean
   /** O bar escolhido no tablet, ou aberto ao lado no dobrável: contorno acid. */
   chosen?: boolean
   onFavorite: () => void
@@ -748,7 +751,9 @@ export function BoardCard({
 }) {
   const palette = usePalette()
   const press = usePressScale(0.985)
-  const way = walkLabel(bar.distanceKm)
+  const way = near
+    ? walkLabel(bar.distanceKm)
+    : { walk: false, label: distance(bar.distanceKm) }
   const stars = bar.rating?.stars ?? null
   const facts = [
     bar.going
@@ -880,14 +885,7 @@ export function BoardCard({
           ) : null}
           {bar.offer ? (
             <View
-              style={[
-                styles.offerRow,
-                {
-                  backgroundColor: palette.dark
-                    ? 'rgba(212,245,60,0.1)'
-                    : 'rgba(200,245,42,0.28)'
-                }
-              ]}
+              style={[styles.offerRow, { backgroundColor: palette.offerBg }]}
             >
               <Icon
                 name="ticket"
@@ -1017,16 +1015,24 @@ export function RadiusRuler({
     haptic.select()
     onChange(km)
   }
-  // Tocar ou arrastar: a parada mais perto do dedo.
+  // Tocar ou arrastar: a parada mais perto do dedo. Só cruza para o JS (e
+  // vibra) quando a parada muda, não a cada quadro do arraste.
+  const lastStop = useSharedValue(-1)
   const choose = (x: number) => {
     'worklet'
     if (!step) return
-    scheduleOnRN(pick, Math.min(last, Math.max(0, Math.round(x / step))))
+    const index = Math.min(last, Math.max(0, Math.round(x / step)))
+    if (index === lastStop.get()) return
+    lastStop.set(index)
+    scheduleOnRN(pick, index)
   }
   const pan = Gesture.Pan()
     .minDistance(0)
     .onBegin((e) => choose(e.x))
     .onUpdate((e) => choose(e.x))
+    .onFinalize(() => {
+      lastStop.set(-1)
+    })
   return (
     // Um card da folha, como os dos bares.
     <View
@@ -1833,7 +1839,7 @@ const styles = StyleSheet.create({
     lineHeight: 27,
     marginVertical: -5
   },
-  factLabel: { fontFamily: MONO, fontSize: 10.5, letterSpacing: 0.3 },
+  factLabel: { fontFamily: MONO, fontSize: 11, letterSpacing: 0.2 },
   pile: { flexDirection: 'row', alignItems: 'center' },
   pileFace: {
     width: 22,
