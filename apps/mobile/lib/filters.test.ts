@@ -4,9 +4,11 @@ import {
   activeCount,
   applyShortcut,
   BAR_ITEMS,
+  changeSummary,
   dayKey,
   defaultShortcuts,
   FILTER_GROUPS,
+  filterChanges,
   MAX_SHORTCUTS,
   NO_FILTERS,
   SEARCH_LIMIT,
@@ -170,5 +172,38 @@ describe('basquete em NBA e NBB (dono, 10/11/2026)', () => {
       label: 'NBA',
       icon: 'basquete'
     })
+  })
+})
+
+describe('mudanças da folha de filtros (TestFlight 14, 5A)', () => {
+  test('nada mexido: sem resumo', () => {
+    const c = filterChanges(NO_FILTERS, NO_FILTERS, 3, ['a'], ['a'])
+    expect(changeSummary(c, NO_FILTERS, NO_FILTERS, 3)).toBeNull()
+  })
+  test('3 km nulo (perfil) e 3 km escolhido não é mudança', () => {
+    const c = filterChanges(NO_FILTERS, { ...NO_FILTERS, radius: 3 }, 3)
+    expect(c.radius).toBe(false)
+  })
+  test('distância com os números; o resto pelo nome; características de volta somem', () => {
+    const before = { ...NO_FILTERS, amenities: [1] }
+    const after = {
+      ...NO_FILTERS,
+      radius: 10,
+      sportId: 's1',
+      amenities: [1, 2]
+    }
+    const c = filterChanges(before, after, 3)
+    expect(c.amenities).toEqual([2])
+    expect(changeSummary(c, before, after, 3)).toBe(
+      '3 mudanças · distância 3 → 10 km, esporte, no bar'
+    )
+    const back = filterChanges(before, { ...before, amenities: [1] }, 3)
+    expect(back.amenities).toEqual([])
+  })
+  test('atalhos reordenados contam', () => {
+    const c = filterChanges(NO_FILTERS, NO_FILTERS, 3, ['a', 'b'], ['b', 'a'])
+    expect(changeSummary(c, NO_FILTERS, NO_FILTERS, 3)).toBe(
+      '1 mudança · atalhos'
+    )
   })
 })
