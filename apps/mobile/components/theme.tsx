@@ -49,7 +49,13 @@ export const PALETTE = {
     warnLine: '#e8c547',
     warnFg: '#3d3000',
     warnSub: '#5f4b00',
-    warnIcon: '#a87600'
+    warnIcon: '#a87600',
+    /** Selos do card do bar (tinta inclinada) e a faixa da oferta. */
+    liveTagBg: 'rgba(243,66,29,0.12)',
+    liveTagFg: '#C9300F',
+    eliteTagBg: 'rgba(200,245,42,0.5)',
+    eliteTagFg: INK,
+    offerBg: 'rgba(200,245,42,0.28)'
   },
   dark: {
     dark: true,
@@ -78,7 +84,12 @@ export const PALETTE = {
     warnLine: '#6b5a1c',
     warnFg: '#fbe7a1',
     warnSub: '#d9c88a',
-    warnIcon: '#f5c84b'
+    warnIcon: '#f5c84b',
+    liveTagBg: 'rgba(243,66,29,0.2)',
+    liveTagFg: '#FF6A4A',
+    eliteTagBg: 'rgba(212,245,60,0.15)',
+    eliteTagFg: ACID,
+    offerBg: 'rgba(212,245,60,0.1)'
   }
 }
 export type Palette = (typeof PALETTE)['light'] | (typeof PALETTE)['dark']
