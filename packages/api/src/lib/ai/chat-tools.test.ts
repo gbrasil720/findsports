@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { toChatBar } from './chat-tools'
+import { toChatBar, unaskedScreenTerms } from './chat-tools'
 
 const now = new Date('2026-10-24T12:00:00Z')
 const barWith = (game: {
@@ -72,4 +72,21 @@ test('o card do chat leva o esporte do jogo', () => {
     now
   )
   expect(card.game?.sportSlug).toBe('formula-1')
+})
+
+test('telão e som que ninguém escreveu saem da busca do Jules', () => {
+  // TestFlight 14: "Queria assistir uma luta" virou filtro de som e telão.
+  expect(
+    unaskedScreenTerms(
+      ['som_do_jogo', 'telao', 'pix'],
+      'Queria assistir uma luta, tem algo ai?? Procura em outros dias pfv'
+    )
+  ).toEqual(['som_do_jogo', 'telao'])
+  expect(
+    unaskedScreenTerms(['som_do_jogo', 'telao'], 'Bar com telão e com som?')
+  ).toEqual([])
+  // Palavra inteira: "somente" não pede som.
+  expect(unaskedScreenTerms(['som_do_jogo'], 'somente hoje')).toEqual([
+    'som_do_jogo'
+  ])
 })
