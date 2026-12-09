@@ -1,5 +1,5 @@
 import { eventTotal, eventWords } from '@findsports_oficial/db/event-noun'
-import { useEffect, useRef, useState } from 'react'
+import { type ReactNode, useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Gesture, GestureDetector } from 'react-native-gesture-handler'
 import Animated, {
@@ -8,7 +8,7 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
+import Svg, { Circle, Defs, G, Path, Pattern, Rect } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import { AiIcon } from '@/components/ai/icons'
 import { MascotStill } from '@/components/ai/mascot'
@@ -31,7 +31,8 @@ import {
   type BoardBar,
   distance,
   type QuietBar,
-  type RowGame
+  type RowGame,
+  walkLabel
 } from '@/lib/explore-board'
 
 /*
@@ -393,26 +394,6 @@ export function SheetChip({
 }
 
 /** Telão e som, os do jogo neste bar, em mono. */
-function Screens({ bar, color }: { bar: BoardBar; color: string }) {
-  if (!bar.onBigScreen && !bar.withSound) return null
-  return (
-    <View style={styles.screens}>
-      {bar.onBigScreen ? (
-        <View style={styles.screen}>
-          <Icon name="tv" size={14} color={color} />
-          <Text style={[styles.mono11, { color }]}>Telão</Text>
-        </View>
-      ) : null}
-      {bar.withSound ? (
-        <View style={styles.screen}>
-          <Icon name="sound" size={14} color={color} />
-          <Text style={[styles.mono11, { color }]}>Som</Text>
-        </View>
-      ) : null}
-    </View>
-  )
-}
-
 /** O coração do cartão: estala de 0,9 para 1 ao trocar. */
 function Heart({ on, onPress }: { on: boolean; onPress: () => void }) {
   const palette = usePalette()
@@ -468,9 +449,278 @@ function GoingCount({ count, color }: { count: number; color: string }) {
   )
 }
 
+// Os selos do card (TestFlight 14): desenhos no jeito da coroa do plano,
+// cor com contorno de tinta, sombra dura deslocada e um brilho de papel.
+const SELO_INK = '#121210'
+const SELO_PAPER = '#F2F0E7'
+const CROWN =
+  'M24 78L88 127L128 26L170 124L236 66L207 169L207 213Q127 242 47 218L47 175Z'
+const WAVES =
+  'M76 76a74 74 0 0 0 0 104M180 76a74 74 0 0 1 0 104M44 44a120 120 0 0 0 0 168M212 44a120 120 0 0 1 0 168'
+
+/** A coroa oficial do Elite (`apps/web/public/coroa.svg`), inteira. */
+function CrownMark({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 256 256">
+      <Path
+        d={CROWN}
+        transform="translate(1 6)"
+        fill={SELO_INK}
+        stroke={SELO_INK}
+        strokeWidth={10}
+        strokeLinejoin="round"
+      />
+      <Path
+        d={CROWN}
+        fill="#C8F52A"
+        stroke={SELO_INK}
+        strokeWidth={8}
+        strokeLinejoin="round"
+      />
+      <Path
+        d="M47 175Q125 148 207 169M47 200Q125 174 207 192"
+        fill="none"
+        stroke={SELO_INK}
+        strokeWidth={7}
+        strokeLinecap="round"
+      />
+      <Path fill={SELO_PAPER} d="M128 47L117 108L98 128Z" />
+      <Path fill={SELO_PAPER} d="M37 95L70 128L61 151Z" />
+      <Path fill={SELO_PAPER} d="M219 89L207 121L188 126Z" />
+      <Path fill={SELO_PAPER} d="M59 179Q106 164 155 169Q105 171 60 189Z" />
+      <Path
+        d="M64 215Q129 232 194 211"
+        fill="none"
+        stroke={SELO_INK}
+        strokeWidth={6}
+        strokeLinecap="round"
+      />
+    </Svg>
+  )
+}
+
+/** O sinal no ar do ao vivo: o ponto e as ondas, parados. */
+function SignalMark({ size }: { size: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 256 256">
+      <G transform="translate(1 6)">
+        <Circle cx={128} cy={128} r={30} fill={SELO_INK} />
+        <Path
+          d={WAVES}
+          fill="none"
+          stroke={SELO_INK}
+          strokeWidth={28}
+          strokeLinecap="round"
+        />
+      </G>
+      <Path
+        d={WAVES}
+        fill="none"
+        stroke={SELO_INK}
+        strokeWidth={28}
+        strokeLinecap="round"
+      />
+      <Path
+        d={WAVES}
+        fill="none"
+        stroke={LIVE_SELO}
+        strokeWidth={16}
+        strokeLinecap="round"
+      />
+      <Circle
+        cx={128}
+        cy={128}
+        r={30}
+        fill={LIVE_SELO}
+        stroke={SELO_INK}
+        strokeWidth={8}
+      />
+      <Path fill={SELO_PAPER} d="M114 110Q122 102 134 104Q120 108 116 122Z" />
+    </Svg>
+  )
+}
+const LIVE_SELO = '#F3421D'
+
+/** Andando, no jeito dos ícones do app: uma parte apagada, outra cheia. */
+function WalkMark({ color }: { color: string }) {
+  return (
+    <Svg width={14} height={14} viewBox="0 0 24 24">
+      <Path
+        d="M9.5 21l1.8-6.2 2.7 2.4V21"
+        fill="none"
+        stroke={color}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        opacity={0.45}
+      />
+      <Path
+        d="M8 11.5l2.2-3.6h3.6l2.2 3.6 2.5.9M11.3 14.8l-.9-6.9M10.2 7.9l-2.9 2.6"
+        fill="none"
+        stroke={color}
+        strokeWidth={2.2}
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <Circle cx={13.2} cy={4.2} r={2.2} fill={color} />
+    </Svg>
+  )
+}
+
 /**
- * O cartão compacto do bar (tela 3): foto, Elite ou ao vivo, nome, bairro e
- * distância, telão ou som, o coração e "34 vão" em mono à direita.
+ * Uma tarja inclinada, como a da TV no jogo: fundo fraco da cor e a palavra
+ * na cor, em Anton. O conteúdo volta a ficar reto dentro dela.
+ */
+function Tarja({
+  bg,
+  color,
+  icon,
+  label
+}: {
+  bg: string
+  color: string
+  icon: ReactNode
+  label: string
+}) {
+  return (
+    <View style={[styles.tarja, { backgroundColor: bg }]}>
+      <View style={styles.tarjaInside}>
+        {icon}
+        <Text style={[styles.tarjaText, { color }]} maxFontSizeMultiplier={1.2}>
+          {label}
+        </Text>
+      </View>
+    </View>
+  )
+}
+
+/** Os selos do card: ao vivo e Elite, numa barra inclinada só. */
+function Selos({ live, elite }: { live: boolean; elite: boolean }) {
+  const palette = usePalette()
+  if (!live && !elite) return null
+  return (
+    <View style={styles.selos}>
+      {live ? (
+        <Tarja
+          bg={palette.dark ? 'rgba(243,66,29,0.2)' : 'rgba(243,66,29,0.12)'}
+          color={palette.dark ? '#FF6A4A' : '#C9300F'}
+          icon={<SignalMark size={15} />}
+          label="AO VIVO"
+        />
+      ) : null}
+      {elite ? (
+        <Tarja
+          bg={palette.dark ? 'rgba(212,245,60,0.15)' : 'rgba(200,245,42,0.5)'}
+          color={palette.dark ? ACID : INK}
+          icon={<CrownMark size={15} />}
+          label="ELITE"
+        />
+      ) : null}
+    </View>
+  )
+}
+
+/** Quem vai: as iniciais uma sobre a outra, a primeira na frente, e o resto. */
+function GoingPile({ count, initials }: { count: number; initials: string[] }) {
+  const palette = usePalette()
+  const rest = count - initials.length
+  return (
+    <View style={styles.pile}>
+      {initials.map((letter, index) => {
+        const [bg, fg] = PILE_COLORS[index % PILE_COLORS.length]
+        return (
+          <View
+            // biome-ignore lint/suspicious/noArrayIndexKey: posição fixa
+            key={index}
+            style={[
+              styles.pileFace,
+              {
+                zIndex: 9 - index,
+                marginLeft: index ? -6 : 0,
+                backgroundColor: bg === 'ink' ? palette.ink : bg,
+                borderColor: palette.card
+              }
+            ]}
+          >
+            <Text
+              style={[
+                text(9, 'Bold', 1.2),
+                { color: fg === 'card' ? palette.card : fg }
+              ]}
+              maxFontSizeMultiplier={1}
+            >
+              {letter}
+            </Text>
+          </View>
+        )
+      })}
+      {rest > 0 ? (
+        <View
+          style={[
+            styles.pileRest,
+            {
+              marginLeft: initials.length ? -8 : 0,
+              paddingLeft: initials.length ? 12 : 7,
+              backgroundColor: palette.mark,
+              borderColor: palette.card
+            }
+          ]}
+        >
+          <Text
+            style={[styles.mono10, { color: palette.ink }]}
+            maxFontSizeMultiplier={1}
+          >
+            +{rest.toLocaleString('pt-BR')}
+          </Text>
+        </View>
+      ) : null}
+    </View>
+  )
+}
+const PILE_COLORS = [
+  [ACID, INK],
+  ['ink', 'card'],
+  [LIVE, PAPER]
+] as const
+
+/** Uma coluna do rodapé do card: o número em Anton e a legenda em mono. */
+function Fact({
+  first,
+  top,
+  label
+}: {
+  first: boolean
+  top: ReactNode
+  label: string
+}) {
+  const palette = usePalette()
+  return (
+    <View
+      style={[
+        styles.fact,
+        !first && {
+          borderLeftWidth: 1,
+          borderColor: palette.line,
+          paddingLeft: 10
+        }
+      ]}
+    >
+      {top}
+      <Text
+        numberOfLines={1}
+        style={[styles.factLabel, { color: palette.muted }]}
+      >
+        {label}
+      </Text>
+    </View>
+  )
+}
+
+/**
+ * O cartão do bar (TestFlight 14, Ficha): foto, os selos ao vivo e Elite,
+ * nome, bairro e o caminho a pé; embaixo, quem vai, a nota e até que horas
+ * fica aberto, e a oferta da casa numa linha. O que o servidor não manda
+ * (nota abaixo do piso, sem horário, fora do Elite) some.
  */
 export function BoardCard({
   bar,
@@ -490,75 +740,155 @@ export function BoardCard({
 }) {
   const palette = usePalette()
   const press = usePressScale(0.985)
+  const way = walkLabel(bar.distanceKm)
+  const stars = bar.rating?.stars ?? null
+  const facts = [
+    bar.going
+      ? {
+          key: 'going',
+          top: (
+            <View style={styles.factRow}>
+              <GoingPile
+                count={bar.going.count}
+                initials={bar.going.initials}
+              />
+              {bar.going.initials.length ? null : (
+                <Text style={[styles.factNumber, { color: palette.ink }]}>
+                  {bar.going.count.toLocaleString('pt-BR')}
+                </Text>
+              )}
+            </View>
+          ),
+          label: `${bar.going.count.toLocaleString('pt-BR')} ${bar.going.count === 1 ? 'VAI' : 'VÃO'}`
+        }
+      : null,
+    bar.rating && stars !== null
+      ? {
+          key: 'rating',
+          top: (
+            <Text style={[styles.factNumber, { color: palette.ink }]}>
+              {stars.toFixed(1).replace('.', ',')}{' '}
+              <Text style={{ color: palette.dark ? ACID : INK }}>★</Text>
+            </Text>
+          ),
+          label: `${bar.rating.total} ${bar.rating.total === 1 ? 'AVALIAÇÃO' : 'AVALIAÇÕES'}`
+        }
+      : null,
+    bar.closes
+      ? {
+          key: 'closes',
+          top: (
+            <Text style={[styles.factNumber, { color: palette.ink }]}>
+              {bar.closes}
+            </Text>
+          ),
+          label: 'ABERTO ATÉ'
+        }
+      : null
+  ].filter((fact) => fact !== null)
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${bar.name}, ${bar.neighborhood}, ${distance(bar.distanceKm)}`}
+      accessibilityLabel={[
+        bar.name,
+        live ? 'ao vivo' : null,
+        bar.elite ? 'Elite' : null,
+        bar.neighborhood,
+        way.label
+      ]
+        .filter(Boolean)
+        .join(', ')}
       onPress={onPress}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
     >
       <Animated.View style={press.style}>
         <HardShadow color={palette.drop} offset={3} radius={20} />
-        <View style={[styles.card, { backgroundColor: palette.card }]}>
+        <View style={[styles.ficha, { backgroundColor: palette.card }]}>
           {chosen ? <View pointerEvents="none" style={styles.chosen} /> : null}
-          <Photo uri={bar.photoUrl} name={bar.name} style={styles.photo} />
-          <View style={{ flex: 1, minWidth: 0 }}>
-            {live || bar.elite ? (
-              <View style={[styles.tags, { marginBottom: 6 }]}>
-                {live ? (
-                  <View
-                    style={[styles.boardTag, { backgroundColor: palette.live }]}
-                  >
-                    <View style={styles.boardTagDot} />
-                    <Text style={[styles.boardTagText, { color: INK }]}>
-                      AO VIVO
-                    </Text>
-                  </View>
-                ) : null}
-                {bar.elite ? (
-                  // `.tag.elite`: tinta e acid no claro, acid e tinta no escuro.
-                  <View
-                    style={[
-                      styles.boardTag,
-                      { backgroundColor: palette.dark ? ACID : INK }
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.boardTagText,
-                        { color: palette.dark ? INK : ACID }
-                      ]}
-                    >
-                      ELITE
-                    </Text>
-                  </View>
-                ) : null}
+          <View style={styles.fichaTop}>
+            <Photo
+              uri={bar.photoUrl}
+              name={bar.name}
+              style={styles.fichaPhoto}
+            />
+            <View style={{ flex: 1, minWidth: 0 }}>
+              <Selos live={live} elite={bar.elite} />
+              <Text
+                numberOfLines={2}
+                style={[text(17, 'Bold', 1.2), { color: palette.ink }]}
+              >
+                {bar.name}
+              </Text>
+              <View style={styles.way}>
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    text(13.5, 'Regular', 1.3),
+                    { color: palette.muted, flexShrink: 1 }
+                  ]}
+                >
+                  {bar.neighborhood} ·
+                </Text>
+                {way.walk ? <WalkMark color={palette.muted} /> : null}
+                <Text
+                  numberOfLines={1}
+                  style={[text(13.5, 'Regular', 1.3), { color: palette.muted }]}
+                >
+                  {way.label}
+                </Text>
               </View>
-            ) : null}
-            <Text
-              numberOfLines={2}
-              style={[text(17, 'Bold', 1.2), { color: palette.ink }]}
-            >
-              {bar.name}
-            </Text>
-            <Text
-              numberOfLines={1}
+            </View>
+            <Heart on={favorite} onPress={onFavorite} />
+          </View>
+          {facts.length ? (
+            <View style={[styles.facts, { borderColor: palette.line }]}>
+              {facts.map((fact, index) => (
+                <Fact
+                  key={fact.key}
+                  first={index === 0}
+                  top={fact.top}
+                  label={fact.label}
+                />
+              ))}
+            </View>
+          ) : null}
+          {bar.offer ? (
+            <View
               style={[
-                text(13.5, 'Regular', 1.3),
-                { color: palette.muted, marginTop: 3 }
+                styles.offerRow,
+                {
+                  backgroundColor: palette.dark
+                    ? 'rgba(212,245,60,0.1)'
+                    : 'rgba(200,245,42,0.28)'
+                }
               ]}
             >
-              {bar.neighborhood} · {distance(bar.distanceKm)}
-            </Text>
-            <Screens bar={bar} color={palette.muted} />
-          </View>
-          <View style={styles.cardSide}>
-            <Heart on={favorite} onPress={onFavorite} />
-            {bar.going ? (
-              <GoingCount count={bar.going.count} color={palette.ink} />
-            ) : null}
-          </View>
+              <Icon
+                name="ticket"
+                size={16}
+                color={palette.dark ? ACID : INK}
+                accent={palette.dark ? ACID : INK}
+              />
+              <Text
+                numberOfLines={1}
+                style={[
+                  text(13, 'Regular', 1.3),
+                  { color: palette.ink, flex: 1 }
+                ]}
+              >
+                <Text
+                  style={[
+                    text(13, 'Bold', 1.3),
+                    { color: palette.dark ? ACID : INK }
+                  ]}
+                >
+                  Oferta
+                </Text>{' '}
+                · {bar.offer}
+              </Text>
+            </View>
+          ) : null}
         </View>
       </Animated.View>
     </Pressable>
@@ -1436,6 +1766,66 @@ const styles = StyleSheet.create({
     alignItems: 'center'
   },
   photo: { width: 84, height: 84, borderRadius: 14 },
+  // A Ficha (TestFlight 14): topo com a foto, rodapé de fatos e a oferta.
+  ficha: { padding: 12, borderRadius: 20, gap: 10 },
+  fichaTop: { flexDirection: 'row', gap: 12, alignItems: 'flex-start' },
+  fichaPhoto: { width: 64, height: 64, borderRadius: 12 },
+  way: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
+  selos: {
+    flexDirection: 'row',
+    gap: 3,
+    marginBottom: 6,
+    marginLeft: 3,
+    transform: [{ skewX: '-14deg' }]
+  },
+  tarja: { height: 22, paddingHorizontal: 8, justifyContent: 'center' },
+  tarjaInside: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    transform: [{ skewX: '14deg' }]
+  },
+  tarjaText: { fontFamily: 'Anton', fontSize: 12.5, letterSpacing: 0.75 },
+  facts: {
+    flexDirection: 'row',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingTop: 9
+  },
+  fact: { flex: 1, minWidth: 0, gap: 3 },
+  factRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  factNumber: {
+    fontFamily: 'Anton',
+    fontSize: 18,
+    // Anton pede a altura natural (1,505 em), senão o iOS corta o topo.
+    lineHeight: 27,
+    marginVertical: -5
+  },
+  factLabel: { fontFamily: MONO, fontSize: 10.5, letterSpacing: 0.3 },
+  pile: { flexDirection: 'row', alignItems: 'center' },
+  pileFace: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
+  pileRest: {
+    height: 22,
+    borderRadius: 11,
+    borderWidth: 2,
+    paddingRight: 6,
+    justifyContent: 'center',
+    zIndex: 0
+  },
+  offerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    borderRadius: 10,
+    paddingHorizontal: 10,
+    paddingVertical: 7
+  },
   tags: { flexDirection: 'row', gap: 6 },
   // `.tag` do redesign: 24 de altura, mono 11 em caixa alta.
   boardTag: {
