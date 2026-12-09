@@ -1677,22 +1677,29 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                       />
                     </Animated.View>
                   ) : null}
-                  {listBody(
-                    // Bar tocado no mapa (20c): a folha troca para o card dele.
-                    chosen
-                      ? 'eventId' in chosen
-                        ? boardCard(chosen)
-                        : quietCard(chosen)
-                      : cards.map((card, i) =>
-                          i === 0 ? (
-                            card
-                          ) : (
-                            <Animated.View key={card.key} style={peek}>
-                              {card}
-                            </Animated.View>
+                  {/* A lista desliza quando a régua abre ou fecha, em vez de
+                      pular os 150 pt dela de uma vez. */}
+                  <Animated.View
+                    layout={reduced ? undefined : RESIZE}
+                    style={{ gap: 12 }}
+                  >
+                    {listBody(
+                      // Bar tocado no mapa (20c): a folha troca para o card dele.
+                      chosen
+                        ? 'eventId' in chosen
+                          ? boardCard(chosen)
+                          : quietCard(chosen)
+                        : cards.map((card, i) =>
+                            i === 0 ? (
+                              card
+                            ) : (
+                              <Animated.View key={card.key} style={peek}>
+                                {card}
+                              </Animated.View>
+                            )
                           )
-                        )
-                  )}
+                    )}
+                  </Animated.View>
                 </Animated.ScrollView>
               </GestureDetector>
             </GestureDetector>
@@ -1955,9 +1962,7 @@ const FEW_BARS = 5
  * segura: a faixa livre do mapa começa depois dele.
  */
 const HEAD = 132
-/** A fileira de chips sobre o mapa, no celular (TestFlight 14, 7B). */
-
-/** A régua de distância entra descendo do chip e sai apagando. */
+/** A régua de distância acende e apaga; a lista abaixo desliza (RESIZE). */
 const RULER_IN = FadeIn.duration(180)
 const RULER_OUT = FadeOut.duration(120)
 
