@@ -56,6 +56,7 @@ import {
   weekOffset
 } from '@/lib/my-games'
 import { trpc } from '@/lib/trpc'
+import { useUnmark } from '@/lib/unmark'
 
 /*
  * "Minha agenda" (3e do design): onde o torcedor marcou "Vou assistir aqui".
@@ -91,6 +92,7 @@ export default function MyGames() {
   const toRateList = past.filter((game) => toRate.has(game.eventId))
   const done = past.filter((game) => !toRate.has(game.eventId))
 
+  const unmark = useUnmark()
   const openCode = (game: MyGame) => router.push(`/codigo/${game.eventId}`)
   // Agenda do celular (WEB-406): o formulário de evento do próprio iOS, já
   // preenchido. Não pede permissão de calendário e a pessoa confirma lá.
@@ -204,6 +206,9 @@ export default function MyGames() {
                       onCode={() => openCode(first)}
                       onBar={() => openBar(first)}
                       onCalendar={() => addToCalendar(first)}
+                      onUnmark={
+                        first.validated ? undefined : () => unmark.ask(first)
+                      }
                     />
                     {first.code ? null : checkIn(first)}
                   </>
@@ -242,6 +247,11 @@ export default function MyGames() {
                     </Fragment>
                   )
                 })}
+                {upcoming.length < 3 ? (
+                  <NearThisWeek
+                    marked={new Set(games.map((game) => game.eventId))}
+                  />
+                ) : null}
               </>
             ) : (
               <>
@@ -461,13 +471,15 @@ function MiniTicket({
   now,
   onCode,
   onBar,
-  onCalendar
+  onCalendar,
+  onUnmark
 }: {
   game: MyGame
   now: number
   onCode: () => void
   onBar: () => void
   onCalendar: () => void
+  onUnmark?: () => void
 }) {
   const palette = usePalette()
   const day = dayShort(game.startsAt, now)
@@ -568,7 +580,74 @@ function MiniTicket({
           </Text>
         </Pressable>
       </View>
+      {onUnmark ? (
+        <Pressable
+          accessibilityRole="button"
+          hitSlop={8}
+          onPress={onUnmark}
+          style={styles.unmark}
+        >
+          <Text style={[text(13.5, 'SemiBold', 1.3), { color: '#aaa9a4' }]}>
+            Não vou mais
+          </Text>
+        </Pressable>
+      ) : null}
     </View>
+  )
+}
+
+/**
+ * Abaixo dos poucos jogos marcados: os outros jogos perto nesta semana, para
+ * a agenda não ficar com a tela vazia (TestFlight 16). Tocar abre a folha do
+ * "Vou assistir".
+ */
+function NearThisWeek({ marked }: { marked: Set<string> }) {
+  const router = useRouter()
+  const { bars } = useGamesNear()
+  const now = Date.now()
+  const week = bars
+    .filter((bar) => {
+      const game = bar.nextEvent
+      if (!game || marked.has(game.id)) return false
+      // Começado não se marca mais: só o que ainda vem.
+      const at = Date.parse(game.startsAt)
+      return at > now && at - now < 7 * 24 * 3600_000
+    })
+    .sort((a, b) =>
+      (a.nextEvent?.startsAt ?? '').localeCompare(b.nextEvent?.startsAt ?? '')
+    )
+    .slice(0, 4)
+  if (!week.length) return null
+  return (
+    <>
+      <GroupLabel>Outros jogos perto</GroupLabel>
+      <LineList>
+        {week.map((bar, index) => {
+          const game = bar.nextEvent as NonNullable<typeof bar.nextEvent>
+          return (
+            <GameLine
+              key={bar.id}
+              first={index === 0}
+              time={formatTime(game.startsAt)}
+              day={dayShort(game.startsAt, now)}
+              title={gameTitle(game)}
+              sub={
+                bar.goingCount
+                  ? `${bar.name} · ${bar.goingCount} vão`
+                  : bar.name
+              }
+              right={<LineState kind="rate" label="Vou" />}
+              onPress={() =>
+                router.push({
+                  pathname: '/vou/[barId]',
+                  params: { barId: bar.id, eventId: game.id }
+                } as Href)
+              }
+            />
+          )
+        })}
+      </LineList>
+    </>
   )
 }
 
@@ -710,6 +789,7 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 4 }
   },
+  unmark: { alignSelf: 'center', paddingTop: 2 },
   miniGhost: { borderWidth: 1.5, borderColor: 'rgba(241,238,230,.3)' },
   rank: {
     flexDirection: 'row',
