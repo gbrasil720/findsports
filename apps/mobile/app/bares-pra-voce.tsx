@@ -24,10 +24,10 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg'
-import { Card } from '@/components/card'
 import { JulesEmpty } from '@/components/empty-states'
 import { initials } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
+import { ActionLine, LineList } from '@/components/game-line'
 import { Glass } from '@/components/glass'
 import {
   EASE,
@@ -54,7 +54,6 @@ import { usePalette } from '@/components/theme'
 import {
   ACCENT,
   ACID,
-  BlockButton,
   GlassRound,
   Icon,
   INK,
@@ -1130,7 +1129,7 @@ function Row({
   sub,
   onPress
 }: {
-  icon: 'ticket' | 'fan' | 'bell' | 'tv' | 'calendar' | 'search' | 'bar'
+  icon: 'ticket' | 'fan' | 'bell'
   title: string
   sub: string
   onPress: () => void
@@ -1253,9 +1252,10 @@ function Short({
         />
       ) : null}
       {(extra.length && where) || tomorrow?.games ? (
-        <Card soft>
+        <LineList>
           {extra.length && where ? (
-            <Row
+            <ActionLine
+              first
               icon="tv"
               title={`Incluir ${listNames(extra.map((s) => sportWord(s.name)))}`}
               sub="Mais esportes, mais bares"
@@ -1270,7 +1270,8 @@ function Short({
             />
           ) : null}
           {tomorrow?.games ? (
-            <Row
+            <ActionLine
+              first={!(extra.length && where)}
               icon="calendar"
               title="Ver o que passa amanhã"
               sub={`${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} tem ${eventTotal(tomorrow.games, tomorrow.sports ?? [])} perto`}
@@ -1280,7 +1281,7 @@ function Short({
               }}
             />
           ) : null}
-        </Card>
+        </LineList>
       ) : null}
       <Text
         style={[
@@ -1336,7 +1337,7 @@ function Empty({
         {expansion.data?.bars ? ' Abrindo o raio, aparecem os mais perto.' : ''}
       </Text>
       {expansion.data?.bars && where ? (
-        <BlockButton
+        <PillButton
           leading="pin"
           label={
             refill.isPending
@@ -1351,20 +1352,21 @@ function Empty({
           }
         />
       ) : null}
-      <Card soft>
-        <Row
+      <LineList>
+        <ActionLine
+          first
           icon="search"
           title="Escolher outro bairro"
           sub="Para quando você vai sair de outro lugar"
           onPress={onPick}
         />
-        <Row
+        <ActionLine
           icon="bar"
           title="Indicar um bar daqui"
           sub="Mandamos o convite para ele entrar na Onside"
           onPress={invite}
         />
-      </Card>
+      </LineList>
     </ScrollView>
   )
 }
@@ -1539,7 +1541,7 @@ function Locate({
         enquanto o app está aberto.
       </Text>
       {picking ? null : (
-        <BlockButton
+        <PillButton
           label={busy ? 'Procurando…' : 'Usar minha localização'}
           leading="pin"
           onPress={useDevice}
