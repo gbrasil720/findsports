@@ -57,9 +57,6 @@ type ExploreState = {
   answer: ChatBar[] | null
   clearAnswer: () => void
   /** Onde a folha parou (distância do topo); `null` até a primeira vez. */
-  /** A régua de distância aberta sobre o mapa (6B): esconde o convite do passeio. */
-  ruler: boolean
-  setRuler: (open: boolean) => void
   resting: number | null
   setResting: (top: number) => void
   /**
@@ -150,7 +147,6 @@ export function ExploreStateProvider({ children }: { children: ReactNode }) {
     )
   }
   const [resting, setResting] = useState<number | null>(null)
-  const [ruler, setRuler] = useState(false)
   const [beside, setBeside] = useState<BesideBar | null>(null)
 
   // Só lê se a permissão já foi dada: quem pede é o toque em "Ver bares
@@ -198,8 +194,6 @@ export function ExploreStateProvider({ children }: { children: ReactNode }) {
         setFocus,
         answer,
         clearAnswer,
-        ruler,
-        setRuler,
         resting,
         setResting,
         beside,
