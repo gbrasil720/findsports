@@ -83,7 +83,11 @@ export function Cite({ n, ring }: { n: number; ring?: string }) {
           : null
       ]}
     >
-      <Text style={styles.citeText}>{n}</Text>
+      {/* A bolinha tem tamanho fixo: o número não cresce com a letra do
+          sistema, senão o topo dele some (TestFlight 16). */}
+      <Text maxFontSizeMultiplier={1} style={styles.citeText}>
+        {n}
+      </Text>
     </View>
   )
 }
