@@ -59,7 +59,7 @@ import {
   GameRow,
   GameTitle,
   ListEnd,
-  LiveGameCard,
+  LiveGroupHead,
   NoGamesBlock,
   QuietCard,
   QuietDivider,
@@ -420,12 +420,16 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     phone &&
     !!board.data &&
     (!few || (nearby.isFetched && !nearby.isPlaceholderData)) &&
-    (liveOnly ? liveGames.length : bars.length + quiet.length) === 0
+    bars.length + quiet.length === 0
   // A altura do vazio 4A (o raio, o texto e as saídas), medida na tela.
   const [emptyHeight, setEmptyHeight] = useState(0)
   // Sem conta, o convite para criar uma vem abaixo do vazio e entra no teto.
   const [nudgeHeight, setNudgeHeight] = useState(0)
   const showsEmpty = nothing && noGames
+  // A régua aberta fica no vazio também (build 16: arrastar até um raio sem
+  // bares não pode tirá-la da mão): a folha sobe a altura dela.
+  const [rulerHeight, setRulerHeight] = useState(0)
+  const rulerSpace = ruler && rulerHeight ? rulerHeight + 12 : 0
   // O título, a linha e os chips (~136 pt) e o vazio a 16 pt da barra de
   // abas (nas abas nativas, `insets.bottom` já é o topo da barra, mas só
   // depois da primeira medida: antes é o da borda).
@@ -434,7 +438,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     top -
     insets.bottom -
     152 -
-    (showsEmpty && emptyHeight ? emptyHeight + 20 + (fan ? 0 : nudgeHeight) : 0)
+    (showsEmpty && emptyHeight
+      ? emptyHeight + 20 + (fan ? 0 : nudgeHeight) + rulerSpace
+      : 0)
   // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
   // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13).
   const floor = showsEmpty && emptyHeight ? Math.max(0, emptyRest) : 0
@@ -860,7 +866,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     // `insets.bottom` muda quando as abas nativas assentam: a folha vai junto,
     // senão o "Mudar filtros" ficava atrás da barra (TestFlight 13). O
     // convite de conta mede depois do vazio e sobe a folha do mesmo jeito.
-  }, [nothing, emptyHeight, nudgeHeight, insets.bottom, focused])
+  }, [nothing, emptyHeight, nudgeHeight, rulerSpace, insets.bottom, focused])
 
   const place = district ?? cityData?.name ?? 'São Paulo'
   // O dia escolhido além dos quatro (a busca abre um jogo de sábado) entra
@@ -926,15 +932,23 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   )
   const cell = columns ? { width: columns } : styles.full
   const cards = liveOnly
-    ? liveGames.map((live) => (
-        <View key={live.key} style={styles.full}>
-          <LiveGameCard
-            game={live}
-            bars={barsOfGame(live, filters.amenities)}
-            onOpen={open}
-          />
-        </View>
-      ))
+    ? liveGames.flatMap((live) => {
+        const its = barsOfGame(live, filters.amenities)
+        if (!its.length) return []
+        return [
+          <View key={`ao-vivo:${live.key}`} style={styles.full}>
+            <LiveGroupHead
+              title={live.title}
+              started={formatTime(live.startsAt)}
+            />
+          </View>,
+          ...its.map((bar) => (
+            <View key={bar.eventId} style={cell}>
+              {boardCard(bar)}
+            </View>
+          ))
+        ]
+      })
     : [
         ...bars.map((bar) => (
           <View key={bar.eventId} style={cell}>
@@ -1194,7 +1208,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           onFilters={() => router.push('/filtros')}
           onLayout={setEmptyHeight}
         />
-      ) : (liveOnly ? liveGames.length : bars.length + quiet.length) === 0 ? (
+      ) : bars.length + quiet.length === 0 ? (
         <Text style={[text(14), styles.note, { color: palette.muted }]}>
           {empty}
         </Text>
@@ -1225,10 +1239,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           sport={game?.sport.slug}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
         />
-      ) : board.data &&
-        !liveOnly &&
-        !board.isError &&
-        bars.length + quiet.length > 1 ? (
+      ) : board.data && !board.isError && bars.length + quiet.length > 0 ? (
         <ListEnd
           count={bars.length + quiet.length}
           km={radiusKm}
@@ -1677,8 +1688,14 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                   )}
                   {/* A régua do chip de distância abre aqui, na folha, sem
                       cobrir o mapa (TestFlight 14, 6B). */}
-                  {ruler && !chosen && !showsEmpty ? (
-                    <Animated.View entering={RULER_IN} exiting={RULER_OUT}>
+                  {ruler && !chosen ? (
+                    <Animated.View
+                      entering={RULER_IN}
+                      exiting={RULER_OUT}
+                      onLayout={(e) =>
+                        setRulerHeight(Math.ceil(e.nativeEvent.layout.height))
+                      }
+                    >
                       <RadiusRuler
                         radii={radii}
                         counts={rulerCounts}
