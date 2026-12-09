@@ -26,8 +26,8 @@ import type { AiPalette } from './theme'
 /*
  * Cabeçalho da busca com IA (rodada 5, `.iah`): o ícone num ladrilho de
  * tinta, "Busca com IA" e o status em mono com o ponto (oliva no claro, acid
- * no escuro; pulsando enquanto pensa). "+" começa outra conversa, "×" fecha
- * a folha. Os botões são sólidos: vidro só no que é do sistema.
+ * no escuro; pulsando enquanto pensa). "+" começa outra conversa, o relógio
+ * abre as anteriores, "×" fecha a folha. Os botões são sólidos: vidro só no que é do sistema.
  */
 export function AiHeader({
   status,
@@ -47,10 +47,8 @@ export function AiHeader({
   quiet?: boolean
   palette: AiPalette
   onNew?: () => void
-  /**
-   * Conversas anteriores (TestFlight 13, opção A): o relógio no lugar do
-   * "+", que vai para dentro da folha de conversas.
-   */
+  /** Nova conversa: só com uma conversa na tela (TestFlight 14, 0A). */
+  /** Conversas anteriores (TestFlight 13, opção A). */
   onHistory?: () => void
   onClose: () => void
 }) {
@@ -67,6 +65,8 @@ export function AiHeader({
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
           numberOfLines={1}
+          adjustsFontSizeToFit
+          minimumFontScale={0.85}
           style={[text(17, 'Bold', 1.3), { color: palette.ink }]}
         >
           Jules, a IA da Onside
@@ -105,35 +105,38 @@ export function AiHeader({
           </View>
         )}
       </View>
-      {onHistory ? (
-        <RoundButton
-          icon="history"
-          label="Conversas"
-          palette={palette}
-          onPress={onHistory}
-        />
-      ) : onNew ? (
+      {/* Botões a 8 um do outro e 38 de lado (TestFlight 14, 0A): com o
+          "+" e o relógio juntos, o título ainda respira. */}
+      <View style={styles.buttons}>
+        {onNew ? (
+          <RoundButton
+            icon="plus"
+            label="Nova conversa"
+            palette={palette}
+            size={38}
+            onPress={onNew}
+          />
+        ) : null}
+        {onHistory ? (
+          <RoundButton
+            icon="history"
+            label="Conversas"
+            palette={palette}
+            size={38}
+            onPress={onHistory}
+          />
+        ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Nova conversa"
+          accessibilityLabel="Fechar"
           hitSlop={6}
-          onPress={onNew}
+          onPress={onClose}
         >
-          <Round palette={palette}>
-            <AiIcon name="plus" size={20} color={palette.ink} />
+          <Round palette={palette} size={38}>
+            <Icon name="close" size={19} color={palette.ink} />
           </Round>
         </Pressable>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Fechar"
-        hitSlop={6}
-        onPress={onClose}
-      >
-        <Round palette={palette}>
-          <Icon name="close" size={20} color={palette.ink} />
-        </Round>
-      </Pressable>
+      </View>
     </View>
   )
 }
@@ -300,6 +303,7 @@ export function Round({
 
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  buttons: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   // A taça é acid: no claro, precisa do ladrilho de tinta para aparecer.
   barFace: {
     width: 30,
