@@ -17,7 +17,12 @@ import { pubsRouter } from '../../routers/pubs'
 import { AMENITIES, MAX_AMENITY_FILTER } from '../amenities'
 import { friendIdsOf } from '../friends'
 import type { ChatBar, ChatEvent, Emit, FilterChip, Proposal } from './events'
-import { type Tastes, tasteOnlyFilters, tasteScore } from './tastes'
+import {
+  AMENITY_WORDS,
+  type Tastes,
+  tasteOnlyFilters,
+  tasteScore
+} from './tastes'
 
 /**
  * As ferramentas de leitura do chat (WEB-400). Cada uma é um procedimento do
@@ -115,6 +120,23 @@ function amenityTerm(text: string): AmenityTerm | undefined {
 const amenityTerms = (v: unknown): AmenityTerm[] => [
   ...new Set(strs(v).flatMap((t) => amenityTerm(t) ?? []))
 ]
+
+/**
+ * Telão e som que ninguém escreveu na conversa saem da busca: o modelo os
+ * põe sozinho para "assistir uma luta" e esconde o bar que não marcou nenhum
+ * dos dois (TestFlight 14: Jules sem luta em 10 km, o Explorar com uma a 6).
+ */
+export function unaskedScreenTerms(
+  terms: readonly AmenityTerm[],
+  asked: string
+) {
+  // Palavra inteira: "somente" não pede som.
+  const words = new Set(fold(asked).split(/[^a-z0-9]+/))
+  return terms.filter((t) => {
+    const asks = AMENITY_WORDS[AMENITY_TERMS[t][0]]
+    return !!asks && !asks.some((w) => words.has(w))
+  })
+}
 
 /**
  * A busca aceita até `MAX_AMENITY_FILTER` características. Pedido com mais não
@@ -579,9 +601,21 @@ export function requestTags(name: string, args: Args, now: Date): string[] {
 async function searchBars(
   ctx: ToolContext,
   state: ToolState,
-  args: Args,
+  modelArgs: Args,
   report: ToolReport
 ) {
+  const unasked = unaskedScreenTerms(
+    amenityTerms(modelArgs.caracteristicas),
+    ctx.asked ?? ctx.message
+  )
+  const args = unasked.length
+    ? {
+        ...modelArgs,
+        caracteristicas: amenityTerms(modelArgs.caracteristicas).filter(
+          (t) => !unasked.includes(t)
+        )
+      }
+    : modelArgs
   // Cidade que o torcedor não escreveu é palpite do modelo ("Brasília" do
   // fuso, "Pinheiros" do bairro): a busca fica onde ele está.
   const askedCity = str(args.cidade)
@@ -805,6 +839,13 @@ async function searchBars(
     ]
   }
   return data({
+    ...(unasked.length
+      ? {
+          sem_filtro_nao_pedido: unasked.map((t) => AMENITY_TERMS[t][1]),
+          aviso_filtro:
+            'O torcedor não pediu essas características: a busca saiu sem elas. Não diga que os bares têm isso.'
+        }
+      : {}),
     ...(droppedTastes.length
       ? {
           sem_filtro_dos_gostos: droppedTastes,
