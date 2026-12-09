@@ -110,8 +110,7 @@ export default function FanTabs() {
   })
   // "Bares pra você · N novos" (2c): a rodada de hoje, criada aqui mesmo se
   // ainda não existe e o aparelho sabe onde está.
-  const { device, beside, localCity, filters, ruler, resting } =
-    useExploreState()
+  const { device, beside, localCity, filters, resting } = useExploreState()
   const suggestions = useQuery({
     ...trpc.recommendations.today.queryOptions({ where: device }),
     enabled: fan && menuOpen,
@@ -507,7 +506,6 @@ export default function FanTabs() {
       {pathname === '/explore' &&
       !touring &&
       !menuOpen &&
-      !ruler &&
       resting !== 0 &&
       layout.kind === 'phone' ? (
         <TourInvite top={insets.top + 196} onOpen={() => setTouring(true)} />

@@ -203,7 +203,6 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // perfil ou São Paulo. Localização, filtros e folha vêm do estado que as
   // abas dividem (a aba "Você" mostra este mesmo Explorar sob o menu).
   const state = useExploreState()
-  const { ruler, setRuler } = state
   const shotSource = useShotSource('explore', capture)
   const { device, district, liveOnly, filters } = state
   // Sem conta: sem cidade do perfil nem preferências (o app abre aberto).
@@ -306,6 +305,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // A régua de distância do chip (TestFlight 14, 6B): as paradas da folha
   // de filtros, cada uma com quantos bares passam o jogo, contados da régua
   // do maior raio.
+  const [ruler, setRuler] = useState(false)
   const profileKm = session.data?.user.searchRadiusKm ?? 3
   const radii = [...new Set([...RADII, profileKm, radiusKm])].sort(
     (a, b) => a - b
@@ -389,9 +389,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // card, para sobrar mapa, 20d) e baixa (só o título). A alta para 20 pt
   // abaixo da fileira de jogos (`.sheet` alta do redesign, top 250): o dia e
   // os jogos continuam à mão.
-  // No celular os chips ficam sobre o mapa, sob os jogos (TestFlight 14,
-  // 7B): a folha alta para abaixo deles.
-  const top = insets.top + HEAD + 20 + (phone ? CHIPS_ROW : 0)
+  const top = insets.top + HEAD + 20
   const [selected, setSelected] = useState<string | null>(null)
   // Em pé, onde acaba a busca por cima do mapa (a faixa livre começa ali).
   const [headBottom, setHeadBottom] = useState(220)
@@ -440,11 +438,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
   // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13).
   const floor = showsEmpty && emptyHeight ? Math.max(0, emptyRest) : 0
-  // No meio, a borda da folha fica a 340 pt do pé da tela (20a, 20b; 296
-  // antes): sobra o topo do bar seguinte, apagado, acima das abas (7B).
+  // No meio, a borda da folha fica a 372 pt do pé da tela (20a, 20b; 296
+  // antes): título, chips e o primeiro bar inteiro acima das abas (7B).
   const snaps = [
     floor,
-    Math.max(floor, height - top - 340),
+    Math.max(floor, height - top - 372),
     height - top - 150 - tabSpace
   ]
   const resting = state.resting ?? snaps[1]
@@ -479,7 +477,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const padding =
     phone || cover
       ? {
-          top: insets.top + HEAD + CHIPS_ROW,
+          top: insets.top + HEAD,
           bottom: height - (top + snaps[1])
         }
       : table
@@ -1102,7 +1100,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         // Abre os filtros (o desenho não tem o botão próprio).
         label={`Até ${radiusKm.toLocaleString('pt-BR')} km`}
         on
-        // No celular, a régua sobre o mapa; no resto, a folha de filtros.
+        // No celular, a régua na folha; no resto, a folha de filtros.
         onPress={() => (phone ? setRuler(!ruler) : router.push('/filtros'))}
       />
       {/* Sem a localização, a busca parte da cidade: "Trocar cidade". */}
@@ -1540,8 +1538,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
             style={[
               styles.fade,
               {
-                height:
-                  insets.top + (row.length ? HEAD + 14 + CHIPS_ROW : 130 + 40)
+                height: insets.top + (row.length ? HEAD + 14 : 130)
               }
             ]}
           />
@@ -1564,61 +1561,6 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           >
             {gameStrip}
           </View>
-          <View
-            ref={tourFilters}
-            collapsable={false}
-            style={[
-              styles.chips,
-              {
-                top: insets.top + (row.length ? HEAD + 4 : 68),
-                right: navInsets.right
-              }
-            ]}
-          >
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.sheetChips}
-            >
-              {chipItems}
-            </ScrollView>
-          </View>
-          {ruler ? (
-            <>
-              {/* Tocar fora fecha a régua; o raio já valeu no toque. */}
-              <Pressable
-                accessibilityLabel="Fechar a distância"
-                onPress={() => setRuler(false)}
-                style={[
-                  StyleSheet.absoluteFill,
-                  { top: insets.top + (row.length ? HEAD + 4 : 68) + 44 }
-                ]}
-              />
-              <Animated.View
-                entering={RULER_IN}
-                exiting={RULER_OUT}
-                style={[
-                  styles.rulerSpot,
-                  {
-                    top: insets.top + (row.length ? HEAD + 4 : 68) + 48,
-                    right: 16 + navInsets.right
-                  }
-                ]}
-              >
-                <RadiusRuler
-                  radii={radii}
-                  counts={rulerCounts}
-                  value={radiusKm}
-                  onChange={(km) =>
-                    state.setFilters({
-                      ...filters,
-                      radius: km === profileKm ? null : km
-                    })
-                  }
-                />
-              </Animated.View>
-            </>
-          ) : null}
 
           <Animated.View
             ref={tourSheet}
@@ -1698,11 +1640,43 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                     // último card sobe acima da barra, e no meio também acima
                     // do que a folha tem fora da tela. Aberta, nada sobra depois
                     // do fim da lista (TestFlight 14).
-                    paddingBottom: tabSpace + 24 + resting,
+                    paddingBottom:
+                      (layout.nav === 'tabs' ? insets.bottom : tabSpace) +
+                      16 +
+                      resting,
                     gap: 12
                   }}
                   showsVerticalScrollIndicator={false}
                 >
+                  {chosen ? null : (
+                    <View ref={tourFilters} collapsable={false}>
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                        style={{ marginHorizontal: -16, flexGrow: 0 }}
+                        contentContainerStyle={styles.sheetChips}
+                      >
+                        {chipItems}
+                      </ScrollView>
+                    </View>
+                  )}
+                  {/* A régua do chip de distância abre aqui, na folha, sem
+                      cobrir o mapa (TestFlight 14, 6B). */}
+                  {ruler && !chosen ? (
+                    <Animated.View entering={RULER_IN} exiting={RULER_OUT}>
+                      <RadiusRuler
+                        radii={radii}
+                        counts={rulerCounts}
+                        value={radiusKm}
+                        onChange={(km) =>
+                          state.setFilters({
+                            ...filters,
+                            radius: km === profileKm ? null : km
+                          })
+                        }
+                      />
+                    </Animated.View>
+                  ) : null}
                   {listBody(
                     // Bar tocado no mapa (20c): a folha troca para o card dele.
                     chosen
@@ -1982,7 +1956,6 @@ const FEW_BARS = 5
  */
 const HEAD = 132
 /** A fileira de chips sobre o mapa, no celular (TestFlight 14, 7B). */
-const CHIPS_ROW = 44
 
 /** A régua de distância entra descendo do chip e sai apagando. */
 const RULER_IN = FadeIn.duration(180)
@@ -2364,7 +2337,6 @@ const styles = StyleSheet.create({
     marginVertical: -10
   },
   chips: { position: 'absolute', left: 0, right: 0, flexGrow: 0 },
-  rulerSpot: { position: 'absolute', left: 16 },
   sheet: {
     position: 'absolute',
     left: 0,

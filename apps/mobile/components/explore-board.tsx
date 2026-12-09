@@ -673,8 +673,7 @@ export function RadiusRuler({
     .onBegin((e) => choose(e.x))
     .onUpdate((e) => choose(e.x))
   return (
-    // Cartão cheio, não vidro: sobre o mapa o vidro sumia e ficavam só os
-    // rótulos soltos.
+    // Um card da folha, como os dos bares.
     <View
       style={[
         styles.ruler,
@@ -1490,12 +1489,7 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
     paddingTop: 12,
     paddingBottom: 14,
-    paddingHorizontal: 34,
-    shadowColor: '#000',
-    shadowOpacity: 0.18,
-    shadowRadius: 18,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 8
+    paddingHorizontal: 34
   },
   rulerHead: {
     fontFamily: 'GeistMono-SemiBold',
