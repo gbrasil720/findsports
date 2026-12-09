@@ -4,6 +4,7 @@ import {
   type BoardBar,
   type BoardGame,
   barCount,
+  barsByRadius,
   barsOfGame,
   chosenGame,
   dayChoices,
@@ -188,4 +189,19 @@ test('dia do jogo: hoje, amanhã ou o dia da semana, no relógio de Brasília', 
   expect(gameDayLabel('2026-12-10T01:00:00Z', now)).toBe('hoje')
   expect(gameDayLabel('2026-12-10T20:00:00Z', now)).toBe('amanhã')
   expect(gameDayLabel('2026-12-12T23:00:00Z', now)).toBe('sáb 12')
+})
+
+test('bares por raio: cada bar uma vez, pela distância, com as características', () => {
+  const row = [
+    {
+      ...game('a', '2026-12-09T23:00:00Z', [bar('x', 0.8), bar('y', 4)]),
+      live: false
+    },
+    {
+      ...game('b', '2026-12-09T22:00:00Z', [bar('x', 0.8), bar('z', 12)]),
+      live: false
+    }
+  ]
+  expect(barsByRadius(row, [], [1, 3, 5, 20])).toEqual([1, 1, 2, 3])
+  expect(barsByRadius(row, [99], [20])).toEqual([0])
 })

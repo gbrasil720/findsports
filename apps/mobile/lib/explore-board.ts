@@ -97,6 +97,24 @@ export function barCount(row: RowGame[], amenities: number[]): number {
   ).size
 }
 
+/**
+ * Quantos bares passam algum jogo da fileira em cada raio (régua de distância
+ * do Explorar, TestFlight 14, 6B), contados da régua do maior raio pela
+ * distância de cada bar.
+ */
+export function barsByRadius(
+  row: RowGame[],
+  amenities: number[],
+  radii: readonly number[]
+): number[] {
+  const bars = row.flatMap((game) => barsOfGame(game, amenities))
+  return radii.map(
+    (km) =>
+      new Set(bars.filter((bar) => bar.distanceKm <= km).map((b) => b.barId))
+        .size
+  )
+}
+
 /** "450 m" ou "1,2 km", como o web. */
 export function distance(km: number): string {
   if (km < 1) return `${Math.max(10, Math.round((km * 1000) / 10) * 10)} m`
