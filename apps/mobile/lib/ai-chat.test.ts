@@ -534,5 +534,7 @@ it('ícone da sugestão pelo assunto, senão a faísca', () => {
   expect(suggestionIcon('Como chegar?')).toBe('map')
   expect(suggestionIcon('Ampliar o raio')).toBe('pin')
   expect(suggestionIcon('E amanhã?')).toBe('calendar')
+  expect(suggestionIcon('Tem petiscos?')).not.toBe('pet')
+  expect(suggestionIcon('Aceita pet?')).toBe('pet')
   expect(suggestionIcon('Mais opções')).toBe('sparkle')
 })
