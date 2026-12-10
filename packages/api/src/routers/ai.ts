@@ -53,6 +53,11 @@ import {
   tastesContext,
   tastesLine
 } from '../lib/ai/tastes'
+import {
+  recordsTranscript,
+  saveTranscript,
+  type ToolTrace
+} from '../lib/ai/transcript'
 import { getAppConfig } from '../lib/app-config'
 import { setAttendance } from '../lib/attendance'
 import { createFriendCall } from '../lib/friend-calls'
@@ -214,7 +219,45 @@ const AI_REMIND_BEFORE_MINUTES = 180
 async function talk(
   ctx: FanContext,
   input: z.infer<typeof converseInput>,
-  emit: Emit
+  send: Emit
+) {
+  // Conta de teste: a conversa inteira fica em `ai_transcript` (30 dias),
+  // para conferir comportamento e aparência. As outras seguem sem texto.
+  const recording = await recordsTranscript(ctx.session.user)
+  const events: ChatEvent[] = []
+  const tools: ToolTrace[] = []
+  const emit: Emit = recording
+    ? (event) => {
+        events.push(event)
+        send(event)
+      }
+    : send
+  let failure: string | null = null
+  try {
+    await talkTurn(ctx, input, emit, (trace) => {
+      if (recording) tools.push(trace)
+    })
+  } catch (error) {
+    failure = error instanceof Error ? error.message : String(error)
+    throw error
+  } finally {
+    const run = events.find((e) => e.type === 'run')
+    if (recording && run?.type === 'run')
+      await saveTranscript({
+        runId: run.runId,
+        userId: ctx.session.user.id,
+        request: failure ? { ...input, failure } : input,
+        events,
+        tools
+      })
+  }
+}
+
+async function talkTurn(
+  ctx: FanContext,
+  input: z.infer<typeof converseInput>,
+  emit: Emit,
+  trace: (t: ToolTrace) => void
 ) {
   const started = performance.now()
   const now = new Date()
@@ -300,8 +343,11 @@ async function talk(
       const turnResult = await converse(input.message, input.history, {
         call: stoppable,
         models,
-        runTool: (name, args, callId) =>
-          runTool(name, args, toolCtx, state, callId),
+        runTool: async (name, args, callId) => {
+          const result = await runTool(name, args, toolCtx, state, callId)
+          trace({ name, args, result })
+          return result
+        },
         state,
         now,
         hasOrigin: input.origin !== null,
