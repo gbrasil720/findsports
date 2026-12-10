@@ -41,6 +41,7 @@ html,body{height:100%;background:transparent;overflow:hidden;-webkit-user-select
 #stage{position:fixed;inset:0;--cy:60%}
 #wrap{position:absolute;left:50%;top:var(--cy);width:var(--b);height:var(--b);margin:calc(var(--b) / -2) 0 0 calc(var(--b) / -2);will-change:transform;font-size:calc(var(--b) * .1)}
 #bot{width:100%;height:100%}
+.small #bot{width:200%;height:200%;transform:scale(.5);transform-origin:0 0}
 #shadow{position:absolute;left:50%;top:calc(var(--cy) + var(--b) * .36);width:calc(var(--b) * .6);height:calc(var(--b) * .075);border-radius:50%;background:var(--floor-shadow);pointer-events:none}
 #fx{position:absolute;inset:0;pointer-events:none;font-size:calc(var(--b) * .1)}
 .glow{position:absolute;left:50%;top:var(--cy);width:calc(var(--b) * 1.9);height:calc(var(--b) * 1.9);margin:calc(var(--b) * -.95) 0 0 calc(var(--b) * -.95);border-radius:50%;background:radial-gradient(closest-side,rgba(201,241,53,.22),rgba(201,241,53,0));opacity:0;transition:opacity .35s;pointer-events:none}

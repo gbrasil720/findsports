@@ -115,6 +115,10 @@ const px = (n: number) => (n * B) / 205
 function fit() {
   B = Math.round(Math.min(stage.clientHeight * 0.6, stage.clientWidth * 0.4))
   document.documentElement.style.setProperty('--b', `${B}px`)
+  // Abaixo de 128 px a biblioteca desenha a 30 quadros e com menos fatias
+  // (o truque saía picotado, TestFlight 17): o pequeno é desenhado em dobro
+  // e reduzido no CSS (`.small #bot`).
+  document.documentElement.classList.toggle('small', B < 128)
   const root = document.documentElement.style
   root.setProperty('--fg', theme().fg)
   root.setProperty('--accent', cfg.dark ? ACID : '#12120f')
