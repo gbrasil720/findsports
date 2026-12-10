@@ -1290,6 +1290,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           km={wider}
           gain={widerGain}
           sport={game?.sport.slug}
+          anyGame={all}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
         />
       ) : board.data && !board.isError && bars.length + quiet.length > 0 ? (
