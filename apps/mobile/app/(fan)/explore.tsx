@@ -97,7 +97,9 @@ import { authClient } from '@/lib/auth-client'
 import { formatTime, searchCenter } from '@/lib/explore'
 import {
   type BoardBar,
+  barCount,
   barsByRadius,
+  barsOfDay,
   barsOfGame,
   chosenGame,
   dayChoices,
@@ -263,21 +265,30 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const liveGames = row.filter((game) => game.live)
   const liveCount = liveGames.length
   const game = chosenGame(row, state.game)
+  // "Todos" (TestFlight 17): nenhum jogo escolhido, os bares de todos os
+  // jogos do dia, cada um uma vez. É como a folha abre.
+  const all = !liveOnly && !game && row.length > 0
   // "Ao vivo" (3c): um cartão escuro por jogo rolando, com os bares dele.
   const bars = liveOnly
     ? liveGames.flatMap((live) => barsOfGame(live, filters.amenities))
-    : barsOfGame(game, filters.amenities)
+    : all
+      ? barsOfDay(row, filters.amenities)
+      : barsOfGame(game, filters.amenities)
   // Com menos de cinco bares no jogo, a lista continua com os bares perto
   // sem jogo marcado (decisão do dono em 21/10/2026), fora do "Ao vivo" e
-  // sem "Só bares com jogo publicado".
+  // sem "Só bares com jogo publicado". No "Todos" eles vêm sempre: são os
+  // bares do dia que faltam.
   const few =
     !!board.data && !liveOnly && !filters.gamesOnly && bars.length < FEW_BARS
+  const withQuiet = few || (all && !filters.gamesOnly)
   const nearby = useQuery({
     ...trpc.pubs.barsWithoutGame.queryOptions(boardInput),
-    enabled: ready && few,
+    enabled: ready && withQuiet,
     placeholderData: keepPreviousData
   })
-  const quiet = few ? quietBars(nearby.data ?? [], filters.amenities, bars) : []
+  const quiet = withQuiet
+    ? quietBars(nearby.data ?? [], filters.amenities, bars)
+    : []
   // Nenhum jogo no raio (fora do "Ao vivo"): o vazio 4A, com o raio maior
   // e o próximo dia com jogo.
   const noGames = !!board.data && !liveOnly && row.length === 0
@@ -287,13 +298,27 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     enabled: ready && (few || noGames) && wider > radiusKm
   })
   const widerGame = widerBoard.data?.games.find((g) => g.key === game?.key)
-  const widerGain =
-    widerBoard.data && game
+  const widerGain = !widerBoard.data
+    ? null
+    : all
       ? Math.max(
           0,
-          barsOfGame(widerGame, filters.amenities).length - bars.length
+          barCount(
+            gameRow(
+              widerBoard.data.games,
+              sportSlug,
+              now,
+              filters.league ?? null
+            ),
+            filters.amenities
+          ) - bars.length
         )
-      : null
+      : game
+        ? Math.max(
+            0,
+            barsOfGame(widerGame, filters.amenities).length - bars.length
+          )
+        : null
   // Sem jogo nenhum, o ganho são os bares com qualquer jogo no raio maior.
   const widerAny = widerBoard.data
     ? new Set(
@@ -529,8 +554,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // O jogo de cada bar da lista: o escolhido, ou no "Ao vivo" o dele.
   const gameOf = (bar: AnyBar) =>
     'eventId' in bar
-      ? liveOnly
-        ? liveGames.find((g) => g.bars.some((b) => b.eventId === bar.eventId))
+      ? liveOnly || all
+        ? row.find((g) => g.bars.some((b) => b.eventId === bar.eventId))
         : game
       : undefined
   const toMapBar = (bar: AnyBar): MapBar => {
@@ -918,10 +943,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const columns = stack ? column : table ? (width - 40 - 12) / 2 : 0
   // A lista (telas 3 e 3c): os bares do jogo em cartões compactos, os sem
   // jogo depois do corte e, no "Ao vivo", um cartão escuro por jogo.
+  const cardGame = (its: RowGame | undefined) =>
+    its && (its.live ? its.title : `${formatTime(its.startsAt)} · ${its.title}`)
   const boardCard = (bar: BoardBar) => (
     <BoardCard
       bar={bar}
       live={gameOf(bar)?.live ?? false}
+      game={all ? cardGame(gameOf(bar)) : undefined}
       favorite={favorites.ids.has(bar.barId)}
       chosen={beside?.id === bar.barId || (tablet && selected === bar.barId)}
       near={!!device}
@@ -1061,6 +1089,14 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     <GameRow
       games={liveOnly ? liveGames : row}
       chosen={liveOnly ? undefined : game?.key}
+      all={
+        liveOnly
+          ? undefined
+          : {
+              bars: barCount(row, filters.amenities),
+              games: row.length
+            }
+      }
       onChoose={(key) => {
         if (liveOnly) state.setLiveOnly(false)
         setSelected(null)
@@ -1075,6 +1111,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const sheetTitleNow = liveOnly ? (
     <Text numberOfLines={1} style={[styles.sheetTitle, { color: palette.ink }]}>
       ROLANDO <Text style={{ color: palette.live }}>AGORA</Text>
+    </Text>
+  ) : all ? (
+    <Text numberOfLines={1} style={[styles.sheetTitle, { color: palette.ink }]}>
+      JOGOS DE{' '}
+      {(weekDays.find((d) => d.day === day)?.label ?? 'hoje').toLocaleUpperCase(
+        'pt-BR'
+      )}
     </Text>
   ) : game ? (
     <GameTitle
@@ -1095,7 +1138,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // Trocar o jogo é só estado: o título faz crossfade (150 ms).
   const sheetTitle = (
     <Animated.View
-      key={liveOnly ? 'ao-vivo' : (game?.key ?? 'nada')}
+      key={liveOnly ? 'ao-vivo' : all ? 'todos' : (game?.key ?? 'nada')}
       entering={SWAP}
     >
       {sheetTitleNow}
@@ -1110,13 +1153,15 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       ? `${game ? `${formatTime(game.startsAt)} · ` : ''}salvo às ${savedAt}`
       : liveOnly
         ? `${eventCount(liveGames.map((g) => g.sport.slug))} · ${bars.length} ${bars.length === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
-        : game
-          ? sheetLine(game, bars.length, radiusKm)
-          : board.data
-            ? `nada na tela ${day === today() ? 'hoje' : 'neste dia'} até ${radiusKm} km`
-            : failed
-              ? `até ${radiusKm} km`
-              : 'buscando o que passa…'
+        : all
+          ? `${eventCount(row.map((g) => g.sport.slug))} · ${bars.length} ${bars.length === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
+          : game
+            ? sheetLine(game, bars.length, radiusKm)
+            : board.data
+              ? `nada na tela ${day === today() ? 'hoje' : 'neste dia'} até ${radiusKm} km`
+              : failed
+                ? `até ${radiusKm} km`
+                : 'buscando o que passa…'
 
   // Os filtros moram depois do resultado (tela 3): todos, o raio, "Ao vivo"
   // (só com jogo rolando) e os atalhos.
