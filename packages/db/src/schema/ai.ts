@@ -4,6 +4,7 @@ import {
   check,
   index,
   integer,
+  jsonb,
   numeric,
   pgTable,
   smallint,
@@ -197,5 +198,39 @@ export const aiOverride = pgTable(
       'ai_override_variant',
       sql`(${table.rule} = 'off' AND ${table.variant} IS NULL) OR (${table.rule} = 'variant' AND ${table.variant} IN ('a', 'b', 'c'))`
     )
+  ]
+)
+
+/**
+ * A conversa inteira de uma mensagem do Jules, só de conta de teste: admin,
+ * QA (os padrões do preview) e os e-mails de `ai.transcript_emails` (o teste
+ * interno da Apple). Para conferir comportamento e aparência de cada
+ * conversa (dono, 09/12/2026). Os outros torcedores seguem sem texto
+ * guardado no servidor.
+ *
+ * `request` é o pedido como chegou (mensagem, histórico, origem, raio, dia),
+ * `events` o que a tela recebeu na ordem, `tools` cada ferramenta com os
+ * argumentos e o que devolveu ao modelo. Sai depois de 30 dias (rotina
+ * `ai_stale_runs`) e com a conta.
+ */
+export const aiTranscript = pgTable(
+  'ai_transcript',
+  {
+    runId: text('run_id')
+      .primaryKey()
+      .references(() => aiRun.runId, { onDelete: 'cascade' }),
+    userId: text('user_id')
+      .notNull()
+      .references(() => user.id, { onDelete: 'cascade' }),
+    request: jsonb('request').notNull(),
+    events: jsonb('events').notNull(),
+    tools: jsonb('tools').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true })
+      .defaultNow()
+      .notNull()
+  },
+  (table) => [
+    index('ai_transcript_created_idx').on(table.createdAt),
+    index('ai_transcript_user_idx').on(table.userId, table.createdAt)
   ]
 )
