@@ -2,12 +2,14 @@ import { db, sql } from '@findsports_oficial/db'
 import { brasiliaDayStart } from '@findsports_oficial/db/event-window'
 
 import { declaredAmenityIds } from './amenities'
+import { getCurrentPlan, type SubscriptionForPlan } from './current-plan'
 import {
   normalizeOpeningHours,
   type OpeningHours,
   openingStatus
 } from './opening-hours'
 import { createTtlCache } from './ttl-cache'
+import { utcIso } from './utc-timestamp'
 
 /*
  * "Sem jogo marcado" do Explorar do web (dono, 07/11/2026): os bares no ar
@@ -38,6 +40,9 @@ type Row = {
   amenities: number[] | null
   opening_hours: OpeningHours | null
   distance_km: number
+  plan: SubscriptionForPlan['plan'] | null
+  plan_status: SubscriptionForPlan['status'] | null
+  current_period_end: string | null
 }
 
 const cache = createTtlCache<Row[]>({
@@ -52,8 +57,10 @@ function readRows(input: WithoutGameInput) {
     .execute<Row>(sql`
       SELECT b.id, b.name, b.neighborhood, b.photo_url, b.latitude,
         b.longitude, b.amenities, b.opening_hours,
-        ST_Distance(b.geo, ${origin}) / 1000 AS distance_km
+        ST_Distance(b.geo, ${origin}) / 1000 AS distance_km,
+        sub.plan, sub.status AS plan_status, sub.current_period_end
       FROM bar b
+      LEFT JOIN subscription sub ON sub.bar_id = b.id
       WHERE b.is_active
         AND ST_DWithin(b.geo, ${origin}, ${input.radiusKm * 1000})
         AND NOT EXISTS (
@@ -85,6 +92,21 @@ export async function readBarsWithoutGame(
     longitude: Number(row.longitude),
     distanceKm: Number(row.distance_km),
     amenities: declaredAmenityIds(row.amenities ?? []),
+    // O selo Elite, como nos bares com jogo (TestFlight 17); o plano vigente
+    // é do minuto, então sai do cache cru.
+    elite:
+      getCurrentPlan(
+        row.plan && row.plan_status
+          ? {
+              plan: row.plan,
+              status: row.plan_status,
+              currentPeriodEnd: row.current_period_end
+                ? new Date(utcIso(row.current_period_end))
+                : null
+            }
+          : null,
+        now
+      ) === 'elite',
     opening: openingStatus(normalizeOpeningHours(row.opening_hours), now)
   }))
 }
