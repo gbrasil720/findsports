@@ -1,5 +1,5 @@
 import { and, db, eq, lte, sql } from '@findsports_oficial/db'
-import { aiRun } from '@findsports_oficial/db/schema/ai'
+import { aiRun, aiTranscript } from '@findsports_oficial/db/schema/ai'
 
 /**
  * Linha `running` de mais de uma hora não termina mais: o Worker morreu no
@@ -22,5 +22,11 @@ export async function closeStaleRuns() {
       )
     )
     .returning({ runId: aiRun.runId })
-  return { closed: rows.length }
+  // As conversas guardadas das contas de teste (`ai_transcript`) duram 30
+  // dias; a mesma rotina diária as tira.
+  const pruned = await db
+    .delete(aiTranscript)
+    .where(lte(aiTranscript.createdAt, sql`now() - interval '30 days'`))
+    .returning({ runId: aiTranscript.runId })
+  return { closed: rows.length, transcriptsPruned: pruned.length }
 }
