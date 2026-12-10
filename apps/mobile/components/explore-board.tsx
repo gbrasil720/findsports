@@ -238,11 +238,12 @@ export function GameRow({
   const view = useRef({ x: 0, width: 0 })
   useEffect(() => {
     const { x, width } = view.current
-    const from = at < 0 ? 0 : lead + at * GAME_STEP
-    const to = from + (at < 0 ? ALL_STEP : GAME_STEP)
+    // As bordas do chip: a margem da fileira (16) e a largura sem o vão (8).
+    const from = 16 + (at < 0 ? 0 : lead + at * GAME_STEP)
+    const to = from + (at < 0 ? ALL_STEP : GAME_STEP) - 8
     if (at < 0 && !lead) return
-    if (from >= x && to <= x + width + 16) return
-    scroller.current?.scrollTo({ x: at < 0 ? 0 : from, animated: true })
+    if (from >= x && to <= x + width) return
+    scroller.current?.scrollTo({ x: at < 0 ? 0 : from - 16, animated: true })
   }, [at, lead])
   if (!games.length) return null
   return (
