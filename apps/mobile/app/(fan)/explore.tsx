@@ -550,11 +550,16 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   }
   // Os bares da resposta do "Ver no mapa" da busca com IA entram como gotas
   // até a pessoa mexer na busca ou voltar ao raio (`answer`).
+  // Bar da resposta que o Explorar tem como "sem jogo" também vira gota: como
+  // ponto oco, o "Ver no mapa" parecia não mostrar todos (TestFlight 17).
+  const answerIds = new Set((state.answer ?? []).map((bar) => bar.id))
   const mapBars = [
     ...bars.map(toMapBar),
-    ...answerPins(state.answer ?? [], new Set(listed.map((bar) => bar.barId)))
+    ...answerPins(state.answer ?? [], new Set(bars.map((bar) => bar.barId)))
   ]
-  const quietPins = quiet.map(toMapBar)
+  const quietPins = quiet
+    .filter((bar) => !answerIds.has(bar.barId))
+    .map(toMapBar)
   // O índice dos grupos sem o bar tocado: ele nunca entra em grupo.
   const index = indexOf(mapBars.filter((b) => b.id !== selected))
   const chosenBar =
