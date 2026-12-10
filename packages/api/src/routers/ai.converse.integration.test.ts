@@ -1,7 +1,12 @@
 import { expect, spyOn, test } from 'bun:test'
 import { setBackgroundTaskHandler } from '@findsports_oficial/auth/background'
 import { and, eq, inArray, sql } from '@findsports_oficial/db'
-import { aiAction, aiProposal, aiRun } from '@findsports_oficial/db/schema/ai'
+import {
+  aiAction,
+  aiProposal,
+  aiRun,
+  aiTranscript
+} from '@findsports_oficial/db/schema/ai'
 import { attendance } from '@findsports_oficial/db/schema/attendance'
 import { user } from '@findsports_oficial/db/schema/auth'
 import { bar } from '@findsports_oficial/db/schema/platform'
@@ -948,6 +953,69 @@ integrationTest(
         barName: 'Bar R24 Fora do Ar'
       })
     } finally {
+      await db.delete(aiRun).where(eq(aiRun.userId, seeded.fanId))
+      await seeded.cleanup()
+    }
+  }
+)
+
+integrationTest(
+  'conta de teste: a conversa fica em ai_transcript e só o dono a repassa',
+  async () => {
+    const { db, appRouter } = await load()
+    const { setAppConfig, resetAppConfig } = await import('../lib/app-config')
+    const seeded = await seedBar('pro', 'active', inAMonth(), {
+      name: 'Bar R24 Registro',
+      latitude: String(ORIGIN.lat + 0.005),
+      longitude: String(ORIGIN.lng)
+    })
+    await seeded.seedGame({ startsAt: new Date(Date.now() + 3_600_000) })
+    const fan = appRouter.createCaller(contextFor(seeded.fanId, 'fan'))
+    const owner = appRouter.createCaller(contextFor(seeded.ownerId, 'fan'))
+    setAiBinding(fakeModel((id) => call(id, 'buscar_bares', {})))
+    await setAppConfig('ai.enabled', true, null)
+
+    try {
+      // Fora da lista: nada de texto guardado.
+      const plain = await collect(
+        await fan.ai.converse({ message: 'jogo hoje', origin: ORIGIN })
+      )
+      const plainRun = plain[0]?.type === 'run' ? plain[0].runId : ''
+      expect(
+        await db
+          .select()
+          .from(aiTranscript)
+          .where(eq(aiTranscript.runId, plainRun))
+      ).toEqual([])
+
+      await setAppConfig(
+        'ai.transcript_emails',
+        [`${seeded.fanId}@integration.invalid`],
+        null
+      )
+      const events = await collect(
+        await fan.ai.converse({ message: 'jogo amanhã', origin: ORIGIN })
+      )
+      const runId = events[0]?.type === 'run' ? events[0].runId : ''
+      const [row] = await db
+        .select()
+        .from(aiTranscript)
+        .where(eq(aiTranscript.runId, runId))
+      expect(row?.userId).toBe(seeded.fanId)
+      expect(row?.events).toEqual(events)
+      expect(row?.request).toMatchObject({ message: 'jogo amanhã' })
+      expect((row?.tools as { name: string }[]).map((t) => t.name)).toContain(
+        'buscar_bares'
+      )
+
+      expect(await fan.ai.replay({ runId })).toEqual({
+        message: 'jogo amanhã',
+        events
+      })
+      expect((await refusal(owner.ai.replay({ runId }))).code).toBe('NOT_FOUND')
+    } finally {
+      await resetAppConfig('ai.enabled')
+      await resetAppConfig('ai.transcript_emails')
       await db.delete(aiRun).where(eq(aiRun.userId, seeded.fanId))
       await seeded.cleanup()
     }

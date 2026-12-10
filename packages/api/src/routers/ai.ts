@@ -556,12 +556,6 @@ export const aiRouter = router({
   }),
 
   /**
-   * O "parar" da 24b (WEB-430): a próxima chamada ao modelo não sai, e a
-   * mensagem não desconta do limite. A chamada já feita é cobrada da Onside
-   * (o gasto fica no `ai_run`). Resposta já pronta não é parada: `stopped`
-   * diz se parou.
-   */
-  /**
    * A conversa gravada de uma rodada (contas de teste, `lib/ai/transcript.ts`),
    * para o app a repassar na tela (`busca-ia?replay=`, só em desenvolvimento).
    * Só de quem a fez, ou de admin com 2FA, como no Houdini.
@@ -583,6 +577,12 @@ export const aiRouter = router({
       }
     }),
 
+  /**
+   * O "parar" da 24b (WEB-430): a próxima chamada ao modelo não sai, e a
+   * mensagem não desconta do limite. A chamada já feita é cobrada da Onside
+   * (o gasto fica no `ai_run`). Resposta já pronta não é parada: `stopped`
+   * diz se parou.
+   */
   stop: fanProcedure
     .input(z.object({ runId: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => ({
