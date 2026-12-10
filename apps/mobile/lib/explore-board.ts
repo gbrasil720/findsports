@@ -52,11 +52,36 @@ export function gameRow(
 }
 
 /** O jogo que a folha mostra: o escolhido, senão o primeiro da fileira. */
+/**
+ * O jogo escolhido na fileira. Sem escolha, ou com um que saiu dela, nenhum:
+ * a folha mostra "Todos" (TestFlight 17: o primeiro jogo escolhido sozinho
+ * escondia os bares dos outros jogos e não tinha como desmarcar).
+ */
 export function chosenGame(
   row: RowGame[],
   key: string | null
 ): RowGame | undefined {
-  return row.find((game) => game.key === key) ?? row[0]
+  return row.find((game) => game.key === key)
+}
+
+/**
+ * "Todos": os bares com algum jogo da fileira, cada um uma vez, no primeiro
+ * jogo dele (a fileira vem na ordem da hora): os do jogo ao vivo primeiro,
+ * depois na ordem de `barsOfGame`.
+ */
+export function barsOfDay(row: RowGame[], amenities: number[]): BoardBar[] {
+  const live = new Map<string, number>()
+  for (const game of row)
+    for (const bar of game.bars)
+      if (!live.has(bar.barId)) live.set(bar.barId, Number(game.live))
+  const seen = new Set<string>()
+  return row
+    .flatMap((game) => barsOfGame(game, amenities))
+    .filter((bar) => !seen.has(bar.barId) && seen.add(bar.barId))
+    .sort(
+      (a, b) =>
+        (live.get(b.barId) ?? 0) - (live.get(a.barId) ?? 0) || boardOrder(a, b)
+    )
 }
 
 /**
@@ -68,11 +93,15 @@ export function barsOfGame(
   amenities: number[]
 ): BoardBar[] {
   if (!game) return []
-  const elite = (bar: BoardBar) => Number(bar.elite && bar.classic !== null)
   return game.bars
     .filter((bar) => amenities.every((id) => bar.amenities.includes(id)))
-    .sort((a, b) => elite(b) - elite(a) || a.distanceKm - b.distanceKm)
+    .sort(boardOrder)
 }
+
+const classicElite = (bar: BoardBar) =>
+  Number(bar.elite && bar.classic !== null)
+const boardOrder = (a: BoardBar, b: BoardBar) =>
+  classicElite(b) - classicElite(a) || a.distanceKm - b.distanceKm
 
 /** Os sem jogo com as características pedidas, fora os que passam o jogo. */
 export function quietBars(

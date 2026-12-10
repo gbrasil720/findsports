@@ -215,21 +215,35 @@ export function DayRow({
 export function GameRow({
   games,
   chosen,
-  onChoose
+  onChoose,
+  all
 }: {
   games: RowGame[]
   chosen: string | undefined
-  onChoose: (key: string) => void
+  /** `null` volta ao "Todos". */
+  onChoose: (key: string | null) => void
+  /**
+   * O "Todos" no começo da fileira (TestFlight 17), marcado sem jogo
+   * escolhido: quantos bares e jogos. Fora do "Ao vivo".
+   */
+  all?: { bars: number; games: number }
 }) {
-  const palette = usePalette()
   // O escolhido fora da tela (vindo de "O jogo de hoje", de outro dia) fica
   // à vista: a fileira rola até ele.
   const scroller = useRef<ScrollView>(null)
   const at = games.findIndex((game) => game.key === chosen)
+  const lead = all ? ALL_STEP : 0
+  // Só rola quando o escolhido está fora da tela: tocado, ele já está à
+  // vista, e rolar o tiraria de baixo do dedo.
+  const view = useRef({ x: 0, width: 0 })
   useEffect(() => {
-    if (at > 0)
-      scroller.current?.scrollTo({ x: at * GAME_STEP, animated: true })
-  }, [at])
+    const { x, width } = view.current
+    const from = at < 0 ? 0 : lead + at * GAME_STEP
+    const to = from + (at < 0 ? ALL_STEP : GAME_STEP)
+    if (at < 0 && !lead) return
+    if (from >= x && to <= x + width + 16) return
+    scroller.current?.scrollTo({ x: at < 0 ? 0 : from, animated: true })
+  }, [at, lead])
   if (!games.length) return null
   return (
     <ScrollView
@@ -240,67 +254,116 @@ export function GameRow({
       // embaixo, devolvida na margem para o espaço em volta não mudar.
       style={{ flexGrow: 0, marginBottom: -SHADOW_ROOM }}
       contentContainerStyle={styles.gameRow}
+      onLayout={(e) => {
+        view.current.width = e.nativeEvent.layout.width
+      }}
+      onScroll={(e) => {
+        view.current.x = e.nativeEvent.contentOffset.x
+      }}
+      scrollEventThrottle={64}
     >
+      {all ? (
+        <GameChip
+          on={chosen === undefined}
+          narrow
+          label={`Todos os jogos, ${all.games} ${all.games === 1 ? 'jogo' : 'jogos'}, ${all.bars} ${all.bars === 1 ? 'bar' : 'bares'}`}
+          kicker={`${all.games} ${all.games === 1 ? 'JOGO' : 'JOGOS'}`}
+          title="Todos"
+          count={all.bars}
+          onPress={() => onChoose(null)}
+        />
+      ) : null}
       {games.map((game) => {
         const on = game.key === chosen
-        const fg = on ? palette.bg : palette.ink
         return (
-          <Pressable
+          <GameChip
             key={game.key}
-            accessibilityRole="button"
-            accessibilityState={{ selected: on }}
-            accessibilityLabel={`${game.title}, ${game.live ? 'ao vivo' : formatTime(game.startsAt)}, ${game.bars.length} ${game.bars.length === 1 ? 'bar' : 'bares'}`}
-            onPress={() => {
-              if (on) return
-              haptic.select()
-              onChoose(game.key)
-            }}
-          >
-            {/* Dezenas de trocas por dia: só o estado, sem deslizar. */}
-            <View
-              style={[
-                styles.game,
-                on
-                  ? {
-                      backgroundColor: palette.ink,
-                      shadowColor: '#000',
-                      shadowOffset: { width: 0, height: 4 }
-                    }
-                  : { backgroundColor: palette.card, shadowColor: palette.drop }
-              ]}
-            >
-              <Text
-                numberOfLines={1}
-                style={[
-                  styles.gameKicker,
-                  on ? { color: fg, opacity: 0.7 } : { color: palette.muted }
-                ]}
-              >
-                {game.live ? (
-                  <Text style={{ color: palette.live }}>● ao vivo</Text>
-                ) : (
-                  formatTime(game.startsAt)
-                )}
-                {` · ${game.championship}`}
-              </Text>
-              <View style={styles.gameLine}>
-                <Text
-                  numberOfLines={1}
-                  style={[text(15, 'Bold', 1.15), { color: fg, flex: 1 }]}
-                >
-                  {game.title}
-                </Text>
-                <Text style={[styles.gameCount, { color: fg }]}>
-                  {game.bars.length}
-                </Text>
-              </View>
-            </View>
-          </Pressable>
+            on={on}
+            label={`${game.title}, ${game.live ? 'ao vivo' : formatTime(game.startsAt)}, ${game.bars.length} ${game.bars.length === 1 ? 'bar' : 'bares'}`}
+            live={game.live}
+            kicker={`${game.live ? '' : formatTime(game.startsAt)} · ${game.championship}`}
+            title={game.title}
+            count={game.bars.length}
+            // Tocar de novo no escolhido o solta e volta ao "Todos".
+            onPress={() => onChoose(on && all ? null : game.key)}
+          />
         )
       })}
     </ScrollView>
   )
 }
+
+function GameChip({
+  on,
+  narrow,
+  label,
+  live,
+  kicker,
+  title,
+  count,
+  onPress
+}: {
+  on: boolean
+  narrow?: boolean
+  label: string
+  live?: boolean
+  kicker: string
+  title: string
+  count: number
+  onPress: () => void
+}) {
+  const palette = usePalette()
+  const fg = on ? palette.bg : palette.ink
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: on }}
+      accessibilityLabel={label}
+      onPress={() => {
+        haptic.select()
+        onPress()
+      }}
+    >
+      {/* Dezenas de trocas por dia: só o estado, sem deslizar. */}
+      <View
+        style={[
+          styles.game,
+          narrow && { width: ALL_STEP - 8 },
+          on
+            ? {
+                backgroundColor: palette.ink,
+                shadowColor: '#000',
+                shadowOffset: { width: 0, height: 4 }
+              }
+            : { backgroundColor: palette.card, shadowColor: palette.drop }
+        ]}
+      >
+        <Text
+          numberOfLines={1}
+          style={[
+            styles.gameKicker,
+            on ? { color: fg, opacity: 0.7 } : { color: palette.muted }
+          ]}
+        >
+          {live ? <Text style={{ color: palette.live }}>● ao vivo</Text> : null}
+          {kicker}
+        </Text>
+        <View style={styles.gameLine}>
+          <Text
+            numberOfLines={1}
+            style={[text(15, 'Bold', 1.15), { color: fg, flex: 1 }]}
+          >
+            {title}
+          </Text>
+          <Text style={[styles.gameCount, { color: fg }]}>{count}</Text>
+        </View>
+      </View>
+    </Pressable>
+  )
+}
+
+/** O "Todos" mais o espaço até o primeiro jogo. */
+const ALL_STEP = 124
 
 /** Largura de um jogo na fileira mais o espaço entre eles. */
 const GAME_STEP = 216
@@ -736,12 +799,15 @@ export function BoardCard({
   favorite,
   chosen,
   near,
+  game,
   onFavorite,
   onPress
 }: {
   bar: BoardBar
   live: boolean
   favorite: boolean
+  /** No "Todos", o jogo deste bar ("16:00 · Flamengo × Fluminense"). */
+  game?: string
   /** A distância é do aparelho: vira minutos a pé. Da cidade, só km. */
   near: boolean
   /** O bar escolhido no tablet, ou aberto ao lado no dobrável: contorno acid. */
@@ -808,6 +874,7 @@ export function BoardCard({
         bar.name,
         live ? 'ao vivo' : null,
         bar.elite ? 'Elite' : null,
+        game,
         bar.neighborhood,
         way.label
       ]
@@ -829,6 +896,14 @@ export function BoardCard({
             />
             <View style={{ flex: 1, minWidth: 0 }}>
               <Selos live={live} elite={bar.elite} />
+              {game ? (
+                <Text
+                  numberOfLines={1}
+                  style={[styles.cardGame, { color: palette.muted }]}
+                >
+                  {game}
+                </Text>
+              ) : null}
               <Text
                 numberOfLines={2}
                 style={[text(17, 'Bold', 1.2), { color: palette.ink }]}
@@ -1690,6 +1765,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }
+  },
+  cardGame: {
+    fontFamily: MONO,
+    fontSize: 11.5,
+    marginBottom: 2,
+    textTransform: 'uppercase'
   },
   gameKicker: { fontFamily: MONO, fontSize: 11.5, marginVertical: -1.7 },
   gameLine: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },

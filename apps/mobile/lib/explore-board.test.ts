@@ -5,6 +5,7 @@ import {
   type BoardGame,
   barCount,
   barsByRadius,
+  barsOfDay,
   barsOfGame,
   chosenGame,
   dayChoices,
@@ -64,7 +65,7 @@ test('fileira: sem os que acabaram, ao vivo primeiro, depois pela hora', () => {
   expect(gameRow(games, 'basquete', now).map((g) => g.key)).toEqual(['nba'])
 })
 
-test('jogo escolhido, senão o primeiro da fileira', () => {
+test('jogo escolhido; sem escolha, nenhum ("Todos")', () => {
   const row = gameRow(
     [
       game('a', '2026-11-09T22:00:00Z', []),
@@ -74,7 +75,8 @@ test('jogo escolhido, senão o primeiro da fileira', () => {
     at('2026-11-09T10:00:00Z')
   )
   expect(chosenGame(row, 'b')?.key).toBe('b')
-  expect(chosenGame(row, 'sumiu')?.key).toBe('a')
+  expect(chosenGame(row, 'sumiu')).toBeUndefined()
+  expect(chosenGame(row, null)).toBeUndefined()
   expect(chosenGame([], 'a')).toBeUndefined()
 })
 
@@ -228,4 +230,27 @@ test('teamPlays compara cada lado, sem pedaço de nome', () => {
   )
   expect(teamPlays('Copa do Brasil', 'Brasil')).toBe(false)
   expect(teamPlays('Lakers × Celtics', '')).toBe(false)
+})
+
+test('"Todos": cada bar uma vez, no primeiro jogo dele, do mais perto', () => {
+  const row = gameRow(
+    [
+      game('a', '2026-11-09T22:00:00Z', [bar('x', 3), bar('y', 1)]),
+      game('b', '2026-11-09T23:00:00Z', [bar('x', 3), bar('z', 2)])
+    ],
+    null,
+    at('2026-11-09T10:00:00Z')
+  )
+  expect(barsOfDay(row, []).map((b) => b.barId)).toEqual(['y', 'z', 'x'])
+  // Ao vivo primeiro, mesmo mais longe.
+  const live = gameRow(
+    [
+      game('a', '2026-11-09T09:00:00Z', [bar('longe', 4)]),
+      game('b', '2026-11-09T22:00:00Z', [bar('perto', 1)])
+    ],
+    null,
+    at('2026-11-09T10:00:00Z')
+  )
+  expect(barsOfDay(live, []).map((b) => b.barId)).toEqual(['longe', 'perto'])
+  expect(barsOfDay([], [])).toEqual([])
 })
