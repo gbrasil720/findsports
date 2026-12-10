@@ -862,7 +862,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     if (!focused) return
     const changed = wasNothing.current !== nothing
     wasNothing.current = nothing
-    if (!changed && !(nothing && emptyHeight)) return
+    // A régua medida depois do vazio (ou no Ao vivo sem vazio) também ajusta.
+    if (!changed && !(nothing && (emptyHeight || rulerSpace))) return
     if ((!expanded || floor) && !showsFloat)
       settle(nothing ? emptyRest : snaps[1])
     // `insets.bottom` muda quando as abas nativas assentam: a folha vai junto,
