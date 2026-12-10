@@ -763,6 +763,16 @@ para a compressão da borda não juntar os eventos. O app fala com
 `apps/mobile/lib/trpc.ts`). Fumaça contra um web rodando:
 `packages/api/scripts/ai-converse-smoke.ts`.
 
+**Conversa gravada das contas de teste** (dono, 09/12/2026): o servidor não guarda texto
+da IA, com uma exceção. Admin, contas de QA (`+qa`, `*.test`, `@onside.local`) e os
+e-mails de `ai.transcript_emails` (`app_config`, editável nos Feitiços; os testadores
+internos do TestFlight entram ali, nunca no código) têm cada `ai.converse` gravado em
+`ai_transcript`: o pedido, os eventos na ordem em que o app os recebeu e as ferramentas
+com argumentos e resultado (`lib/ai/transcript.ts`). Fica 30 dias (`closeStaleRuns`
+apaga). Leitura: Houdini › IA › Registro › ⋯ › "Ver a conversa"
+(`houdini.ia.transcript`); no app em desenvolvimento, `busca-ia?replay=<run_id>`
+repassa a conversa na tela (`ai.replay`, só de quem a fez ou de admin com 2FA).
+
 ### UI / Styling
 
 Global styles and design tokens: `packages/ui/src/styles/globals.css`. Tailwind v4.
