@@ -345,20 +345,8 @@ const weekday = (iso: string) =>
  */
 function WeekEmpty() {
   const router = useRouter()
-  const { bars, search } = useGamesNear()
+  const { bars } = useGamesNear()
   const now = Date.now()
-  if (search.isError && !search.data)
-    return (
-      <>
-        <GroupLabel>Outros jogos perto</GroupLabel>
-        <ErrorState
-          kind="block"
-          error={search.error}
-          retrying={search.isFetching}
-          onRetry={() => search.refetch()}
-        />
-      </>
-    )
   const week = bars
     .filter((bar) => {
       const at = Date.parse(bar.nextEvent?.startsAt ?? '')
@@ -617,8 +605,20 @@ function MiniTicket({
  */
 function NearThisWeek({ marked }: { marked: Set<string> }) {
   const router = useRouter()
-  const { bars } = useGamesNear()
+  const { bars, search } = useGamesNear()
   const now = Date.now()
+  if (search.isError && !search.data)
+    return (
+      <>
+        <GroupLabel>Outros jogos perto</GroupLabel>
+        <ErrorState
+          kind="block"
+          error={search.error}
+          retrying={search.isFetching}
+          onRetry={() => search.refetch()}
+        />
+      </>
+    )
   const week = bars
     .filter((bar) => {
       const game = bar.nextEvent
