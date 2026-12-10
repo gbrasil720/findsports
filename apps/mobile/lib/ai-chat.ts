@@ -3,6 +3,7 @@ import {
   BRASILIA_TIME_ZONE as TZ
 } from '@findsports_oficial/db/event-window'
 import { gameTitle } from '@findsports_oficial/db/game-title'
+import type { IconName } from '@/components/ui'
 import type {
   ChatBar,
   ChatEvent,
@@ -504,6 +505,29 @@ export function answerPins(answer: ChatBar[], listed: Set<string>): MapBar[] {
 // --- Rodapé, fontes e confirmação ---------------------------------------------
 
 /** Até três perguntas; "Ver no mapa" (atalho do app) entra em segundo. */
+// O ícone de cada sugestão pelo assunto (TestFlight 17: "podem ser mais
+// visuais"). O texto é do modelo, então a regra é por palavra; sem casar,
+// a faísca do Jules.
+const SUGGESTION_ICONS: [RegExp, IconName][] = [
+  [/tel[ãa]o|tela/i, 'tv'],
+  [/\bsom\b|narra/i, 'sound'],
+  [/chegar|rota|caminho|a p[ée]\b/i, 'map'],
+  [/raio|ampliar|longe|mais perto|perto/i, 'pin'],
+  [/amanh[ãa]|hoje|semana|s[áa]bado|domingo|\bdia\b|hor[áa]rio/i, 'calendar'],
+  [/oferta|promo|desconto|chopp?|cerveja|bebida/i, 'beer'],
+  [/externa|ar livre|varanda/i, 'outdoor'],
+  [/coberta/i, 'coberta'],
+  [/pet|cachorro/i, 'pet'],
+  [/avalia|nota|estrela/i, 'star'],
+  [/amigo|galera|turma/i, 'people'],
+  [/lembr|avis/i, 'bell'],
+  [/vou|marcar|presen[çc]a/i, 'ticket']
+]
+
+export function suggestionIcon(label: string): IconName {
+  return SUGGESTION_ICONS.find(([re]) => re.test(label))?.[1] ?? 'sparkle'
+}
+
 export function followUps(suggestions: string[], hasBars: boolean) {
   const asks = suggestions
     .slice(0, 3)

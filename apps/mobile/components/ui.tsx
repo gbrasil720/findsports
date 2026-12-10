@@ -135,6 +135,8 @@ export const text = (
 
 // --- Ícones (os do design, em 24 x 24: camada a 30%, camada cheia, acento) --
 
+export type IconName = keyof typeof ICONS
+
 export function Icon({
   name,
   size = 19,

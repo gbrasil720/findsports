@@ -28,6 +28,7 @@ import {
   sourcesLabel,
   startReply,
   stepVersion,
+  suggestionIcon,
   thoughtLabel,
   versionLabel
 } from './ai-chat'
@@ -526,4 +527,12 @@ it('conversationDate: de hoje a hora, de antes o mês e o dia (Brasília)', () =
   expect(conversationDate(Date.parse('2026-10-30T01:00:00Z'), now).today).toBe(
     true
   )
+})
+
+it('ícone da sugestão pelo assunto, senão a faísca', () => {
+  expect(suggestionIcon('Tem telão?')).toBe('tv')
+  expect(suggestionIcon('Como chegar?')).toBe('map')
+  expect(suggestionIcon('Ampliar o raio')).toBe('pin')
+  expect(suggestionIcon('E amanhã?')).toBe('calendar')
+  expect(suggestionIcon('Mais opções')).toBe('sparkle')
 })
