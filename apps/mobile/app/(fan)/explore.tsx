@@ -1844,7 +1844,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       ) : cover ? (
         <Cover
           bars={bars}
-          game={game}
+          gameOf={gameOf}
           searching={!board.data}
           onOpen={open}
           onGo={go}
@@ -2065,13 +2065,14 @@ const FADE_MS = 300
  */
 function Cover({
   bars,
-  game,
+  gameOf,
   searching,
   onOpen,
   onGo
 }: {
   bars: BoardBar[]
-  game: RowGame | undefined
+  // No "Todos" cada bar é de um jogo; a capa não tem a fileira de jogos.
+  gameOf: (bar: BoardBar) => RowGame | undefined
   searching: boolean
   onOpen: (bar: BoardBar) => void
   onGo: (bar: BoardBar) => void
@@ -2086,6 +2087,7 @@ function Cover({
   const [page, setPage] = useState(0)
   const shown = bars.slice(0, 5)
   const bar = shown[Math.min(page, shown.length - 1)]
+  const game = bar && gameOf(bar)
   if (!bar || !game)
     return (
       <View style={[StyleSheet.absoluteFill, styles.coverEmpty]}>
@@ -2136,7 +2138,7 @@ function Cover({
             />
             <View style={styles.coverText}>
               <Text style={styles.coverKicker} numberOfLines={1}>
-                {game.title.toLocaleUpperCase('pt-BR')}
+                {(gameOf(item)?.title ?? '').toLocaleUpperCase('pt-BR')}
               </Text>
               <Text
                 style={styles.coverName}
