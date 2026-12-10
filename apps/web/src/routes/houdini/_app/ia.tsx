@@ -742,7 +742,7 @@ function IaPage() {
     <div className="hd-page hd-ia">
       <PageHead
         title="IA"
-        summary="Quanto a IA gasta, quanto rende e os limites. Só os números de cada chamada: o texto das conversas não é guardado."
+        summary="Quanto a IA gasta, quanto rende e os limites. Das chamadas, só os números; o texto da conversa fica 30 dias só para contas de teste."
         actions={
           <fieldset className="hd-seg" aria-label="Período">
             {PERIODS.map((p) => (
