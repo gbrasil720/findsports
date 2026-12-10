@@ -10,12 +10,31 @@ import { trpc } from '@/lib/trpc'
  * o código do balcão some junto, e desmarca pelo mesmo `attendance.set`.
  * Código validado não volta atrás: quem chama não mostra o botão.
  */
+
+/** O servidor só desmarca antes do jogo e com o bar no ar (`attendance.ts`). */
+export function canUnmark(
+  game: { validated?: boolean | null; startsAt: string; barActive?: boolean },
+  now: number
+) {
+  return (
+    !game.validated &&
+    game.barActive !== false &&
+    Date.parse(game.startsAt) > now
+  )
+}
 export function useUnmark(onDone?: () => void) {
   const queryClient = useQueryClient()
   const set = useMutation(
     trpc.attendance.set.mutationOptions({
-      onSuccess: async () => {
+      onSuccess: async (_, { eventId }) => {
         haptic.select()
+        // Tira o jogo do cache já: se a releitura falhar, o código desmarcado
+        // não fica na tela nem no aparelho (`useKeepTodayCode` ouve o cache).
+        const mine = trpc.attendance.mine.queryKey()
+        await queryClient.cancelQueries({ queryKey: mine })
+        queryClient.setQueryData(mine, (list) =>
+          list?.filter((game) => game.eventId !== eventId)
+        )
         await Promise.all([
           queryClient.invalidateQueries({
             queryKey: trpc.attendance.mine.queryKey()
