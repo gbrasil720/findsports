@@ -16,9 +16,7 @@ export function isTestAccount(
   listed: readonly string[]
 ) {
   const email = user.email.trim().toLowerCase()
-  return (
-    user.role === 'admin' || QA_EMAIL.test(email) || listed.includes(email)
-  )
+  return user.role === 'admin' || QA_EMAIL.test(email) || listed.includes(email)
 }
 
 export async function recordsTranscript(user: {
