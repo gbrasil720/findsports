@@ -295,7 +295,7 @@ export async function converse(
     // texto: o "Achei 3 bares" do topo mostra os 3 (TestFlight 16). Sem
     // nenhum citado ("nenhum tem X"), a lista não volta.
     const rest = bars.length
-      ? deps.state.shown.flatMap((id) => {
+      ? (deps.state.latest ?? deps.state.shown).flatMap((id) => {
           const bar = deps.state.bars.get(id)
           return bar && !bars.some((b) => b.id === id) ? [bar] : []
         })
