@@ -251,12 +251,22 @@ export default function AiSearch() {
     dubla?: Dubla
     estado?: DevState
     pergunta?: string
+    replay?: string
   }>()
   const dubla = __DEV__ && params.dubla ? params.dubla : null
   const devState = __DEV__ ? params.estado : undefined
+  // `?replay=<run_id>`: repassa a conversa gravada de uma conta de teste
+  // (`ai.replay`, Houdini › IA › Registro), para ver como ela apareceu.
+  const replayId = __DEV__ ? params.replay : undefined
+  const replay = useQuery({
+    ...trpc.ai.replay.queryOptions({ runId: replayId ?? '' }),
+    enabled: !!replayId
+  })
 
   const [conversation, setConversation] = useState(() =>
-    devState || params.pergunta ? { id: newId(), turns: [] } : saved
+    devState || params.pergunta || replayId
+      ? { id: newId(), turns: [] }
+      : saved
   )
   const turns = conversation.turns
   const setTurns = (update: (list: Turn[]) => Turn[]) =>
@@ -425,7 +435,8 @@ export default function AiSearch() {
             redo: !!redoOf || undefined
           },
           controller.signal,
-          dubla ? { mode: dubla, hold: devState === 'pensando' } : null
+          dubla ? { mode: dubla, hold: devState === 'pensando' } : null,
+          replay.data?.events
         )
         for await (const event of stream) {
           if (controller.signal.aborted) return
@@ -485,6 +496,14 @@ export default function AiSearch() {
     askedFrom.current = true
     send(question)
   }, [])
+
+  // Replay: manda a pergunta gravada quando ela chega.
+  const replayed = useRef(false)
+  useEffect(() => {
+    if (!replay.data || replayed.current) return
+    replayed.current = true
+    send(replay.data.message)
+  })
 
   // Navegador DEV: manda a pergunta da tela pedida.
   const devSent = useRef(false)

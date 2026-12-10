@@ -16,8 +16,19 @@ const server = trpcClient
 export async function* converse(
   input: ConverseInput,
   signal: AbortSignal,
-  dubla: { mode: Dubla; hold?: boolean } | null
+  dubla: { mode: Dubla; hold?: boolean } | null,
+  replay?: ChatEvent[]
 ): AsyncGenerator<ChatEvent> {
+  // `busca-ia?replay=<run_id>`: a conversa gravada de uma conta de teste
+  // (`ai.replay`), de novo na tela, com um respiro entre os eventos.
+  if (__DEV__ && replay) {
+    for (const event of replay) {
+      if (signal.aborted) return
+      await new Promise((r) => setTimeout(r, event.type === 'text' ? 30 : 400))
+      yield event
+    }
+    return
+  }
   if (__DEV__ && dubla) {
     const { dublaConverse }: DublaModule = require('./ai-dubla')
     yield* dublaConverse(input, signal, dubla)
