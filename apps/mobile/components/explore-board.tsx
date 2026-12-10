@@ -1291,6 +1291,7 @@ export function WidenBlock({
   km,
   gain,
   sport,
+  anyGame,
   onWiden
 }: {
   km: number
@@ -1298,8 +1299,13 @@ export function WidenBlock({
   gain: number | null
   /** O esporte do jogo escolhido: "com a corrida", "com o jogo". */
   sport?: string | null
+  /** No "Todos": o ganho é de bares com algum jogo, não com um. */
+  anyGame?: boolean
   onWiden: () => void
 }) {
+  const what = anyGame
+    ? 'jogo'
+    : `${eventWords(sport).the} ${eventWords(sport).one}`
   return (
     <View style={styles.widen}>
       <View style={{ flex: 1, minWidth: 0 }}>
@@ -1312,7 +1318,7 @@ export function WidenBlock({
         </Text>
         <Text style={[text(12.5, 'Regular', 1.3), { color: '#aaa9a4' }]}>
           {gain
-            ? `mais ${gain} ${gain === 1 ? 'bar' : 'bares'} com ${eventWords(sport).the} ${eventWords(sport).one} · vale só agora`
+            ? `mais ${gain} ${gain === 1 ? 'bar' : 'bares'} com ${what} · vale só agora`
             : 'vale só agora'}
         </Text>
       </View>
