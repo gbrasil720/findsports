@@ -56,7 +56,7 @@ import {
   weekOffset
 } from '@/lib/my-games'
 import { trpc } from '@/lib/trpc'
-import { useUnmark } from '@/lib/unmark'
+import { canUnmark, useUnmark } from '@/lib/unmark'
 
 /*
  * "Minha agenda" (3e do design): onde o torcedor marcou "Vou assistir aqui".
@@ -207,7 +207,9 @@ export default function MyGames() {
                       onBar={() => openBar(first)}
                       onCalendar={() => addToCalendar(first)}
                       onUnmark={
-                        first.validated ? undefined : () => unmark.ask(first)
+                        canUnmark(first, now)
+                          ? () => unmark.ask(first)
+                          : undefined
                       }
                     />
                     {first.code ? null : checkIn(first)}
@@ -343,8 +345,20 @@ const weekday = (iso: string) =>
  */
 function WeekEmpty() {
   const router = useRouter()
-  const { bars } = useGamesNear()
+  const { bars, search } = useGamesNear()
   const now = Date.now()
+  if (search.isError && !search.data)
+    return (
+      <>
+        <GroupLabel>Outros jogos perto</GroupLabel>
+        <ErrorState
+          kind="block"
+          error={search.error}
+          retrying={search.isFetching}
+          onRetry={() => search.refetch()}
+        />
+      </>
+    )
   const week = bars
     .filter((bar) => {
       const at = Date.parse(bar.nextEvent?.startsAt ?? '')

@@ -5,10 +5,11 @@ import * as Brightness from 'expo-brightness'
 import {
   type Href,
   useFocusEffect,
+  useIsFocused,
   useLocalSearchParams,
   useRouter
 } from 'expo-router'
-import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { type ReactNode, useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
   Pressable,
@@ -45,7 +46,7 @@ import { formatTime, isLive } from '@/lib/explore'
 import { readTodayCode } from '@/lib/maintenance'
 import { formatCode } from '@/lib/my-games'
 import { trpc } from '@/lib/trpc'
-import { useUnmark } from '@/lib/unmark'
+import { canUnmark, useUnmark } from '@/lib/unmark'
 
 /*
  * O código no balcão (rodada 3 do redesign, telas 2, 3 e 5): um ingresso de
@@ -126,10 +127,14 @@ export default function CounterCode() {
   useMaxBrightness()
   const queryClient = useQueryClient()
   const now = useMinute()
-  // Desmarcado aqui, o código some: volta para onde a pessoa estava.
-  const unmark = useUnmark(() =>
+  // Desmarcado aqui, o código some: volta para onde a pessoa estava. Se ela
+  // já saiu da tela antes da resposta, não navega de novo.
+  const focused = useRef(true)
+  focused.current = useIsFocused()
+  const unmark = useUnmark(() => {
+    if (!focused.current) return
     router.canGoBack() ? router.back() : router.replace('/explore')
-  )
+  })
   // Enquanto o código espera o balcão, a tela pergunta de 5 em 5 s:
   // validado, ela troca para "Validado" e a conquista nova (se houver) abre.
   // Sem jogo, sem código ou com erro não há o que esperar.
@@ -311,28 +316,35 @@ export default function CounterCode() {
             </Text>
           </Animated.View>
         ) : null}
-        {fromDevice || validated || !('barId' in game) ? null : (
+        {fromDevice ||
+        validated ||
+        !('barId' in game) ||
+        !(game.barActive || canUnmark(game, now)) ? null : (
           <View style={styles.actions}>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => router.push(`/bar/${game.barId}` as Href)}
-              style={styles.action}
-            >
-              <Icon name="bar" size={18} color={PAPER} accent={ACID} />
-              <Text style={[text(14.5, 'Bold', 1.2), { color: PAPER }]}>
-                Ver o bar
-              </Text>
-            </Pressable>
-            <Pressable
-              accessibilityRole="button"
-              onPress={() => unmark.ask(game)}
-              style={styles.action}
-            >
-              <Icon name="close" size={18} color={PAPER} />
-              <Text style={[text(14.5, 'Bold', 1.2), { color: PAPER }]}>
-                Não vou mais
-              </Text>
-            </Pressable>
+            {game.barActive ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => router.push(`/bar/${game.barId}` as Href)}
+                style={styles.action}
+              >
+                <Icon name="bar" size={18} color={PAPER} accent={ACID} />
+                <Text style={[text(14.5, 'Bold', 1.2), { color: PAPER }]}>
+                  Ver o bar
+                </Text>
+              </Pressable>
+            ) : null}
+            {canUnmark(game, now) ? (
+              <Pressable
+                accessibilityRole="button"
+                onPress={() => unmark.ask(game)}
+                style={styles.action}
+              >
+                <Icon name="close" size={18} color={PAPER} />
+                <Text style={[text(14.5, 'Bold', 1.2), { color: PAPER }]}>
+                  Não vou mais
+                </Text>
+              </Pressable>
+            ) : null}
           </View>
         )}
         <View style={{ flex: 1, minHeight: 24 }} />
