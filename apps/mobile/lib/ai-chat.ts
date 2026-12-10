@@ -517,7 +517,7 @@ const SUGGESTION_ICONS: [RegExp, IconName][] = [
   [/oferta|promo|desconto|chopp?|cerveja|bebida/i, 'beer'],
   [/externa|ar livre|varanda/i, 'outdoor'],
   [/coberta/i, 'coberta'],
-  [/pet|cachorro/i, 'pet'],
+  [/\bpet\b|cachorro/i, 'pet'],
   [/avalia|nota|estrela/i, 'star'],
   [/amigo|galera|turma/i, 'people'],
   [/lembr|avis/i, 'bell'],
