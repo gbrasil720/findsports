@@ -8,7 +8,7 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Circle, G, Path } from 'react-native-svg'
+import Svg, { Circle, G, Line, Path } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import { AiIcon } from '@/components/ai/icons'
 import { MascotStill } from '@/components/ai/mascot'
@@ -923,11 +923,11 @@ export function QuietDivider({ alone }: { alone: boolean }) {
   const palette = usePalette()
   return (
     <View style={styles.divider}>
-      <View style={[styles.dash, { borderColor: palette.dash }]} />
+      <DashLine color={palette.dash} />
       <Text style={[styles.mono10, { color: palette.muted }]}>
         {alone ? 'PERTO DE VOCÊ, SEM NADA MARCADO' : 'SEM NADA MARCADO'}
       </Text>
-      <View style={[styles.dash, { borderColor: palette.dash }]} />
+      <DashLine color={palette.dash} />
     </View>
   )
 }
@@ -953,8 +953,26 @@ export function LiveGroupHead({
       >
         {title.toLocaleUpperCase('pt-BR')} · COMEÇOU {started}
       </Text>
-      <View style={[styles.dash, { borderColor: palette.dash }]} />
+      <DashLine color={palette.dash} />
     </View>
+  )
+}
+
+/** Traço tracejado que ocupa o resto da linha: borda de um lado só não
+ * aparece tracejada no iOS, então é SVG. */
+function DashLine({ color }: { color: string }) {
+  return (
+    <Svg height={1} style={styles.dash}>
+      <Line
+        x1="0"
+        y1="0.5"
+        x2="100%"
+        y2="0.5"
+        stroke={color}
+        strokeWidth={1}
+        strokeDasharray="3,3"
+      />
+    </Svg>
   )
 }
 
@@ -1783,7 +1801,7 @@ const styles = StyleSheet.create({
     gap: 10,
     paddingVertical: 6
   },
-  dash: { flex: 1, borderTopWidth: 1, borderStyle: 'dashed' },
+  dash: { flex: 1 },
   quiet: {
     flexDirection: 'row',
     alignItems: 'center',
