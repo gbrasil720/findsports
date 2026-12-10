@@ -92,6 +92,14 @@ const SPELLS: Record<AppConfigKey, SpellInfo> = {
       return `${reais(l.monthlyBudgetUsd)} no mês · ${reais(l.userMonthlyUsd)} e ${l.userDailyCalls ?? '?'} chamadas por pessoa`
     }
   },
+  'ai.transcript_emails': {
+    name: 'Conversas gravadas',
+    group: 'IA',
+    about:
+      'Lista de e-mails (além de admin e contas de teste) cuja conversa com o Jules fica guardada 30 dias, para ver em IA › Registro.',
+    phrase: (v) =>
+      `Admin, contas de teste e mais ${Array.isArray(v) ? v.length : 0} e-mail(s): a conversa fica 30 dias`
+  },
   'weekly_games.config': {
     name: 'Rotina e teto',
     group: 'Jogos da semana',

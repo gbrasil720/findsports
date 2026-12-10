@@ -10771,3 +10771,38 @@ a.hd-row:active {
     font-size: 16px;
   }
 }
+
+/* Conversa gravada da IA (contas de teste), no Registro de Houdini › IA. */
+.hd-confirm.hd-ia-conversa {
+  width: min(880px, calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+}
+
+.hd-ia-conv {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.hd-ia-conv li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  font-size: 13.5px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.hd-ia-tool pre {
+  margin: 6px 0 0;
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--hd-hover);
+  font: 12px / 1.45 var(--hd-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

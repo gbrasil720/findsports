@@ -1,12 +1,17 @@
 import { and, db, eq, isNull, type SQL, sql } from '@findsports_oficial/db'
 import { recordAdminAction } from '@findsports_oficial/db/admin-action'
-import { aiOverride, aiRun } from '@findsports_oficial/db/schema/ai'
+import {
+  aiOverride,
+  aiRun,
+  aiTranscript
+} from '@findsports_oficial/db/schema/ai'
 import { user } from '@findsports_oficial/db/schema/auth'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
 
 import { adminProcedure, router } from '../index'
 import { aiGatewayId } from '../lib/ai/binding'
+import type { ChatEvent } from '../lib/ai/events'
 import { type AiLimits, brasiliaWindows } from '../lib/ai/limits'
 import { CHAT_MODELS, RECOMMENDER_MODELS } from '../lib/ai/models'
 import {
@@ -27,6 +32,7 @@ import {
   recommenderStops
 } from '../lib/ai/report'
 import { calledModel } from '../lib/ai/run'
+import type { ToolTrace } from '../lib/ai/transcript'
 import { getAppConfig } from '../lib/app-config'
 import { visit } from '../lib/visits'
 
@@ -684,6 +690,7 @@ export const houdiniIaRouter = router({
         user_id: string | null
         user_name: string | null
         user_email: string | null
+        has_transcript: boolean
       }>(sql`
         SELECT r.run_id, r.created_at, r.feature, r.variant, r.assigned_model,
           r.served_model, r.status, r.latency_ms, r.tokens_in, r.tokens_out,
@@ -693,7 +700,10 @@ export const houdiniIaRouter = router({
             SELECT coalesce(array_agg(DISTINCT a.kind), '{}')
             FROM ai_action a WHERE a.run_id = r.run_id
           ) AS action_kinds,
-          r.user_id, u.name AS user_name, u.email AS user_email
+          r.user_id, u.name AS user_name, u.email AS user_email,
+          EXISTS (
+            SELECT 1 FROM ai_transcript t WHERE t.run_id = r.run_id
+          ) AS has_transcript
         FROM ai_run r
         LEFT JOIN "user" u ON u.id = r.user_id
         WHERE ${sql.join(where, sql` AND `)}
@@ -720,8 +730,29 @@ export const houdiniIaRouter = router({
           actionKinds: r.action_kinds,
           userId: r.user_id,
           userName: r.user_name,
-          userEmail: r.user_email
+          userEmail: r.user_email,
+          hasTranscript: r.has_transcript
         }))
+      }
+    }),
+
+  /**
+   * A conversa inteira de uma rodada do chat, gravada só para as contas de
+   * teste (`lib/ai/transcript.ts`): pedido, eventos na ordem e ferramentas.
+   */
+  transcript: adminProcedure
+    .input(z.object({ runId: z.string().uuid() }))
+    .query(async ({ input }) => {
+      const row = await db.query.aiTranscript.findFirst({
+        where: eq(aiTranscript.runId, input.runId)
+      })
+      if (!row) throw new TRPCError({ code: 'NOT_FOUND' })
+      return {
+        runId: row.runId,
+        createdAt: row.createdAt.toISOString(),
+        request: row.request as Record<string, unknown>,
+        events: row.events as ChatEvent[],
+        tools: row.tools as ToolTrace[]
       }
     }),
 

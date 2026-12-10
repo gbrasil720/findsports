@@ -1591,6 +1591,7 @@ function Registro({
   const [person, setPerson] = useState<{ id: string; name: string } | null>(
     null
   )
+  const [transcript, setTranscript] = useState<string | null>(null)
   const runs = useQuery({
     ...trpc.houdini.ia.runs.queryOptions({
       period,
@@ -1696,6 +1697,7 @@ function Registro({
                     run={r}
                     onOverride={onOverride}
                     onOnly={(id, name) => setPerson({ id, name })}
+                    onTranscript={setTranscript}
                   />
                 ))
               ) : (
@@ -1710,8 +1712,13 @@ function Registro({
         </div>
       )}
       <p className="hd-small hd-ia-note">
-        Só os números de cada chamada: o texto da conversa não é guardado.
+        Só os números de cada chamada. A conversa inteira fica guardada 30 dias
+        só para admin, contas de teste e os e-mails de{' '}
+        <code>ai.transcript_emails</code> (⋯ › Ver a conversa).
       </p>
+      {transcript ? (
+        <Conversa runId={transcript} onClose={() => setTranscript(null)} />
+      ) : null}
 
       <section className="hd-card hd-ia-legend" aria-labelledby="ia-leg-h">
         <h2 id="ia-leg-h" className="hd-ia-title">
@@ -1739,11 +1746,13 @@ function Registro({
 function RunRow({
   run: r,
   onOverride,
-  onOnly
+  onOnly,
+  onTranscript
 }: {
   run: Run
   onOverride: (preset: OverridePreset) => void
   onOnly: (id: string, name: string) => void
+  onTranscript: (runId: string) => void
 }) {
   const feature: Feature = r.feature
   const called = r.latencyMs > 0
@@ -1791,6 +1800,14 @@ function RunRow({
           <RowMenu
             label={`Mais sobre a chamada de ${name}`}
             items={[
+              ...(r.hasTranscript
+                ? [
+                    {
+                      label: 'Ver a conversa',
+                      onSelect: () => onTranscript(r.runId)
+                    }
+                  ]
+                : []),
               {
                 label: `Exceção para ${firstName(r.userName)} no ${feature === 'chat' ? 'chat' : 'recomendador'}…`,
                 onSelect: () =>
@@ -1817,6 +1834,121 @@ function RunRow({
       </td>
     </tr>
   )
+}
+
+type Transcript = Outputs['houdini']['ia']['transcript']
+type TranscriptEvent = Transcript['events'][number]
+
+/**
+ * A conversa gravada de uma rodada (contas de teste): o pedido, os eventos na
+ * ordem em que o app os recebeu, as ferramentas com argumentos e resultado, e
+ * o JSON inteiro para colar numa conversa com o agente.
+ */
+function Conversa({ runId, onClose }: { runId: string; onClose: () => void }) {
+  const trpc = useTRPC()
+  const ref = useRef<HTMLDialogElement>(null)
+  const data = useQuery(trpc.houdini.ia.transcript.queryOptions({ runId }))
+  useEffect(() => {
+    ref.current?.showModal()
+  }, [])
+  const t = data.data
+  const message =
+    t && typeof t.request.message === 'string' ? t.request.message : null
+  return (
+    <dialog
+      ref={ref}
+      className="hd-confirm hd-ia-conversa"
+      aria-labelledby="ia-conv-h"
+      onClose={onClose}
+    >
+      <h2 id="ia-conv-h">{message ? `“${message}”` : 'Conversa'}</h2>
+      <span className="hd-mono hd-small">{runId}</span>
+      {data.isPending ? (
+        <p>Carregando…</p>
+      ) : data.isError ? (
+        <p>{getUserFacingMessage(data.error, 'A conversa não carregou.')}</p>
+      ) : t ? (
+        <>
+          <ol className="hd-ia-conv">
+            {mergeText(t.events).map((e, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: lista fixa, na ordem gravada
+              <li key={i}>
+                <span className="hd-pill">{e.type}</span>
+                <span>{eventLine(e)}</span>
+              </li>
+            ))}
+          </ol>
+          {t.tools.length ? (
+            <>
+              <h3 className="hd-ia-title">Ferramentas</h3>
+              {t.tools.map((tool, i) => (
+                // biome-ignore lint/suspicious/noArrayIndexKey: na ordem chamada
+                <details key={i} className="hd-ia-tool">
+                  <summary className="hd-mono">{tool.name}</summary>
+                  <pre>{JSON.stringify(tool.args, null, 2)}</pre>
+                  <pre>{JSON.stringify(tool.result, null, 2)}</pre>
+                </details>
+              ))}
+            </>
+          ) : null}
+          <details className="hd-ia-tool">
+            <summary>JSON inteiro</summary>
+            <pre>{JSON.stringify(t, null, 2)}</pre>
+          </details>
+        </>
+      ) : null}
+      <div className="hd-confirm-actions">
+        <button
+          type="button"
+          className="hd-btn"
+          onClick={() => ref.current?.close()}
+        >
+          Fechar
+        </button>
+      </div>
+    </dialog>
+  )
+}
+
+/** Junta os pedaços seguidos de `text` num só, como o app mostra. */
+function mergeText(events: TranscriptEvent[]): TranscriptEvent[] {
+  const out: TranscriptEvent[] = []
+  for (const e of events) {
+    const last = out.at(-1)
+    if (e.type === 'text' && last?.type === 'text')
+      out[out.length - 1] = { type: 'text', text: last.text + e.text }
+    else out.push(e)
+  }
+  return out
+}
+
+function eventLine(e: TranscriptEvent): string {
+  switch (e.type) {
+    case 'run':
+      return e.runId
+    case 'blocked':
+      return e.reason === 'limit' ? `limite do ${e.scope}` : 'IA fora do ar'
+    case 'step':
+      return `${e.label} · ${e.state}${e.detail ? ` · ${e.detail}` : ''}`
+    case 'tool':
+      return `${e.label} · ${e.state}${e.output ? ` · ${e.output}` : ''}`
+    case 'bars':
+      return e.bars.map((b, i) => `${i + 1}. ${b.name}`).join('  ')
+    case 'text':
+      return e.text
+    case 'proposal':
+      return JSON.stringify(e.proposal)
+    case 'done':
+      return [
+        e.status,
+        `${e.searches} busca(s)`,
+        `${(e.thoughtMs / 1000).toFixed(1)} s`,
+        e.chips.map((c) => c.label).join(', '),
+        e.suggestions.join(' / ')
+      ]
+        .filter(Boolean)
+        .join(' · ')
+  }
 }
 
 /** O ⋯ da linha: um menu pequeno que fecha no Esc e no clique fora. */
