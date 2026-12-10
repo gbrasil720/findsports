@@ -418,6 +418,8 @@ export type ToolState = {
   proposals: PendingProposal[]
   /** Ids da última lista mandada no evento `bars`. */
   shown: string[]
+  /** Ids da última busca, mesmo vazia: os cards além dos citados saem dela. */
+  latest?: string[]
   /** Bares que a busca tirou por terem sido dispensados (gostos). */
   dismissedOut?: { id: string; name: string }[]
 }
@@ -768,6 +770,7 @@ async function searchBars(
     ? []
     : inHood.filter(dismissed).map((b) => ({ id: b.id, name: b.name }))
   for (const b of bars) state.bars.set(b.id, b)
+  state.latest = bars.map((b) => b.id)
   if (bars.length) {
     state.shown = bars.map((b) => b.id)
     ctx.emit({ type: 'bars', bars: bars.map((b) => toChatBar(b, ctx.now)) })

@@ -562,6 +562,51 @@ describe('eventos da conversa (R24)', () => {
     // Sem time pedido: nada de "Achei o jogo".
     expect(events.some((e) => e.type === 'step' && e.id === 'game')).toBe(false)
   })
+  it('segunda busca vazia: os cards extras não voltam da primeira', async () => {
+    const events: ChatEvent[] = []
+    const state = stateWith()
+    let call = 0
+    const twice = {
+      ...caller,
+      search: async () =>
+        call++ === 0
+          ? {
+              bars: [
+                found(ZE.id, 'Bar do Zé', 0.8),
+                found(CASA.id, 'Casa 92', 2.3)
+              ]
+            }
+          : { bars: [] }
+    } as unknown as Caller
+    const replies = [
+      toolCall('buscar_bares', {}, 'c1'),
+      toolCall('buscar_bares', { caracteristicas: ['telao'] }, 'c2'),
+      toolCall('responder', { texto: 'O **Bar do Zé** [[1]].', bares: [ZE.id] })
+    ]
+    const toolCtx = {
+      caller: twice,
+      message: 'bar com telão',
+      origin: { lat: -23.56, lng: -46.69 },
+      radiusKm: 3,
+      now: NOW,
+      userId: 'torcedor',
+      day: null,
+      placeLabel: null,
+      emit: (e: ChatEvent) => events.push(e)
+    }
+    await converse('bar com telão', [], {
+      call: async () => replies.shift(),
+      models: ['modelo-a', 'modelo-b'],
+      runTool: (name, args, id) => runTool(name, args, toolCtx, state, id),
+      state,
+      now: NOW,
+      hasOrigin: true,
+      emit: toolCtx.emit
+    })
+    const bars = events.filter((e) => e.type === 'bars')
+    expect(bars.at(-1)).toMatchObject({ bars: [{ id: ZE.id }] })
+    expect(bars.at(-1)?.type === 'bars' && bars.at(-1)?.bars).toHaveLength(1)
+  })
 })
 
 describe('proposta (R24)', () => {
