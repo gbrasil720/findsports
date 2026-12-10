@@ -536,5 +536,6 @@ it('ícone da sugestão pelo assunto, senão a faísca', () => {
   expect(suggestionIcon('E amanhã?')).toBe('calendar')
   expect(suggestionIcon('Tem petiscos?')).not.toBe('pet')
   expect(suggestionIcon('Aceita pet?')).toBe('pet')
+  expect(suggestionIcon('Aceita pets?')).toBe('pet')
   expect(suggestionIcon('Mais opções')).toBe('sparkle')
 })
