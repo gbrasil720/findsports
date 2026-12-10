@@ -264,9 +264,7 @@ export default function AiSearch() {
   })
 
   const [conversation, setConversation] = useState(() =>
-    devState || params.pergunta || replayId
-      ? { id: newId(), turns: [] }
-      : saved
+    devState || params.pergunta || replayId ? { id: newId(), turns: [] } : saved
   )
   const turns = conversation.turns
   const setTurns = (update: (list: Turn[]) => Turn[]) =>
