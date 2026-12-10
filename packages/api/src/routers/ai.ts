@@ -2,7 +2,12 @@ import { runInBackground } from '@findsports_oficial/auth/background'
 import { and, db, eq, isNotNull, isNull, or } from '@findsports_oficial/db'
 import { eventNotEndedSql } from '@findsports_oficial/db/event-window-sql'
 import { gameTitle, matchSides } from '@findsports_oficial/db/game-title'
-import { aiAction, aiProposal, aiRun } from '@findsports_oficial/db/schema/ai'
+import {
+  aiAction,
+  aiProposal,
+  aiRun,
+  aiTranscript
+} from '@findsports_oficial/db/schema/ai'
 import { bar } from '@findsports_oficial/db/schema/platform'
 import { TRPCError } from '@trpc/server'
 import { z } from 'zod'
@@ -556,6 +561,28 @@ export const aiRouter = router({
    * (o gasto fica no `ai_run`). Resposta já pronta não é parada: `stopped`
    * diz se parou.
    */
+  /**
+   * A conversa gravada de uma rodada (contas de teste, `lib/ai/transcript.ts`),
+   * para o app a repassar na tela (`busca-ia?replay=`, só em desenvolvimento).
+   * Só de quem a fez, ou de admin com 2FA, como no Houdini.
+   */
+  replay: fanProcedure
+    .input(z.object({ runId: z.string().uuid() }))
+    .query(async ({ ctx, input }) => {
+      const me = ctx.session.user
+      const row = await db.query.aiTranscript.findFirst({
+        where: eq(aiTranscript.runId, input.runId)
+      })
+      const admin = me.role === 'admin' && me.twoFactorEnabled === true
+      if (!row || (row.userId !== me.id && !admin))
+        throw new TRPCError({ code: 'NOT_FOUND' })
+      const request = row.request as { message?: unknown }
+      return {
+        message: typeof request.message === 'string' ? request.message : '',
+        events: row.events as ChatEvent[]
+      }
+    }),
+
   stop: fanProcedure
     .input(z.object({ runId: z.string().uuid() }))
     .mutation(async ({ ctx, input }) => ({
