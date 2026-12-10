@@ -996,7 +996,7 @@ export function QuietCard({
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityLabel={`${bar.name}, sem nada marcado`}
+      accessibilityLabel={`${bar.name}${bar.elite ? ', Elite' : ''}, sem nada marcado`}
       onPress={onPress}
       style={[
         styles.quiet,
@@ -1010,16 +1010,24 @@ export function QuietCard({
         />
       ) : null}
       <Photo uri={bar.photoUrl} name={bar.name} style={styles.quietPhoto} />
-      <View style={{ flex: 1, minWidth: 0, opacity: 0.75 }}>
+      <View style={{ flex: 1, minWidth: 0 }}>
+        {/* O selo fica inteiro; o resto do card sem jogo, apagado. */}
+        <Selos live={false} elite={bar.elite} />
         <Text
           numberOfLines={1}
-          style={[text(14.5, 'Bold', 1.2), { color: palette.ink }]}
+          style={[
+            text(14.5, 'Bold', 1.2),
+            { color: palette.ink, opacity: 0.75 }
+          ]}
         >
           {bar.name}
         </Text>
         <Text
           numberOfLines={1}
-          style={[text(12.5, 'Regular', 1.3), { color: palette.muted }]}
+          style={[
+            text(12.5, 'Regular', 1.3),
+            { color: palette.muted, opacity: 0.75 }
+          ]}
         >
           {[bar.neighborhood, distance(bar.distanceKm), tv, open]
             .filter(Boolean)
