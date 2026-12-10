@@ -439,8 +439,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     insets.bottom -
     152 -
     (showsEmpty && emptyHeight
-      ? emptyHeight + 20 + (fan ? 0 : nudgeHeight) + rulerSpace
-      : 0)
+      ? emptyHeight + 20 + (fan ? 0 : nudgeHeight)
+      : 0) -
+    // A régua fica acima do vazio, e também no "Ao vivo" sem bar que case.
+    (nothing ? rulerSpace : 0)
   // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
   // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13).
   const floor = showsEmpty && emptyHeight ? Math.max(0, emptyRest) : 0
@@ -1241,7 +1243,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         />
       ) : board.data && !board.isError && bars.length + quiet.length > 0 ? (
         <ListEnd
-          count={bars.length + quiet.length}
+          // Um bar com dois jogos ao vivo aparece nos dois: conta uma vez.
+          count={new Set(bars.map((bar) => bar.barId)).size + quiet.length}
           km={radiusKm}
           wider={wider > radiusKm ? wider : null}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
@@ -1722,7 +1725,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                           ? boardCard(chosen)
                           : quietCard(chosen)
                         : cards.map((card, i) =>
-                            i === 0 ? (
+                            // No "Ao vivo" o primeiro é o título do jogo: o
+                            // primeiro bar também fica inteiro.
+                            i < (liveOnly ? 2 : 1) ? (
                               card
                             ) : (
                               <Animated.View key={card.key} style={peek}>
