@@ -5,8 +5,8 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import { EASE, haptic, ScalePress } from '@/components/motion'
-import { Icon, Text, text } from '@/components/ui'
-import type { followUps } from '@/lib/ai-chat'
+import { ACID, Icon, INK, PAPER, Text, text } from '@/components/ui'
+import { type followUps, suggestionIcon } from '@/lib/ai-chat'
 import { type AiGlyph, AiIcon } from './icons'
 import type { AiPalette } from './theme'
 import { MONO } from './tool'
@@ -199,9 +199,19 @@ export function FollowUps({
               { backgroundColor: palette.card, shadowColor: palette.drop }
             ]}
           >
-            {item.kind === 'map' ? (
-              <Icon name="map" size={16} color={palette.ink} />
-            ) : null}
+            <View
+              style={[
+                styles.sugIcon,
+                { backgroundColor: palette.dark ? ACID : INK }
+              ]}
+            >
+              <Icon
+                name={item.kind === 'map' ? 'map' : suggestionIcon(item.label)}
+                size={15}
+                color={palette.dark ? INK : PAPER}
+                accent={palette.dark ? INK : ACID}
+              />
+            </View>
             <Text style={[text(14, 'SemiBold', 1.2), { color: palette.ink }]}>
               {item.label}
             </Text>
@@ -213,6 +223,13 @@ export function FollowUps({
 }
 
 const styles = StyleSheet.create({
+  sugIcon: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center'
+  },
   row: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -234,9 +251,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    height: 38,
-    paddingHorizontal: 14,
-    borderRadius: 19,
+    height: 40,
+    paddingLeft: 5,
+    paddingRight: 14,
+    borderRadius: 20,
     shadowOpacity: 1,
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }
