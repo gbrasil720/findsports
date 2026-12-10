@@ -1978,7 +1978,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
  */
 const BAR_VEIL = 20
 /** Os cards depois do primeiro, com a folha no meio: espiam apagados. */
-const PEEK_OPACITY = 0.35
+const PEEK_OPACITY = 0.6
 
 /** O zoom de rua do design adaptativo (tiles do nível 15 a 410 px). */
 
