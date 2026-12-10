@@ -1934,7 +1934,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               title={
                 liveOnly
                   ? 'Rolando agora'
-                  : (game?.title ?? (failed ? 'Onde vai ser?' : 'Nada na tela'))
+                  : all
+                    ? `Jogos de ${(weekDays.find((d) => d.day === day)?.label ?? 'hoje').toLocaleLowerCase('pt-BR')}`
+                    : (game?.title ??
+                      (failed ? 'Onde vai ser?' : 'Nada na tela'))
               }
               size={titleSize}
               color={palette.ink}
