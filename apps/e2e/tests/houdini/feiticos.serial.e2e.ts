@@ -146,6 +146,7 @@ test('a lista tem cada feitiço do registro, e os da IA levam à tela da IA', as
     'ai.enabled',
     'ai.limits',
     'ai.recommender_enabled',
+    'ai.transcript_emails',
     'ai.variant_weights',
     'rating.public_display',
     'search.tiered_plan_query',
