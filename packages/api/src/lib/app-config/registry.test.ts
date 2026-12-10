@@ -49,6 +49,7 @@ describe('registro de configuração (ESC-19)', () => {
       'ai.enabled',
       'ai.limits',
       'ai.recommender_enabled',
+      'ai.transcript_emails',
       'ai.variant_weights',
       'app.maintenance',
       'rating.public_display',
