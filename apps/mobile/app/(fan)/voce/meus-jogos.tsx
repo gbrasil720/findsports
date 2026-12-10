@@ -583,7 +583,7 @@ function MiniTicket({
       {onUnmark ? (
         <Pressable
           accessibilityRole="button"
-          hitSlop={8}
+          hitSlop={{ left: 8, right: 8 }}
           onPress={onUnmark}
           style={styles.unmark}
         >
@@ -789,7 +789,16 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 4 }
   },
-  unmark: { alignSelf: 'center', paddingTop: 2 },
+  // Alvo de 44 pt na largura toda do card; as margens negativas o
+  // estendem para o respiro do card sem mudar o desenho (TestFlight 16).
+  unmark: {
+    alignSelf: 'stretch',
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: -6,
+    marginBottom: -14
+  },
   miniGhost: { borderWidth: 1.5, borderColor: 'rgba(241,238,230,.3)' },
   rank: {
     flexDirection: 'row',
