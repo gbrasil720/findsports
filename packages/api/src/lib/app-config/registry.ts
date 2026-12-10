@@ -203,6 +203,20 @@ export const APP_CONFIG_DEFINITIONS = {
   }),
 
   /**
+   * Conversas do Jules guardadas por inteiro (`ai_transcript`): além de
+   * admin e das contas de QA, os e-mails daqui (o teste interno da Apple).
+   */
+  'ai.transcript_emails': definir({
+    schema: z.array(z.email().toLowerCase()).max(200),
+    padrao: [],
+    publico: false,
+    descricao:
+      'E-mails cujas conversas com o Jules ficam guardadas por 30 dias, ' +
+      'para conferir comportamento e aparência (além de admin e contas de ' +
+      'QA). Use para quem está no teste interno do TestFlight.'
+  }),
+
+  /**
    * WEB-433: jogos da semana com onde passa. A rotina `weekly_games` busca,
    * lê páginas e extrai com IA às segundas (e refaz o canal às quintas). Nasce
    * desligada, como toda chave nova: o cron só gasta depois de ligada. O
