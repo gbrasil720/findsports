@@ -198,14 +198,12 @@ integrationTest(
       const [summary] = to(sent, email(elite))
       expect(summary?.subject).toBe('Resumo da semana: Bar de integração')
       expect(summary?.text).toContain(
-        'Veja como foi a semana de 22/02 a 28/02 no Bar de integração, na Onside'
+        'Foi isto que a Onside trouxe pro seu bar de 22/02 a 28/02'
       )
       expect(summary?.text).toContain('1 pessoa marcou que ia aos seus jogos')
       expect(summary?.text).toContain('0 códigos validados no balcão')
-      // O campeonato vem do jogo (WEB-477).
-      expect(summary?.text).toContain(
-        'Na sua agenda · de 01/03 a 07/03\n• QUA 03/03 · Clássico · 20:30 · CAMPEONATO DE INTEGRAÇÃO'
-      )
+      // A agenda virou só a contagem de jogos publicados.
+      expect(summary?.text).toContain('1 jogo publicado nesta semana.')
       expect(to(sent, email(quiet)).map((body) => body.subject)).toEqual([
         'Nenhum jogo na agenda desta semana'
       ])
