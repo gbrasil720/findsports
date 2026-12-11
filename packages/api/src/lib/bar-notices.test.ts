@@ -98,58 +98,89 @@ describe('resumo da semana', () => {
     const email = createWeeklySummaryEmail({ ...base, elite: true })
     expect(email.subject).toBe('Resumo da semana: Bar do Zé')
     expect(email.text).toContain(
-      'Olá, Zé Carvalho. Veja como foi a semana de 19/10 a 25/10 no Bar do Zé, na Onside'
+      'Semana do Bar do Zé\n\nOlá, Zé Carvalho. Foi isto que a Onside trouxe pro seu bar de 19/10 a 25/10.'
     )
     expect(email.text).toContain(
       'Bar do Zé · de 19/10 a 25/10\n34 pessoas marcaram que iam aos seus jogos\n1 código validado no balcão\n1.204 vezes que o perfil do bar foi aberto'
     )
-    expect(email.text).toContain('Abrir o painel:\nhttp')
+    // O botão vem logo depois do placar.
+    expect(email.text).toMatch(
+      /1\.204 vezes que o perfil do bar foi aberto\n\nAbrir o painel:\nhttps?:\/\/\S+\/admin\n/
+    )
     const html = visible(email.html)
     expect(html).toContain('PAINEL DO BAR')
     expect(html).toContain('1 código validado no balcão')
     expect(html).toContain('1.204 vezes que o perfil do bar foi aberto')
     expect(html).toContain('Desligar em Configurações › Avisos')
     expect(email.html).toContain('/admin/configuracoes#cfg-av')
+    // Sem faixa-ticker, e o nome do bar na segunda linha, em vermelho.
+    expect(email.html).not.toContain('white-space:nowrap;overflow:hidden')
+    expect(email.html).toContain(
+      'Semana do<br><span style="color:#e8320c">Bar do Zé</span>'
+    )
   })
 
-  test('fora do Elite, o placar tem um número só: o perfil aberto', () => {
+  test('fora do Elite: o perfil é o herói e a linha bloqueada diz o que é do Elite', () => {
     const email = createWeeklySummaryEmail({ ...base, elite: false })
     expect(email.text).not.toContain('marcaram')
-    expect(email.text).not.toContain('código')
-    expect(email.text).toContain('1.204 vezes que o perfil do bar foi aberto')
-    // Um número ocupa a linha: sem colunas de largura fixa.
-    expect(email.html).not.toContain('width="33%"')
-    expect(email.html).toContain('font-size:40px')
-  })
-
-  test('agenda: "Na sua agenda", com a caixa do dia e o campeonato na linha do jogo', () => {
-    const email = createWeeklySummaryEmail({ ...base, elite: true })
+    expect(email.text).not.toContain('código validado')
     expect(email.text).toContain(
-      'Na sua agenda · de 26/10 a 01/11\n• QUA 28/10 · Time 1 × Rival 1 · 21:30 · BRASILEIRÃO'
+      '1.204 vezes que o perfil do bar foi aberto\n— — Quantas pessoas vão e códigos validados no balcão: no plano Elite.'
     )
-    // A faixa usa o título do jogo, não siglas.
-    expect(visible(email.html)).toContain('QUA 28 Time 1 × Rival 1 21:30')
+    // 1.204 no herói do celular (46 px) não cabe na coluna: empilha.
+    expect(email.html).not.toContain('width="124"')
+    expect(email.html).toContain('font-size:46px')
   })
 
-  test('semana vazia: a semana em branco e o convite a cadastrar jogos', () => {
+  test('singular: uma pessoa, um código, uma abertura', () => {
+    const email = createWeeklySummaryEmail({
+      ...base,
+      elite: true,
+      numbers: { going: 1, validatedCodes: 1, profileViews: 1 }
+    })
+    expect(email.text).toContain(
+      '1 pessoa marcou que ia aos seus jogos\n1 código validado no balcão\n1 vez que o perfil do bar foi aberto'
+    )
+  })
+
+  test('agenda: só a contagem e o link para o painel, sem a lista', () => {
+    const email = createWeeklySummaryEmail({
+      ...base,
+      elite: true,
+      games: [1, 2, 3, 4, 5, 6].map((n) =>
+        game(n, `2026-10-2${7 + (n % 3)}T22:00:00Z`)
+      )
+    })
+    expect(email.text).toMatch(
+      /6 jogos publicados nesta semana\. Ver no painel: https?:\/\/\S+\/admin\n/
+    )
+    expect(email.text).not.toContain('Time 1 × Rival 1')
+    expect(email.text).not.toContain('Na sua agenda')
+    expect(visible(email.html)).toContain(
+      '6 jogos publicados nesta semana. Ver no painel →'
+    )
+    const one = createWeeklySummaryEmail({ ...base, elite: true })
+    expect(one.text).toContain('1 jogo publicado nesta semana.')
+  })
+
+  test('semana vazia: botão Cadastrar jogos, semana em branco e nenhuma lista', () => {
     const email = createWeeklySummaryEmail({ ...base, elite: true, games: [] })
     expect(email.text).toContain(
       'Nenhum jogo na agenda desta semana, de 26/10 a 01/11.'
     )
     expect(email.text).toMatch(
-      /Cadastrar jogos:\nhttps?:\/\/\S+\/admin\/jogos$/m
+      /Cadastrar jogos:\nhttps?:\/\/\S+\/admin\/jogos\n/
     )
-    expect(visible(email.html)).toContain('SEG 26 — · TER 27 —')
+    expect(email.text).not.toContain('Abrir o painel')
+    expect(email.text).not.toContain('jogos publicados')
+    expect(visible(email.html)).toContain('SEG 26 &mdash; TER 27')
   })
 
-  test('mais de quatro jogos: quatro na agenda e o resto contado', () => {
-    const games = [1, 2, 3, 4, 5, 6].map((n) =>
-      game(n, `2026-10-2${7 + (n % 3)}T22:00:00Z`)
-    )
-    const email = createWeeklySummaryEmail({ ...base, elite: true, games })
-    expect(email.text).toContain('Time 4 × Rival 4')
-    expect(email.text).not.toContain('Time 5 × Rival 5')
-    expect(email.text).toContain('e mais 2 outros jogos.')
+  test('nenhum e-mail traz comparativo com a semana anterior', () => {
+    for (const elite of [true, false]) {
+      const { text } = createWeeklySummaryEmail({ ...base, elite })
+      expect(text).not.toMatch(/semana anterior|a mais|a menos|%/i)
+    }
   })
 
   test('nome e título com HTML saem escapados', () => {
@@ -175,7 +206,7 @@ test('grade vazia', () => {
   expect(email.text).toMatch(/Cadastrar jogos:\nhttps?:\/\/\S+\/admin\/jogos$/m)
   // A semana em branco, dia a dia, de segunda a domingo.
   const html = visible(email.html)
-  expect(html).toContain('SEG 26 —')
+  expect(html).toContain('SEG 26 &mdash; TER 27')
   expect(html).toContain('DOM 01 —')
   expect(email.html).toContain('Desligar em Configurações › Avisos')
 })
@@ -199,19 +230,19 @@ test('jogo lotando', () => {
   expect(email.text).toContain('Avisamos uma vez por jogo.')
 })
 
-describe('jogos da semana no resumo (WEB-433)', () => {
+describe('jogo da semana no resumo (WEB-433)', () => {
   const sugestao = (n: number, extra = {}) => ({
     key: `k${n}`,
     title: `Casa ${n} × Fora ${n}`,
     sportId: 'futebol',
     championship: 'Brasileirão',
-    startsAt: '2026-10-31T21:00:00Z',
+    startsAt: '2026-10-29T00:30:00Z',
     participantIds: [],
     participantFreeText: null,
     channels: ['Premiere'],
     channelConfirmed: true,
     fansInCity: 1240,
-    barsInNeighborhood: 0,
+    barsInNeighborhood: 6,
     reason: 'Seria o único do bairro',
     featured: n === 1,
     catalogId: `w${n}`,
@@ -223,35 +254,82 @@ describe('jogos da semana no resumo (WEB-433)', () => {
     previous,
     current,
     numbers: { going: 0, validatedCodes: 0, profileViews: 3 },
-    elite: false,
     games: [],
     neighborhood: 'Consolação'
   }
+  const suggestions = [1, 2, 3].map((n) =>
+    sugestao(n, n === 1 ? { houseTeam: 'Palmeiras', classic: true } : {})
+  )
 
-  test('o card, três linhas e quantos ficam no painel, cada um com o link de publicar', () => {
-    const email = createWeeklySummaryEmail({
-      ...base,
-      suggestions: [1, 2, 3, 4, 5, 6].map((n) =>
-        sugestao(n, n === 1 ? { houseTeam: 'Palmeiras' } : {})
+  test('um só jogo: o featured, com o motivo e o link de publicar', () => {
+    for (const elite of [true, false]) {
+      const email = createWeeklySummaryEmail({ ...base, elite, suggestions })
+      const html = visible(email.html)
+      expect(html).toContain('Jogo da semana 26/10 a 01/11')
+      expect(html).toContain('Jogo que a Onside separou · QUA 28/10 · 21:30')
+      expect(html).toContain('Casa 1 × Fora 1')
+      expect(html).toContain(
+        'Seu time e clássico. 6 bares de Consolação passam.'
       )
-    })
-    const html = visible(email.html)
-    expect(html).toContain('Casa 1 × Fora 1')
-    expect(html).toContain('SEU TIME')
-    expect(html).toContain('1.240')
-    expect(html).toContain('bares de Consolação passam')
-    expect(html).toContain('Publicar com telão e som →')
-    expect(html).toContain('+ 2 no painel.')
-    expect(email.html).toContain('/admin/jogos?publicar=w1')
-    expect(email.text).toContain('/admin/jogos?publicar=w4')
+      expect(html).toContain('Publicar com telão e som →')
+      expect(email.html).toContain('/admin/jogos?publicar=w1')
+      // Os outros jogos saíram.
+      expect(html).not.toContain('Outros desta semana')
+      expect(email.text).not.toContain('Casa 2 × Fora 2')
+      expect(email.text).not.toContain('publicar=w2')
+    }
   })
 
-  test('sem o catálogo, o resumo sai como antes', () => {
+  test('o motivo se monta do que o catálogo sabe', () => {
+    const reason = (extra: object) =>
+      createWeeklySummaryEmail({
+        ...base,
+        elite: true,
+        suggestions: [sugestao(1, extra)]
+      }).text
+    expect(reason({ barsInNeighborhood: 1 })).toContain(
+      '1 bar de Consolação passa.'
+    )
+    expect(reason({ barsInNeighborhood: 0, classic: true })).toContain(
+      'É um clássico. Nenhum bar de Consolação passa ainda.'
+    )
+    expect(reason({ barsInNeighborhood: undefined })).toContain(
+      'Seria o único do bairro.'
+    )
+  })
+
+  test('sem o catálogo, a seção inteira some', () => {
     const email = createWeeklySummaryEmail({
       ...base,
+      elite: true,
       suggestions: [sugestao(1, { featured: undefined, catalogId: undefined })]
     })
+    expect(email.text).not.toContain('Jogo da semana')
     expect(email.text).not.toContain('o jogo que a Onside separou')
+    const none = createWeeklySummaryEmail({ ...base, elite: true })
+    expect(none.text).not.toContain('Jogo da semana')
+  })
+
+  test('os 8 cenários: plano × jogos × sugestões', () => {
+    for (const elite of [true, false])
+      for (const games of [[], [game(1, '2026-10-29T00:30:00Z')]])
+        for (const withSuggestions of [true, false]) {
+          const email = createWeeklySummaryEmail({
+            ...base,
+            elite,
+            games,
+            suggestions: withSuggestions ? suggestions : []
+          })
+          expect(email.text).toContain('Semana do Bar do Zé')
+          expect(email.text.includes('Jogo da semana')).toBe(withSuggestions)
+          expect(email.text.includes('plano Elite')).toBe(!elite)
+          expect(email.text.includes('Abrir o painel')).toBe(games.length > 0)
+          expect(email.text.includes('Cadastrar jogos')).toBe(
+            games.length === 0
+          )
+          expect(email.html).not.toContain('<style')
+          expect(email.html.match(/<img /g)).toHaveLength(1)
+        }
   })
 })
 
