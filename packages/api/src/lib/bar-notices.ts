@@ -1,14 +1,15 @@
 import { pixEnabled } from '@findsports_oficial/auth/abacatepay'
 import {
-  agenda,
+  actionButton,
   band,
   createOnsideEmailTemplate,
   emptyWeek,
   paragraph,
-  scoreboard,
+  type ScoreRow,
+  scoreRows,
+  textLink,
   ticket,
-  weekGame,
-  weekGameRows
+  weekGameCard
 } from '@findsports_oficial/auth/email-layout'
 import { sendEmail } from '@findsports_oficial/auth/verification-email'
 import { and, db, eq, sql } from '@findsports_oficial/db'
@@ -175,93 +176,62 @@ function blankWeek(start: Date) {
   }
 }
 
-/** Jogos mostrados por extenso; o resto é contado. */
-const SHOWN_GAMES = 4
-/** Outros jogos da semana em linha, depois do card. */
-const SHOWN_SUGGESTIONS = 3
+/**
+ * A linha do placar que o plano não tem (presenças e códigos). Copy aprovada
+ * pelo Guilherme; "no plano Elite" vale para presenças e códigos novos. Fácil
+ * de trocar aqui.
+ */
+export const LOCKED_SCORE_ROW: ScoreRow = {
+  value: '— —',
+  label: 'Quantas pessoas vão e códigos validados no balcão: no plano Elite.',
+  locked: true
+}
 
-const numberOrDash = (n: number | null | undefined) =>
-  n === null || n === undefined ? '—' : count(n)
-
-/** Onde passa, curto: "Premiere", "ESPN · Disney+", ou a confirmar. */
-const channelsOf = (s: GameSuggestion) =>
-  s.channels?.length ? s.channels.slice(0, 2).join(' · ') : 'canal a confirmar'
+/** Por que este jogo, em uma frase curta, só com o que o catálogo sabe. */
+function weekGameReason(s: GameSuggestion, neighborhood: string) {
+  const bars = s.barsInNeighborhood
+  const parts = [
+    s.houseTeam && s.classic
+      ? 'Seu time e clássico.'
+      : s.houseTeam
+        ? 'É jogo do seu time.'
+        : s.classic
+          ? 'É um clássico.'
+          : null,
+    bars == null
+      ? null
+      : bars === 0
+        ? `Nenhum bar de ${neighborhood} passa ainda.`
+        : `${bars} ${bars === 1 ? 'bar' : 'bares'} de ${neighborhood} ${bars === 1 ? 'passa' : 'passam'}.`
+  ].filter(Boolean)
+  if (parts.length) return parts.join(' ')
+  return s.reason ? `${s.reason}.` : undefined
+}
 
 /**
- * Os jogos da semana pra você (WEB-433, prancha E-depois): o card do jogo que
- * mais combina com o bar e os outros em linha, cada um com o link que abre
- * Jogos com ele pronto para publicar. Só com o catálogo (`featured`); sem
- * ele, nada.
+ * O jogo da semana (WEB-433): um só, o `featured` do catálogo, com o link que
+ * abre Jogos com ele pronto para publicar. Sem o catálogo, nada.
  */
 export function weekSuggestionBlocks(input: {
   games: GameSuggestion[]
   neighborhood: string
+  week: { start: Date; end: Date }
 }) {
   const featured = input.games.find((s) => s.featured && s.catalogId)
   if (!featured) return []
-  const url = (s: GameSuggestion) =>
-    appUrl(`/admin/jogos?publicar=${encodeURIComponent(s.catalogId ?? '')}`)
-  const others = input.games.filter((s) => s !== featured && s.catalogId)
-  const shown = others.slice(0, SHOWN_SUGGESTIONS)
-  const rest = others.length - shown.length
   const when = dateParts(new Date(featured.startsAt))
-  const bars = featured.barsInNeighborhood ?? 0
   return [
-    weekGame({
-      head: 'Pra sua semana · o jogo que a Onside separou',
-      when: `${when.weekday} ${when.dayMonth} · ${when.time}`,
-      tags: [
-        ...(featured.houseTeam ? [{ text: 'Seu time' }] : []),
-        ...(featured.classic ? [{ text: 'Clássico', red: true }] : [])
-      ],
-      championship: featured.championship,
+    weekGameCard({
+      heading: 'Jogo da semana',
+      aside: range(input.week.start, input.week.end).replace(/^de /, ''),
+      label: `Jogo que a Onside separou · ${when.weekday} ${when.dayMonth} · ${when.time}`,
       title: featured.title,
-      cells: [
-        [
-          numberOrDash(featured.fansInCity),
-          'torcedores dos dois times na cidade'
-        ],
-        [
-          count(bars),
-          `${bars === 1 ? 'bar' : 'bares'} de ${input.neighborhood} ${bars === 1 ? 'passa' : 'passam'}`
-        ],
-        featured.channels?.length
-          ? [featured.channels[0] ?? '', 'onde passa']
-          : ['A confirmar', 'a TV define até quinta']
-      ],
-      reason: featured.reason ? `${featured.reason}.` : undefined,
+      reason: weekGameReason(featured, input.neighborhood),
       action: 'Publicar com telão e som',
-      url: url(featured)
-    }),
-    ...(shown.length
-      ? [
-          weekGameRows(
-            'Outros desta semana',
-            shown.map((s) => {
-              const d = dateParts(new Date(s.startsAt))
-              return {
-                weekday: d.weekday,
-                day: d.dayMonth,
-                title: s.title,
-                detail: [
-                  d.time,
-                  s.fansInCity == null
-                    ? null
-                    : `${count(s.fansInCity)} na cidade`,
-                  `${count(s.barsInNeighborhood ?? 0)} no bairro`,
-                  channelsOf(s)
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-                url: url(s)
-              }
-            }),
-            rest > 0
-              ? `+ ${rest} no painel. Cada link abre o jogo pronto para publicar.`
-              : 'Cada link abre o jogo pronto para publicar.'
-          )
-        ]
-      : [])
+      url: appUrl(
+        `/admin/jogos?publicar=${encodeURIComponent(featured.catalogId ?? '')}`
+      )
+    })
   ]
 }
 
@@ -275,97 +245,72 @@ export function createWeeklySummaryEmail(input: {
   /** Presenças e códigos só saem para o Elite, como no painel. */
   elite: boolean
   games: Game[]
-  /** Os jogos da semana pra você (WEB-433); vazio sem o catálogo. */
+  /** O jogo da semana pra você (WEB-433); vazio sem o catálogo. */
   suggestions?: GameSuggestion[]
   neighborhood?: string
 }): Email {
   const { numbers } = input
   const week = weekSuggestionBlocks({
     games: input.suggestions ?? [],
-    neighborhood: input.neighborhood ?? 'seu bairro'
+    neighborhood: input.neighborhood ?? 'seu bairro',
+    week: input.current
   })
-  const thisWeek = range(input.current.start, input.current.end)
-  const shown = input.games.slice(0, SHOWN_GAMES).map((game) => ({
-    game,
-    when: dateParts(game.startsAt)
-  }))
-  const rest = input.games.length - shown.length
-  const score = scoreboard(
+  const profile: ScoreRow = {
+    value: count(numbers.profileViews),
+    label:
+      numbers.profileViews === 1
+        ? 'vez que o perfil do bar foi aberto'
+        : 'vezes que o perfil do bar foi aberto'
+  }
+  const score = scoreRows(
     `${input.barName} · ${range(input.previous.start, input.previous.end)}`,
-    [
-      ...(input.elite
-        ? ([
-            [
-              count(numbers.going),
+    input.elite
+      ? [
+          {
+            value: count(numbers.going),
+            label:
               numbers.going === 1
                 ? 'pessoa marcou que ia aos seus jogos'
                 : 'pessoas marcaram que iam aos seus jogos'
-            ],
-            [
-              count(numbers.validatedCodes),
+          },
+          {
+            value: count(numbers.validatedCodes),
+            label:
               numbers.validatedCodes === 1
                 ? 'código validado no balcão'
                 : 'códigos validados no balcão'
-            ]
-          ] as [string, string][])
-        : []),
-      [
-        count(numbers.profileViews),
-        numbers.profileViews === 1
-          ? 'vez que o perfil do bar foi aberto'
-          : 'vezes que o perfil do bar foi aberto'
-      ]
-    ]
+          },
+          profile
+        ]
+      : [profile, LOCKED_SCORE_ROW]
   )
-  const blank = blankWeek(input.current.start)
+  const hasGames = input.games.length > 0
   const template = createOnsideEmailTemplate({
     tag: TAG,
-    band: shown.length
-      ? band(
-          shown.map(
-            ({ game, when }) =>
-              `${when.weekday} ${when.day} ${game.title} ${when.time}`
-          )
-        )
-      : blank.band,
-    heading: 'Resumo da',
-    headingAccent: 'semana',
-    intro: `${hello(input.owner)} Veja como foi a semana ${range(input.previous.start, input.previous.end)} no ${input.barName}, na Onside, e o que vem pela frente.`,
-    blocks: shown.length
-      ? [
-          score,
-          ...week,
-          // Os jogos que o bar publicou, não sugestões.
-          agenda(
-            `Na sua agenda · ${thisWeek}`,
-            shown.map(({ game, when }) => ({
-              weekday: when.weekday,
-              day: when.dayMonth,
-              title: game.title,
-              detail: [when.time, upper(game.championship)]
-                .filter(Boolean)
-                .join(' · ')
-            })),
-            rest > 0
-              ? `e mais ${plural(rest, 'outro jogo', 'outros jogos')}.`
-              : undefined
-          )
-        ]
-      : [
-          score,
-          ...week,
-          blank.block,
-          paragraph(
-            `Nenhum jogo na agenda desta semana, ${thisWeek}. Com jogo na agenda, o bar aparece para quem procura onde assistir àquele jogo.`
-          )
-        ],
+    heading: 'Semana do',
+    headingAccent: input.barName,
+    intro: `${hello(input.owner)} Foi isto que a Onside trouxe pro seu bar ${range(input.previous.start, input.previous.end)}.`,
+    blocks: [
+      score,
+      hasGames
+        ? actionButton('Abrir o painel', appUrl('/admin'))
+        : actionButton('Cadastrar jogos', appUrl('/admin/jogos')),
+      ...week,
+      ...(hasGames
+        ? [
+            textLink(
+              `${plural(input.games.length, 'jogo publicado', 'jogos publicados')} nesta semana.`,
+              { label: 'Ver no painel', url: appUrl('/admin') }
+            )
+          ]
+        : [
+            blankWeek(input.current.start).block,
+            paragraph(
+              `Nenhum jogo na agenda desta semana, ${range(input.current.start, input.current.end)}. Com jogo na agenda, o bar aparece para quem procura onde assistir àquele jogo.`
+            )
+          ])
+    ],
     steps: [],
-    ...(input.games.length
-      ? { action: 'Abrir o painel', actionUrl: appUrl('/admin') }
-      : {
-          action: 'Cadastrar jogos',
-          actionUrl: appUrl('/admin/jogos')
-        }),
     linkFallback: false,
     noteLabel: 'Avisos',
     note: `Para não receber mais este resumo, ${OPT_OUT}`,
