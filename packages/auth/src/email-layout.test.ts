@@ -1,14 +1,15 @@
 import { describe, expect, it } from 'bun:test'
 import { EMAIL_LOGO_URL, SITE_URL } from '@findsports_oficial/config/site'
 import {
-  agenda,
+  actionButton,
   band,
   createOnsideEmailTemplate,
   EMAIL_FONTS_URL,
   fileCard,
-  scoreboard,
+  scoreRows,
+  textLink,
   ticket,
-  weekGame
+  weekGameCard
 } from './email-layout'
 
 const input = {
@@ -137,10 +138,8 @@ describe('layout dos e-mails Onside', () => {
       band: band(['<b>QUA 11</b>']),
       blocks: [
         fileCard('<x>.json', 'JSON'),
-        scoreboard('Bar', [['1', '<i>vez</i>']]),
-        agenda('Na sua agenda', [
-          { weekday: 'QUA', day: '11/11', title: 'A × <B>', detail: '21:30' }
-        ]),
+        scoreRows('Bar', [{ value: '1', label: '<i>vez</i>' }]),
+        textLink('Um <u>jogo</u>.', { label: 'Ver', url: 'https://x.sh/a' }),
         ticket({
           tag: 'NO SEU BAR',
           title: 'A × B',
@@ -154,22 +153,68 @@ describe('layout dos e-mails Onside', () => {
     expect(html).toContain('&lt;b&gt;QUA 11&lt;/b&gt;')
     expect(text).toContain('Anexo: <x>.json (JSON)')
     expect(text).toContain('Bar\n1 <i>vez</i>')
-    expect(text).toContain('• QUA 11/11 · A × <B> · 21:30')
+    expect(text).toContain('Um <u>jogo</u>. Ver: https://x.sh/a')
     expect(text).toContain('20+ pessoas')
   })
 
-  it('jogo da semana: "Seu time" em acid e "Clássico" em vermelho', () => {
-    const { html } = weekGame({
-      head: 'Pra sua semana',
-      when: 'QUA 18/11 · 21:30',
-      tags: [{ text: 'Seu time' }, { text: 'Clássico', red: true }],
-      championship: 'Brasileirão',
+  it('placar: uma linha por número, o primeiro herói e fio entre as linhas', () => {
+    const { html, text } = scoreRows('Bar · de 02/11 a 08/11', [
+      { value: '38', label: 'pessoas' },
+      { value: '12', label: 'códigos' },
+      { value: '1.204', label: 'aberturas' }
+    ])
+    expect(text).toBe(
+      'Bar · de 02/11 a 08/11\n38 pessoas\n12 códigos\n1.204 aberturas'
+    )
+    // 46 px no celular com clamp até 64; as demais, 38 até 44.
+    expect(html).toContain('font-size:46px;font-size:clamp(46px,10vw,64px)')
+    expect(html).toContain('font-size:38px;font-size:clamp(38px,6vw,44px)')
+    expect(html.match(/border-top:1px solid #34342d/g)).toHaveLength(2)
+    // Coluna do número de 124 px e 24 px de respiro até a legenda.
+    expect(html).toContain('width="124"')
+    expect(html).toContain('padding-right:24px')
+    // 1.204 cabe em 38 px: lado a lado, sem empilhar.
+    expect(html).not.toContain('<div style="font-family')
+  })
+
+  it('placar: número largo demais para a coluna do celular empilha', () => {
+    const { html } = scoreRows('Bar', [{ value: '1.204', label: 'aberturas' }])
+    expect(html).toContain('padding-top:6px;font-family')
+    expect(html).not.toContain('width="124"')
+  })
+
+  it('placar: a linha bloqueada empilha, com legenda apagada', () => {
+    const { html, text } = scoreRows('Bar', [
+      { value: '9', label: 'a' },
+      { value: '— —', label: 'No plano Elite.', locked: true }
+    ])
+    expect(html).toContain('color:#aaa9a4')
+    expect(html).toContain('padding-top:6px')
+    expect(text).toContain('— — No plano Elite.')
+  })
+
+  it('jogo da semana: título com fio, cartão e botão contornado', () => {
+    const { html, text } = weekGameCard({
+      heading: 'Jogo da semana',
+      aside: '09/11 a 15/11',
+      label: 'Jogo que a Onside separou · QUA 11/11 · 19:30',
       title: 'Corinthians × Palmeiras',
-      cells: [],
+      reason: 'Seu time e clássico.',
       action: 'Publicar',
       url: 'https://onside.sh/admin/jogos'
     })
-    expect(html).toMatch(/background:#c9f135[^>]*>SEU TIME</)
-    expect(html).toMatch(/background:#e8320c[^>]*>CLÁSSICO</)
+    expect(html).toContain('border-bottom:2px solid #12120f')
+    expect(html).toContain('border:2px solid #12120f;border-radius:16px')
+    expect(html).toContain('font-size:28px')
+    expect(html).toContain('Publicar&nbsp;&rarr;')
+    expect(text).toBe(
+      'Jogo da semana · 09/11 a 15/11\nJogo que a Onside separou · QUA 11/11 · 19:30\nCorinthians × Palmeiras\nSeu time e clássico.\nPublicar: https://onside.sh/admin/jogos'
+    )
+  })
+
+  it('o botão do template também vale como peça do corpo', () => {
+    const block = actionButton('Abrir o painel', 'https://onside.sh/admin')
+    expect(block.text).toBe('Abrir o painel:\nhttps://onside.sh/admin')
+    expect(block.html).toContain('background:#c9f135')
   })
 })
