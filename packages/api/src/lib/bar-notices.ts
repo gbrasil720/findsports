@@ -177,8 +177,9 @@ function blankWeek(start: Date) {
 }
 
 /**
- * A linha do placar que o plano não tem: presenças e códigos são exclusivos
- * do Elite no painel (confirmado pelo dono em 10/12/2026).
+ * A linha do placar que o plano não tem (presenças e códigos). Copy aprovada
+ * pelo Guilherme; "no plano Elite" vale para presenças e códigos novos. Fácil
+ * de trocar aqui.
  */
 export const LOCKED_SCORE_ROW: ScoreRow = {
   value: '— —',
