@@ -11,7 +11,7 @@
  * versão `text/plain` montada da mesma copy, para as duas partes dizerem a
  * mesma coisa. A web font só pega no Apple Mail: toda família tem fallback.
  *
- * As peças (`chips`, `scoreboard`, `agenda`...) escapam o que recebem e
+ * As peças (`chips`, `scoreRows`, `weekGameCard`...) escapam o que recebem e
  * devolvem HTML e texto; o template as põe no corpo, na ordem dada, antes
  * da lista de passos.
  */
@@ -121,145 +121,108 @@ export function chips(items: [text: string, strong?: boolean][]): EmailBlock {
   return { html, text: '' }
 }
 
+/** Largura da coluna do número no placar e o respiro até a legenda, em px. */
+const SCORE_COLUMN = 124
+const SCORE_GAP = 24
+/** Avanço de um caractere do Geist Mono (0,6 em) com o letter-spacing de -.04em. */
+const MONO_ADVANCE = 0.56
+/** Corpo do número no celular: o que decide se ele cabe na coluna. */
+const SCORE_MOBILE_SIZE = { hero: 46, row: 38 }
+
+export type ScoreRow = {
+  value: string
+  label: string
+  /** Linha do que o plano não inclui: sem número, legenda mais apagada. */
+  locked?: boolean
+}
+
 /**
- * Placar em tinta: números em mono acid. Com um número só, ele ocupa a
- * linha com o rótulo ao lado, em vez de uma coluna estreita sobrando.
+ * Placar em tinta (herói do resumo): uma linha por número, empilhadas, com
+ * fio entre elas. A primeira é a maior. Sem CSS de mídia, o corpo do número
+ * cresce com `clamp` onde o cliente entende (Apple Mail, webmail) e cai nos
+ * 46/38 px do celular onde não. Número largo demais para a coluna do celular
+ * (1.204 em 46 px) empilha: número em cima, legenda embaixo.
  */
-export function scoreboard(
-  head: string,
-  items: [value: string, label: string][]
-): EmailBlock {
-  const width = Math.floor(100 / items.length)
-  const [single] = items
-  const cells =
-    items.length === 1 && single
-      ? `<td style="padding:10px 18px 20px"><table ${TI}><tr><td valign="middle" style="padding-right:16px;${bigNumber(40)}">${e(single[0])}</td><td valign="middle" style="font-family:${F.body};font-size:15px;line-height:1.35;color:${C.softInk}">${e(single[1])}</td></tr></table></td>`
-      : items
-          .map(
-            ([value, text], i) =>
-              `<td valign="top" width="${width}%" style="width:${width}%;padding:10px 10px 18px ${i ? 12 : 18}px;${i ? `border-left:1px solid ${C.line};` : ''}"><div style="${bigNumber(26)}">${e(value)}</div><div style="padding-top:6px;font-family:${F.body};font-size:13px;line-height:1.35;color:${C.softInk}">${e(text)}</div></td>`
-          )
-          .join('')
-  const html = `<table ${TB} bgcolor="${C.ink}" style="width:100%;border-collapse:separate;table-layout:fixed;background:${C.ink};border-radius:20px;border-bottom:4px solid #000000">
-<tr><td colspan="${items.length}" style="padding:16px 18px 4px">${label(head, C.mutedInk)}</td></tr>
-<tr>${cells}</tr></table>`
+export function scoreRows(head: string, rows: ScoreRow[]): EmailBlock {
+  const body = rows
+    .map((row, i) => {
+      const hero = i === 0
+      const border = i ? `border-top:1px solid ${C.line};` : ''
+      const legend = `font-family:${F.body};font-size:15px;line-height:1.35;color:${row.locked ? C.mutedInk : C.softInk}`
+      const mobile = hero ? SCORE_MOBILE_SIZE.hero : SCORE_MOBILE_SIZE.row
+      const size = hero
+        ? `font-size:${mobile}px;font-size:clamp(46px,10vw,64px)`
+        : `font-size:${mobile}px;font-size:clamp(38px,6vw,44px)`
+      const number = row.locked
+        ? `font-family:${F.mono};font-size:28px;font-weight:600;line-height:1.1;color:#6b6a63;white-space:nowrap`
+        : `font-family:${F.mono};${size};font-weight:600;line-height:1.1;color:${C.acid};letter-spacing:-.04em;white-space:nowrap`
+      const stacked =
+        row.locked ||
+        [...row.value].length * MONO_ADVANCE * mobile > SCORE_COLUMN
+      const inner = stacked
+        ? `<div style="${number}">${e(row.value)}</div><div style="padding-top:6px;${legend}">${e(row.label)}</div>`
+        : `<table ${T}><tr><td valign="middle" width="${SCORE_COLUMN}" style="width:${SCORE_COLUMN}px;width:clamp(${SCORE_COLUMN}px,30vw,160px);padding-right:${SCORE_GAP}px;${number}">${e(row.value)}</td><td valign="middle" style="${legend}">${e(row.label)}</td></tr></table>`
+      return `<tr><td style="padding:14px 22px;${border}">${inner}</td></tr>`
+    })
+    .join('\n')
+  const html = `<table ${TB} bgcolor="${C.ink}" style="width:100%;border-collapse:separate;background:${C.ink};border-radius:20px;border-bottom:4px solid #000000">
+<tr><td style="padding:18px 22px 6px">${label(head, C.mutedInk)}</td></tr>
+${body}
+</table>`
   return {
     html,
-    text: [head, ...items.map(([value, text]) => `${value} ${text}`)].join('\n')
-  }
-}
-
-export type AgendaGame = {
-  /** "QUA" */
-  weekday: string
-  /** "11/11" */
-  day: string
-  title: string
-  /** "21:30 · BRASILEIRÃO" */
-  detail: string
-}
-
-/** Agenda com a caixa do dia, como no painel. */
-export function agenda(
-  head: string,
-  games: AgendaGame[],
-  more?: string
-): EmailBlock {
-  const rows = games
-    .map(
-      (game) =>
-        `<tr><td valign="top" width="58" style="width:58px;padding:12px 12px 12px 0;border-top:1px solid ${C.sand}"><table ${TI}><tr><td align="center" width="50" bgcolor="${C.stone}" style="width:50px;background:${C.stone};border-radius:12px;padding:7px 0;font-family:${F.mono};line-height:1.15"><span style="font-size:10.5px;font-weight:600;letter-spacing:.08em;color:${C.muted}">${e(game.weekday)}</span><br><span style="font-size:15px;font-weight:600;color:${C.ink}">${e(game.day)}</span></td></tr></table></td><td valign="middle" style="padding:12px 0;border-top:1px solid ${C.sand}"><div style="font-family:${F.body};font-size:16px;font-weight:700;line-height:1.3;color:${C.ink}">${e(game.title)}</div><div style="padding-top:3px;font-family:${F.mono};font-size:12.5px;font-weight:500;color:${C.muted};letter-spacing:.02em">${e(game.detail)}</div></td></tr>`
-    )
-    .join('')
-  const tail = more
-    ? `<tr><td colspan="2" style="padding:12px 0 0;border-top:1px solid ${C.sand};font-family:${F.body};font-size:14.5px;color:${C.muted}">${e(more)}</td></tr>`
-    : ''
-  return {
-    html: `${label(head)}<table ${TB} style="width:100%;border-collapse:collapse;margin-top:10px">${rows}${tail}</table>`,
-    text: [
-      head,
-      ...games.map(
-        (game) =>
-          `• ${game.weekday} ${game.day} · ${game.title} · ${game.detail}`
-      ),
-      ...(more ? [more] : [])
-    ].join('\n')
+    text: [head, ...rows.map((row) => `${row.value} ${row.label}`)].join('\n')
   }
 }
 
 /**
- * O jogo da semana em tinta (WEB-433, prancha E-depois): quando, campeonato,
- * o confronto, três números e o motivo, com o link para publicar. O link é
- * uma pílula, não um segundo botão do template.
+ * "Jogo da semana": título Anton com fio de 2px e a semana em mono à direita,
+ * e um só jogo em cartão claro, com o motivo e um botão contornado (não é um
+ * segundo botão do template: o do template é o que convida a abrir o painel).
  */
-export function weekGame(input: {
-  head: string
-  when: string
-  /** Etiquetas à direita do quando: "Seu time" em acid, "Clássico" em vermelho. */
-  tags?: { text: string; red?: boolean }[]
-  championship: string
+export function weekGameCard(input: {
+  heading: string
+  /** "09/11 a 15/11", à direita do título. */
+  aside?: string
+  /** "Jogo que a Onside separou · QUA 11/11 · 19:30" */
+  label: string
   title: string
-  cells: [value: string, label: string][]
   reason?: string
   action: string
   url: string
 }): EmailBlock {
-  const [first, ...rest] = input.title.split(' × ')
-  const title =
-    rest.length === 1
-      ? `${e(first ?? '')} <span style="color:${C.acid}">×</span> ${e(rest[0] ?? '')}`
-      : e(input.title)
-  const cells = input.cells
-    .map(
-      ([value, text], i) =>
-        `<td valign="top" width="33%" style="width:33%;padding:0 ${i < 2 ? 8 : 0}px 0 0"><table ${TB} bgcolor="${C.raised}" style="width:100%;border-collapse:separate;background:${C.raised};border-radius:14px"><tr><td style="padding:12px"><div style="font-family:${F.display};font-size:${value.length > 6 ? 19 : 28}px;line-height:1.05;color:${i === 0 ? C.acid : C.paper};text-transform:uppercase">${e(value)}</div><div style="padding-top:6px">${label(text, C.mutedInk)}</div></td></tr></table></td>`
-    )
-    .join('')
-  const html = `${label(input.head)}<table ${TB} bgcolor="${C.ink}" style="width:100%;border-collapse:separate;margin-top:10px;background:${C.ink};border-radius:18px;border-bottom:4px solid #000000">
-<tr><td style="padding:20px 20px 0"><table ${T}><tr><td>${label(input.when, C.acid)}</td>${input.tags?.length ? `<td align="right">${input.tags.map((tag) => `<span style="background:${tag.red ? C.red : C.acid};border-radius:999px;padding:4px 8px;margin-left:6px;font-family:${F.mono};font-size:10.5px;font-weight:600;letter-spacing:.08em;color:${tag.red ? C.paper : C.ink}">${e(tag.text.toUpperCase())}</span>`).join('')}</td>` : ''}</tr></table></td></tr>
-<tr><td style="padding:14px 20px 0">${label(input.championship, C.mutedInk)}<div style="padding-top:6px;font-family:${F.display};font-size:34px;line-height:1.02;color:${C.paper};text-transform:uppercase">${title}</div></td></tr>
-<tr><td style="padding:14px 20px 0"><table ${T} style="width:100%;border-collapse:collapse;table-layout:fixed"><tr>${cells}</tr></table></td></tr>
-${input.reason ? `<tr><td style="padding:14px 20px 0;font-family:${F.body};font-size:14.5px;line-height:1.45;color:#dedbd4">${e(input.reason)}</td></tr>` : ''}
-<tr><td style="padding:16px 20px 20px"><a href="${e(input.url)}" style="display:inline-block;padding:14px 22px;border-radius:999px;background:${C.acid};font-family:${F.body};font-size:15px;font-weight:700;line-height:1;color:${C.ink};text-decoration:none">${e(input.action)}&nbsp;&rarr;</a></td></tr></table>`
+  const head = `<table ${T} style="width:100%;border-collapse:collapse;margin-top:10px"><tr><td valign="bottom" style="padding-bottom:8px;border-bottom:2px solid ${C.ink};font-family:${F.display};font-size:24px;font-weight:400;line-height:1.1;text-transform:uppercase;color:${C.ink}">${e(input.heading)}</td>${input.aside ? `<td valign="bottom" align="right" style="padding:0 0 8px 12px;border-bottom:2px solid ${C.ink};white-space:nowrap">${label(input.aside)}</td>` : ''}</tr></table>`
+  const card = `<table ${TB} bgcolor="#ffffff" style="width:100%;border-collapse:separate;margin-top:14px;background:#ffffff;border:2px solid ${C.ink};border-radius:16px"><tr><td style="padding:16px 18px">${label(input.label)}<div style="padding:6px 0 8px;font-family:${F.display};font-size:28px;font-weight:400;line-height:1.05;text-transform:uppercase;color:${C.ink}">${e(input.title)}</div>${input.reason ? `<p style="margin:0 0 14px;font-family:${F.body};font-size:14.5px;line-height:1.45;color:${C.body}">${e(input.reason)}</p>` : ''}<table ${TI}><tr><td style="border:2px solid ${C.ink};border-radius:999px"><a href="${e(input.url)}" style="display:inline-block;padding:11px 20px;font-family:${F.body};font-size:15px;font-weight:700;line-height:1;color:${C.ink};text-decoration:none;border-radius:999px">${e(input.action)}&nbsp;&rarr;</a></td></tr></table></td></tr></table>`
   return {
-    html,
+    html: `<div style="padding-top:10px">${head}${card}</div>`,
     text: [
-      input.head,
-      `${input.when} · ${input.championship}`,
+      input.aside ? `${input.heading} · ${input.aside}` : input.heading,
+      input.label,
       input.title,
-      ...input.cells.map(([value, text]) => `${value} ${text}`),
       ...(input.reason ? [input.reason] : []),
       `${input.action}: ${input.url}`
     ].join('\n')
   }
 }
 
-/** Os outros jogos da semana, com a caixa do dia e "Publicar →" em cada um. */
-export function weekGameRows(
-  head: string,
-  games: (AgendaGame & { url: string })[],
-  more?: string
+/** Uma linha de texto com um link no fim: "5 jogos publicados. Ver no painel →". */
+export function textLink(
+  text: string,
+  link: { label: string; url: string }
 ): EmailBlock {
-  const rows = games
-    .map(
-      (game) =>
-        `<tr><td valign="top" width="58" style="width:58px;padding:12px 12px 12px 0;border-top:1px solid ${C.sand}"><table ${TI}><tr><td align="center" width="50" bgcolor="${C.stone}" style="width:50px;background:${C.stone};border-radius:12px;padding:7px 0;font-family:${F.mono};line-height:1.15"><span style="font-size:10px;font-weight:600;letter-spacing:.08em;color:${C.muted}">${e(game.weekday)}</span><br><span style="font-size:14px;font-weight:600;color:${C.ink}">${e(game.day)}</span></td></tr></table></td><td valign="middle" style="padding:12px 0;border-top:1px solid ${C.sand}"><div style="font-family:${F.body};font-size:16px;font-weight:700;line-height:1.3;color:${C.ink}">${e(game.title)}</div><div style="padding-top:3px;font-family:${F.body};font-size:13px;color:${C.muted}">${e(game.detail)}</div></td><td valign="middle" align="right" style="padding:12px 0 12px 10px;border-top:1px solid ${C.sand};white-space:nowrap"><a href="${e(game.url)}" style="font-family:${F.body};font-size:14px;font-weight:700;color:${C.ink};text-decoration:none">Publicar&nbsp;&rarr;</a></td></tr>`
-    )
-    .join('')
-  const tail = more
-    ? `<tr><td colspan="3" style="padding:12px 0 0;border-top:1px solid ${C.sand};font-family:${F.body};font-size:14px;color:${C.body}">${e(more)}</td></tr>`
-    : ''
   return {
-    html: `${label(head)}<table ${TB} style="width:100%;border-collapse:collapse;margin-top:10px">${rows}${tail}</table>`,
-    text: [
-      head,
-      ...games.map(
-        (game) =>
-          `• ${game.weekday} ${game.day} · ${game.title} · ${game.detail} · Publicar: ${game.url}`
-      ),
-      ...(more ? [more] : [])
-    ].join('\n')
+    html: `<p style="margin:0;font-family:${F.body};font-size:14.5px;line-height:1.5;color:${C.body}">${e(text)} <a href="${e(link.url)}" style="font-weight:700;color:${C.ink};text-decoration:none">${e(link.label)}&nbsp;&rarr;</a></p>`,
+    text: `${text} ${link.label}: ${link.url}`
   }
+}
+
+/** O botão do template, como peça do corpo: para pô-lo logo depois do placar. */
+export function actionButton(
+  text: string,
+  url: string,
+  tone: 'primary' | 'secondary' = 'primary'
+): EmailBlock {
+  return { html: button(text, url, tone), text: `${text}:\n${url}` }
 }
 
 /** A semana em branco, dia a dia. Não diz nada a mais em texto. */
