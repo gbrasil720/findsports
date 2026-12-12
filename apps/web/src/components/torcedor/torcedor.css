@@ -449,12 +449,20 @@ html[data-theme="dark"] .tc {
   font: 500 11.5px / 1 var(--mono);
   color: var(--muted);
 }
-/* O card tem altura fixa: hora e campeonato ficam numa linha, com reticências,
-   senão num card curto um campeonato comprido quebra e passa por cima do título. */
+/* O card tem altura fixa: hora e campeonato ficam numa linha, senão num card
+   curto um campeonato comprido quebra e passa por cima do título. A hora (e o
+   "AO VIVO · começou") nunca encolhe; as reticências caem no campeonato. */
 .tc .gm .t1 > span:first-child {
+  display: flex;
+  min-width: 0;
+  white-space: nowrap;
+}
+.tc .gm .t1 .hr {
+  flex-shrink: 0;
+}
+.tc .gm .t1 .ch {
   min-width: 0;
   overflow: hidden;
-  white-space: nowrap;
   text-overflow: ellipsis;
 }
 .tc .gm .t1 > span:last-child {
