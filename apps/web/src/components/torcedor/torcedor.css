@@ -450,20 +450,27 @@ html[data-theme="dark"] .tc {
   color: var(--muted);
 }
 /* O card tem altura fixa: hora e campeonato ficam numa linha, senão num card
-   curto um campeonato comprido quebra e passa por cima do título. A hora (e o
-   "AO VIVO · começou") nunca encolhe; as reticências caem no campeonato. */
+   curto um campeonato comprido quebra e passa por cima do título. A hora nunca
+   encolhe; as reticências caem primeiro no campeonato e, num card ao vivo
+   estreito (60 min = 92 px), depois no "AO VIVO · começou". */
 .tc .gm .t1 > span:first-child {
   display: flex;
+  align-items: center;
   min-width: 0;
   white-space: nowrap;
 }
+.tc .gm .t1 .pulse,
 .tc .gm .t1 .hr {
   flex-shrink: 0;
 }
+.tc .gm .t1 .lv,
 .tc .gm .t1 .ch {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+.tc .gm .t1 .ch {
+  flex-shrink: 1000;
 }
 .tc .gm .t1 > span:last-child {
   flex-shrink: 0;
