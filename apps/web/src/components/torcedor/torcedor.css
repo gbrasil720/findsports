@@ -449,6 +449,17 @@ html[data-theme="dark"] .tc {
   font: 500 11.5px / 1 var(--mono);
   color: var(--muted);
 }
+/* O card tem altura fixa: hora e campeonato ficam numa linha, com reticências,
+   senão num card curto um campeonato comprido quebra e passa por cima do título. */
+.tc .gm .t1 > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.tc .gm .t1 > span:last-child {
+  flex-shrink: 0;
+}
 .tc .gm .t2 {
   display: flex;
   justify-content: space-between;
