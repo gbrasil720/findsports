@@ -87,16 +87,13 @@ function Rotulo({
     <>
       <span className="t1">
         <span>
-          <span className="hr">
-            {estado === 'live' ? (
-              <>
-                <span className="pulse" />
-                AO VIVO · começou {brasiliaTime(jogo.startsAt)}
-              </>
-            ) : (
-              brasiliaTime(jogo.startsAt)
-            )}
-          </span>
+          {estado === 'live' ? (
+            <>
+              <span className="pulse" />
+              <span className="lv">AO VIVO · começou&nbsp;</span>
+            </>
+          ) : null}
+          <span className="hr">{brasiliaTime(jogo.startsAt)}</span>
           <span className="ch">&nbsp;· {jogo.championship}</span>
         </span>
         <span>{estado === 'past' ? (curto ? 'fim' : 'encerrado') : ''}</span>
