@@ -2229,7 +2229,7 @@ html[data-theme="dark"] .tc .m-d {
 .tc .notice .btn {
   margin-left: auto;
 }
-.tc .past {
+.tc .pastl .past {
   display: grid;
   grid-template-columns: 110px minmax(0, 1fr) auto;
   gap: 18px;
@@ -2237,19 +2237,19 @@ html[data-theme="dark"] .tc .m-d {
   padding: 18px 0;
   border-bottom: 1px solid var(--line);
 }
-.tc .past .h {
+.tc .pastl .past .h {
   font: 400 26px / 1 var(--display);
 }
-.tc .past .h small {
+.tc .pastl .past .h small {
   display: block;
   font: 500 12px var(--mono);
   color: var(--muted);
   margin-top: 5px;
 }
-.tc .past b {
+.tc .pastl .past b {
   font-size: 17px;
 }
-.tc .past p {
+.tc .pastl .past p {
   margin: 3px 0 0;
   color: var(--muted);
   font-size: 14.5px;
@@ -2789,11 +2789,11 @@ html[data-theme="dark"] .tc .m-d {
   .tc .saved {
     grid-template-columns: 1fr;
   }
-  .tc .past {
+  .tc .pastl .past {
     grid-template-columns: 72px minmax(0, 1fr);
   }
-  .tc .past .vchip,
-  .tc .past .btn {
+  .tc .pastl .past .vchip,
+  .tc .pastl .past .btn {
     grid-column: 2;
     justify-self: start;
   }
