@@ -36,6 +36,10 @@ jobs:
   # branch padrão. A base é lida da API a cada volta, não do evento, porque pode
   # mudar com o job rodando (no #523 mudou 3 s depois, e ele esperou 15 min).
   # Sem resposta da API, espera como os outros.
+  #
+  # Leitura que falha (erro HTTP, rede) não diz nada sobre a revisão: não libera,
+  # não conta como "sem status" e se repete na volta seguinte. Se a API não
+  # voltar, vale só o teto de 15 min, com aviso próprio.
   coderabbit:
     name: revisão do CodeRabbit
     runs-on: ubuntu-latest
@@ -58,8 +62,11 @@ jobs:
               echo "::notice::PR em pilha (base $base): o CodeRabbit só revisa PR para master; seguindo sem ele."
               exit 0
             fi
+            # Num erro HTTP o gh imprime o corpo da resposta: sem `line=` ele
+            # passaria por status e liberaria o CI.
+            answered=1
             line=$(gh api "repos/$REPO/commits/$SHA/statuses" \
-              --jq '[.[] | select(.context == "CodeRabbit")][0] | select(.) | "\(.state)\t\(.created_at)\t\(.description)"' || true)
+              --jq '[.[] | select(.context == "CodeRabbit")][0] | select(.) | "\(.state)\t\(.created_at)\t\(.description)"') || { answered=; line=; }
             state=${line%%$'\t'*}
             elapsed=$(( $(date +%s) - start ))
             if [ -n "$line" ] && [ "$state" != pending ]; then
@@ -68,7 +75,6 @@ jobs:
             fi
             if [ "$state" = pending ]; then
               since=$(cut -f2 <<<"$line")
-              # `|| gave_up=`: num erro HTTP o gh imprime o corpo da resposta.
               gave_up=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --paginate \
                 --jq ".[] | select(.user.login == \"coderabbitai[bot]\" and .updated_at >= \"$since\")
                   | .body | select(test(\"auto-generated comment: (failure|rate limited) by coderabbit\"))
@@ -78,12 +84,16 @@ jobs:
                 exit 0
               fi
             fi
-            if [ -z "$line" ] && [ "$elapsed" -ge 180 ]; then
+            if [ -n "$answered" ] && [ -z "$line" ] && [ "$elapsed" -ge 180 ]; then
               echo "::notice::CodeRabbit não marcou este commit em 3 min; seguindo sem ele."
               exit 0
             fi
             if [ "$elapsed" -ge 900 ]; then
-              echo "::warning::CodeRabbit em pending há 15 min; seguindo sem ele."
+              if [ -n "$answered" ]; then
+                echo "::warning::CodeRabbit em pending há 15 min; seguindo sem ele."
+              else
+                echo "::warning::Esperei 15 min e a API do GitHub não respondeu com o status do CodeRabbit; seguindo sem ele."
+              fi
               exit 0
             fi
             sleep 15
