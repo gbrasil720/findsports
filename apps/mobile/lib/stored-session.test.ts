@@ -188,7 +188,18 @@ test('visitante: sem cookie válido ou com 401, nunca a conta sem dados', () => 
   // Com o cookie válido: lendo, ou sem resposta do servidor (WEB-538).
   expect(isVisitor(reading, valid, NOW)).toBe(false)
   expect(isVisitor(offline, valid, NOW)).toBe(false)
-  expect(isVisitor({ data: { user: {} }, error: null }, null, NOW)).toBe(false)
+  const signedIn = { data: { user: {} }, error: null, isPending: false }
+  expect(isVisitor(signedIn, null, NOW)).toBe(false)
+})
+
+test('visitante: 200 sem sessão, mesmo com o cookie ainda válido', () => {
+  const valid = cookie('2026-11-25T00:00:00.000Z')
+  // Assinatura recusada: o servidor responde vazio e não apaga o cookie.
+  expect(isVisitor(failed(null), valid, NOW)).toBe(true)
+  // Logo depois do login o cookie já existe e a sessão ainda está vindo.
+  expect(
+    isVisitor({ data: null, error: null, isPending: true }, valid, NOW)
+  ).toBe(false)
 })
 
 test('saiu da conta: só quando o servidor respondeu sem sessão', () => {

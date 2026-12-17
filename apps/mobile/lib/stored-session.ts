@@ -116,19 +116,19 @@ export function isSignedOut(state: SessionState): boolean {
 }
 
 /**
- * Sem conta no aparelho: sem dados e sem cookie de sessão válido, ou com 401.
- * Com o cookie ainda válido não é visitante, mesmo sem dados (lendo a sessão,
- * ou a conta sem dados): no 200 sem sessão, a própria resposta apaga o cookie.
+ * Sem conta no aparelho: o servidor disse que não há sessão, ou não há cookie
+ * de sessão válido. O cookie sozinho não basta: com a assinatura recusada
+ * (troca do `BETTER_AUTH_SECRET`), o better-auth responde 200 sem sessão e não
+ * manda apagar o cookie. Lendo a sessão com o cookie válido (logo depois do
+ * login, ou na partida) e na conta sem dados, não é visitante.
  */
 export function isVisitor(
-  state: { data: unknown; error: unknown },
+  state: SessionState,
   rawCookie: string | null,
   now = Date.now()
 ): boolean {
   if (state.data) return false
-  return (
-    getErrorStatus(state.error) === 401 || !hasSessionCookie(rawCookie, now)
-  )
+  return isSignedOut(state) || !hasSessionCookie(rawCookie, now)
 }
 
 function hasSessionCookie(raw: string | null, now: number) {
