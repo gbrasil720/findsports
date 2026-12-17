@@ -1226,8 +1226,9 @@ invente layout que o projeto não tem.
   (`lib/pending-action.ts`, no SecureStore: vou, fav, checkin, conta) e abre `app/entrar.tsx`,
   uma `formSheet` por cima de onde a pessoa estava, com o bar e o jogo no topo e o título da
   ação. Entrar, criar conta (sempre torcedor; termos aceitos pelo texto), confirmar e-mail e
-  duas etapas trocam na mesma folha. Entrou, a folha fecha a si mesma (`POP` com a chave
-  dela), não a tela do topo: um link aberto enquanto o login terminava fica. Com a sessão, `finishPending` faz a ação e o cartão
+  duas etapas trocam na mesma folha. Entrou, a folha sai da pilha (`RESET` sem ela), não a
+  tela do topo: um link aberto enquanto o login terminava fica. As telas por cima dela nascem
+  de novo, porque tirar um modal de baixo de outra tela derruba o app no iOS. Com a sessão, `finishPending` faz a ação e o cartão
   `ActionDone` (layout raiz) diz o que foi feito; conta nova sem preferências ganha o convite
   para "Do que você gosta?" (`app/gostos.tsx`, `onboarding.completeFan`, que aceita vazio).
   Pelo link do e-mail, `/verified` fecha a folha, conclui a ação e volta ao bar sem o
