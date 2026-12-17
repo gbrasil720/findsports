@@ -451,9 +451,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // Sem conta, o convite para criar uma vem abaixo do vazio e entra no teto.
   const [nudgeHeight, setNudgeHeight] = useState(0)
   const showsEmpty = nothing && noGames
+  // Sem o vazio 4A, a folha descida até o título escondia o porquê atrás das
+  // abas: ele vai na linha, que fica sempre à vista (dono, 17/12/2026).
+  const blank = nothing && !showsEmpty && !board.isError
   // Com o jogo escolhido fora do raio o convite sai: com a régua aberta a
   // folha subia por cima da fileira de jogos, onde está a volta ao "Todos".
-  const nudge = !fan && !(showsEmpty && away)
+  // Com a folha no título ele também sai: ficava apagado atrás das abas.
+  const nudge = !fan && !(showsEmpty && away) && !blank
   // A régua aberta fica no vazio também (build 16: arrastar até um raio sem
   // bares não pode tirá-la da mão): a folha sobe a altura dela.
   const [rulerHeight, setRulerHeight] = useState(0)
@@ -1158,20 +1162,34 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const savedAt = board.dataUpdatedAt
     ? formatTime(new Date(board.dataUpdatedAt))
     : null
+  // O vazio na linha: nada rolando no raio, ou os filtros tiraram todos. Com
+  // um jogo só à vista, o nome dele; com vários, nenhum.
+  const lone = liveOnly
+    ? liveGames.length === 1
+      ? liveGames[0]
+      : undefined
+    : game
+  const loneWords = lone ? eventWords(lone.sport.slug) : null
+  const blankLine =
+    liveOnly && liveGames.length === 0
+      ? `nada ao vivo agora até ${radiusKm} km`
+      : `nenhum bar ${loneWords ? `${loneWords.ofThis} ${loneWords.one} ` : ''}com esses filtros`
   const sheetLineText =
     !online && savedAt
       ? `${game ? `${formatTime(game.startsAt)} · ` : ''}salvo às ${savedAt}`
-      : liveOnly
-        ? `${eventCount(liveGames.map((g) => g.sport.slug))} · ${count} ${count === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
-        : all
-          ? `${eventCount(row.map((g) => g.sport.slug))} · ${bars.length} ${bars.length === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
-          : game
-            ? sheetLine(game, bars.length, radiusKm)
-            : board.data
-              ? `nada na tela ${day === today() ? 'hoje' : 'neste dia'} até ${radiusKm} km`
-              : failed
-                ? `até ${radiusKm} km`
-                : 'buscando o que passa…'
+      : blank
+        ? blankLine
+        : liveOnly
+          ? `${eventCount(liveGames.map((g) => g.sport.slug))} · ${count} ${count === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
+          : all
+            ? `${eventCount(row.map((g) => g.sport.slug))} · ${bars.length} ${bars.length === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
+            : game
+              ? sheetLine(game, bars.length, radiusKm)
+              : board.data
+                ? `nada na tela ${day === today() ? 'hoje' : 'neste dia'} até ${radiusKm} km`
+                : failed
+                  ? `até ${radiusKm} km`
+                  : 'buscando o que passa…'
 
   // Os filtros moram depois do resultado (tela 3): todos, o raio, "Ao vivo"
   // (só com jogo rolando) e os atalhos.
@@ -1273,9 +1291,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           onLayout={setEmptyHeight}
         />
       ) : bars.length + quiet.length === 0 ? (
-        <Text style={[text(14), styles.note, { color: palette.muted }]}>
-          {empty}
-        </Text>
+        blank ? null : (
+          <Text style={[text(14), styles.note, { color: palette.muted }]}>
+            {empty}
+          </Text>
+        )
       ) : (
         <Animated.View style={[{ gap: 12 }, grid, listFade]}>
           {content}
