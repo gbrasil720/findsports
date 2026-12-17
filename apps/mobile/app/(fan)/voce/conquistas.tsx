@@ -114,7 +114,9 @@ export default function Shelf() {
     setChosen(id)
   }
 
-  const pull = usePullRefresh(() => mine.refetch())
+  const pull = usePullRefresh(() =>
+    Promise.all([mine.refetch(), visits.refetch()])
+  )
   const refresh = <RefreshControl {...pull} tintColor={P.muted} />
   const root = [
     styles.screen,
@@ -557,7 +559,11 @@ export default function Shelf() {
         contentContainerStyle={[
           styles.body,
           { paddingTop: insets.top + 8, paddingBottom: tabBar + 24, gap: 14 },
-          !phone && styles.narrow
+          // Dobrável aberto com a dobra em pé: a coluna fica no painel da
+          // esquerda, sem atravessar a dobra. No tablet, no meio.
+          layout.kind === 'split' && layout.gap > 0
+            ? { width: layout.split - nav.left }
+            : !phone && styles.narrow
         ]}
         refreshControl={refresh}
       >
@@ -612,6 +618,14 @@ export default function Shelf() {
                   : undefined
               }
             />
+            {visits.isError && !visits.data ? (
+              <ErrorState
+                kind="block"
+                error={visits.error}
+                onRetry={() => visits.refetch()}
+                retrying={visits.isFetching}
+              />
+            ) : null}
             {near.length ? (
               <>
                 <GroupLabel>Perto de sair</GroupLabel>
