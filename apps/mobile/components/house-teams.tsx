@@ -13,6 +13,7 @@ import {
   TextInput,
   text
 } from '@/components/ui'
+import { accountGeneration } from '@/lib/auth-client'
 import { queryClient, trpc } from '@/lib/trpc'
 
 /*
@@ -55,12 +56,17 @@ export function HouseTeams() {
           refetchType: 'none'
         })
       },
-      onError: (error, _input, previous) => {
+      onError: (error, _input, context) => {
         haptic.error()
-        queryClient.setQueryData(key, previous as Team[] | undefined)
+        // Desfaz só na mesma conta: a lista é da conta que mudou os times.
+        if (context?.generation === accountGeneration())
+          queryClient.setQueryData(key, context.previous as Team[] | undefined)
         setProblem(errorMessage(error, 'Não deu para salvar. Tente de novo.'))
       },
-      onMutate: () => queryClient.getQueryData(key)
+      onMutate: () => ({
+        previous: queryClient.getQueryData(key),
+        generation: accountGeneration()
+      })
     })
   )
   const teams = saved.data ?? []

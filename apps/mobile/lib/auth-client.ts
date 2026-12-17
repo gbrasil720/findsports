@@ -103,6 +103,13 @@ export function onAccountGone(listener: () => void) {
 // O dono fica gravado: as conversas da IA sobrevivem ao app fechado, e a
 // sessão pode vencer, ou outra conta entrar, antes de o app abrir de novo.
 const OWNER_KEY = 'onside.dono'
+let generation = 0
+/**
+ * Sobe cada vez que a conta sai do aparelho. Mutation otimista guarda a de
+ * quando começou (`onMutate`) e só desfaz no `onError` se for a mesma: a
+ * resposta que falha depois da saída não grava a conta anterior de volta.
+ */
+export const accountGeneration = () => generation
 let cacheOf = initialOwner(SecureStore.getItem(OWNER_KEY), hasAiRecents())
 sessionAtom.subscribe((state) => {
   const step = cacheOwner(state, cacheOf)
@@ -113,6 +120,7 @@ sessionAtom.subscribe((state) => {
     ).catch(() => {})
   cacheOf = step.owner
   if (!step.forget) return
+  generation++
   // Antes de apagar: o mutation cache também guarda o que foi mandado.
   queryClient.getMutationCache().clear()
   // A tela à vista volta ao começo (sem dado) e busca de novo; o resto sai.

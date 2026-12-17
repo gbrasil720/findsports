@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useFan, useWithAccount } from './account'
+import { accountGeneration } from './auth-client'
 import { trpc } from './trpc'
 
 /**
@@ -23,8 +24,6 @@ export function useFavorites() {
   const key = trpc.pubs.getFavorites.queryKey()
   type List = NonNullable<typeof favorites.data>
 
-  // A lista de antes de tirar, para desfazer se o servidor recusar.
-  const before = useRef<List | undefined>(undefined)
   const [adding, setAdding] = useState<ReadonlySet<string>>(new Set())
   const adjust = (barId: string, on: boolean) =>
     setAdding((all) => {
@@ -50,12 +49,18 @@ export function useFavorites() {
         // estava no conjunto local e o coração só apagava no segundo toque.
         adjust(barId, false)
         await queryClient.cancelQueries({ queryKey: key })
-        before.current = queryClient.getQueryData<List>(key)
+        // A lista de antes de tirar, para desfazer se o servidor recusar.
+        const before = queryClient.getQueryData<List>(key)
         queryClient.setQueryData<List>(key, (list = []) =>
           list.filter((item) => item.barId !== barId)
         )
+        return { before, generation: accountGeneration() }
       },
-      onError: () => queryClient.setQueryData(key, before.current),
+      // Desfaz só na mesma conta: a lista é da conta que tirou o bar.
+      onError: (_error, _input, context) => {
+        if (context?.generation === accountGeneration())
+          queryClient.setQueryData(key, context.before)
+      },
       onSettled: refresh
     })
   )

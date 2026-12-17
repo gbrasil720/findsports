@@ -48,6 +48,7 @@ import {
   usePullRefresh,
   useStatusBar
 } from '@/components/ui'
+import { accountGeneration } from '@/lib/auth-client'
 import { monthName } from '@/lib/invite'
 import { trpc } from '@/lib/trpc'
 
@@ -85,7 +86,7 @@ export default function Friends() {
             )
           })
         haptic.success()
-        return { before }
+        return { before, generation: accountGeneration() }
       },
       onSuccess: () => {
         queryClient.invalidateQueries({
@@ -95,7 +96,7 @@ export default function Friends() {
       },
       onError: (_, __, context) => {
         haptic.error()
-        if (context?.before)
+        if (context?.before && context.generation === accountGeneration())
           queryClient.setQueryData(
             trpc.friends.activity.queryKey(),
             context.before
