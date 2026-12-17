@@ -82,6 +82,31 @@ export function brasiliaDayStart(day: string): Date {
 }
 
 /**
+ * O instante de `2026-12-17T17:00` (valor de campo de data e hora) lido como
+ * hora de Brasília, qualquer que seja o fuso do aparelho. `new Date(valor)`
+ * lê no fuso do navegador: um iPhone em UTC-5 gravava o jogo 2h depois.
+ */
+export function fromBrasiliaLocal(value: string): Date | null {
+  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value)
+  if (!match) return null
+  const minutes = Number(match[2]) * 60 + Number(match[3])
+  return new Date(
+    brasiliaDayStart(match[1] as string).getTime() + minutes * 60_000
+  )
+}
+
+/** O contrário: o instante como `2026-12-17T17:00` no relógio de Brasília. */
+export function toBrasiliaLocal(at: Date | string | number): string {
+  const day = brasiliaDay(at)
+  const minutes = Math.round(
+    (new Date(at).getTime() - brasiliaDayStart(day).getTime()) / 60_000
+  )
+  const hh = String(Math.floor(minutes / 60)).padStart(2, '0')
+  const mm = String(minutes % 60).padStart(2, '0')
+  return `${day}T${hh}:${mm}`
+}
+
+/**
  * Duração assumida quando o bar não informou `endsAt`.
  *
  * Número de produto que ninguém definiu formalmente. Três horas é o valor que
