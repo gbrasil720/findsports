@@ -892,8 +892,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     if (!focused) return
     const changed = wasNothing.current !== nothing
     wasNothing.current = nothing
-    // A régua medida depois do vazio (ou no Ao vivo sem vazio) também ajusta.
-    if (!changed && !(nothing && (emptyHeight || rulerSpace))) return
+    // Sem nada na lista, toda medida nova reposiciona: o vazio medido, a
+    // régua aberta e também fechada (no Ao vivo sem bar não há vazio medido, e
+    // fechar a régua deixava a folha alta).
+    if (!changed && !nothing) return
     if ((!expanded || floor) && !showsFloat)
       settle(nothing ? emptyRest : snaps[1])
     // `insets.bottom` muda quando as abas nativas assentam: a folha vai junto,
