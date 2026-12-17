@@ -1,5 +1,10 @@
 import { expect, test } from 'bun:test'
-import { accountKind, leavesRoute, roleToStore } from './account-role'
+import {
+  accountKind,
+  leavesRoute,
+  needsAccount,
+  roleToStore
+} from './account-role'
 
 test('com sessão, o papel é o do servidor, não o guardado', () => {
   expect(accountKind('fan', 'pub', false)).toBe('fan')
@@ -118,4 +123,29 @@ test('admin usa o app como torcedor e abre todas as telas', () => {
   ).toBe('fan')
   expect(leavesRoute('fan', false, '(bar)', true)).toBe(false)
   expect(leavesRoute('fan', false, '(bar)')).toBe(true)
+})
+
+test('só com conta: a pilha do Você, a medalha e o perfil de amigo', () => {
+  for (const screen of [
+    'perfil',
+    'conquistas',
+    'amigos',
+    'meus-jogos',
+    'ranking',
+    'ranking-cidade'
+  ])
+    expect(needsAccount(['(fan)', 'voce', screen])).toBe(true)
+  expect(needsAccount(['conquista', '[id]'])).toBe(true)
+  expect(needsAccount(['amigo', '[id]'])).toBe(true)
+})
+
+test('o menu Você, o Explorar e a página do bar abrem sem conta', () => {
+  for (const segments of [
+    [],
+    ['(fan)', 'voce'],
+    ['(fan)', 'explore'],
+    ['bar', '[id]'],
+    ['entrar']
+  ])
+    expect(needsAccount(segments)).toBe(false)
 })

@@ -1,11 +1,12 @@
 import { useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { Alert } from 'react-native'
-import { accountKind, leavesRoute } from './account-role'
+import { accountKind, leavesRoute, needsAccount } from './account-role'
 import {
   authClient,
   readStoredRole,
-  useAccountWithoutData
+  useAccountWithoutData,
+  useVisitor
 } from './auth-client'
 import { type Acao, savePending } from './pending-action'
 
@@ -34,18 +35,24 @@ export function useAccountKind() {
 /**
  * A conta abriu uma tela que não é do papel dela (link direto, recarga): volta
  * à abertura, que leva à área certa, ou mostra o "Sinal caiu" na conta sem
- * dados até a sessão chegar. Montado uma vez, na raiz.
+ * dados até a sessão chegar. Sem conta, a tela que só existe com ela
+ * (Conquistas, Amigos, a medalha) leva ao menu Você, com "Sua conta guarda
+ * tudo", em vez do erro do servidor. Montado uma vez, na raiz.
  */
 export function useOfflineRouteGuard() {
   const kind = useAccountKind()
   const withoutData = useAccountWithoutData()
-  const segment = useSegments()[0]
+  const segments: string[] = useSegments()
   const router = useRouter()
   const admin = authClient.useSession().data?.user.role === 'admin'
-  const leave = leavesRoute(kind, withoutData, segment, admin)
+  const leave = leavesRoute(kind, withoutData, segments[0], admin)
   useEffect(() => {
     if (leave) router.replace('/')
   }, [leave, router])
+  const toMenu = useVisitor() && needsAccount(segments)
+  useEffect(() => {
+    if (toMenu) router.dismissTo('/voce')
+  }, [toMenu, router])
 }
 
 /**
