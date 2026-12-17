@@ -2,7 +2,11 @@ import { expect, test } from 'bun:test'
 import { and, eq, inArray } from '@findsports_oficial/db'
 import { attendance } from '@findsports_oficial/db/schema/attendance'
 import { user } from '@findsports_oficial/db/schema/auth'
-import { bar, barNotice } from '@findsports_oficial/db/schema/platform'
+import {
+  bar,
+  barNotice,
+  subscription
+} from '@findsports_oficial/db/schema/platform'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
 import {
   type EmailApiBody,
@@ -10,7 +14,11 @@ import {
   inAMonth,
   seedBar
 } from '../routers/integration-seed'
-import { GAME_FILLING_THRESHOLD, sendWeeklyBarNotices } from './bar-notices'
+import {
+  GAME_FILLING_THRESHOLD,
+  sendTrialEndNotices,
+  sendWeeklyBarNotices
+} from './bar-notices'
 
 /**
  * Avisos por e-mail do bar (WEB-441) contra o banco de verdade: preferências
@@ -269,3 +277,66 @@ integrationTest('bar fora do ar fica de fora', async () => {
     for (const cleanup of cleanups) await cleanup()
   }
 })
+
+integrationTest(
+  'fim do teste: só quem não contratou, a até 7 dias do fim, uma vez por teste',
+  async () => {
+    const cleanups: (() => unknown)[] = []
+    const sent = fakeEmailApi(cleanups)
+    const now = new Date('2027-04-01T04:00:00Z')
+    const inDays = (days: number) =>
+      new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
+    // Avisa: a 7 dias, e a 2 dias (cron perdido ou teste curto).
+    const due = await seedBar('elite', 'trialing', inDays(7))
+    const late = await seedBar('pro', 'trialing', inDays(2))
+    // Não avisa: longe do fim, já vencido, fora do ar, Pix agendado, cartão.
+    const early = await seedBar('elite', 'trialing', inDays(8))
+    const ended = await seedBar('elite', 'trialing', inDays(-1))
+    const offAir = await seedBar('elite', 'trialing', inDays(3), {
+      isActive: false
+    })
+    const pix = await seedBar('elite', 'trialing', inDays(3))
+    const card = await seedBar('elite', 'trialing', inDays(3))
+    const all = [due, late, early, ended, offAir, pix, card]
+    const email = (ctx: { ownerId: string }) =>
+      `${ctx.ownerId}@integration.invalid`
+    try {
+      await pix.db
+        .update(subscription)
+        .set({ pixAfterTrialAt: now })
+        .where(eq(subscription.barId, pix.barId))
+      await card.db
+        .update(subscription)
+        .set({
+          provider: 'stripe',
+          externalSubscriptionId: `sub_${card.barId}`
+        })
+        .where(eq(subscription.barId, card.barId))
+
+      await sendTrialEndNotices(now)
+      expect(to(sent, email(due)).map((body) => body.subject)).toEqual([
+        'Seu teste acaba em 08/04: escolha um plano para seguir no ar'
+      ])
+      expect(to(sent, email(late))).toHaveLength(1)
+      for (const ctx of [early, ended, offAir, pix, card]) {
+        expect(to(sent, email(ctx))).toHaveLength(0)
+      }
+
+      // O cron do dia seguinte não repete.
+      await sendTrialEndNotices(inDays(1))
+      expect(to(sent, email(due))).toHaveLength(1)
+      expect(to(sent, email(late))).toHaveLength(1)
+
+      // Teste novo (outro fim) avisa de novo.
+      await due.db
+        .update(subscription)
+        .set({ currentPeriodEnd: inDays(6) })
+        .where(eq(subscription.barId, due.barId))
+      await sendTrialEndNotices(inDays(1))
+      expect(to(sent, email(due))).toHaveLength(2)
+    } finally {
+      for (const ctx of all) await ctx.cleanup()
+      for (const cleanup of cleanups) await cleanup()
+    }
+  }
+)
