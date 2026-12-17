@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams } from 'expo-router'
+import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   ActivityIndicator,
@@ -29,10 +29,12 @@ import {
   medalCard
 } from '@/components/medal-detail'
 import { EASE, haptic, popFrom } from '@/components/motion'
+import { useOnline } from '@/components/offline-banner'
 import { PALETTE, PaletteProvider } from '@/components/theme'
 import {
   ACID,
   BackButton,
+  ErrorState,
   INK,
   LIVE,
   PAPER,
@@ -73,6 +75,8 @@ export default function Medal() {
   const window = useWindowDimensions()
   const phone = layout.kind === 'phone' || layout.kind === 'duoClosed'
   useStatusBar('auto')
+  const router = useRouter()
+  const online = useOnline()
   const mine = useQuery(trpc.achievements.mine.queryOptions())
   const list = mine.data?.achievements ?? []
   const [id, setId] = useState(params.id)
@@ -83,17 +87,46 @@ export default function Medal() {
   const medal = list.find((a) => a.id === id)
 
   if (!medal) {
+    // Sem rede a consulta nem sai: é falha também, não carregamento.
+    const failed = !mine.data && (mine.isError || !online)
     return (
-      <View style={[styles.screen, styles.center, { backgroundColor: P.bg }]}>
-        {mine.isPending ? (
-          <ActivityIndicator color={P.ink} />
+      <View
+        style={[
+          styles.screen,
+          // Sem rede, o X desce para a faixa "Sem internet" não o cobrir.
+          { backgroundColor: P.bg, paddingTop: insets.top + (online ? 4 : 72) }
+        ]}
+      >
+        <View style={styles.top}>
+          {/* Aberta por link, sem tela atrás: fechar leva à estante. */}
+          <BackButton
+            icon="close"
+            onPress={() =>
+              router.canGoBack()
+                ? router.back()
+                : router.replace('/voce/conquistas')
+            }
+          />
+        </View>
+        {failed ? (
+          <View style={styles.failed}>
+            <ErrorState
+              title="Não deu para abrir suas conquistas."
+              error={mine.error}
+              onRetry={mine.refetch}
+              retrying={mine.isFetching}
+            />
+          </View>
         ) : (
-          <>
-            <Text style={[text(15, 'SemiBold'), { color: P.ink }]}>
-              Medalha não encontrada.
-            </Text>
-            <BackButton icon="close" />
-          </>
+          <View style={styles.center}>
+            {mine.isPending ? (
+              <ActivityIndicator color={P.ink} />
+            ) : (
+              <Text style={[text(15, 'SemiBold'), { color: P.ink }]}>
+                Medalha não encontrada.
+              </Text>
+            )}
+          </View>
         )}
       </View>
     )
@@ -415,7 +448,16 @@ function GrowBar({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  center: { alignItems: 'center', justifyContent: 'center', gap: 16 },
+  top: { paddingHorizontal: 16 },
+  center: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  // A largura da coluna de Conquistas, no meio fora do celular.
+  failed: {
+    width: '100%',
+    maxWidth: 640,
+    alignSelf: 'center',
+    paddingTop: 24,
+    paddingHorizontal: 16
+  },
   spin: { width: 250, height: 280, alignSelf: 'center' },
   copy: {
     alignItems: 'center',
