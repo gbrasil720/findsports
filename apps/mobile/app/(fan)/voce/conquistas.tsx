@@ -592,7 +592,7 @@ export default function Shelf() {
 
         {mine.isPending ? (
           <Skeleton />
-        ) : mine.isError || !data ? (
+        ) : !data ? (
           <ErrorState
             style={styles.empty}
             title="Não deu para abrir suas conquistas."

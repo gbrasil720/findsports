@@ -580,7 +580,7 @@ export default function Ranking() {
           >
             {city.isPending ? (
               <Skeleton />
-            ) : city.isError ? (
+            ) : city.isError && !city.data ? (
               <ErrorState
                 kind="block"
                 error={city.error}
@@ -606,7 +606,7 @@ export default function Ranking() {
           </Animated.View>
         ) : board.isPending ? (
           <Skeleton />
-        ) : board.isError || !board.data ? (
+        ) : !board.data ? (
           <ErrorState
             kind="block"
             error={board.error}
@@ -1345,7 +1345,7 @@ function GlobalBody({
 }) {
   const head = city.data?.pages[0]
   if (city.isPending) return <Skeleton />
-  if (city.isError)
+  if (city.isError && !city.data)
     return (
       <ErrorState
         kind="block"
