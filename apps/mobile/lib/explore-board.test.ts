@@ -10,8 +10,11 @@ import {
   chosenGame,
   dayChoices,
   distance,
+  distinctBars,
   gameDayLabel,
   gameRow,
+  type ListChoice,
+  listedBars,
   nextGameDay,
   type QuietBar,
   quietBars,
@@ -206,8 +209,78 @@ test('bares por raio: cada bar uma vez, pela distância, com as características
       live: false
     }
   ]
-  expect(barsByRadius(row, [], [1, 3, 5, 20])).toEqual([1, 1, 2, 3])
-  expect(barsByRadius(row, [99], [20])).toEqual([0])
+  const all = { amenities: [], liveOnly: false, game: null }
+  expect(barsByRadius(row, all, [1, 3, 5, 20])).toEqual([1, 1, 2, 3])
+  expect(barsByRadius(row, { ...all, amenities: [99] }, [20])).toEqual([0])
+})
+
+describe('a régua conta o que a folha lista em cada raio', () => {
+  const now = at('2026-12-17T18:30:00Z')
+  const board = [
+    // Ao vivo, com o mesmo bar em dois jogos.
+    game('vivo-1', '2026-12-17T18:00:00Z', [
+      bar('zé', 4.4, { amenities: [1] }),
+      bar('sujo', 3.6)
+    ]),
+    game('vivo-2', '2026-12-17T18:10:00Z', [
+      bar('zé', 4.4, { amenities: [1] })
+    ]),
+    game('noite', '2026-12-17T23:00:00Z', [
+      bar('perto', 2.5),
+      bar('longe', 12, { amenities: [1] })
+    ]),
+    game('cesta', '2026-12-17T22:00:00Z', [bar('quadra', 7)], 'basquete')
+  ]
+  const radii = [1, 3, 5, 8, 10, 20]
+  // O que a folha mostra com a régua do dia pedida naquele raio: o servidor só
+  // devolve os bares do raio e os jogos que passam neles.
+  const listed = (km: number, sport: string | null, choice: ListChoice) =>
+    distinctBars(
+      listedBars(
+        gameRow(
+          board
+            .map((g) => ({
+              ...g,
+              bars: g.bars.filter((b) => b.distanceKm <= km)
+            }))
+            .filter((g) => g.bars.length),
+          sport,
+          now
+        ),
+        choice
+      )
+    )
+  const all = { amenities: [], liveOnly: false, game: null }
+
+  test('"Ao vivo": só os bares dos jogos rolando, cada um uma vez', () => {
+    const row = gameRow(board, null, now)
+    expect(barsByRadius(row, { ...all, liveOnly: true }, radii)).toEqual([
+      0, 0, 2, 2, 2, 2
+    ])
+    // O jogo escolhido antes não vale no "Ao vivo".
+    expect(
+      barsByRadius(row, { ...all, liveOnly: true, game: 'noite' }, radii)
+    ).toEqual([0, 0, 2, 2, 2, 2])
+  })
+
+  test('jogo escolhido: onde ele não passa, a folha volta ao "Todos"', () => {
+    const row = gameRow(board, null, now)
+    expect(barsByRadius(row, { ...all, game: 'vivo-1' }, radii)).toEqual([
+      0, 1, 2, 2, 2, 2
+    ])
+  })
+
+  test('bate com a lista em todo raio e filtro, "Ampliar" inclusive', () => {
+    for (const sport of [null, 'futebol', 'basquete'])
+      for (const liveOnly of [false, true])
+        for (const key of [null, 'vivo-1', 'noite', 'cesta', 'saiu'])
+          for (const amenities of [[], [1], [99]]) {
+            const choice = { amenities, liveOnly, game: key }
+            expect(
+              barsByRadius(gameRow(board, sport, now), choice, radii)
+            ).toEqual(radii.map((km) => listed(km, sport, choice)))
+          }
+  })
 })
 
 describe('walkLabel', () => {
