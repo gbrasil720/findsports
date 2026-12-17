@@ -302,7 +302,8 @@ export const barNotice = pgTable(
         'weekly_summary',
         'empty_schedule',
         'game_filling',
-        'pix_trial_end'
+        'pix_trial_end',
+        'trial_end'
       ]
     }).notNull(),
     ref: text('ref').notNull(),

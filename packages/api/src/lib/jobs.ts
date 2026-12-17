@@ -33,25 +33,27 @@ const JOBS: Record<JobName, (trigger: JobTrigger) => Promise<unknown>> = {
   // Importado aqui dentro: o `worker.ts` carrega este arquivo na subida, e
   // `bar-notices` puxa `env/server`, que valida as variáveis ao ser
   // importado. No Worker elas não existem nesse momento, e ele não sobe.
-  // Também o lembrete do Pix escolhido no teste, que sai em qualquer dia.
+  // Também o lembrete do Pix escolhido no teste e o aviso do fim do teste
+  // sem contratação (PRO-7), que saem em qualquer dia.
   bar_notices: async () => {
     const notices = await import('./bar-notices')
-    const [weekly, pix] = await Promise.allSettled([
+    const results = await Promise.allSettled([
       notices.sendWeeklyBarNotices(),
-      notices.sendPixTrialReminders()
+      notices.sendPixTrialReminders(),
+      notices.sendTrialEndNotices()
     ])
-    // As duas falhas vão juntas ao `job_run`, nenhuma esconde a outra.
-    const failures = [weekly, pix]
+    // As falhas vão juntas ao `job_run`, nenhuma esconde a outra.
+    const failures = results
       .filter((r) => r.status === 'rejected')
       .map((r) => {
         const reason = (r as PromiseRejectedResult).reason
         return reason instanceof Error ? reason.message : String(reason)
       })
     if (failures.length) throw new Error(failures.join(' | '))
-    return {
-      ...(weekly as PromiseFulfilledResult<object>).value,
-      ...(pix as PromiseFulfilledResult<object>).value
-    }
+    return Object.assign(
+      {},
+      ...results.map((r) => (r as PromiseFulfilledResult<object>).value)
+    )
   },
   // Jogos da semana com onde passa (WEB-433): monta às segundas, procura o
   // canal que faltou às quintas, nos outros dias não faz nada. Importado
