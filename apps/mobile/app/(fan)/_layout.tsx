@@ -57,12 +57,17 @@ export default function FanTabs() {
   // o menu por cima dela (`over`), e fechar deixa a pessoa onde estava.
   const pathname = usePathname()
   const [over, setOver] = useState(false)
-  // A última aba fora do "Você": fechar o menu volta para ela.
+  // Sem conta (o app abre no Explorar): Bares, Você e a IA levam ao
+  // "Entrar", e nada só do torcedor é consultado.
+  const fan = useFan()
+  // A última aba fora do "Você": fechar o menu volta para ela. Sem conta,
+  // Seus bares (aberta por link) não conta: o guarda de rotas a troca pelo
+  // Você, e fechar o menu voltaria para ela em laço.
   const from = useRef<'/explore' | '/favoritos'>('/explore')
   useEffect(() => {
-    if (pathname === '/explore' || pathname === '/favoritos')
+    if (pathname === '/explore' || (pathname === '/favoritos' && fan))
       from.current = pathname
-  }, [pathname])
+  }, [pathname, fan])
   // Trocar de tela ou de aba fecha o menu aberto por cima.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reage à rota
   useEffect(() => setOver(false), [pathname])
@@ -92,9 +97,6 @@ export default function FanTabs() {
     if (passeio !== '1' || pathname !== '/explore') return
     setTouring(true)
   }, [passeio, pathname])
-  // Sem conta (o app abre no Explorar): Bares, Você e a IA levam ao
-  // "Entrar", e nada só do torcedor é consultado.
-  const fan = useFan()
   // Conta no aparelho sem resposta do servidor (WEB-538): o menu da conta,
   // com o erro no lugar do nome, que só o servidor dá.
   const offline = useAccountWithoutData()

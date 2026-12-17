@@ -121,19 +121,30 @@ export function leavesRoute(
   return (OWNER.has(segment) ? 'pub' : 'fan') !== kind
 }
 
-// Telas do torcedor que só existem com conta, fora da pilha do Você.
+// Telas que só existem com conta, fora da pilha do Você. As da conta
+// (Configurações e o que abre dela) também são do bar: aqui só o visitante sai.
 const ACCOUNT = new Set([
   'conquista',
   'amigo',
+  'amigos-busca',
+  'contatos',
   'avisos',
   'nivel',
   'pos-jogo',
-  'meu-codigo'
+  'meu-codigo',
+  'bares-pra-voce',
+  'por-que',
+  'busca-ia',
+  'configuracoes',
+  'aparelhos',
+  'senha',
+  'duas-etapas'
 ])
 
 /**
  * A tela só existe com conta? Toda tela da pilha do Você (menos o menu, que
- * tem o cartão "Sua conta guarda tudo") e as de `ACCOUNT`. O código do balcão
+ * tem o cartão "Sua conta guarda tudo"), a aba Seus bares (pela barra, ela já
+ * abre a folha de entrar; por link, carregava sem fim) e as de `ACCOUNT`. O código do balcão
  * também, menos quando ele está guardado no aparelho (`codeOnDevice`): sem
  * resposta do servidor e com o cookie vencido, ele ainda abre no balcão
  * (WEB-466). `segments` é o de `useSegments()`.
@@ -143,7 +154,8 @@ export function needsAccount(
   codeOnDevice = false
 ): boolean {
   const [root = '', tab, screen] = segments
-  if (root === '(fan)') return tab === 'voce' && Boolean(screen)
+  if (root === '(fan)')
+    return (tab === 'voce' && Boolean(screen)) || tab === 'favoritos'
   if (root === 'codigo') return !codeOnDevice
   return ACCOUNT.has(root)
 }
