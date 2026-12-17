@@ -55,7 +55,8 @@ status `CodeRabbit` do commit e só libera quando a revisão termina ou ele avis
 vai revisar (cota de revisões acabou, bot): achado dele se corrige antes de gastar uma
 rodada de CI. Sem status em 3 min, ou em pending por 15, segue sem ele; se o comentário
 dele no PR diz que a revisão falhou ou a cota acabou com o status ainda em pending, segue
-na hora. No push em `master` não espera.
+na hora. PR em pilha (base fora de `master`) também não espera: o CodeRabbit só revisa PR
+para `master`. No push em `master` não espera.
 
 Turbo filter syntax: `turbo -F <package-name> <task>` — use the `name` field from that package's `package.json`.
 

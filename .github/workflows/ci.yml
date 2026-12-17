@@ -31,6 +31,11 @@ jobs:
   # "rate limited". Comentário editado depois do pending com um desses blocos
   # encerra a espera. O teto não baixa: revisão de verdade levou 8 min na
   # mediana e 15 no p90 (32 revisões de 14/11 a 17/12).
+  #
+  # PR em pilha (base fora de `master`) não espera: o CodeRabbit só revisa o
+  # branch padrão. A base é lida da API a cada volta, não do evento, porque pode
+  # mudar com o job rodando (no #523 mudou 3 s depois, e ele esperou 15 min).
+  # Sem resposta da API, espera como os outros.
   coderabbit:
     name: revisão do CodeRabbit
     runs-on: ubuntu-latest
@@ -48,6 +53,11 @@ jobs:
         run: |
           start=$(date +%s)
           while :; do
+            base=$(gh api "repos/$REPO/pulls/$PR" --jq .base.ref) || base=
+            if [ -n "$base" ] && [ "$base" != master ]; then
+              echo "::notice::PR em pilha (base $base): o CodeRabbit só revisa PR para master; seguindo sem ele."
+              exit 0
+            fi
             line=$(gh api "repos/$REPO/commits/$SHA/statuses" \
               --jq '[.[] | select(.context == "CodeRabbit")][0] | select(.) | "\(.state)\t\(.created_at)\t\(.description)"' || true)
             state=${line%%$'\t'*}
