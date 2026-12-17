@@ -122,15 +122,28 @@ export function leavesRoute(
 }
 
 // Telas do torcedor que só existem com conta, fora da pilha do Você.
-const ACCOUNT = new Set(['conquista', 'amigo'])
+const ACCOUNT = new Set([
+  'conquista',
+  'amigo',
+  'avisos',
+  'nivel',
+  'pos-jogo',
+  'meu-codigo'
+])
 
 /**
  * A tela só existe com conta? Toda tela da pilha do Você (menos o menu, que
- * tem o cartão "Sua conta guarda tudo"), a medalha e o perfil de um amigo.
- * `segments` é o de `useSegments()`.
+ * tem o cartão "Sua conta guarda tudo") e as de `ACCOUNT`. O código do balcão
+ * também, menos quando ele está guardado no aparelho (`codeOnDevice`): sem
+ * resposta do servidor e com o cookie vencido, ele ainda abre no balcão
+ * (WEB-466). `segments` é o de `useSegments()`.
  */
-export function needsAccount(segments: readonly string[]): boolean {
+export function needsAccount(
+  segments: readonly string[],
+  codeOnDevice = false
+): boolean {
   const [root = '', tab, screen] = segments
   if (root === '(fan)') return tab === 'voce' && Boolean(screen)
+  if (root === 'codigo') return !codeOnDevice
   return ACCOUNT.has(root)
 }

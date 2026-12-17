@@ -139,6 +139,24 @@ test('só com conta: a pilha do Você, a medalha e o perfil de amigo', () => {
   expect(needsAccount(['amigo', '[id]'])).toBe(true)
 })
 
+test('só com conta: Avisos, o nível, o pós-jogo e o código de convite', () => {
+  for (const segments of [
+    ['avisos'],
+    ['nivel'],
+    ['pos-jogo', '[eventId]'],
+    ['meu-codigo']
+  ])
+    expect(needsAccount(segments)).toBe(true)
+})
+
+test('o código do balcão pede conta, menos guardado no aparelho', () => {
+  expect(needsAccount(['codigo', '[eventId]'])).toBe(true)
+  expect(needsAccount(['codigo', '[eventId]'], true)).toBe(false)
+  // O código guardado só abre a tela dele.
+  expect(needsAccount(['avisos'], true)).toBe(true)
+  expect(needsAccount(['(fan)', 'voce', 'conquistas'], true)).toBe(true)
+})
+
 test('o menu Você, o Explorar e a página do bar abrem sem conta', () => {
   for (const segments of [
     [],
