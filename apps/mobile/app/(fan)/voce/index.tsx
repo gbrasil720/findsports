@@ -11,13 +11,15 @@ import Explore from '../explore'
 export default function YouBehindMenu() {
   const shot = useShot()
   const { width, height } = useWindowDimensions()
-  // A foto não diz a cor da barra de status: sem isto, quem chega de uma tela
-  // escura (o código, o nível) ficava com o relógio branco no claro.
-  useStatusBar('auto')
+  // A barra de status segue a foto, não o tema de agora: sem isto, quem chega
+  // de uma tela escura (o código, o nível) ficava com o relógio branco no
+  // claro, e trocar o tema do sistema com o menu aberto deixava o relógio da
+  // cor da foto.
+  useStatusBar(shot ? (shot.dark ? 'light' : 'dark') : 'auto')
   if (!shot) return <Explore capture={false} />
   return (
     <Image
-      source={{ uri: shot }}
+      source={{ uri: shot.uri }}
       style={{ width, height }}
       accessibilityIgnoresInvertColors
     />
