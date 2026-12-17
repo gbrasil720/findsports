@@ -58,10 +58,11 @@ jobs:
             fi
             if [ "$state" = pending ]; then
               since=$(cut -f2 <<<"$line")
+              # `|| gave_up=`: num erro HTTP o gh imprime o corpo da resposta.
               gave_up=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --paginate \
                 --jq ".[] | select(.user.login == \"coderabbitai[bot]\" and .updated_at >= \"$since\")
                   | .body | select(test(\"auto-generated comment: (failure|rate limited) by coderabbit\"))
-                  | select(test(\"auto-generated comment: review in progress by coderabbit\") | not) | 1" || true)
+                  | select(test(\"auto-generated comment: review in progress by coderabbit\") | not) | 1") || gave_up=
               if [ -n "$gave_up" ]; then
                 echo "::notice::CodeRabbit desistiu da revisão (falha ou cota) sem fechar o status; seguindo sem ele."
                 exit 0
