@@ -1142,7 +1142,10 @@ invente layout que o projeto não tem.
   do dono entra em `OWNER`, senão a conta de bar é mandada de volta dela.
   O mesmo guarda leva o visitante (`useVisitor`: sem cookie de sessão, ou 401) ao menu
   Você quando um link abre tela que só existe com conta (`needsAccount`: as de
-  `(fan)/voce/`, `conquista` e `amigo`); a conta sem dados não é visitante.
+  `(fan)/voce/`, `conquista`, `amigo`, `avisos`, `nivel`, `pos-jogo`, `meu-codigo` e
+  `codigo`); a conta sem dados não é visitante. `codigo/[eventId]` fica aberta se o
+  código daquele jogo está guardado no aparelho (`readTodayCode`) e o servidor não disse
+  que não há sessão: cookie vencido sem rede não tira o código de quem está no balcão.
   Rede que mente também é queda: todo `fetch` do cliente passa
   por `authFetch` (`fetchOptions.customFetchImpl`). Em `/get-session`, um 200 que não é
   `null` nem a sessão do better-auth (`session.id`, `userId` igual a `user.id`,
