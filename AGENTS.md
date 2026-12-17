@@ -1890,7 +1890,9 @@ que ficaram de fora está no comentário): mutation nova entra lá só depois de
 servidor. O resto volta ao botão como "Tentar de novo", com o que a pessoa digitou. O botão
 conta a fase (`actionPhase`): no painel, `BotaoAcao` (rótulos na mesma célula, largura
 fixa); no app, `phaseLabel` com `busy` no `PillButton`. Bloco que não carregou é
-`ErroBloco` (painel) ou `ErrorState` (app), nunca some. No app (WEB-485), o
+`ErroBloco` (painel) ou `ErrorState` (app), nunca some. Releitura que falha com o dado
+na mão não o troca pelo erro: o `ErrorState` só entra sem dado (`isError && !data`), e a
+faixa de sem conexão avisa da queda. No app (WEB-485), o
 `ErrorState` tem três formas: a da tela (padrão, com título), `kind="block"` para a
 parte que falhou com o resto funcionando (26c, "Essa parte não carregou" e
 "Recarregar") e `kind="signal"` no Explorar (26a/26b, "Sinal caiu", com "Ver meu

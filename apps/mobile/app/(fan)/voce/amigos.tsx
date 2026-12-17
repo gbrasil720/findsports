@@ -182,7 +182,7 @@ export default function Friends() {
 
         {overview.isPending ? (
           <Skeleton />
-        ) : overview.isError || !data ? (
+        ) : !data ? (
           <ErrorState
             style={styles.empty}
             title="Não deu para abrir seus amigos."

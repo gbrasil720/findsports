@@ -93,7 +93,7 @@ export default function CityRanking() {
 
         {board.isPending ? (
           <Skeleton />
-        ) : board.isError ? (
+        ) : board.isError && !board.data ? (
           <View style={styles.stack}>
             <Text style={[text(15, 'SemiBold'), { color: palette.ink }]}>
               Não deu para abrir o ranking.

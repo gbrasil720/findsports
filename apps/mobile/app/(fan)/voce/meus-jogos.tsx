@@ -174,7 +174,7 @@ export default function MyGames() {
 
         {mine.isPending ? (
           <Skeleton />
-        ) : mine.isError ? (
+        ) : mine.isError && !mine.data ? (
           <ErrorState
             style={styles.empty}
             title="Não deu para abrir sua agenda."

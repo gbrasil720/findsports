@@ -181,7 +181,7 @@ export default function YourBars() {
       ? visits
       : which === 'saved'
         ? saved
-        : visits.isPending || visits.isError
+        : visits.isPending || (visits.isError && !visits.data)
           ? visits
           : saved
 
@@ -242,7 +242,7 @@ export default function YourBars() {
     const query = queryOf(which)
     return query.isPending ? (
       <Skeleton />
-    ) : query.isError ? (
+    ) : query.isError && !query.data ? (
       <ErrorState
         style={styles.empty}
         title="Não deu para abrir seus bares."
@@ -298,7 +298,7 @@ export default function YourBars() {
   const phoneBody = (which: Tab) => {
     const query = queryOf(which)
     if (query.isPending) return <Skeleton />
-    if (query.isError)
+    if (query.isError && !query.data)
       return (
         <ErrorState
           style={styles.empty}
