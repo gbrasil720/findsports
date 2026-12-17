@@ -1695,7 +1695,11 @@ invente layout que o projeto não tem.
 - **Barra de status:** `useStatusBar` (`components/ui.tsx`), no foco e no `transitionEnd`.
   Não use `<StatusBar>` (com telas empilhadas, a de baixo ganha) nem a opção
   `statusBarStyle` da pilha (o Expo Go não liga `UIViewControllerBasedStatusBarAppearance`
-  e mostra erro).
+  e mostra erro). Toda `WebView` leva `autoManageStatusBarEnabled={false}`: ligada (o
+  padrão), ela guarda a cor da barra de quando nasceu e a devolve a cada janela que o iOS
+  mostra ou esconde (teclado, a foto da tela que o "Salvar Senha?" tira). A do Turnstile
+  nasce no login, de barra clara, e o relógio ficava branco no Explorar claro depois de
+  entrar.
 - **Movimento das telas de conta:** `components/motion.tsx` (entrada em sequência pelo
   `Screen`, pressão dos botões, erro que treme, háptico do `expo-haptics`). Animação de
   entrada (`entering`) é **constante de módulo** (`POP`, `SWAP`...): o Reanimated 4
