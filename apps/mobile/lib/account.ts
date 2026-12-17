@@ -1,4 +1,4 @@
-import { useRouter, useSegments } from 'expo-router'
+import { useGlobalSearchParams, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { Alert } from 'react-native'
 import { accountKind, leavesRoute, needsAccount } from './account-role'
@@ -8,6 +8,7 @@ import {
   useAccountWithoutData,
   useVisitor
 } from './auth-client'
+import { readTodayCode } from './maintenance'
 import { type Acao, savePending } from './pending-action'
 
 /**
@@ -36,7 +37,7 @@ export function useAccountKind() {
  * A conta abriu uma tela que não é do papel dela (link direto, recarga): volta
  * à abertura, que leva à área certa, ou mostra o "Sinal caiu" na conta sem
  * dados até a sessão chegar. Sem conta, a tela que só existe com ela
- * (Conquistas, Amigos, a medalha) leva ao menu Você, com "Sua conta guarda
+ * (Conquistas, Avisos, a medalha) leva ao menu Você, com "Sua conta guarda
  * tudo", em vez do erro do servidor. Montado uma vez, na raiz.
  */
 export function useOfflineRouteGuard() {
@@ -44,12 +45,23 @@ export function useOfflineRouteGuard() {
   const withoutData = useAccountWithoutData()
   const segments: string[] = useSegments()
   const router = useRouter()
-  const admin = authClient.useSession().data?.user.role === 'admin'
+  const { eventId } = useGlobalSearchParams<{ eventId?: string }>()
+  const session = authClient.useSession()
+  const admin = session.data?.user.role === 'admin'
   const leave = leavesRoute(kind, withoutData, segments[0], admin)
   useEffect(() => {
     if (leave) router.replace('/')
   }, [leave, router])
-  const toMenu = useVisitor() && needsAccount(segments)
+  const visitor = useVisitor()
+  // O código guardado vale até o servidor dizer que não há sessão: aí ele é
+  // apagado (`useKeepTodayCode`), e a pessoa é visitante como as outras.
+  const signedOut = !session.isPending && !session.error && !session.data
+  const codeOnDevice =
+    visitor &&
+    !signedOut &&
+    segments[0] === 'codigo' &&
+    readTodayCode(undefined)?.eventId === eventId
+  const toMenu = visitor && needsAccount(segments, codeOnDevice)
   useEffect(() => {
     if (toMenu) router.dismissTo('/voce')
   }, [toMenu, router])
