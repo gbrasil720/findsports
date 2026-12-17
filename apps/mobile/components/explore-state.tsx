@@ -10,7 +10,7 @@ import {
   useState,
   useSyncExternalStore
 } from 'react'
-import type { View } from 'react-native'
+import { Appearance, type View } from 'react-native'
 import { captureRef, releaseCapture } from 'react-native-view-shot'
 import type { ChatBar } from '@/lib/ai-events'
 import { onAccountGone } from '@/lib/auth-client'
@@ -228,7 +228,10 @@ export function useExploreState() {
  * mudança. Fica fora do contexto para a foto nova não renderizar as telas.
  */
 type ShotSource = 'explore' | 'bars'
-const shots: Partial<Record<ShotSource, string>> = {}
+// Com o tema em que foi tirada: a barra de status do menu Você segue a foto,
+// não o tema de agora (o sistema pode trocar com o menu aberto).
+type Shot = { uri: string; dark: boolean }
+const shots: Partial<Record<ShotSource, Shot>> = {}
 // A aba que a pessoa viu por último: é ela que vai sob o menu.
 let lastSource: ShotSource = 'explore'
 // Sobe quando a conta sai: foto começada antes não volta a ser guardada.
@@ -241,8 +244,8 @@ const notify = () => {
 onAccountGone(() => {
   shotGeneration++
   for (const source of Object.keys(shots) as ShotSource[]) {
-    const uri = shots[source]
-    if (uri) releaseCapture(uri)
+    const shot = shots[source]
+    if (shot) releaseCapture(shot.uri)
     delete shots[source]
   }
   lastSource = 'explore'
@@ -277,6 +280,7 @@ export function useShotSource(source: ShotSource, enabled = true) {
     // ~70 ms no simulador: parado há meio segundo, não pesa num gesto.
     const timer = setTimeout(() => {
       const generation = shotGeneration
+      const dark = Appearance.getColorScheme() === 'dark'
       captureRef(ref, { format: 'jpg', quality: 0.9, result: 'tmpfile' })
         .then((uri) => {
           if (generation !== shotGeneration) {
@@ -284,8 +288,8 @@ export function useShotSource(source: ShotSource, enabled = true) {
             return
           }
           const old = shots[source]
-          if (old) releaseCapture(old)
-          shots[source] = uri
+          if (old) releaseCapture(old.uri)
+          shots[source] = { uri, dark }
           notify()
         })
         .catch(() => {})
