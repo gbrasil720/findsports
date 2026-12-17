@@ -1874,6 +1874,9 @@ de `start.ts`; no `vite dev` não): `script-src 'nonce-…' 'strict-dynamic'`, s
 origem nova de `fetch`, iframe ou worker entra na diretiva dela em `csp.ts`, senão o
 navegador recusa calado. O E2E roda com a política e falha com violação no console
 (`fixtures/test.ts`). Arquivos de `public/` não passam pelo Worker e ficam sem CSP.
+Violação cuja diretiva cita `*.challenges.cloudflare.com` ou `cloudflarecaptcha.com`
+é da política do iframe do Turnstile, da Cloudflare: mexer em `csp.ts` não muda nada
+(WEB-566). O Turnstile só carrega onde há formulário aberto.
 
 ### Routing
 
