@@ -547,6 +547,11 @@ em `packages/api/src/lib/bar-notices.ts`, pelo `sendEmail` de sempre:
   Elite (`bar.plan`). Com os dois ligados e a semana vazia vai só o resumo.
 - **Jogo lotando** sai na marcação (`setAttendance`) que passa de 20, uma vez por jogo,
   depois da resposta (`runInBackground`). O e-mail não diz o número exato.
+- **Fim do teste** (PRO-7, dono em 17/12/2026; os Termos de Uso prometem): bar no ar no
+  teste do cadastro sem assinatura e sem Pix agendado recebe "Seu teste acaba em DD/MM"
+  a até 7 dias do fim (`sendTrialEndNotices`, `TRIAL_END_NOTICE_DAYS`, na rotina
+  `bar_notices` de todo dia), uma vez por teste (`bar_notice` com o dia do fim). Sem
+  interruptor: é operacional. Quem agendou o Pix recebe só o lembrete do Pix.
 - `bar_notice` (bar, tipo, semana ou jogo) garante uma vez só; envio recusado apaga a
   linha e a falha sobe para o `job_run` (Bastidores do Houdini, que roda a rotina na
   hora e só manda o que faltou).
