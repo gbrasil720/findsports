@@ -12,7 +12,9 @@ import {
 import {
   brasiliaDay,
   EVENT_START_PROBLEM_MESSAGE,
-  getEventStartProblem
+  fromBrasiliaLocal,
+  getEventStartProblem,
+  toBrasiliaLocal
 } from '@findsports_oficial/db/event-window'
 import {
   HOUSE_OFFER_MAX_LENGTH,
@@ -94,19 +96,15 @@ const DIRECT_CONFRONTATION_SLUGS = new Set([
 ])
 
 const DAY_MS = 86_400_000
+
+/** O valor do campo (`aaaa-mm-ddThh:mm`, já validado) em hora de Brasília. */
+const brasilia = (value: string) => fromBrasiliaLocal(value) ?? new Date(NaN)
 const MAX_DURATION_MS = 12 * 3_600_000
 
 export type NovoJogoMode =
   | { kind: 'new'; day?: string }
   | { kind: 'edit'; event: AdminEvent }
   | { kind: 'duplicate'; event: AdminEvent }
-
-function toDatetimeLocal(date: string | Date): string {
-  const d = new Date(date)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60_000)
-    .toISOString()
-    .slice(0, 16)
-}
 
 const maskDate = (raw: string, atEnd: boolean) =>
   maskDateTime(raw, atEnd).slice(0, 10)
@@ -141,9 +139,9 @@ function initialOf(mode: NovoJogoMode) {
     championship: event.championship,
     participantIds: event.participants.map((item) => item.team.id),
     participantFreeText: event.participantFreeText ?? '',
-    start: splitLocal(toDatetimeLocal(start)),
+    start: splitLocal(toBrasiliaLocal(start)),
     end: event.endsAt
-      ? splitLocal(toDatetimeLocal(new Date(Date.parse(event.endsAt) + shift)))
+      ? splitLocal(toBrasiliaLocal(new Date(Date.parse(event.endsAt) + shift)))
           .time
       : ''
   }
@@ -366,11 +364,11 @@ function Formulario({
     timeText !== initial.start.time
   const startProblem =
     start.value && startChanged
-      ? getEventStartProblem(new Date(start.value))
+      ? getEventStartProblem(brasilia(start.value))
       : null
   const foraDoHorario =
     start.value && !startProblem
-      ? avisoForaDoHorario(bar?.openingHours ?? null, new Date(start.value))
+      ? avisoForaDoHorario(bar?.openingHours ?? null, brasilia(start.value))
       : null
 
   const endDigits = endText.replace(/\D/g, '')
@@ -379,8 +377,8 @@ function Formulario({
     if (endDigits.length < 4) return { problem: 'incomplete' as const }
     const end = parseDateTime(`${dateText} ${endText}`)
     if (!end.value) return { problem: 'time' as const }
-    let endsAt = new Date(end.value).getTime()
-    const startsAt = new Date(start.value).getTime()
+    let endsAt = brasilia(end.value).getTime()
+    const startsAt = brasilia(start.value).getTime()
     // Termina depois da meia-noite: o fim é no dia seguinte.
     if (endsAt < startsAt) endsAt += DAY_MS
     if (endsAt <= startsAt || endsAt - startsAt > MAX_DURATION_MS) {
@@ -452,7 +450,7 @@ function Formulario({
   const save = (publicar: boolean) => {
     if (!canSave || !start.value) return
     setPublicando(publicar)
-    const startsAt = new Date(start.value).toISOString()
+    const startsAt = brasilia(start.value).toISOString()
     const endsAt = endValue && 'endsAt' in endValue ? endValue.endsAt : null
     if (mode.kind === 'edit') {
       update.mutate({
