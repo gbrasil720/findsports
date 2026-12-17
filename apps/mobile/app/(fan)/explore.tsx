@@ -99,12 +99,13 @@ import {
   type BoardBar,
   barCount,
   barsByRadius,
-  barsOfDay,
   barsOfGame,
   chosenGame,
   dayChoices,
   distance,
+  distinctBars,
   gameRow,
+  listedBars,
   nextGameDay,
   type QuietBar,
   quietBars,
@@ -269,11 +270,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // jogos do dia, cada um uma vez. É como a folha abre.
   const all = !liveOnly && !game && row.length > 0
   // "Ao vivo" (3c): um cartão escuro por jogo rolando, com os bares dele.
-  const bars = liveOnly
-    ? liveGames.flatMap((live) => barsOfGame(live, filters.amenities))
-    : all
-      ? barsOfDay(row, filters.amenities)
-      : barsOfGame(game, filters.amenities)
+  const choice = { amenities: filters.amenities, liveOnly, game: state.game }
+  const bars = listedBars(row, choice)
+  // Um bar com dois jogos ao vivo aparece nos dois: conta uma vez.
+  const count = distinctBars(bars)
   // Com menos de cinco bares no jogo, a lista continua com os bares perto
   // sem jogo marcado (decisão do dono em 21/10/2026), fora do "Ao vivo" e
   // sem "Só bares com jogo publicado". No "Todos" eles vêm sempre: são os
@@ -297,28 +297,24 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     ...trpc.pubs.gameBoard.queryOptions({ ...boardInput, radiusKm: wider }),
     enabled: ready && (few || noGames) && wider > radiusKm
   })
-  const widerGame = widerBoard.data?.games.find((g) => g.key === game?.key)
-  const widerGain = !widerBoard.data
-    ? null
-    : all
+  // Pela mesma regra da lista, que é a que a folha mostra depois do toque.
+  const widerGain =
+    widerBoard.data && (all || game)
       ? Math.max(
           0,
-          barCount(
-            gameRow(
-              widerBoard.data.games,
-              sportSlug,
-              now,
-              filters.league ?? null
-            ),
-            filters.amenities
-          ) - bars.length
+          distinctBars(
+            listedBars(
+              gameRow(
+                widerBoard.data.games,
+                sportSlug,
+                now,
+                filters.league ?? null
+              ),
+              choice
+            )
+          ) - count
         )
-      : game
-        ? Math.max(
-            0,
-            barsOfGame(widerGame, filters.amenities).length - bars.length
-          )
-        : null
+      : null
   // Sem jogo nenhum, o ganho são os bares com qualquer jogo no raio maior.
   const widerAny = widerBoard.data
     ? new Set(
@@ -328,8 +324,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       ).size
     : null
   // A régua de distância do chip (TestFlight 14, 6B): as paradas da folha
-  // de filtros, cada uma com quantos bares passam o jogo, contados da régua
-  // do maior raio.
+  // de filtros, cada uma com quantos bares a lista teria, contados da régua do
+  // maior raio.
   const [ruler, setRuler] = useState(false)
   const profileKm = session.data?.user.searchRadiusKm ?? 3
   const radii = [...new Set([...RADII, profileKm, radiusKm])].sort(
@@ -347,11 +343,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     filters.league ?? null
   )
   const rulerCounts = rulerBoard.data
-    ? barsByRadius(
-        game ? rulerRow.filter((g) => g.key === game.key) : rulerRow,
-        filters.amenities,
-        radii
-      )
+    ? barsByRadius(rulerRow, choice, radii)
     : null
   const gameDays = useQuery({
     ...trpc.pubs.gameDays.queryOptions({
@@ -1154,7 +1146,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     !online && savedAt
       ? `${game ? `${formatTime(game.startsAt)} · ` : ''}salvo às ${savedAt}`
       : liveOnly
-        ? `${eventCount(liveGames.map((g) => g.sport.slug))} · ${bars.length} ${bars.length === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
+        ? `${eventCount(liveGames.map((g) => g.sport.slug))} · ${count} ${count === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
         : all
           ? `${eventCount(row.map((g) => g.sport.slug))} · ${bars.length} ${bars.length === 1 ? 'bar' : 'bares'} até ${radiusKm} km`
           : game
@@ -1297,8 +1289,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         />
       ) : board.data && !board.isError && bars.length + quiet.length > 0 ? (
         <ListEnd
-          // Um bar com dois jogos ao vivo aparece nos dois: conta uma vez.
-          count={new Set(bars.map((bar) => bar.barId)).size + quiet.length}
+          count={count + quiet.length}
           km={radiusKm}
           wider={wider > radiusKm ? wider : null}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}

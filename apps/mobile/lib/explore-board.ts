@@ -119,29 +119,60 @@ export function quietBars(
     .sort((a, b) => a.distanceKm - b.distanceKm)
 }
 
-/** Quantos bares diferentes passam algum jogo da fileira (os filtros). */
-export function barCount(row: RowGame[], amenities: number[]): number {
-  return new Set(
-    row.flatMap((game) => barsOfGame(game, amenities).map((bar) => bar.barId))
-  ).size
+/** O que escolhe os bares da folha, fora o raio. */
+export type ListChoice = {
+  amenities: number[]
+  /** "Ao vivo" ligado: só os jogos rolando, e o jogo escolhido não conta. */
+  liveOnly: boolean
+  /** O jogo escolhido na fileira; `null`, "Todos". */
+  game: string | null
 }
 
 /**
- * Quantos bares passam algum jogo da fileira em cada raio (régua de distância
- * do Explorar, TestFlight 14, 6B), contados da régua do maior raio pela
- * distância de cada bar.
+ * Os bares que a folha lista: no "Ao vivo", os de cada jogo rolando (um bar
+ * com dois aparece nos dois); com um jogo escolhido, os dele; senão "Todos".
+ */
+export function listedBars(
+  row: RowGame[],
+  { amenities, liveOnly, game }: ListChoice
+): BoardBar[] {
+  if (liveOnly)
+    return row
+      .filter((its) => its.live)
+      .flatMap((its) => barsOfGame(its, amenities))
+  const chosen = chosenGame(row, game)
+  return chosen ? barsOfGame(chosen, amenities) : barsOfDay(row, amenities)
+}
+
+/** Quantos bares diferentes há na lista. */
+export const distinctBars = (bars: BoardBar[]) =>
+  new Set(bars.map((bar) => bar.barId)).size
+
+/** Quantos bares diferentes passam algum jogo da fileira (os filtros). */
+export function barCount(row: RowGame[], amenities: number[]): number {
+  return distinctBars(row.flatMap((game) => barsOfGame(game, amenities)))
+}
+
+/**
+ * Quantos bares a folha lista em cada raio (régua de distância do Explorar,
+ * TestFlight 14, 6B), contados da régua do maior raio pela distância de cada
+ * bar. Cada parada repete a escolha da lista (`listedBars`) com os jogos
+ * daquele raio: onde o jogo escolhido não passa, a folha volta ao "Todos".
  */
 export function barsByRadius(
   row: RowGame[],
-  amenities: number[],
+  choice: ListChoice,
   radii: readonly number[]
 ): number[] {
-  const bars = row.flatMap((game) => barsOfGame(game, amenities))
-  return radii.map(
-    (km) =>
-      new Set(bars.filter((bar) => bar.distanceKm <= km).map((b) => b.barId))
-        .size
-  )
+  return radii.map((km) => {
+    const near = row
+      .map((game) => ({
+        ...game,
+        bars: game.bars.filter((bar) => bar.distanceKm <= km)
+      }))
+      .filter((game) => game.bars.length > 0)
+    return distinctBars(listedBars(near, choice))
+  })
 }
 
 /** "450 m" ou "1,2 km", como o web. */
