@@ -51,17 +51,22 @@ export function gameRow(
     )
 }
 
-/** O jogo que a folha mostra: o escolhido, senão o primeiro da fileira. */
 /**
- * O jogo escolhido na fileira. Sem escolha, ou com um que saiu dela, nenhum:
- * a folha mostra "Todos" (TestFlight 17: o primeiro jogo escolhido sozinho
- * escondia os bares dos outros jogos e não tinha como desmarcar).
+ * O jogo escolhido na fileira. Onde ele não passa no raio, o da régua do
+ * maior raio (`wide`), sem bares: a escolha continua (dono, 17/12/2026). Sem
+ * escolha, ou com um que saiu das duas (acabou, outro dia, outro esporte),
+ * nenhum: a folha mostra "Todos" (TestFlight 17: o primeiro jogo escolhido
+ * sozinho escondia os bares dos outros jogos e não tinha como desmarcar).
  */
 export function chosenGame(
   row: RowGame[],
-  key: string | null
+  key: string | null,
+  wide: RowGame[] = []
 ): RowGame | undefined {
-  return row.find((game) => game.key === key)
+  const near = row.find((game) => game.key === key)
+  if (near) return near
+  const far = wide.find((game) => game.key === key)
+  return far && { ...far, bars: [] }
 }
 
 /**
@@ -124,13 +129,14 @@ export type ListChoice = {
   amenities: number[]
   /** "Ao vivo" ligado: só os jogos rolando, e o jogo escolhido não conta. */
   liveOnly: boolean
-  /** O jogo escolhido na fileira; `null`, "Todos". */
+  /** O jogo escolhido (a chave do `chosenGame`); `null`, "Todos". */
   game: string | null
 }
 
 /**
  * Os bares que a folha lista: no "Ao vivo", os de cada jogo rolando (um bar
- * com dois aparece nos dois); com um jogo escolhido, os dele; senão "Todos".
+ * com dois aparece nos dois); com um jogo escolhido, só os dele, nenhum onde
+ * ele não passa; senão "Todos".
  */
 export function listedBars(
   row: RowGame[],
@@ -140,8 +146,9 @@ export function listedBars(
     return row
       .filter((its) => its.live)
       .flatMap((its) => barsOfGame(its, amenities))
-  const chosen = chosenGame(row, game)
-  return chosen ? barsOfGame(chosen, amenities) : barsOfDay(row, amenities)
+  return game === null
+    ? barsOfDay(row, amenities)
+    : barsOfGame(chosenGame(row, game), amenities)
 }
 
 /** Quantos bares diferentes há na lista. */
@@ -156,8 +163,8 @@ export function barCount(row: RowGame[], amenities: number[]): number {
 /**
  * Quantos bares a folha lista em cada raio (régua de distância do Explorar,
  * TestFlight 14, 6B), contados da régua do maior raio pela distância de cada
- * bar. Cada parada repete a escolha da lista (`listedBars`) com os jogos
- * daquele raio: onde o jogo escolhido não passa, a folha volta ao "Todos".
+ * bar. Cada parada repete a escolha da lista (`listedBars`) com os bares
+ * daquele raio.
  */
 export function barsByRadius(
   row: RowGame[],
@@ -165,12 +172,10 @@ export function barsByRadius(
   radii: readonly number[]
 ): number[] {
   return radii.map((km) => {
-    const near = row
-      .map((game) => ({
-        ...game,
-        bars: game.bars.filter((bar) => bar.distanceKm <= km)
-      }))
-      .filter((game) => game.bars.length > 0)
+    const near = row.map((game) => ({
+      ...game,
+      bars: game.bars.filter((bar) => bar.distanceKm <= km)
+    }))
     return distinctBars(listedBars(near, choice))
   })
 }

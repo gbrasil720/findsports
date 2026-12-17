@@ -243,7 +243,8 @@ export function GameRow({
     const to = from + (at < 0 ? ALL_STEP : GAME_STEP) - 8
     if (at < 0 && !lead) return
     if (from >= x && to <= x + width) return
-    scroller.current?.scrollTo({ x: at < 0 ? 0 : from - 16, animated: true })
+    // O primeiro jogo cabe ao lado do "Todos": os dois à vista.
+    scroller.current?.scrollTo({ x: at <= 0 ? 0 : from - 16, animated: true })
   }, [at, lead])
   if (!games.length) return null
   return (
@@ -1348,6 +1349,7 @@ export function NoGamesBlock({
   gain,
   dayText,
   nextDay,
+  game,
   onWiden,
   onDay,
   onFilters,
@@ -1362,6 +1364,11 @@ export function NoGamesBlock({
   dayText: string
   /** O próximo dia com jogo no raio ("qui, 10"); `null` sem nenhum. */
   nextDay: string | null
+  /**
+   * Com um jogo escolhido que não passa no raio pode haver outros: a frase e
+   * o ganho são dele.
+   */
+  game?: { sport: string; empty: string }
   onWiden: () => void
   onDay: () => void
   onFilters: () => void
@@ -1383,7 +1390,9 @@ export function NoGamesBlock({
         </View>
         <View style={[styles.bubble, { backgroundColor: palette.card }]}>
           <Text style={[text(14.5, 'SemiBold', 1.35), { color: palette.ink }]}>
-            {`Procurei até ${km.toLocaleString('pt-BR')} km e ninguém marcou nada ${dayText}.`}
+            {game
+              ? game.empty
+              : `Procurei até ${km.toLocaleString('pt-BR')} km e ninguém marcou nada ${dayText}.`}
           </Text>
         </View>
       </View>
@@ -1392,7 +1401,7 @@ export function NoGamesBlock({
           height={52}
           label={
             gain
-              ? `Ampliar para ${wider.toLocaleString('pt-BR')} km · ${gain} ${gain === 1 ? 'bar' : 'bares'} com algo marcado`
+              ? `Ampliar para ${wider.toLocaleString('pt-BR')} km · ${gain} ${gain === 1 ? 'bar' : 'bares'} com ${game ? `${eventWords(game.sport).the} ${eventWords(game.sport).one}` : 'algo marcado'}`
               : `Ampliar para ${wider.toLocaleString('pt-BR')} km`
           }
           onPress={() => {
