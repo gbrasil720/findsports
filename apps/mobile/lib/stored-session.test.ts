@@ -9,6 +9,7 @@ import {
   isSessionBody,
   isSignedOut,
   isVisitor,
+  restorable,
   sessionStep,
   sessionToKeep
 } from './stored-session'
@@ -436,4 +437,12 @@ test('o dono das conversas sobrevive ao app fechado', () => {
   expect(cacheOwner(failed({ status: 502 }), unknown).forget).toBe(false)
   // Aparelho sem nada: visitante que entra não apaga.
   expect(cacheOwner(ana, initialOwner(null, false)).forget).toBe(false)
+})
+
+test('sessão que uma leitura sem resposta adotaria', () => {
+  expect(restorable(stored)).toBe(true)
+  // Sair grava `{}` no lugar.
+  expect(restorable('{}')).toBe(false)
+  expect(restorable(null)).toBe(false)
+  expect(restorable('não é JSON')).toBe(false)
 })

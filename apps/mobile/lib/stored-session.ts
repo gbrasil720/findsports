@@ -39,6 +39,9 @@ export function sessionToKeep<T extends StoredSession>(
   return parseStored<T>(raw)
 }
 
+/** Há sessão guardada que uma leitura sem resposta adotaria (`sessionToKeep`). */
+export const restorable = (raw: string | null) => parseStored(raw) !== null
+
 function parseStored<T extends StoredSession>(raw: string | null): T | null {
   if (!raw) return null
   try {
