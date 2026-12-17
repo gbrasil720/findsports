@@ -138,6 +138,24 @@ export function cacheOwner(
   return { owner: before ?? '', forget: false }
 }
 
+/** Dono de antes desta regra: há conversas guardadas, de quem não se sabe. */
+export const UNKNOWN_OWNER = '?'
+
+/**
+ * O dono com que o app abre: o gravado da última vez (`cacheOwner` vive na
+ * memória, e as conversas da IA ficam num arquivo que sobrevive ao app
+ * fechado). Sem nada gravado e com conversas no aparelho, o dono é
+ * desconhecido: a primeira resposta do servidor as apaga, de qualquer conta.
+ * Sem rede o dono gravado fica, então a mesma conta não perde nada.
+ */
+export function initialOwner(
+  saved: string | null,
+  hasRecents: boolean
+): string | null {
+  if (saved !== null) return saved
+  return hasRecents ? UNKNOWN_OWNER : null
+}
+
 /**
  * Sem conta no aparelho: o servidor disse que não há sessão, ou não há cookie
  * de sessão válido. O cookie sozinho não basta: com a assinatura recusada

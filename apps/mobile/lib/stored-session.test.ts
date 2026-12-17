@@ -5,6 +5,7 @@ import {
   accountWithoutData,
   authFetch,
   cacheOwner,
+  initialOwner,
   isSessionBody,
   isSignedOut,
   isVisitor,
@@ -413,4 +414,26 @@ test('o cache fica: lendo, queda, conta sem dados e visitante que entra', () => 
   expect(fell).toEqual({ owner: '', forget: false })
   expect(cacheOwner(ana, fell.owner).forget).toBe(false)
   expect(cacheOwner(failed(null), fell.owner).forget).toBe(true)
+})
+
+test('o dono das conversas sobrevive ao app fechado', () => {
+  const ana = { data: { user: { id: 'u1' } }, error: null, isPending: false }
+  const bia = { data: { user: { id: 'u2' } }, error: null, isPending: false }
+  // Ana abre o app de novo: nada sai, nem sem rede.
+  const saved = initialOwner('u1', true)
+  expect(cacheOwner(ana, saved).forget).toBe(false)
+  expect(
+    cacheOwner(failed(new TypeError('Network request failed')), saved)
+  ).toEqual({ owner: 'u1', forget: false })
+  // A sessão da Ana venceu com o app fechado: o servidor responde sem sessão.
+  expect(cacheOwner(failed({ status: 401 }), saved).forget).toBe(true)
+  // A Bia entra no aparelho em que a Ana estava.
+  expect(cacheOwner(bia, saved).forget).toBe(true)
+  // Conversas de antes da regra: de quem não se sabe, saem na primeira resposta.
+  const unknown = initialOwner(null, true)
+  expect(cacheOwner(ana, unknown).forget).toBe(true)
+  expect(cacheOwner(failed(null), unknown).forget).toBe(true)
+  expect(cacheOwner(failed({ status: 502 }), unknown).forget).toBe(false)
+  // Aparelho sem nada: visitante que entra não apaga.
+  expect(cacheOwner(ana, initialOwner(null, false)).forget).toBe(false)
 })

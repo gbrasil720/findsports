@@ -1145,7 +1145,9 @@ invente layout que o projeto não tem.
   conta (link do e-mail, 2FA), o cache do React Query volta ao começo (tela à vista sem
   dado, buscando de novo; o resto apagado, mutations também), os recentes e a conversa
   aberta da busca com IA saem (`lib/ai-recents.ts`), e `onAccountGone` tira os bares da
-  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). Lendo, numa
+  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). O dono fica
+  gravado em `onside.dono` (`initialOwner`): sessão que venceu, ou outra conta, com o app
+  fechado também apagam na abertura. Lendo, numa
   queda e na conta sem dados nada sai; entrar vindo de visitante também não. O código
   guardado tem a própria saída. Filtros, atalhos, cidade sem conta, buscas recentes da
   busca normal, avisos lidos e o passeio são do aparelho e ficam. Coisa nova que guarde
