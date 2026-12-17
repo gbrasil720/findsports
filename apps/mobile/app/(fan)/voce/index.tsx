@@ -1,5 +1,6 @@
 import { Image, useWindowDimensions } from 'react-native'
 import { useShot } from '@/components/explore-state'
+import { useStatusBar } from '@/components/ui'
 import Explore from '../explore'
 
 /*
@@ -10,6 +11,9 @@ import Explore from '../explore'
 export default function YouBehindMenu() {
   const shot = useShot()
   const { width, height } = useWindowDimensions()
+  // A foto não diz a cor da barra de status: sem isto, quem chega de uma tela
+  // escura (o código, o nível) ficava com o relógio branco no claro.
+  useStatusBar('auto')
   if (!shot) return <Explore capture={false} />
   return (
     <Image
