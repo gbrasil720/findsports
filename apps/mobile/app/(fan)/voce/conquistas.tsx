@@ -16,7 +16,6 @@ import Animated from 'react-native-reanimated'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
 import { Card, FilterChip } from '@/components/card'
-import { FirstMedals, MedalsEmpty } from '@/components/empty-states'
 import { GroupLabel } from '@/components/game-line'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { GrowBar, Ladder } from '@/components/levels'
@@ -195,74 +194,6 @@ export default function Shelf() {
     )
   }
 
-  // Nenhuma ainda, no tablet (Adaptativo 10): o vazio da Rodada 14 numa
-  // coluna e "As primeiras" em cima (em pé) ou ao lado (deitado, dobrável
-  // aberto). No celular, o mesmo vazio abaixo do voltar (mais embaixo).
-  const empty =
-    (layout.kind === 'split' || layout.kind === 'stack') &&
-    mine.isSuccess &&
-    !list.some((a) => a.unlockedAt)
-  if (empty) {
-    const column = (
-      <ScrollView
-        contentContainerStyle={[
-          styles.body,
-          {
-            paddingTop: layout.kind === 'stack' ? 40 : insets.top + 13,
-            paddingBottom: tabBar + 24
-          }
-        ]}
-      >
-        <View style={styles.top}>
-          <Title lines={[['Conquistas']]} size={40} color={P.ink} />
-          <Text style={[styles.total, { color: P.muted }]}>
-            0/{list.length}
-          </Text>
-        </View>
-        <MedalsEmpty onStart={() => router.navigate('/explore')} />
-      </ScrollView>
-    )
-    const first = (
-      <FirstMedals
-        list={list}
-        top={layout.kind === 'stack' ? insets.top + 16 : insets.top + 8}
-        onOpen={(id) => router.push(`/conquista/${id}`)}
-      />
-    )
-    const usable = layout.width - nav.left - nav.right
-    if (layout.kind === 'stack') {
-      const width = Math.min(560, usable - 80)
-      return (
-        <View style={root}>
-          <View style={{ height: 460 }}>{first}</View>
-          <View
-            style={[
-              styles.sheet,
-              {
-                width,
-                left: nav.left + (usable - width) / 2,
-                backgroundColor: P.bg
-              }
-            ]}
-          >
-            {column}
-          </View>
-        </View>
-      )
-    }
-    const listWidth = layout.gap ? layout.split : Math.round(usable * 0.42)
-    return (
-      <View style={[root, { flexDirection: 'row', gap: layout.gap }]}>
-        <View style={{ width: listWidth, alignItems: 'center' }}>
-          <View style={{ flex: 1, width: Math.min(listWidth, 430) }}>
-            {column}
-          </View>
-        </View>
-        <View style={{ flex: 1 }}>{first}</View>
-      </View>
-    )
-  }
-
   // Tela de fora do Z Flip 8 (A06): a última conquista girando; sem
   // nenhuma ainda, a primeira, com quanto falta.
   if (layout.kind === 'cover') {
@@ -275,6 +206,9 @@ export default function Shelf() {
   }
 
   const ready = data && picked ? data : null
+  // Nenhuma ainda: no tablet (em pé, deitado e dobrável aberto) vale o placar
+  // de nível do celular, numa coluna no meio, como no celular desde o PR #562.
+  const none = !list.some((a) => a.unlockedAt)
 
   // Na mesa (Duo em laptop, Flex Mode): a medalha gira na metade de cima,
   // longe da mão; a estante fica embaixo, perto do polegar.
@@ -371,7 +305,7 @@ export default function Shelf() {
 
   // Lado a lado: a estante à esquerda e o detalhe fixo à direita. No tablet
   // o detalhe tem até 480 (38% da tela); no dobrável, a outra metade.
-  if (layout.kind === 'split' && ready && picked) {
+  if (layout.kind === 'split' && ready && picked && !none) {
     const tablet =
       Platform.OS === 'ios' ? Platform.isPad : layout.nav === 'rail'
     const space = layout.width - nav.left - nav.right
@@ -459,7 +393,7 @@ export default function Shelf() {
 
   // Tablet em pé (A06): a mais recente em destaque e o nível ao lado, a
   // grade em quatro a seis colunas, as que estão perto e a linha do tempo.
-  if (layout.kind === 'stack' && ready) {
+  if (layout.kind === 'stack' && ready && !none) {
     const content = layout.width - nav.left - nav.right - 56
     // Mini e Galaxy Tab em pé (1,52 e 1,6): quatro colunas grandes. O 11″
     // (1,44; o Pro, 1,45) fica com cinco, como o Air do design.
@@ -1347,20 +1281,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between'
   },
   empty: { gap: 16, marginTop: 24 },
-  total: { fontFamily: 'GeistMono-SemiBold', fontSize: 13 },
-  // A folha do vazio em pé: sobe por cima de "As primeiras".
-  sheet: {
-    position: 'absolute',
-    top: 432,
-    bottom: 0,
-    borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    overflow: 'hidden',
-    shadowColor: '#000',
-    shadowOpacity: 0.3,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: -14 }
-  },
   level: {
     flexDirection: 'row',
     alignItems: 'center',
