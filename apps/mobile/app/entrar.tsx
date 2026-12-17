@@ -1,7 +1,12 @@
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { USER_NAME_MAX } from '@findsports_oficial/db/user-name'
 import { useQuery } from '@tanstack/react-query'
-import { useLocalSearchParams, useRouter } from 'expo-router'
+import {
+  useLocalSearchParams,
+  useNavigation,
+  useRoute,
+  useRouter
+} from 'expo-router'
 import { type ComponentProps, useEffect, useRef, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
@@ -72,6 +77,8 @@ function verbs(acao: string, barName: string | undefined, item?: string) {
 
 export default function Entrar() {
   const router = useRouter()
+  const navigation = useNavigation()
+  const route = useRoute()
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   const params = useLocalSearchParams<{
@@ -136,7 +143,25 @@ export default function Entrar() {
     await refreshSession()
     // Já entrou: sem resposta aqui, a folha fecha sem concluir a ação.
     const session = await authClient.getSession().catch(() => null)
-    if (router.canGoBack()) router.back()
+    // Fecha esta folha, não a tela do topo: um link aberto enquanto o login
+    // terminava fica por cima dela, e o `router.back()` fechava o link.
+    const stack = navigation.getState()
+    const at = stack?.routes.findIndex((r) => r.key === route.key) ?? -1
+    if (stack && at > 0) {
+      // A tela por cima nasce de novo (sem a chave): tirada a folha de baixo,
+      // ela deixaria de ser modal com a mesma tela nativa, e o iOS derruba o
+      // app (SIGABRT no `react-native-screens`).
+      const routes = stack.routes
+        .filter((r) => r.key !== route.key)
+        .map((r, i) =>
+          i < at ? r : { name: r.name, params: r.params, state: r.state }
+        )
+      navigation.dispatch({
+        type: 'RESET',
+        payload: { ...stack, routes, index: routes.length - 1 },
+        target: stack.key
+      })
+    }
     const user = session?.data?.user
     if (!user) return
     const acao = await finishPending(user)
