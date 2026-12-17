@@ -5,6 +5,7 @@ import {
   accountWithoutData,
   authFetch,
   isSessionBody,
+  isVisitor,
   sessionStep,
   sessionToKeep
 } from './stored-session'
@@ -173,6 +174,20 @@ test('sem cookie de sessão válido segue visitante', () => {
     JSON.stringify({ 'better-auth.session_token': { value: '' } })
   ])
     expect(accountWithoutData(offline, raw, false, NOW)).toBe(false)
+})
+
+test('visitante: sem cookie válido ou com 401, nunca a conta sem dados', () => {
+  const valid = cookie('2026-11-25T00:00:00.000Z')
+  const reading = { data: null, error: null, isPending: true }
+  // Aparelho sem conta: já na primeira leitura, sem esperar o servidor.
+  expect(isVisitor(reading, null, NOW)).toBe(true)
+  expect(isVisitor(reading, '{}', NOW)).toBe(true)
+  expect(isVisitor(reading, cookie('2026-11-17T00:00:00.000Z'), NOW)).toBe(true)
+  expect(isVisitor(failed({ status: 401 }), valid, NOW)).toBe(true)
+  // Com o cookie válido: lendo, ou sem resposta do servidor (WEB-538).
+  expect(isVisitor(reading, valid, NOW)).toBe(false)
+  expect(isVisitor(offline, valid, NOW)).toBe(false)
+  expect(isVisitor({ data: { user: {} }, error: null }, null, NOW)).toBe(false)
 })
 
 test('relendo, mantém a resposta anterior; com sessão, não é o caso', () => {
