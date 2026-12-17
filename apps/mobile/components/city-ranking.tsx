@@ -6,6 +6,7 @@ import {
 } from '@tanstack/react-query'
 import type { inferRouterOutputs } from '@trpc/server'
 import { type Href, useRouter } from 'expo-router'
+import { useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -218,10 +219,18 @@ export function OffGlobal({ data }: { data: CityOff }) {
   const palette = usePalette()
   const router = useRouter()
   const queryClient = useQueryClient()
+  // O valor gravado, preso à leitura de antes de gravar: se a releitura
+  // falhar, a aba segue com a leitura antiga, e o interruptor não volta a ela.
+  const [confirmed, setConfirmed] = useState<{
+    on: boolean
+    over: CityOff
+  } | null>(null)
   const save = useMutation(
     trpc.friends.updatePrivacy.mutationOptions({
-      onSuccess: () => {
+      onSuccess: (_result, input) => {
         haptic.success()
+        if (input.rankingGlobal !== undefined)
+          setConfirmed({ on: input.rankingGlobal, over: data })
         queryClient.invalidateQueries({ queryKey: trpc.friends.me.queryKey() })
         return queryClient.invalidateQueries({
           queryKey: trpc.ranking.city.pathKey()
@@ -234,10 +243,13 @@ export function OffGlobal({ data }: { data: CityOff }) {
     })
   )
   // O interruptor anda no toque e fica até a aba reler (o `onSuccess` espera
-  // a releitura); se o servidor recusar, volta ao que o servidor diz.
+  // a releitura); se o servidor recusar, volta ao que o servidor diz. Releitura
+  // que falhou mantém o gravado até uma leitura nova chegar.
   const on = save.isPending
     ? !!save.variables?.rankingGlobal
-    : data.rankingGlobal
+    : confirmed?.over === data
+      ? confirmed.on
+      : data.rankingGlobal
   const flip = () => {
     if (save.isPending) return
     haptic.select()
