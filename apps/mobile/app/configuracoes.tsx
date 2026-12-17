@@ -50,7 +50,11 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { settleAuth } from '@/lib/auth-attempt'
-import { authClient, refreshSession } from '@/lib/auth-client'
+import {
+  accountGeneration,
+  authClient,
+  refreshSession
+} from '@/lib/auth-client'
 import {
   AvatarError,
   pickSquarePhoto,
@@ -1270,11 +1274,11 @@ function Privacy({
         const key = trpc.friends.me.queryKey()
         const before = queryClient.getQueryData(key)
         if (before) queryClient.setQueryData(key, { ...before, ...input })
-        return { before }
+        return { before, generation: accountGeneration() }
       },
       onError: (_, __, context) => {
         haptic.error()
-        if (context?.before)
+        if (context?.before && context.generation === accountGeneration())
           queryClient.setQueryData(trpc.friends.me.queryKey(), context.before)
         Alert.alert('Não foi possível salvar', 'Tente de novo.')
       },
