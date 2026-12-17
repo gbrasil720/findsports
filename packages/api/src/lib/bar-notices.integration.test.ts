@@ -279,25 +279,28 @@ integrationTest('bar fora do ar fica de fora', async () => {
 })
 
 integrationTest(
-  'fim do teste: só quem não contratou, a até 7 dias do fim, uma vez por teste',
+  'fim do teste: só quem não contratou, com 7 dias ou mais no primeiro aviso, uma vez por teste',
   async () => {
     const cleanups: (() => unknown)[] = []
     const sent = fakeEmailApi(cleanups)
     const now = new Date('2027-04-01T04:00:00Z')
     const inDays = (days: number) =>
       new Date(now.getTime() + days * 24 * 60 * 60 * 1000)
-    // Avisa: a 7 dias, e a 2 dias (cron perdido ou teste curto).
+    // Avisa: a 7 dias; a 7 dias e 14 horas, que a rodada seguinte só
+    // pegaria com 6 dias e 14 horas; e a 2 dias (cron perdido ou teste curto).
     const due = await seedBar('elite', 'trialing', inDays(7))
+    const ahead = await seedBar('elite', 'trialing', inDays(7 + 14 / 24))
     const late = await seedBar('pro', 'trialing', inDays(2))
-    // Não avisa: longe do fim, já vencido, fora do ar, Pix agendado, cartão.
-    const early = await seedBar('elite', 'trialing', inDays(8))
+    // Não avisa: além de 8 dias (a rodada seguinte ainda pega com mais de
+    // 7), já vencido, fora do ar, Pix agendado, cartão.
+    const early = await seedBar('elite', 'trialing', inDays(8 + 1 / 24))
     const ended = await seedBar('elite', 'trialing', inDays(-1))
     const offAir = await seedBar('elite', 'trialing', inDays(3), {
       isActive: false
     })
     const pix = await seedBar('elite', 'trialing', inDays(3))
     const card = await seedBar('elite', 'trialing', inDays(3))
-    const all = [due, late, early, ended, offAir, pix, card]
+    const all = [due, ahead, late, early, ended, offAir, pix, card]
     const email = (ctx: { ownerId: string }) =>
       `${ctx.ownerId}@integration.invalid`
     try {
@@ -317,14 +320,20 @@ integrationTest(
       expect(to(sent, email(due)).map((body) => body.subject)).toEqual([
         'Seu teste acaba em 08/04: escolha um plano para seguir no ar'
       ])
+      expect(to(sent, email(ahead)).map((body) => body.subject)).toEqual([
+        'Seu teste acaba em 08/04: escolha um plano para seguir no ar'
+      ])
       expect(to(sent, email(late))).toHaveLength(1)
       for (const ctx of [early, ended, offAir, pix, card]) {
         expect(to(sent, email(ctx))).toHaveLength(0)
       }
 
-      // O cron do dia seguinte não repete.
+      // O cron do dia seguinte não repete, e pega o de 8 dias e 1 hora
+      // ainda com 7 dias e 1 hora.
       await sendTrialEndNotices(inDays(1))
       expect(to(sent, email(due))).toHaveLength(1)
+      expect(to(sent, email(ahead))).toHaveLength(1)
+      expect(to(sent, email(early))).toHaveLength(1)
       expect(to(sent, email(late))).toHaveLength(1)
 
       // Teste novo (outro fim) avisa de novo.
