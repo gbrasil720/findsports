@@ -263,11 +263,32 @@ describe('a régua conta o que a folha lista em cada raio', () => {
     ).toEqual([0, 0, 2, 2, 2, 2])
   })
 
-  test('jogo escolhido: onde ele não passa, a folha volta ao "Todos"', () => {
+  test('jogo escolhido: só os bares dele, zero onde ele não passa', () => {
     const row = gameRow(board, null, now)
     expect(barsByRadius(row, { ...all, game: 'vivo-1' }, radii)).toEqual([
-      0, 1, 2, 2, 2, 2
+      0, 0, 2, 2, 2, 2
     ])
+    expect(barsByRadius(row, { ...all, game: 'noite' }, radii)).toEqual([
+      0, 1, 1, 1, 1, 2
+    ])
+  })
+
+  test('fora do raio o escolhido continua, sem bares; acabou ou saiu, não', () => {
+    const wide = gameRow(board, null, now)
+    const near = wide.filter((g) => g.key === 'noite')
+    expect(chosenGame(near, 'vivo-1', wide)).toMatchObject({
+      key: 'vivo-1',
+      bars: []
+    })
+    expect(chosenGame(near, 'noite', wide)).toBe(near[0])
+    expect(chosenGame(near, null, wide)).toBeUndefined()
+    // Outro esporte, ou o jogo que acabou: volta ao "Todos".
+    expect(
+      chosenGame([], 'cesta', gameRow(board, 'futebol', now))
+    ).toBeUndefined()
+    expect(
+      chosenGame([], 'vivo-1', gameRow(board, null, at('2026-12-18T02:00:00Z')))
+    ).toBeUndefined()
   })
 
   test('bate com a lista em todo raio e filtro, "Ampliar" inclusive', () => {
@@ -275,10 +296,12 @@ describe('a régua conta o que a folha lista em cada raio', () => {
       for (const liveOnly of [false, true])
         for (const key of [null, 'vivo-1', 'noite', 'cesta', 'saiu'])
           for (const amenities of [[], [1], [99]]) {
-            const choice = { amenities, liveOnly, game: key }
-            expect(
-              barsByRadius(gameRow(board, sport, now), choice, radii)
-            ).toEqual(radii.map((km) => listed(km, sport, choice)))
+            const row = gameRow(board, sport, now)
+            const game = chosenGame(row, key)?.key ?? null
+            const choice = { amenities, liveOnly, game }
+            expect(barsByRadius(row, choice, radii)).toEqual(
+              radii.map((km) => listed(km, sport, choice))
+            )
           }
   })
 })

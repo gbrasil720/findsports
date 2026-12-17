@@ -265,12 +265,39 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   )
   const liveGames = row.filter((game) => game.live)
   const liveCount = liveGames.length
-  const game = chosenGame(row, state.game)
+  // A régua de distância do chip (TestFlight 14, 6B): as paradas da folha
+  // de filtros, cada uma com quantos bares a lista teria, contados da régua do
+  // maior raio. Ela também guarda o jogo escolhido onde ele não passa no raio.
+  const [ruler, setRuler] = useState(false)
+  const profileKm = session.data?.user.searchRadiusKm ?? 3
+  const radii = [...new Set([...RADII, profileKm, radiusKm])].sort(
+    (a, b) => a - b
+  )
+  const widest = radii[radii.length - 1] ?? radiusKm
+  const rulerBoard = useQuery({
+    ...trpc.pubs.gameBoard.queryOptions({ ...boardInput, radiusKm: widest }),
+    enabled: ready && (ruler || state.game !== null)
+  })
+  const rulerRow = gameRow(
+    rulerBoard.data?.games ?? [],
+    sportSlug,
+    now,
+    filters.league ?? null
+  )
+  const game = chosenGame(row, state.game, rulerRow)
+  // O escolhido não passa neste raio: a folha continua nele, sem bares.
+  const away = !liveOnly && !!game && !row.some((g) => g.key === game.key)
+  // Na fileira ele fica logo depois do "Todos", que é como se sai dele.
+  const strip = liveOnly ? liveGames : away ? [game, ...row] : row
   // "Todos" (TestFlight 17): nenhum jogo escolhido, os bares de todos os
   // jogos do dia, cada um uma vez. É como a folha abre.
   const all = !liveOnly && !game && row.length > 0
   // "Ao vivo" (3c): um cartão escuro por jogo rolando, com os bares dele.
-  const choice = { amenities: filters.amenities, liveOnly, game: state.game }
+  const choice = {
+    amenities: filters.amenities,
+    liveOnly,
+    game: game?.key ?? null
+  }
   const bars = listedBars(row, choice)
   // Um bar com dois jogos ao vivo aparece nos dois: conta uma vez.
   const count = distinctBars(bars)
@@ -289,9 +316,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const quiet = withQuiet
     ? quietBars(nearby.data ?? [], filters.amenities, bars)
     : []
-  // Nenhum jogo no raio (fora do "Ao vivo"): o vazio 4A, com o raio maior
-  // e o próximo dia com jogo.
-  const noGames = !!board.data && !liveOnly && row.length === 0
+  // Nenhum jogo no raio, ou não o escolhido (fora do "Ao vivo"): o vazio 4A,
+  // com o raio maior e o próximo dia com jogo.
+  const noGames = !!board.data && !liveOnly && (away || row.length === 0)
   // O ganho do "Ampliar", em número: quantos bares a mais passam o jogo.
   const widerBoard = useQuery({
     ...trpc.pubs.gameBoard.queryOptions({ ...boardInput, radiusKm: wider }),
@@ -323,25 +350,6 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           .map((bar) => bar.barId)
       ).size
     : null
-  // A régua de distância do chip (TestFlight 14, 6B): as paradas da folha
-  // de filtros, cada uma com quantos bares a lista teria, contados da régua do
-  // maior raio.
-  const [ruler, setRuler] = useState(false)
-  const profileKm = session.data?.user.searchRadiusKm ?? 3
-  const radii = [...new Set([...RADII, profileKm, radiusKm])].sort(
-    (a, b) => a - b
-  )
-  const widest = radii[radii.length - 1] ?? radiusKm
-  const rulerBoard = useQuery({
-    ...trpc.pubs.gameBoard.queryOptions({ ...boardInput, radiusKm: widest }),
-    enabled: ready && ruler
-  })
-  const rulerRow = gameRow(
-    rulerBoard.data?.games ?? [],
-    sportSlug,
-    now,
-    filters.league ?? null
-  )
   const rulerCounts = rulerBoard.data
     ? barsByRadius(rulerRow, choice, radii)
     : null
@@ -443,6 +451,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // Sem conta, o convite para criar uma vem abaixo do vazio e entra no teto.
   const [nudgeHeight, setNudgeHeight] = useState(0)
   const showsEmpty = nothing && noGames
+  // Com o jogo escolhido fora do raio o convite sai: com a régua aberta a
+  // folha subia por cima da fileira de jogos, onde está a volta ao "Todos".
+  const nudge = !fan && !(showsEmpty && away)
   // A régua aberta fica no vazio também (build 16: arrastar até um raio sem
   // bares não pode tirá-la da mão): a folha sobe a altura dela.
   const [rulerHeight, setRulerHeight] = useState(0)
@@ -451,7 +462,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const below = [
     ruler ? rulerHeight : 0,
     showsEmpty ? emptyHeight : 0,
-    showsEmpty && emptyHeight && !fan ? nudgeHeight : 0
+    showsEmpty && emptyHeight && nudge ? nudgeHeight : 0
   ].filter(Boolean)
   // O título, a linha e os chips (~136 pt), as peças de baixo, cada uma a 12
   // da anterior (e a primeira a mais 4, o pé da fileira de chips), e a última
@@ -1086,7 +1097,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const dayRow = <DayRow days={days} value={day} onChange={chooseDay} />
   const gameStrip = (
     <GameRow
-      games={liveOnly ? liveGames : row}
+      games={strip}
       chosen={liveOnly ? undefined : game?.key}
       all={
         liveOnly
@@ -1225,7 +1236,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   )
   const empty = liveOnly
     ? 'Nada ao vivo agora por perto.'
-    : row.length === 0
+    : row.length === 0 && !game
       ? `Nada na tela ${day === today() ? 'hoje' : 'neste dia'} num raio de ${radiusKm} km.`
       : `Nenhum bar ${eventWords(game?.sport.slug).ofThis} ${eventWords(game?.sport.slug).one} com esses filtros.`
   const listBody = (content: ReactNode, grid?: object) => (
@@ -1248,9 +1259,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         <NoGamesBlock
           km={radiusKm}
           wider={wider > radiusKm ? wider : null}
-          gain={widerAny}
+          gain={game ? widerGain : widerAny}
           dayText={day === today() ? 'hoje' : 'neste dia'}
-          nextDay={nextDay?.label ?? null}
+          nextDay={game ? null : (nextDay?.label ?? null)}
+          game={game ? { sport: game.sport.slug, empty } : undefined}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
           onDay={() => {
             if (!nextDay) return
@@ -1300,7 +1312,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
         />
       ) : null}
-      {!fan && board.data ? (
+      {nudge && board.data ? (
         <View
           onLayout={(e) =>
             setNudgeHeight(Math.ceil(e.nativeEvent.layout.height))
@@ -1613,11 +1625,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           <LinearGradient
             pointerEvents="none"
             colors={[`rgba(${fade},1)`, `rgba(${fade},1)`, `rgba(${fade},0)`]}
-            locations={row.length ? [0, 0.74, 1] : [0, 0.6, 1]}
+            locations={strip.length ? [0, 0.74, 1] : [0, 0.6, 1]}
             style={[
               styles.fade,
               {
-                height: insets.top + (row.length ? HEAD + 14 : 130)
+                height: insets.top + (strip.length ? HEAD + 14 : 130)
               }
             ]}
           />
