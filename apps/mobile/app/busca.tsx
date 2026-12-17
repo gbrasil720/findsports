@@ -368,7 +368,14 @@ export default function Search() {
             ) : null}
             {/* Com o vazio do design, o atalho da IA já está nele. */}
             {empty && !remote.isFetching ? null : (
-              <AskAi onPress={() => router.push('/busca-ia')} />
+              <AskAi
+                onPress={() =>
+                  withAccount(() => router.push('/busca-ia'), {
+                    kind: 'conta',
+                    what: 'buscar com a IA'
+                  })
+                }
+              />
             )}
           </>
         ) : (

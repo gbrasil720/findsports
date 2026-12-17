@@ -62,9 +62,16 @@ export function useOfflineRouteGuard() {
     !isSignedOut(session) &&
     segments[0] === 'codigo' &&
     readTodayCode(undefined)?.eventId === eventId
-  const toMenu = visitor && needsAccount(segments, codeOnDevice)
+  // A rota entra na dependência: de uma tela só com conta para outra (sair
+  // da conta nas Configurações abertas por cima do pós-jogo), o guarda roda
+  // de novo.
+  const toMenu =
+    visitor && needsAccount(segments, codeOnDevice) ? segments.join('/') : ''
   useEffect(() => {
-    if (toMenu) router.dismissTo('/voce')
+    if (!toMenu) return
+    // Seus bares é aba irmã do Você: troca de aba, não volta na pilha.
+    if (toMenu === '(fan)/favoritos') router.navigate('/voce')
+    else router.dismissTo('/voce')
   }, [toMenu, router])
 }
 

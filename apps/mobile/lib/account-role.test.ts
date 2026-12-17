@@ -149,6 +149,28 @@ test('só com conta: Avisos, o nível, o pós-jogo e o código de convite', () =
     expect(needsAccount(segments)).toBe(true)
 })
 
+test('só com conta: Seus bares, as sugestões, amigos, a IA e a conta', () => {
+  expect(needsAccount(['(fan)', 'favoritos'])).toBe(true)
+  for (const root of [
+    'bares-pra-voce',
+    'por-que',
+    'contatos',
+    'amigos-busca',
+    'busca-ia',
+    'configuracoes',
+    'aparelhos',
+    'senha',
+    'duas-etapas'
+  ])
+    expect(needsAccount([root])).toBe(true)
+})
+
+test('cidade, raio, filtros, termos e o convite seguem sem conta', () => {
+  for (const root of ['cidade', 'filtros', 'atalhos', 'legal', 'busca'])
+    expect(needsAccount([root])).toBe(false)
+  expect(needsAccount(['convite', '[code]'])).toBe(false)
+})
+
 test('o código do balcão pede conta, menos guardado no aparelho', () => {
   expect(needsAccount(['codigo', '[eventId]'])).toBe(true)
   expect(needsAccount(['codigo', '[eventId]'], true)).toBe(false)

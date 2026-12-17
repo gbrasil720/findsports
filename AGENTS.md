@@ -1149,9 +1149,12 @@ invente layout que o projeto não tem.
   do dono entra em `OWNER`, senão a conta de bar é mandada de volta dela.
   O mesmo guarda leva o visitante (`useVisitor`: sem cookie de sessão válido, ou o
   servidor respondeu sem sessão, 401 ou 200 vazio, `isSignedOut`) ao menu Você quando
-  um link abre tela que só existe com conta (`needsAccount`: as de `(fan)/voce/`,
-  `conquista`, `amigo`, `avisos`, `nivel`, `pos-jogo`, `meu-codigo` e `codigo`); a conta
-  sem dados não é visitante. `codigo/[eventId]` fica aberta se o código daquele jogo está
+  um link abre tela que só existe com conta (`needsAccount`: as de `(fan)/voce/`, a aba
+  Seus bares (`(fan)/favoritos`), `conquista`, `amigo`, `amigos-busca`, `contatos`,
+  `avisos`, `nivel`, `pos-jogo`, `meu-codigo`, `bares-pra-voce`, `por-que`, `busca-ia`,
+  `configuracoes`, `aparelhos`, `senha`, `duas-etapas` e `codigo`; cidade, filtros,
+  atalhos, termos, busca e `convite` seguem abertos); a conta sem dados não é
+  visitante. Tela nova que só existe com conta entra em `ACCOUNT`. `codigo/[eventId]` fica aberta se o código daquele jogo está
   guardado no aparelho (`readTodayCode`) e o servidor não disse
   que não há sessão (`isSignedOut`, a mesma condição que apaga o código): cookie
   vencido sem rede não tira o código de quem está no balcão.
