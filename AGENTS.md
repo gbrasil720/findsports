@@ -1815,6 +1815,20 @@ invente layout que o projeto não tem.
 - Conferir sem aparelho: `cd apps/mobile && bunx expo export --platform ios --output-dir <pasta>`
   empacota com o Metro. Mapa e outros módulos nativos vão exigir build de desenvolvimento
   (`expo run:ios` / `expo run:android`), não Expo Go.
+- **TestFlight pelo CI** (`.github/workflows/ios-testflight.yml`): todo push em `master` que
+  mexe em `apps/mobile`, `packages/legal` ou `packages/db/src/*.ts` (ou rodado à mão) gera o
+  .ipa de loja no runner `xcode-27` (`eas build --local`, credenciais do EAS) e o entrega pelo
+  `altool`. Antes de subir: `scripts/release/check-ipa.ts` (classe do sistema usada sem o texto
+  de permissão no Info.plist, o ITMS-90683 da build 1; compliance; `PrivacyInfo.xcprivacy`;
+  perfil de App Store; versão), a validação da Apple (`altool --validate-app`) e o app aberto
+  no simulador sem cair (`smoke-simulator.sh`, perfil `simulator` do `eas.json`, print no
+  artifact). Depois: `wait-processing.ts` espera a Apple processar e deixa o job vermelho se
+  ela recusar. **A versão de loja vem da tag `ios/v<versão>`** (`next-version.ts`): `feat` (ou
+  `!`) desde a última tag sobe o minor, o resto o patch; a tag nasce quando a build fica VALID,
+  e `APP_VERSION` chega ao `app.config.ts`. O `version` do `app.json` só vale para build local.
+  A 1.0.0 é o lançamento na loja: só rodando à mão com `major`. O build number segue com o EAS.
+  Segredos (`EXPO_TOKEN`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`) no environment
+  `testflight`, que só aceita `master`. Classe nova que peça permissão entra em `PURPOSE_KEYS`.
 - **Ver a tela no simulador** (Xcode 27, `xcode-select` já apontando para ele): o iPhone 16e
   tem 390 x 844, a medida do design. `bunx expo start --ios --port 8082` instala o Expo Go e
   abre o app; `xcrun simctl openurl booted "exp://<ip>:8082/--/intro?page=3"` leva a uma tela
