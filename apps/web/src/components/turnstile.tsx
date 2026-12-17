@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 
 import { env } from '@/lib/env'
 
@@ -11,6 +11,7 @@ type TurnstileApi = {
       callback: (token: string) => void
       'expired-callback': () => void
       'error-callback': () => void
+      'timeout-callback': () => void
     }
   ) => string
   remove: (widgetId: string) => void
@@ -24,6 +25,9 @@ declare global {
 
 let script: Promise<TurnstileApi> | undefined
 
+/** Sem `onload` nesse prazo, o script conta como falho (rede que não responde). */
+const LOAD_TIMEOUT_MS = 20_000
+
 function loadTurnstile(): Promise<TurnstileApi> {
   script ??= new Promise((resolve, reject) => {
     const el = document.createElement('script')
@@ -32,18 +36,31 @@ function loadTurnstile(): Promise<TurnstileApi> {
     el.async = true
     // Falhou, esquece o cache: o próximo `reset` tenta carregar de novo.
     const fail = () => {
+      clearTimeout(timer)
       script = undefined
       el.remove()
       reject(new Error('Turnstile indisponível'))
     }
-    el.onload = () => (window.turnstile ? resolve(window.turnstile) : fail())
+    const timer = setTimeout(fail, LOAD_TIMEOUT_MS)
+    el.onload = () => {
+      clearTimeout(timer)
+      if (window.turnstile) resolve(window.turnstile)
+      else fail()
+    }
     el.onerror = fail
     document.head.appendChild(el)
   })
   return script
 }
 
-function TurnstileWidget({ onToken }: { onToken: (token?: string) => void }) {
+type WidgetProps = {
+  onToken: (token?: string) => void
+  onFail: () => void
+  failed: boolean
+  onRetry: () => void
+}
+
+function TurnstileWidget({ onToken, onFail, failed, onRetry }: WidgetProps) {
   const container = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -51,8 +68,9 @@ function TurnstileWidget({ onToken }: { onToken: (token?: string) => void }) {
     if (!siteKey) return
     let widgetId: string | undefined
     let unmounted = false
-    // Sem o script (bloqueador, rede) o formulário segue; o servidor recusa
-    // sem token e a mensagem diz o que fazer.
+    const fail = () => {
+      if (!unmounted) onFail()
+    }
     loadTurnstile()
       .then((turnstile) => {
         if (unmounted || !container.current) return
@@ -62,45 +80,89 @@ function TurnstileWidget({ onToken }: { onToken: (token?: string) => void }) {
           appearance: 'interaction-only',
           callback: onToken,
           'expired-callback': () => onToken(undefined),
-          'error-callback': () => onToken(undefined)
+          'error-callback': fail,
+          'timeout-callback': fail
         })
       })
-      .catch(() => {})
+      .catch(fail)
     return () => {
       unmounted = true
       if (widgetId) window.turnstile?.remove(widgetId)
     }
-  }, [onToken])
+  }, [onToken, onFail])
 
-  return env.VITE_TURNSTILE_SITE_KEY ? <div ref={container} /> : null
+  if (!env.VITE_TURNSTILE_SITE_KEY) return null
+  return (
+    <>
+      <div ref={container} />
+      {failed ? (
+        <div role="alert" style={FALHA}>
+          <span>
+            <b>A verificação de segurança não carregou.</b> Confira a conexão ou
+            o bloqueador de anúncios e tente de novo.
+          </span>
+          <button type="button" onClick={onRetry} style={TENTAR}>
+            Tentar de novo
+          </button>
+        </div>
+      ) : null}
+    </>
+  )
 }
 
+// Estilo neutro: o aviso aparece em formulários de desenhos diferentes
+// (casca do torcedor, página do bar, telas de conta) e herda a cor de cada um.
+const FALHA = {
+  display: 'grid',
+  gap: 6,
+  fontSize: 14,
+  lineHeight: 1.4
+} as const
+const TENTAR = {
+  justifySelf: 'start',
+  padding: 0,
+  border: 0,
+  background: 'none',
+  color: 'inherit',
+  font: 'inherit',
+  fontWeight: 600,
+  textDecoration: 'underline',
+  cursor: 'pointer'
+} as const
+
 /**
- * Guarda o token e deixa o envio esperar por ele (WEB-254). Sem token até o
- * teto, resolve vazio e o servidor decide — a mensagem dele diz o que fazer.
+ * Guarda o token e deixa o envio esperar por ele (WEB-254). Sem prazo: o envio
+ * espera até o token chegar ou o widget falhar (`fail`), e aí resolve vazio
+ * para o formulário mostrar o erro. Nunca resolve vazio por cansaço, senão o
+ * envio sairia sem token e o servidor recusaria.
  */
-export function createTokenGate(timeoutMs = 10_000) {
+export function createTokenGate() {
   let token: string | undefined
+  let failed = false
   const waiting: ((token?: string) => void)[] = []
   return {
     set(next?: string) {
       token = next
-      if (next) for (const resolve of waiting.splice(0)) resolve(next)
+      if (!next) return
+      failed = false
+      for (const resolve of waiting.splice(0)) resolve(next)
+    },
+    fail() {
+      token = undefined
+      failed = true
+      for (const resolve of waiting.splice(0)) resolve(undefined)
+    },
+    reset() {
+      token = undefined
+      failed = false
+    },
+    get failed() {
+      return failed
     },
     wait() {
-      if (token) return Promise.resolve<string | undefined>(token)
+      if (token || failed) return Promise.resolve<string | undefined>(token)
       return new Promise<string | undefined>((resolve) => {
-        const waiter = (next?: string) => {
-          clearTimeout(timer)
-          resolve(next)
-        }
-        const timer = setTimeout(() => {
-          // Quem desistiu sai da fila: sem isso cada envio sem token deixava
-          // um callback preso até o formulário desmontar.
-          waiting.splice(waiting.indexOf(waiter), 1)
-          resolve(token)
-        }, timeoutMs)
-        waiting.push(waiter)
+        waiting.push(resolve)
       })
     }
   }
@@ -109,35 +171,60 @@ export function createTokenGate(timeoutMs = 10_000) {
 /**
  * Cloudflare Turnstile para formulário público. `widget` vai no fim do
  * formulário: mesmo invisível ele é um item do flex, e no meio somaria um
- * `gap` a mais. No envio, `fetchOptions` leva o token ao plugin `captcha` do
- * better-auth (header `x-captcha-response`); no tRPC ele vai como
- * `turnstileToken`, lido de `waitForToken()`. O token vale uma vez só: chame
- * `reset` depois de cada envio, deu certo ou não.
+ * `gap` a mais. Antes do envio, `await ready()`: espera o token e, se o
+ * Turnstile não carregou, devolve `false` e o widget mostra o erro com
+ * "Tentar de novo" — o formulário só sai do estado de envio. `fetchOptions`
+ * leva o token ao plugin `captcha` do better-auth (header
+ * `x-captcha-response`), nunca vazio. O token vale uma vez só: chame `reset`
+ * depois de cada envio, deu certo ou não.
  *
  * WEB-254: o token chega alguns instantes depois da página. Quem enviava antes
  * disso (senha preenchida pelo navegador + Enter) mandava o header vazio e
  * levava 400 na primeira tentativa. Por isso o envio espera o token.
  *
- * Sem `VITE_TURNSTILE_SITE_KEY` não renderiza nada e o token fica vazio — o
+ * Sem `VITE_TURNSTILE_SITE_KEY` não renderiza nada e não manda header — o
  * servidor só o exige quando tem `TURNSTILE_SECRET_KEY`.
  */
 export function useTurnstile() {
   const [generation, setGeneration] = useState(0)
+  const [failed, setFailed] = useState(false)
   const [gate] = useState(createTokenGate)
-  const waitForToken = () =>
-    env.VITE_TURNSTILE_SITE_KEY ? gate.wait() : Promise.resolve(undefined)
+  const enabled = Boolean(env.VITE_TURNSTILE_SITE_KEY)
+  const onFail = useCallback(() => {
+    gate.fail()
+    setFailed(true)
+  }, [gate])
+
+  const reset = () => {
+    gate.reset()
+    setFailed(false)
+    setGeneration((g) => g + 1)
+  }
 
   return {
-    waitForToken,
+    /** `true` com o token na mão (ou sem Turnstile); `false` se ele falhou. */
+    async ready() {
+      if (!enabled) return true
+      // Enviar de novo depois da falha também recarrega o widget.
+      if (gate.failed) reset()
+      return (await gate.wait()) !== undefined
+    },
     fetchOptions: {
       onRequest: async ({ headers }: { headers: Headers }) => {
-        headers.set('x-captcha-response', (await waitForToken()) ?? '')
+        if (!enabled) return
+        const token = await gate.wait()
+        if (token) headers.set('x-captcha-response', token)
       }
     },
-    widget: <TurnstileWidget key={generation} onToken={gate.set} />,
-    reset() {
-      gate.set(undefined)
-      setGeneration((g) => g + 1)
-    }
+    widget: (
+      <TurnstileWidget
+        key={generation}
+        onToken={gate.set}
+        onFail={onFail}
+        failed={failed}
+        onRetry={reset}
+      />
+    ),
+    reset
   }
 }
