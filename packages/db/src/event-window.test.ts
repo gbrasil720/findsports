@@ -4,12 +4,14 @@ import {
   brasiliaDayStart,
   DEFAULT_EVENT_DURATION_MS,
   EVENT_START_MAX_AHEAD_DAYS,
+  fromBrasiliaLocal,
   getEventEnd,
   getEventStartProblem,
   getValidationWindow,
   hasEventEnded,
   isEventLive,
   isWithinValidationWindow,
+  toBrasiliaLocal,
   VALIDATION_WINDOW_MARGIN_MS
 } from './event-window'
 
@@ -191,5 +193,30 @@ describe('isEventLive e hasEventEnded', () => {
     const short = { startsAt: START, endsAt: new Date(START.getTime() + HOUR) }
     expect(hasEventEnded(short, START.getTime() + HOUR)).toBe(true)
     expect(isEventLive(short, START.getTime() + HOUR)).toBe(false)
+  })
+})
+
+describe('campo de data e hora em Brasília', () => {
+  // O caso do Chopperia (17/12/2026): iPhone em UTC-5, "17:00" virava 19:00.
+  it('lê o valor como hora de Brasília, não do aparelho', () => {
+    expect(fromBrasiliaLocal('2026-12-17T17:00')?.toISOString()).toBe(
+      '2026-12-17T20:00:00.000Z'
+    )
+  })
+
+  it('perto da meia-noite cai no dia seguinte em UTC', () => {
+    expect(fromBrasiliaLocal('2026-12-17T23:30')?.toISOString()).toBe(
+      '2026-12-18T02:30:00.000Z'
+    )
+  })
+
+  it('volta ao mesmo texto', () => {
+    expect(toBrasiliaLocal('2026-12-17T20:00:00.000Z')).toBe('2026-12-17T17:00')
+    expect(toBrasiliaLocal('2026-12-18T02:30:00.000Z')).toBe('2026-12-17T23:30')
+  })
+
+  it('valor vazio ou torto é nulo', () => {
+    expect(fromBrasiliaLocal('')).toBeNull()
+    expect(fromBrasiliaLocal('17/12/2026 17:00')).toBeNull()
   })
 })
