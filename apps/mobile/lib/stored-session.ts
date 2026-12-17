@@ -106,6 +106,16 @@ export function accountWithoutData(
 }
 
 /**
+ * O servidor respondeu que não há sessão: 401, ou 200 sem sessão. Lendo ainda,
+ * ou falha passageira, não é resposta. É o que encerra a exceção do código
+ * guardado no guarda de rotas e o apaga do aparelho (`useKeepTodayCode`).
+ */
+export function isSignedOut(state: SessionState): boolean {
+  if (state.isPending || state.data) return false
+  return !state.error || getErrorStatus(state.error) === 401
+}
+
+/**
  * Sem conta no aparelho: sem dados e sem cookie de sessão válido, ou com 401.
  * Com o cookie ainda válido não é visitante, mesmo sem dados (lendo a sessão,
  * ou a conta sem dados): no 200 sem sessão, a própria resposta apaga o cookie.

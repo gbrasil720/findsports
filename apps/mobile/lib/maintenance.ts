@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { authClient } from './auth-client'
 import { env } from './env'
 import { type MyGame, pickTodayCode } from './my-games'
+import { isSignedOut } from './stored-session'
 import { trpc } from './trpc'
 
 /*
@@ -137,7 +138,7 @@ export function useKeepTodayCode() {
   const session = authClient.useSession()
   const userId = session.data?.user.id
   // Só a saída de verdade: servidor fora do ar também deixa `data` vazio.
-  const signedOut = !session.isPending && !session.error && !session.data
+  const signedOut = isSignedOut(session)
 
   useEffect(() => {
     if (signedOut) SecureStore.deleteItemAsync(CODE_KEY).catch(() => {})
