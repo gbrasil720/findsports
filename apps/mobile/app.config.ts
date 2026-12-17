@@ -20,6 +20,9 @@ export default ({ config }: ConfigContext): ExpoConfig => {
       : undefined)
   const withPush = {
     ...config,
+    // A versão de loja sai da tag `ios/v*` no CI (`scripts/release/next-version.ts`);
+    // o `version` do app.json fica para build local e Expo Go.
+    version: process.env.APP_VERSION ?? config.version,
     android: { ...config.android, googleServicesFile }
   } as ExpoConfig
   if (process.env.IOS_PUSH === '1') return withPush
