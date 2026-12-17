@@ -5,6 +5,7 @@ import {
   accountWithoutData,
   authFetch,
   isSessionBody,
+  isSignedOut,
   isVisitor,
   sessionStep,
   sessionToKeep
@@ -188,6 +189,20 @@ test('visitante: sem cookie válido ou com 401, nunca a conta sem dados', () => 
   expect(isVisitor(reading, valid, NOW)).toBe(false)
   expect(isVisitor(offline, valid, NOW)).toBe(false)
   expect(isVisitor({ data: { user: {} }, error: null }, null, NOW)).toBe(false)
+})
+
+test('saiu da conta: só quando o servidor respondeu sem sessão', () => {
+  expect(isSignedOut(failed(null))).toBe(true)
+  expect(isSignedOut(failed({ status: 401 }))).toBe(true)
+  // Lendo, sem resposta ou recusa de outra coisa: o código guardado continua.
+  expect(isSignedOut({ data: null, error: null, isPending: true })).toBe(false)
+  for (const error of [
+    new TypeError('Network request failed'),
+    { status: 502 },
+    { status: 429 }
+  ])
+    expect(isSignedOut(failed(error))).toBe(false)
+  expect(isSignedOut({ ...failed(null), data: { user: {} } })).toBe(false)
 })
 
 test('relendo, mantém a resposta anterior; com sessão, não é o caso', () => {

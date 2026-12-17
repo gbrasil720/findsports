@@ -1145,7 +1145,8 @@ invente layout que o projeto não tem.
   `(fan)/voce/`, `conquista`, `amigo`, `avisos`, `nivel`, `pos-jogo`, `meu-codigo` e
   `codigo`); a conta sem dados não é visitante. `codigo/[eventId]` fica aberta se o
   código daquele jogo está guardado no aparelho (`readTodayCode`) e o servidor não disse
-  que não há sessão: cookie vencido sem rede não tira o código de quem está no balcão.
+  que não há sessão (`isSignedOut`, a mesma condição que apaga o código): cookie
+  vencido sem rede não tira o código de quem está no balcão.
   Rede que mente também é queda: todo `fetch` do cliente passa
   por `authFetch` (`fetchOptions.customFetchImpl`). Em `/get-session`, um 200 que não é
   `null` nem a sessão do better-auth (`session.id`, `userId` igual a `user.id`,

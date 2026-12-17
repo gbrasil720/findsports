@@ -10,6 +10,7 @@ import {
 } from './auth-client'
 import { readTodayCode } from './maintenance'
 import { type Acao, savePending } from './pending-action'
+import { isSignedOut } from './stored-session'
 
 /**
  * Ver sem conta, agir com conta (rodadas 1 e 2 do redesign, como o web do
@@ -54,11 +55,11 @@ export function useOfflineRouteGuard() {
   }, [leave, router])
   const visitor = useVisitor()
   // O código guardado vale até o servidor dizer que não há sessão: aí ele é
-  // apagado (`useKeepTodayCode`), e a pessoa é visitante como as outras.
-  const signedOut = !session.isPending && !session.error && !session.data
+  // apagado (`useKeepTodayCode`, a mesma condição), e a pessoa é visitante
+  // como as outras.
   const codeOnDevice =
     visitor &&
-    !signedOut &&
+    !isSignedOut(session) &&
     segments[0] === 'codigo' &&
     readTodayCode(undefined)?.eventId === eventId
   const toMenu = visitor && needsAccount(segments, codeOnDevice)
