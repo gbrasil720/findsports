@@ -178,6 +178,10 @@ function SignupPage() {
       const password = value.password
 
       setIsLoading(true)
+      if (!(await captcha.ready())) {
+        setIsLoading(false)
+        return
+      }
       const { data, error } = await authClient.signUp.email({
         name,
         email,

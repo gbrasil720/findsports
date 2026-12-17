@@ -79,6 +79,10 @@ function ForgotPasswordPage() {
     onSubmit: async ({ value }) => {
       const email = value.email.trim()
       setIsLoading(true)
+      if (!(await captcha.ready())) {
+        setIsLoading(false)
+        return
+      }
       const { error } = await authClient.requestPasswordReset({
         email,
         redirectTo: REDIRECT_APOS_TOKEN,

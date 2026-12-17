@@ -202,6 +202,10 @@ function VerifyEmailPage() {
     }
     setCaptchaOn(true)
     setResending(true)
+    if (!(await captcha.ready())) {
+      setResending(false)
+      return
+    }
     const { error } = await authClient.sendVerificationEmail({
       email,
       callbackURL: withCallbackUrl('/verify-email?confirmed=1', callbackUrl),
