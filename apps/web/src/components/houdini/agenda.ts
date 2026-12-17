@@ -87,20 +87,11 @@ export const minutesOf = (at: Date) =>
     (at.getTime() - brasiliaDayStart(brasiliaDay(at)).getTime()) / MINUTE
   )
 
-/** `2026-12-06T14:30` para o `<input type="datetime-local">`, em Brasília. */
-export function toLocalInput(at: Date) {
-  const m = minutesOf(at)
-  const hh = String(Math.floor(m / 60)).padStart(2, '0')
-  const mm = String(m % 60).padStart(2, '0')
-  return `${brasiliaDay(at)}T${hh}:${mm}`
-}
-
-/** O contrário: o valor do campo lido como hora de Brasília. */
-export function fromLocalInput(value: string): Date | null {
-  const match = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/.exec(value)
-  if (!match) return null
-  return atMinutes(match[1] as string, Number(match[2]) * 60 + Number(match[3]))
-}
+// O campo `datetime-local` da agenda, em Brasília: os mesmos do painel do bar.
+export {
+  fromBrasiliaLocal as fromLocalInput,
+  toBrasiliaLocal as toLocalInput
+} from '@findsports_oficial/db/event-window'
 
 /** Sem acento, sem caixa: a busca da tela. */
 export const fold = (text: string) =>
