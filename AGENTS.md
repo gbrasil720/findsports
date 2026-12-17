@@ -53,8 +53,9 @@ Worker e tamanho", `mobile` "bundle do app" e `deploy` "deploy e smoke". A prote
 Em PR, todos esses jobs esperam o `coderabbit` ("revisão do CodeRabbit"), que lê o
 status `CodeRabbit` do commit e só libera quando a revisão termina ou ele avisa que não
 vai revisar (cota de revisões acabou, bot): achado dele se corrige antes de gastar uma
-rodada de CI. Sem status em 3 min, ou em pending por 15, segue sem ele. No push em
-`master` não espera.
+rodada de CI. Sem status em 3 min, ou em pending por 15, segue sem ele; se o comentário
+dele no PR diz que a revisão falhou ou a cota acabou com o status ainda em pending, segue
+na hora. No push em `master` não espera.
 
 Turbo filter syntax: `turbo -F <package-name> <task>` — use the `name` field from that package's `package.json`.
 
