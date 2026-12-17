@@ -159,3 +159,18 @@ export function needsAccount(
   if (root === 'codigo') return !codeOnDevice
   return ACCOUNT.has(root)
 }
+
+/**
+ * Navegador DEV (só em `__DEV__`, `dev`): o dublê da busca com IA
+ * (`busca-ia?dubla=`) e os estados de Bares pra você (`?estado=`) abrem sem
+ * conta, para conferir o desenho. Em produção `dev` é falso e nada muda.
+ */
+export function devScreenOpen(
+  root: string | undefined,
+  params: { dubla?: string; estado?: string },
+  dev: boolean
+): boolean {
+  if (!dev) return false
+  if (root === 'busca-ia') return Boolean(params.dubla)
+  return root === 'bares-pra-voce' && Boolean(params.estado)
+}

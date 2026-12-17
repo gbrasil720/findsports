@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import {
   accountKind,
+  devScreenOpen,
   leavesRoute,
   needsAccount,
   roleToStore
@@ -188,4 +189,17 @@ test('o menu Você, o Explorar e a página do bar abrem sem conta', () => {
     ['entrar']
   ])
     expect(needsAccount(segments)).toBe(false)
+})
+
+test('navegador DEV: o dublê da IA e os estados abrem sem conta, só em DEV', () => {
+  expect(devScreenOpen('busca-ia', { dubla: '1' }, true)).toBe(true)
+  expect(devScreenOpen('bares-pra-voce', { estado: 'vazio' }, true)).toBe(true)
+  expect(devScreenOpen('busca-ia', {}, true)).toBe(false)
+  expect(devScreenOpen('bares-pra-voce', { dubla: '1' }, true)).toBe(false)
+  expect(devScreenOpen('senha', { dubla: '1', estado: 'x' }, true)).toBe(false)
+  // Em produção, nada muda.
+  expect(devScreenOpen('busca-ia', { dubla: '1' }, false)).toBe(false)
+  expect(devScreenOpen('bares-pra-voce', { estado: 'vazio' }, false)).toBe(
+    false
+  )
 })
