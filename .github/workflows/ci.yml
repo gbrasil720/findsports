@@ -25,11 +25,18 @@ jobs:
   # (pending -> success). Sem status em 3 min (CodeRabbit fora, PR que ele não
   # olha) ou preso em pending por 15 min, segue assim mesmo: o portão atrasa, não
   # bloqueia. No push em `master` não espera nada.
+  #
+  # Às vezes ele desiste sem fechar o status (WEB-562: cota acabou no meio, PR
+  # fechado) e só o comentário dele no PR diz isso, com o bloco "failure" ou
+  # "rate limited". Comentário editado depois do pending com um desses blocos
+  # encerra a espera. O teto não baixa: revisão de verdade levou 8 min na
+  # mediana e 15 no p90 (32 revisões de 14/11 a 17/12).
   coderabbit:
     name: revisão do CodeRabbit
     runs-on: ubuntu-latest
     permissions:
       statuses: read
+      pull-requests: read
     timeout-minutes: 20
     steps:
       - if: github.event_name == 'pull_request'
@@ -37,16 +44,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           REPO: ${{ github.repository }}
           SHA: ${{ github.event.pull_request.head.sha }}
+          PR: ${{ github.event.pull_request.number }}
         run: |
           start=$(date +%s)
           while :; do
             line=$(gh api "repos/$REPO/commits/$SHA/statuses" \
-              --jq '[.[] | select(.context == "CodeRabbit")][0] | select(.) | "\(.state)\t\(.description)"' || true)
+              --jq '[.[] | select(.context == "CodeRabbit")][0] | select(.) | "\(.state)\t\(.created_at)\t\(.description)"' || true)
             state=${line%%$'\t'*}
             elapsed=$(( $(date +%s) - start ))
             if [ -n "$line" ] && [ "$state" != pending ]; then
-              echo "CodeRabbit: ${line#*$'\t'} ($state)"
+              echo "CodeRabbit: ${line##*$'\t'} ($state)"
               exit 0
+            fi
+            if [ "$state" = pending ]; then
+              since=$(cut -f2 <<<"$line")
+              gave_up=$(gh api "repos/$REPO/issues/$PR/comments?per_page=100" --paginate \
+                --jq ".[] | select(.user.login == \"coderabbitai[bot]\" and .updated_at >= \"$since\")
+                  | .body | select(test(\"auto-generated comment: (failure|rate limited) by coderabbit\"))
+                  | select(test(\"auto-generated comment: review in progress by coderabbit\") | not) | 1" || true)
+              if [ -n "$gave_up" ]; then
+                echo "::notice::CodeRabbit desistiu da revisão (falha ou cota) sem fechar o status; seguindo sem ele."
+                exit 0
+              fi
             fi
             if [ -z "$line" ] && [ "$elapsed" -ge 180 ]; then
               echo "::notice::CodeRabbit não marcou este commit em 3 min; seguindo sem ele."
