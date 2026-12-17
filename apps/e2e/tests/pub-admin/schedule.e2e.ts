@@ -584,3 +584,40 @@ test('fora do Elite a folha não tem oferta nem lista por jogo', async ({
     dialog.getByRole('switch', { name: 'Lista de quem vai neste jogo' })
   ).toHaveCount(0)
 })
+
+// A hora digitada é a de Brasília, qualquer que seja o fuso do aparelho: um
+// iPhone em UTC-5 gravava "17:00" como 19:00 (Chopperia, 17/12/2026).
+test.describe('navegador fora do fuso de Brasília', () => {
+  test.use({ timezoneId: 'America/Bogota' })
+
+  test('a hora do jogo é a de Brasília, ao criar e ao editar', async ({
+    page
+  }) => {
+    const { barId } = await openSchedule(page)
+    await gotoSchedule(page)
+    // `starts_at` é UTC sem fuso: 17:00 de Brasília são 20:00.
+    const startsAtUtc = async () =>
+      (
+        await query<{ hhmm: string }>(
+          `SELECT to_char(starts_at, 'HH24:MI') AS hhmm FROM event WHERE bar_id = $1`,
+          [barId]
+        )
+      )[0]?.hhmm
+
+    const dialog = await fillNewGame(page, 'Fuso E2E', 17)
+    await press(page, dialog.getByRole('button', { name: 'Publicar jogo' }))
+    await expect(dialog).toBeHidden()
+    expect(await startsAtUtc()).toBe('20:00')
+
+    const game = await openGame(page, 'Fuso E2E')
+    await game.getByRole('button', { name: 'Editar', exact: true }).click()
+    const edit = page.getByRole('dialog', { name: 'Editar jogo' })
+    await expect(edit.getByLabel('Horário', { exact: true })).toHaveValue(
+      '17:00'
+    )
+    await edit.getByLabel('Campeonato').fill('Fuso E2E editado')
+    await press(page, edit.getByRole('button', { name: 'Salvar alterações' }))
+    await expect(edit).toBeHidden()
+    expect(await startsAtUtc()).toBe('20:00')
+  })
+})

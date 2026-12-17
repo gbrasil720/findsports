@@ -196,7 +196,10 @@ sem imports, lido pelo servidor, pelo web e pelo app. Em SQL, os mesmos nomes es
 já acabou). `starts_at`, `ends_at` e `current_period_end` são `timestamp` sem fuso em
 UTC: não compare com `now()` cru nem passe `Date` cru no `sql` (o driver o escreve no
 fuso do processo); use `utcNowSql(now?)`. Não escreva `toLocaleDateString('en-CA', …)`,
-`AT TIME ZONE 'America/Sao_Paulo'` nem `coalesce(ends_at, …)` à mão.
+`AT TIME ZONE 'America/Sao_Paulo'` nem `coalesce(ends_at, …)` à mão. Hora que a pessoa
+digita é de Brasília, não do aparelho: campo de data e hora passa por `fromBrasiliaLocal`
+e volta por `toBrasiliaLocal`, nunca `new Date('2026-12-17T17:00')` (lê no fuso do
+navegador; um iPhone em UTC-5 gravou jogo 2h depois). O E2E tem um caso em `America/Bogota`.
 
 ### Catálogo de times e atletas
 
