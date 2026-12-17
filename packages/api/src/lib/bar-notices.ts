@@ -475,7 +475,7 @@ export function createTrialEndEmail(input: {
     intro: `${hello(input.owner)} O teste grátis do ${input.barName} no plano ${plan} acaba em ${end.dayMonth}, às ${end.time}. Sem um plano contratado até lá, o bar sai das buscas e do mapa.`,
     blocks: [
       paragraph(
-        'Contrate em Plano e cobrança, no cartão ou no Pix. No cartão, a primeira cobrança só sai quando o teste acabar, e o bar segue no ar sem interrupção.'
+        'Contrate pelo botão abaixo, no cartão ou no Pix. No cartão, a primeira cobrança só sai quando o teste acabar, e o bar segue no ar sem interrupção.'
       )
     ],
     steps: [],
