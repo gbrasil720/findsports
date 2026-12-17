@@ -452,6 +452,15 @@ export function createPixTrialEndEmail(input: {
 export const TRIAL_END_NOTICE_DAYS = 7
 
 /**
+ * Até quanto antes do fim o teste entra na rotina: os 7 dias mais o intervalo
+ * entre duas execuções do cron (um dia). Assim a primeira execução que pega o
+ * teste ainda está a mais de 7 dias do fim, qualquer que seja a hora do fim;
+ * com a janela de 7 dias exatos, um teste que acaba às 18:00 só era pego com
+ * 6 dias e 14 horas.
+ */
+export const TRIAL_END_NOTICE_WINDOW_MS = (TRIAL_END_NOTICE_DAYS + 1) * DAY_MS
+
+/**
  * Aviso do fim do teste do cadastro para quem ainda não contratou (PRO-7): o
  * bar sai do ar quando o teste acaba. Não tem interruptor em Avisos: é
  * comunicação operacional, como o lembrete do Pix.
@@ -829,15 +838,17 @@ export async function sendPixTrialReminders(now = new Date()) {
 }
 
 /**
- * Aviso do fim do teste do cadastro (PRO-7), `TRIAL_END_NOTICE_DAYS` antes:
- * bar no ar, em `trialing`, sem assinatura no Stripe nem na AbacatePay e sem
- * Pix agendado (esse recebe o lembrete do Pix). Entra todo teste que acaba
- * nos próximos 7 dias, não só o do sétimo dia: um cron perdido, ou um teste
- * liberado mais curto pelo Houdini, ainda avisa. A referência é o dia do
+ * Aviso do fim do teste do cadastro (PRO-7), pelo menos
+ * `TRIAL_END_NOTICE_DAYS` antes: bar no ar, em `trialing`, sem assinatura no
+ * Stripe nem na AbacatePay e sem Pix agendado (esse recebe o lembrete do
+ * Pix). Entra todo teste que acaba dentro de `TRIAL_END_NOTICE_WINDOW_MS`
+ * (8 dias), não só os do oitavo dia: um cron perdido, ou um teste liberado
+ * mais curto pelo Houdini, ainda avisa, com menos antecedência. O e-mail diz
+ * a data e a hora do fim, não quantos dias faltam. A referência é o dia do
  * fim, então cada teste avisa uma vez, e um teste novo avisa de novo.
  */
 export async function sendTrialEndNotices(now = new Date()) {
-  const until = new Date(now.getTime() + TRIAL_END_NOTICE_DAYS * DAY_MS)
+  const until = new Date(now.getTime() + TRIAL_END_NOTICE_WINDOW_MS)
   // `current_period_end` é `timestamp` guardando UTC.
   const rows = await db.execute<{
     bar_id: string
