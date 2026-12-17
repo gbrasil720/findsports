@@ -1147,11 +1147,12 @@ invente layout que o projeto não tem.
   nas telas dos dois. A abertura mostra o "Sinal caiu" até a sessão chegar (fora do
   torcedor sem a frase dos favoritos e do código) e então leva à área certa. Tela nova
   do dono entra em `OWNER`, senão a conta de bar é mandada de volta dela.
-  O mesmo guarda leva o visitante (`useVisitor`: sem cookie de sessão, ou 401) ao menu
-  Você quando um link abre tela que só existe com conta (`needsAccount`: as de
-  `(fan)/voce/`, `conquista`, `amigo`, `avisos`, `nivel`, `pos-jogo`, `meu-codigo` e
-  `codigo`); a conta sem dados não é visitante. `codigo/[eventId]` fica aberta se o
-  código daquele jogo está guardado no aparelho (`readTodayCode`) e o servidor não disse
+  O mesmo guarda leva o visitante (`useVisitor`: sem cookie de sessão válido, ou o
+  servidor respondeu sem sessão, 401 ou 200 vazio, `isSignedOut`) ao menu Você quando
+  um link abre tela que só existe com conta (`needsAccount`: as de `(fan)/voce/`,
+  `conquista`, `amigo`, `avisos`, `nivel`, `pos-jogo`, `meu-codigo` e `codigo`); a conta
+  sem dados não é visitante. `codigo/[eventId]` fica aberta se o código daquele jogo está
+  guardado no aparelho (`readTodayCode`) e o servidor não disse
   que não há sessão (`isSignedOut`, a mesma condição que apaga o código): cookie
   vencido sem rede não tira o código de quem está no balcão.
   Rede que mente também é queda: todo `fetch` do cliente passa
