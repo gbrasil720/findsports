@@ -1,7 +1,12 @@
 import { useGlobalSearchParams, useRouter, useSegments } from 'expo-router'
 import { useEffect } from 'react'
 import { Alert } from 'react-native'
-import { accountKind, leavesRoute, needsAccount } from './account-role'
+import {
+  accountKind,
+  devScreenOpen,
+  leavesRoute,
+  needsAccount
+} from './account-role'
 import {
   authClient,
   readStoredRole,
@@ -46,7 +51,11 @@ export function useOfflineRouteGuard() {
   const withoutData = useAccountWithoutData()
   const segments: string[] = useSegments()
   const router = useRouter()
-  const { eventId } = useGlobalSearchParams<{ eventId?: string }>()
+  const { eventId, dubla, estado } = useGlobalSearchParams<{
+    eventId?: string
+    dubla?: string
+    estado?: string
+  }>()
   const session = authClient.useSession()
   const admin = session.data?.user.role === 'admin'
   const leave = leavesRoute(kind, withoutData, segments[0], admin)
@@ -66,7 +75,11 @@ export function useOfflineRouteGuard() {
   // da conta nas Configurações abertas por cima do pós-jogo), o guarda roda
   // de novo.
   const toMenu =
-    visitor && needsAccount(segments, codeOnDevice) ? segments.join('/') : ''
+    visitor &&
+    needsAccount(segments, codeOnDevice) &&
+    !devScreenOpen(segments[0], { dubla, estado }, __DEV__)
+      ? segments.join('/')
+      : ''
   useEffect(() => {
     if (!toMenu) return
     // Seus bares é aba irmã do Você: troca de aba, não volta na pilha.
