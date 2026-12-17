@@ -1169,7 +1169,8 @@ invente layout que o projeto não tem.
   `avisos`, `nivel`, `pos-jogo`, `meu-codigo`, `bares-pra-voce`, `por-que`, `busca-ia`,
   `configuracoes`, `aparelhos`, `senha`, `duas-etapas` e `codigo`; cidade, filtros,
   atalhos, termos, busca e `convite` seguem abertos); a conta sem dados não é
-  visitante. Tela nova que só existe com conta entra em `ACCOUNT`. Em `__DEV__`, o
+  visitante, e com sessão guardada que a primeira leitura pode adotar
+  (`hasRestorableSession`) o guarda espera essa leitura. Tela nova que só existe com conta entra em `ACCOUNT`. Em `__DEV__`, o
   navegador DEV abre sem conta `busca-ia?dubla=` e `bares-pra-voce?estado=`
   (`devScreenOpen`); em produção não. `codigo/[eventId]` fica aberta se o código daquele jogo está
   guardado no aparelho (`readTodayCode`) e o servidor não disse

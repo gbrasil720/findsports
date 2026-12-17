@@ -9,6 +9,7 @@ import {
 } from './account-role'
 import {
   authClient,
+  hasRestorableSession,
   readStoredRole,
   useAccountWithoutData,
   useVisitor
@@ -74,8 +75,13 @@ export function useOfflineRouteGuard() {
   // A rota entra na dependência: de uma tela só com conta para outra (sair
   // da conta nas Configurações abertas por cima do pós-jogo), o guarda roda
   // de novo.
+  // Partida com o cookie vencido e a sessão guardada: a primeira leitura que
+  // falhar sem resposta a adota (WEB-538). Até ela terminar, a tela fica;
+  // mandar ao menu antes perderia a tela que a conta volta a abrir.
+  const restoring = session.isPending && hasRestorableSession()
   const toMenu =
     visitor &&
+    !restoring &&
     needsAccount(segments, codeOnDevice) &&
     !devScreenOpen(segments[0], { dubla, estado }, __DEV__)
       ? segments.join('/')

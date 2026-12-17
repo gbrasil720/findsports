@@ -21,6 +21,7 @@ import {
   cacheOwner,
   initialOwner,
   isVisitor,
+  restorable,
   sessionStep,
   type sessionToKeep
 } from './stored-session'
@@ -175,6 +176,13 @@ export function useAccountWithoutData() {
 }
 
 /** Não há conta no aparelho (`isVisitor`, `lib/stored-session.ts`). */
+/**
+ * Há sessão guardada que a primeira leitura, se falhar sem resposta, adota:
+ * até ela terminar, o cookie vencido ainda não faz visitante.
+ */
+export const hasRestorableSession = () =>
+  restorable(storage.getItem(sessionKey))
+
 export const useVisitor = () =>
   isVisitor(authClient.useSession(), storage.getItem(`${scheme}_cookie`))
 
