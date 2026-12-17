@@ -56,6 +56,10 @@ function TurnstileWidget({
         // O Turnstile confere o domínio da página contra a chave: a WebView se
         // apresenta como o servidor (onside.sh em produção, localhost em dev).
         source={{ html: page(siteKey), baseUrl: env.EXPO_PUBLIC_SERVER_URL }}
+        // Sem isto a WebView devolve a cor da barra de status de quando
+        // nasceu a cada janela que o iOS mostra ou esconde (teclado, o
+        // "Salvar Senha?"): o relógio ficava branco no Explorar claro.
+        autoManageStatusBarEnabled={false}
         originWhitelist={['*']}
         onMessage={(event) => {
           try {

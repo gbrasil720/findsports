@@ -95,6 +95,10 @@ export function Mascot({
           <WebView
             ref={web}
             source={{ uri }}
+            // Sem isto a WebView devolve a cor da barra de status de quando
+            // nasceu a cada janela que o iOS mostra ou esconde (teclado, o
+            // "Salvar Senha?"): o relógio ficava branco no Explorar claro.
+            autoManageStatusBarEnabled={false}
             originWhitelist={['*']}
             allowFileAccess
             allowingReadAccessToURL={uri}
