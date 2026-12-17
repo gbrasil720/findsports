@@ -12,13 +12,14 @@ import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
 import { useRef } from 'react'
 import { roleToStore } from './account-role'
-import { forgetAiRecents } from './ai-recents'
+import { forgetAiRecents, hasAiRecents } from './ai-recents'
 import { env } from './env'
 import { queryClient } from './query-client'
 import {
   accountWithoutData,
   authFetch,
   cacheOwner,
+  initialOwner,
   isVisitor,
   sessionStep,
   type sessionToKeep
@@ -99,9 +100,17 @@ export function onAccountGone(listener: () => void) {
     goneListeners.delete(listener)
   }
 }
-let cacheOf: string | null = null
+// O dono fica gravado: as conversas da IA sobrevivem ao app fechado, e a
+// sessão pode vencer, ou outra conta entrar, antes de o app abrir de novo.
+const OWNER_KEY = 'onside.dono'
+let cacheOf = initialOwner(SecureStore.getItem(OWNER_KEY), hasAiRecents())
 sessionAtom.subscribe((state) => {
   const step = cacheOwner(state, cacheOf)
+  if (step.owner !== cacheOf)
+    (step.owner === null
+      ? SecureStore.deleteItemAsync(OWNER_KEY)
+      : SecureStore.setItemAsync(OWNER_KEY, step.owner)
+    ).catch(() => {})
   cacheOf = step.owner
   if (!step.forget) return
   // Antes de apagar: o mutation cache também guarda o que foi mandado.

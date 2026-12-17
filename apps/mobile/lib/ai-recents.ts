@@ -18,6 +18,15 @@ export const openConversation: { current: { id: string; turns: Turn[] } } = {
   current: { id: newConversationId(), turns: [] }
 }
 
+/** Há conversas guardadas no aparelho (o dono delas é `onside.dono`). */
+export function hasAiRecents() {
+  try {
+    return new File(Paths.document, RECENTS).exists
+  } catch {
+    return false
+  }
+}
+
 export function readRecents(): Recent[] {
   try {
     const file = new File(Paths.document, RECENTS)
