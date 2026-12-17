@@ -827,3 +827,70 @@ export async function sendPixTrialReminders(now = new Date()) {
   }
   return { pixTrialReminders: sent }
 }
+
+/**
+ * Aviso do fim do teste do cadastro (PRO-7), `TRIAL_END_NOTICE_DAYS` antes:
+ * bar no ar, em `trialing`, sem assinatura no Stripe nem na AbacatePay e sem
+ * Pix agendado (esse recebe o lembrete do Pix). Entra todo teste que acaba
+ * nos próximos 7 dias, não só o do sétimo dia: um cron perdido, ou um teste
+ * liberado mais curto pelo Houdini, ainda avisa. A referência é o dia do
+ * fim, então cada teste avisa uma vez, e um teste novo avisa de novo.
+ */
+export async function sendTrialEndNotices(now = new Date()) {
+  const until = new Date(now.getTime() + TRIAL_END_NOTICE_DAYS * DAY_MS)
+  // `current_period_end` é `timestamp` guardando UTC.
+  const rows = await db.execute<{
+    bar_id: string
+    name: string
+    plan: string
+    email: string
+    owner: string
+    trial_end: string | Date
+  }>(sql`
+    SELECT b.id AS bar_id, b.name, s.plan, u.email, u.name AS owner,
+      (s.current_period_end AT TIME ZONE 'UTC') AS trial_end
+    FROM subscription s
+    JOIN bar b ON b.id = s.bar_id
+    JOIN "user" u ON u.id = b.user_id
+    WHERE b.is_active
+      AND s.status = 'trialing'
+      AND s.external_subscription_id IS NULL
+      AND s.pix_after_trial_at IS NULL
+      AND (s.current_period_end AT TIME ZONE 'UTC') > ${now.toISOString()}::timestamptz
+      AND (s.current_period_end AT TIME ZONE 'UTC') <= ${until.toISOString()}::timestamptz
+  `)
+  let sent = 0
+  const failures: string[] = []
+  for (const row of rows.rows) {
+    const trialEnd = new Date(row.trial_end)
+    try {
+      const ok = await sendOnce(
+        { barId: row.bar_id, kind: 'trial_end', ref: brasiliaDay(trialEnd) },
+        row.email,
+        createTrialEndEmail({
+          owner: row.owner,
+          barName: row.name,
+          plan: row.plan,
+          trialEnd
+        })
+      )
+      if (ok) sent++
+    } catch (error) {
+      failures.push(row.bar_id)
+      console.error(
+        JSON.stringify({
+          evt: 'bar_notice_failed',
+          kind: 'trial_end',
+          barId: row.bar_id,
+          message: error instanceof Error ? error.message : String(error)
+        })
+      )
+    }
+  }
+  if (failures.length) {
+    throw new Error(
+      `${plural(failures.length, 'aviso de fim do teste não saiu', 'avisos de fim do teste não saíram')} (enviados: ${sent}).`
+    )
+  }
+  return { trialEndNotices: sent }
+}
