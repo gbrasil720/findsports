@@ -41,11 +41,11 @@ async function processingState(version: string, build: string) {
   url.searchParams.set('filter[version]', build)
   url.searchParams.set('filter[preReleaseVersion.version]', version)
   url.searchParams.set('fields[builds]', 'processingState')
+  // Rede caindo ou 5xx da Apple (acontece ao acaso) valem como "ainda não".
   const res = await fetch(url, {
     headers: { Authorization: `Bearer ${jwt()}` }
-  })
-  // A API da Apple responde 5xx ao acaso: vale como "ainda não".
-  if (res.status >= 500) return undefined
+  }).catch(() => undefined)
+  if (!res || res.status >= 500) return undefined
   const json = (await res.json()) as {
     data?: { attributes: { processingState: string } }[]
   }
