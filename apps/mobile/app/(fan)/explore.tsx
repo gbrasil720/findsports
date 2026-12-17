@@ -1650,6 +1650,12 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               sheet
             ]}
           >
+            {/* Acima do topo de sempre (o vazio com a régua e o convite, ou o
+                elástico do arrasto), a folha não pode descobrir o mapa no pé. */}
+            <View
+              pointerEvents="none"
+              style={[styles.sheetFoot, { backgroundColor: palette.sheet }]}
+            />
             {/* Volta para o seu raio (20a): fica acima da folha e anda com ela. */}
             {expanded ? null : (
               <ScalePress
@@ -2448,6 +2454,13 @@ const styles = StyleSheet.create({
     elevation: 12
   },
   veil: { position: 'absolute', left: 0, right: 0, bottom: 0 },
+  sheetFoot: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    top: '100%',
+    height: 200
+  },
   sheetDark: {
     shadowOpacity: 0.7,
     borderTopWidth: StyleSheet.hairlineWidth,
