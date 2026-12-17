@@ -13,8 +13,10 @@ import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Ladder } from '@/components/levels'
 import { MedalImage } from '@/components/medal'
 import { EASE, haptic } from '@/components/motion'
+import { useOnline } from '@/components/offline-banner'
 import {
   ACID,
+  ErrorState,
   Icon,
   INK,
   PAPER,
@@ -53,6 +55,7 @@ export default function LevelUp() {
   const reduced = useReducedMotion()
   useStatusBar('light')
   const { medalha } = useLocalSearchParams<{ medalha?: string }>()
+  const online = useOnline()
   const mine = useQuery(trpc.achievements.mine.queryOptions())
   const level = mine.data?.level
   const medal = mine.data?.achievements.find((a) => a.id === medalha)
@@ -61,7 +64,40 @@ export default function LevelUp() {
   }, [level])
   const close = () =>
     router.canGoBack() ? router.back() : router.replace('/voce/conquistas')
-  if (!level) return <View style={styles.screen} />
+  const closeButton = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Fechar"
+      hitSlop={8}
+      onPress={close}
+      style={styles.round}
+    >
+      <Icon name="close" size={20} color={PAPER} />
+    </Pressable>
+  )
+  if (!level) {
+    // Sem rede a consulta nem sai: é falha também, como na medalha.
+    const failed = !mine.data && (mine.isError || !online)
+    if (!failed) return <View style={styles.screen} />
+    return (
+      <View
+        style={[
+          styles.screen,
+          // Sem rede, o X desce para a faixa "Sem internet" não o cobrir.
+          { paddingTop: insets.top + (online ? 8 : 72) }
+        ]}
+      >
+        <View style={styles.top}>{closeButton}</View>
+        <ErrorState
+          title="Não deu para abrir suas conquistas."
+          error={mine.error}
+          onRetry={mine.refetch}
+          retrying={mine.isFetching}
+          style={styles.failed}
+        />
+      </View>
+    )
+  }
   return (
     <View
       style={[
@@ -70,15 +106,7 @@ export default function LevelUp() {
       ]}
     >
       <View style={styles.top}>
-        <Pressable
-          accessibilityRole="button"
-          accessibilityLabel="Fechar"
-          hitSlop={8}
-          onPress={close}
-          style={styles.round}
-        >
-          <Icon name="close" size={20} color={PAPER} />
-        </Pressable>
+        {closeButton}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Compartilhar"
@@ -226,5 +254,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#1f1f1a'
   },
   small: { fontFamily: 'GeistMono-SemiBold', fontSize: 11, color: '#aaa9a4' },
-  cta: { alignSelf: 'stretch', marginTop: 'auto' }
+  cta: { alignSelf: 'stretch', marginTop: 'auto' },
+  failed: { alignSelf: 'stretch', marginTop: 12 }
 })

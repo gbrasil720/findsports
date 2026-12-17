@@ -28,9 +28,11 @@ import { Photo } from '@/components/explore'
 import { MedalImage } from '@/components/medal'
 import { EASE, ErrorText, haptic } from '@/components/motion'
 import { AcidButton, ObTitle } from '@/components/ob-frame'
+import { useOnline } from '@/components/offline-banner'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  ErrorState,
   Icon,
   INK,
   PAPER,
@@ -97,6 +99,7 @@ export default function AfterGame() {
   const queryClient = useQueryClient()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const userId = authClient.useSession().data?.user.id
+  const online = useOnline()
   const pending = useQuery(trpc.postGame.pending.queryOptions())
   const achievements = useQuery(trpc.achievements.mine.queryOptions())
   // O item fica guardado: enviado, ele sai da fila, e a tela de "valeu"
@@ -182,6 +185,35 @@ export default function AfterGame() {
 
   const close = () =>
     router.canGoBack() ? router.back() : router.replace('/explore')
+
+  // "Não há avaliação aberta" só com a fila na mão: sem rede a consulta nem
+  // sai, e é falha também, como na medalha.
+  if (!game && !pending.data && (pending.isError || !online)) {
+    return (
+      <View
+        style={[
+          styles.screen,
+          // Sem rede, o X desce para a faixa "Sem internet" não o cobrir.
+          {
+            backgroundColor: palette.bg,
+            paddingTop: insets.top + (online ? 8 : 72)
+          }
+        ]}
+      >
+        <View style={styles.body}>
+          <View style={styles.top}>
+            <Round icon="close" label="Fechar" onPress={close} />
+          </View>
+          <ErrorState
+            title="Não deu para abrir sua agenda."
+            error={pending.error}
+            onRetry={pending.refetch}
+            retrying={pending.isFetching}
+          />
+        </View>
+      </View>
+    )
+  }
 
   if (!game) {
     return (
