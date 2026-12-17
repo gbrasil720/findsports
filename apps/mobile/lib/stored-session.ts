@@ -116,6 +116,29 @@ export function isSignedOut(state: SessionState): boolean {
 }
 
 /**
+ * De quem é o que o aparelho guarda da conta (o cache das consultas, as
+ * conversas da IA): o id da conta, `null` para ninguém e `''` para uma conta
+ * que ainda não respondeu (a conta sem dados, ou uma queda antes da primeira
+ * sessão). `forget` diz que o dono mudou: o servidor respondeu sem sessão
+ * (sair, sessão revogada, conta excluída) ou chegou outra conta (o link do
+ * e-mail, o 2FA). Lendo e em falha passageira o dono fica, então o cache da
+ * conta sem dados (WEB-538) não sai. Entrar vindo de visitante não apaga:
+ * o visitante só tem leitura aberta.
+ */
+export function cacheOwner(
+  state: ReadState,
+  before: string | null
+): { owner: string | null; forget: boolean } {
+  if (state.isPending || state.isRefetching)
+    return { owner: before, forget: false }
+  const id = (state.data as { user?: { id?: unknown } } | null)?.user?.id
+  if (typeof id === 'string' && id)
+    return { owner: id, forget: Boolean(before) && before !== id }
+  if (isSignedOut(state)) return { owner: null, forget: before !== null }
+  return { owner: before ?? '', forget: false }
+}
+
+/**
  * Sem conta no aparelho: o servidor disse que não há sessão, ou não há cookie
  * de sessão válido. O cookie sozinho não basta: com a assinatura recusada
  * (troca do `BETTER_AUTH_SECRET`), o better-auth responde 200 sem sessão e não

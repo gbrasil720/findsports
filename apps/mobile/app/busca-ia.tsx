@@ -1,6 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import * as Clipboard from 'expo-clipboard'
-import { File, Paths } from 'expo-file-system'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
@@ -93,6 +92,12 @@ import {
 } from '@/lib/ai-chat'
 import type { Dubla } from '@/lib/ai-dubla'
 import type { ChatBar, ConfirmResult } from '@/lib/ai-events'
+import {
+  newConversationId,
+  openConversation,
+  readRecents,
+  writeRecents
+} from '@/lib/ai-recents'
 import { confirm, converse, stop as stopRun } from '@/lib/ai-stream'
 import { authClient } from '@/lib/auth-client'
 import { formatKm, formatTime, isLive } from '@/lib/explore'
@@ -117,33 +122,6 @@ import { trpc } from '@/lib/trpc'
 
 /** Altura do cabeçalho fixo (17 de respiro + 44 do ícone + 8) até medir. */
 const HEAD_HEIGHT = 69
-const RECENTS = 'busca-ia-recentes.json'
-
-// A conversa sobrevive a fechar a folha (abrir um bar e voltar), até o app
-// fechar. Os recentes ficam no aparelho (o servidor não guarda texto).
-let saved: { id: string; turns: Turn[] } = { id: newId(), turns: [] }
-
-function newId() {
-  return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-}
-
-function readRecents(): Recent[] {
-  try {
-    const file = new File(Paths.document, RECENTS)
-    return file.exists ? (JSON.parse(file.textSync()) as Recent[]) : []
-  } catch {
-    return []
-  }
-}
-
-function writeRecents(list: Recent[]) {
-  try {
-    const file = new File(Paths.document, RECENTS)
-    if (!file.exists) file.create()
-    file.write(JSON.stringify(list))
-  } catch {}
-}
-
 // Entradas como constante de módulo (o Reanimated recomeça a entrada quando
 // o objeto muda).
 const IN = FadeInDown.duration(220)
@@ -264,7 +242,9 @@ export default function AiSearch() {
   })
 
   const [conversation, setConversation] = useState(() =>
-    devState || params.pergunta || replayId ? { id: newId(), turns: [] } : saved
+    devState || params.pergunta || replayId
+      ? { id: newConversationId(), turns: [] }
+      : openConversation.current
   )
   const turns = conversation.turns
   const setTurns = (update: (list: Turn[]) => Turn[]) =>
@@ -308,7 +288,7 @@ export default function AiSearch() {
   const now = Date.now()
 
   useEffect(() => {
-    saved = conversation
+    openConversation.current = conversation
   }, [conversation])
   useEffect(() => () => running.current?.abort(), [])
 
@@ -668,7 +648,7 @@ export default function AiSearch() {
     }
     haptic.select()
     setRestored(false)
-    setConversation({ id: newId(), turns: [] })
+    setConversation({ id: newConversationId(), turns: [] })
   }
 
   // A busca das Conversas sem resultado (TestFlight 13, opção F): a seta
