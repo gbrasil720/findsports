@@ -17,6 +17,7 @@ import { queryClient } from './query-client'
 import {
   accountWithoutData,
   authFetch,
+  isVisitor,
   sessionStep,
   type sessionToKeep
 } from './stored-session'
@@ -124,6 +125,10 @@ export function useAccountWithoutData() {
   )
   return before.current
 }
+
+/** Não há conta no aparelho (`isVisitor`, `lib/stored-session.ts`). */
+export const useVisitor = () =>
+  isVisitor(authClient.useSession(), storage.getItem(`${scheme}_cookie`))
 
 /**
  * Relê a sessão do banco. O servidor guarda a sessão num cookie por 60 s, e o

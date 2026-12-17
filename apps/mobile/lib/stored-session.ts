@@ -105,6 +105,22 @@ export function accountWithoutData(
   return hasSessionCookie(rawCookie, now)
 }
 
+/**
+ * Sem conta no aparelho: sem dados e sem cookie de sessão válido, ou com 401.
+ * Com o cookie ainda válido não é visitante, mesmo sem dados (lendo a sessão,
+ * ou a conta sem dados): no 200 sem sessão, a própria resposta apaga o cookie.
+ */
+export function isVisitor(
+  state: { data: unknown; error: unknown },
+  rawCookie: string | null,
+  now = Date.now()
+): boolean {
+  if (state.data) return false
+  return (
+    getErrorStatus(state.error) === 401 || !hasSessionCookie(rawCookie, now)
+  )
+}
+
 function hasSessionCookie(raw: string | null, now: number) {
   if (!raw) return false
   try {

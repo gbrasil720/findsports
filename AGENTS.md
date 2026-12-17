@@ -1140,6 +1140,9 @@ invente layout que o projeto não tem.
   nas telas dos dois. A abertura mostra o "Sinal caiu" até a sessão chegar (fora do
   torcedor sem a frase dos favoritos e do código) e então leva à área certa. Tela nova
   do dono entra em `OWNER`, senão a conta de bar é mandada de volta dela.
+  O mesmo guarda leva o visitante (`useVisitor`: sem cookie de sessão, ou 401) ao menu
+  Você quando um link abre tela que só existe com conta (`needsAccount`: as de
+  `(fan)/voce/`, `conquista` e `amigo`); a conta sem dados não é visitante.
   Rede que mente também é queda: todo `fetch` do cliente passa
   por `authFetch` (`fetchOptions.customFetchImpl`). Em `/get-session`, um 200 que não é
   `null` nem a sessão do better-auth (`session.id`, `userId` igual a `user.id`,
