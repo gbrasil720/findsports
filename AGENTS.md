@@ -1136,7 +1136,17 @@ invente layout que o projeto não tem.
   (bar, Explorar, Seus bares, Você) não mostra nada de visitante: as leituras da conta
   rodam e caem no erro da tela, e o menu Você troca o nome por "Sua conta continua
   aqui." e "Tentar". Sessão revogada sai na releitura, até 60 s depois (o cache do
-  cookie no servidor). O papel (torcedor ou bar) só vem do servidor: a última sessão
+  cookie no servidor). **O que o aparelho guarda da conta sai com ela, inteiro**
+  (`cacheOwner` em `lib/stored-session.ts`, ligado em `lib/auth-client.ts`): quando o
+  servidor diz que não há sessão (sair, sessão revogada, conta excluída) ou chega outra
+  conta (link do e-mail, 2FA), o cache do React Query volta ao começo (tela à vista sem
+  dado, buscando de novo; o resto apagado, mutations também), os recentes e a conversa
+  aberta da busca com IA saem (`lib/ai-recents.ts`), e `onAccountGone` tira os bares da
+  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). Lendo, numa
+  queda e na conta sem dados nada sai; entrar vindo de visitante também não. O código
+  guardado tem a própria saída. Filtros, atalhos, cidade sem conta, buscas recentes da
+  busca normal, avisos lidos e o passeio são do aparelho e ficam. Coisa nova que guarde
+  dado da conta no aparelho sai pelo `onAccountGone`. O papel (torcedor ou bar) só vem do servidor: a última sessão
   boa o grava em `onside.papel` no SecureStore, e 401 ou 200 sem sessão o apagam
   (`roleToStore`). `useAccountKind()` (`lib/account.ts`, regra em `accountKind`,
   `lib/account-role.ts`) é o papel da sessão ou, na conta sem dados, o guardado; sem
@@ -1763,7 +1773,8 @@ invente layout que o projeto não tem.
   atalhos, "Ao vivo", "Ampliar"), pedir outro "Ver no mapa" ou tocar no "voltar ao raio";
   arrastar o mapa ou tocar num bar não os solta. Chips de local
   e dia só no campo do início (24a); "+" troca o contexto depois. Recentes (até 20, com a
-  conversa inteira) ficam no aparelho, em `busca-ia-recentes.json` (`Paths.document`): o
+  conversa inteira) ficam no aparelho, em `busca-ia-recentes.json` (`Paths.document`,
+  `lib/ai-recents.ts`), e saem com a conta: o
   servidor não guarda texto. Depois do "Confirmar" (24e) a frase é do app (`confirmText`) e
   o cartão do código abre `app/codigo/[eventId]`. Parar manda `ai.stop` (o servidor
   não chama o modelo de novo e a pergunta não desconta) e deixa de mostrar. Abrir um bar fecha a folha antes e leva `?ai=<run_id>`.

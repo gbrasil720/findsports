@@ -12,11 +12,13 @@ import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
 import { useRef } from 'react'
 import { roleToStore } from './account-role'
+import { forgetAiRecents } from './ai-recents'
 import { env } from './env'
 import { queryClient } from './query-client'
 import {
   accountWithoutData,
   authFetch,
+  cacheOwner,
   isVisitor,
   sessionStep,
   type sessionToKeep
@@ -80,6 +82,35 @@ sessionAtom.subscribe((state) => {
     ? SecureStore.setItemAsync(ROLE_KEY, role)
     : SecureStore.deleteItemAsync(ROLE_KEY)
   ).catch(() => {})
+})
+
+// O que o aparelho guarda da conta sai com ela, inteiro, uma vez: sair,
+// sessão revogada, conta excluída, outra conta pelo link do e-mail ou pelo
+// 2FA (`cacheOwner`, em `lib/stored-session.ts`; lendo, numa queda e na conta
+// sem dados, fica). Sem isso, quem pegasse o aparelho via as respostas da
+// conta anterior (os bares salvos atrás do menu Você). O código guardado tem
+// a própria saída (`useKeepTodayCode`); o resto do aparelho (filtros, atalhos,
+// cidade sem conta, buscas recentes, avisos lidos) é do aparelho, não da conta.
+const goneListeners = new Set<() => void>()
+/** Roda `listener` quando a conta sai do aparelho. Devolve o cancelamento. */
+export function onAccountGone(listener: () => void) {
+  goneListeners.add(listener)
+  return () => {
+    goneListeners.delete(listener)
+  }
+}
+let cacheOf: string | null = null
+sessionAtom.subscribe((state) => {
+  const step = cacheOwner(state, cacheOf)
+  cacheOf = step.owner
+  if (!step.forget) return
+  // Antes de apagar: o mutation cache também guarda o que foi mandado.
+  queryClient.getMutationCache().clear()
+  // A tela à vista volta ao começo (sem dado) e busca de novo; o resto sai.
+  queryClient.removeQueries({ type: 'inactive' })
+  queryClient.resetQueries()
+  forgetAiRecents()
+  for (const listener of goneListeners) listener()
 })
 
 /** O papel guardado da última sessão boa (`fan`, `pub`) ou `null`. */

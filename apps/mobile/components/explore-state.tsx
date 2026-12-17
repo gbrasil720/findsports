@@ -13,6 +13,7 @@ import {
 import type { View } from 'react-native'
 import { captureRef, releaseCapture } from 'react-native-view-shot'
 import type { ChatBar } from '@/lib/ai-events'
+import { onAccountGone } from '@/lib/auth-client'
 import type { Coordinates } from '@/lib/explore'
 import { type Filters, NO_FILTERS, type Shortcut } from '@/lib/filters'
 import type { MapFrame } from '@/lib/map-layers'
@@ -106,6 +107,8 @@ export function ExploreStateProvider({ children }: { children: ReactNode }) {
   const [focus, saveFocus] = useState<ExploreState['focus']>(null)
   const [answer, setAnswer] = useState<ChatBar[] | null>(null)
   const clearAnswer = () => setAnswer(null)
+  // Os bares da resposta da IA são da conta: saem com ela.
+  useEffect(() => onAccountGone(() => setAnswer(null)), [])
   // Mexer na busca solta os bares da resposta: os pinos voltam a ser só os
   // da busca à vista.
   const setLiveOnly = (on: boolean) => {
@@ -232,6 +235,16 @@ const shotListeners = new Set<() => void>()
 const notify = () => {
   for (const listener of shotListeners) listener()
 }
+// A foto mostra a tela da conta (os bares salvos): sai com ela.
+onAccountGone(() => {
+  for (const source of Object.keys(shots) as ShotSource[]) {
+    const uri = shots[source]
+    if (uri) releaseCapture(uri)
+    delete shots[source]
+  }
+  lastSource = 'explore'
+  notify()
+})
 
 /** A foto da última aba vista; `undefined` antes da primeira. */
 export function useShot() {

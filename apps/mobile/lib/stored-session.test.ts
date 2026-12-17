@@ -4,6 +4,7 @@ import { retryable, settleAuth } from './auth-attempt'
 import {
   accountWithoutData,
   authFetch,
+  cacheOwner,
   isSessionBody,
   isSignedOut,
   isVisitor,
@@ -371,4 +372,45 @@ test('na tela de conta, o teto vira a falha de sem conexão e "Tentar de novo"',
   const result = await settleAuth(call(silent, '/sign-in/email', 20))
   expect('error' in result && result.error.status).toBe(0)
   expect(retryable('error' in result ? result.error : null)).toBe(true)
+})
+
+test('o cache sai com a conta: sair, sessão recusada ou outra conta', () => {
+  const ana = { data: { user: { id: 'u1' } }, error: null, isPending: false }
+  const bia = { data: { user: { id: 'u2' } }, error: null, isPending: false }
+  expect(cacheOwner(ana, null)).toEqual({ owner: 'u1', forget: false })
+  expect(cacheOwner(ana, 'u1')).toEqual({ owner: 'u1', forget: false })
+  // Sair (o plugin zera a sessão antes da resposta), 401 ou 200 sem sessão.
+  expect(cacheOwner(failed(null), 'u1')).toEqual({ owner: null, forget: true })
+  expect(cacheOwner(failed({ status: 401 }), 'u1').forget).toBe(true)
+  // Outra conta pelo link do e-mail ou pelo 2FA.
+  expect(cacheOwner(bia, 'u1')).toEqual({ owner: 'u2', forget: true })
+})
+
+test('o cache fica: lendo, queda, conta sem dados e visitante que entra', () => {
+  const ana = { data: { user: { id: 'u1' } }, error: null, isPending: false }
+  for (const error of [
+    new TypeError('Network request failed'),
+    { status: 502 },
+    { status: 429 }
+  ])
+    expect(cacheOwner(failed(error), 'u1')).toEqual({
+      owner: 'u1',
+      forget: false
+    })
+  expect(cacheOwner({ ...failed(null), isPending: true }, 'u1').forget).toBe(
+    false
+  )
+  expect(cacheOwner({ ...failed(null), isRefetching: true }, 'u1')).toEqual({
+    owner: 'u1',
+    forget: false
+  })
+  // Visitante que entra, e o visitante que segue visitante.
+  expect(cacheOwner(ana, null).forget).toBe(false)
+  expect(cacheOwner(failed(null), null).forget).toBe(false)
+  // Conta sem dados: a sessão que chega é a do cookie; o servidor que diz
+  // "sem sessão" leva o que a conta leu.
+  const fell = cacheOwner(failed(new TypeError('Network request failed')), null)
+  expect(fell).toEqual({ owner: '', forget: false })
+  expect(cacheOwner(ana, fell.owner).forget).toBe(false)
+  expect(cacheOwner(failed(null), fell.owner).forget).toBe(true)
 })
