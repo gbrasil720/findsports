@@ -446,23 +446,28 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // A régua aberta fica no vazio também (build 16: arrastar até um raio sem
   // bares não pode tirá-la da mão): a folha sobe a altura dela.
   const [rulerHeight, setRulerHeight] = useState(0)
-  const rulerSpace = ruler && rulerHeight ? rulerHeight + 12 : 0
-  // O título, a linha e os chips (~136 pt) e o vazio a 16 pt da barra de
-  // abas (nas abas nativas, `insets.bottom` já é o topo da barra, mas só
-  // depois da primeira medida: antes é o da borda).
+  // O que vem embaixo dos chips: a régua (também no "Ao vivo" sem bar que
+  // case), o vazio e, sem conta, o convite.
+  const below = [
+    ruler ? rulerHeight : 0,
+    showsEmpty ? emptyHeight : 0,
+    showsEmpty && emptyHeight && !fan ? nudgeHeight : 0
+  ].filter(Boolean)
+  // O título, a linha e os chips (~136 pt), as peças de baixo, cada uma a 12
+  // da anterior (e a primeira a mais 4, o pé da fileira de chips), e a última
+  // a 16 pt da barra de abas (nas abas nativas, `insets.bottom` já é o topo da
+  // barra, mas só depois da primeira medida: antes é o da borda).
   const emptyRest =
     height -
     top -
     insets.bottom -
     152 -
-    (showsEmpty && emptyHeight
-      ? emptyHeight + 20 + (fan ? 0 : nudgeHeight)
-      : 0) -
-    // A régua fica acima do vazio, e também no "Ao vivo" sem bar que case.
-    (nothing ? rulerSpace : 0)
+    below.reduce((sum, piece) => sum + piece + 12, below.length ? 4 : 0)
   // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
-  // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13).
-  const floor = showsEmpty && emptyHeight ? Math.max(0, emptyRest) : 0
+  // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13). Com a
+  // régua e o convite ela passa do topo de sempre (negativo): cortar em zero
+  // deixava o convite atrás das abas ao tocar no cabeçalho.
+  const floor = showsEmpty && emptyHeight ? emptyRest : 0
   // No meio, a borda da folha fica a 372 pt do pé da tela (20a, 20b; 296
   // antes): título, chips e o primeiro bar inteiro acima das abas (7B).
   const snaps = [
@@ -893,7 +898,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     // `insets.bottom` muda quando as abas nativas assentam: a folha vai junto,
     // senão o "Mudar filtros" ficava atrás da barra (TestFlight 13). O
     // convite de conta mede depois do vazio e sobe a folha do mesmo jeito.
-  }, [nothing, emptyHeight, nudgeHeight, rulerSpace, insets.bottom, focused])
+  }, [nothing, emptyRest, focused])
 
   const place = district ?? cityData?.name ?? 'São Paulo'
   // O dia escolhido além dos quatro (a busca abre um jogo de sábado) entra
