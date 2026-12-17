@@ -99,7 +99,7 @@ import {
   writeRecents
 } from '@/lib/ai-recents'
 import { confirm, converse, stop as stopRun } from '@/lib/ai-stream'
-import { authClient } from '@/lib/auth-client'
+import { authClient, onAccountGone } from '@/lib/auth-client'
 import { formatKm, formatTime, isLive } from '@/lib/explore'
 import { mascotState } from '@/lib/mascot'
 import { trpc } from '@/lib/trpc'
@@ -291,6 +291,20 @@ export default function AiSearch() {
     openConversation.current = conversation
   }, [conversation])
   useEffect(() => () => running.current?.abort(), [])
+  // A conta saiu (ou entrou outra pelo link do e-mail) com a folha aberta: a
+  // resposta em andamento para, e a conversa e os recentes daqui saem também,
+  // senão o efeito dos recentes os gravaria de volta no arquivo. A resposta
+  // parada só remenda turnos pelo id, que a conversa nova não tem.
+  useEffect(
+    () =>
+      onAccountGone(() => {
+        running.current?.abort()
+        runId.current = null
+        setRecents([])
+        setConversation({ id: newConversationId(), turns: [] })
+      }),
+    []
+  )
 
   const status = useQuery({
     ...trpc.ai.status.queryOptions(),
