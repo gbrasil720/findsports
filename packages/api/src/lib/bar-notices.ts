@@ -448,6 +448,49 @@ export function createPixTrialEndEmail(input: {
   }
 }
 
+/** Antecedência do aviso de fim do teste, a que os Termos de Uso prometem. */
+export const TRIAL_END_NOTICE_DAYS = 7
+
+/**
+ * Aviso do fim do teste do cadastro para quem ainda não contratou (PRO-7): o
+ * bar sai do ar quando o teste acaba. Não tem interruptor em Avisos: é
+ * comunicação operacional, como o lembrete do Pix.
+ */
+export function createTrialEndEmail(input: {
+  owner: string
+  barName: string
+  plan: string
+  trialEnd: Date
+}): Email {
+  const end = dateParts(input.trialEnd)
+  const plan = PLAN_NAMES[input.plan] ?? input.plan
+  const template = createOnsideEmailTemplate({
+    tag: TAG,
+    band: band([`TESTE GRÁTIS ATÉ ${end.dayMonth}`], {
+      separator: 'middot',
+      lead: input.barName
+    }),
+    heading: 'Seu teste acaba',
+    headingAccent: `em ${end.dayMonth}`,
+    intro: `${hello(input.owner)} O teste grátis do ${input.barName} no plano ${plan} acaba em ${end.dayMonth}, às ${end.time}. Sem um plano contratado até lá, o bar sai das buscas e do mapa.`,
+    blocks: [
+      paragraph(
+        'Contrate em Plano e cobrança, no cartão ou no Pix. No cartão, a primeira cobrança só sai quando o teste acabar, e o bar segue no ar sem interrupção.'
+      )
+    ],
+    steps: [],
+    action: 'Escolher meu plano',
+    actionUrl: appUrl('/plan'),
+    linkFallback: false,
+    reason:
+      'Você recebeu este e-mail porque o teste grátis do seu bar na Onside está perto do fim.'
+  })
+  return {
+    subject: `Seu teste acaba em ${end.dayMonth}: escolha um plano para seguir no ar`,
+    ...template
+  }
+}
+
 type Notice = typeof barNotice.$inferInsert
 
 /**

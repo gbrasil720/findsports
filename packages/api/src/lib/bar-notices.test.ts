@@ -5,6 +5,7 @@ import {
   createEmptyScheduleEmail,
   createGameFillingEmail,
   createPixTrialEndEmail,
+  createTrialEndEmail,
   createWeeklySummaryEmail,
   weeklyNoticeFor
 } from './bar-notices'
@@ -352,5 +353,25 @@ describe('lembrete do Pix escolhido no teste', () => {
     const email = createPixTrialEndEmail({ ...base, annual: true })
     expect(email.text).toContain('pagar o Pro anual com Pix')
     expect(email.text).toContain('depois todo ano na mesma data')
+  })
+})
+
+describe('aviso do fim do teste sem contratação', () => {
+  test('a data e a hora de Brasília, o plano e o que acontece no fim', () => {
+    const email = createTrialEndEmail({
+      owner: 'Ana',
+      barName: 'Bar do Zé',
+      plan: 'elite',
+      // 02:30 UTC = 23:30 do dia anterior em Brasília.
+      trialEnd: new Date('2026-12-03T02:30:00Z')
+    })
+    expect(email.subject).toBe(
+      'Seu teste acaba em 02/12: escolha um plano para seguir no ar'
+    )
+    expect(email.text).toContain(
+      'O teste grátis do Bar do Zé no plano Elite acaba em 02/12, às 23:30.'
+    )
+    expect(email.text).toContain('o bar sai das buscas e do mapa')
+    expect(email.html).toContain('/plan')
   })
 })
