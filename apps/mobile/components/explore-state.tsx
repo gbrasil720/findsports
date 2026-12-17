@@ -231,12 +231,15 @@ type ShotSource = 'explore' | 'bars'
 const shots: Partial<Record<ShotSource, string>> = {}
 // A aba que a pessoa viu por último: é ela que vai sob o menu.
 let lastSource: ShotSource = 'explore'
+// Sobe quando a conta sai: foto começada antes não volta a ser guardada.
+let shotGeneration = 0
 const shotListeners = new Set<() => void>()
 const notify = () => {
   for (const listener of shotListeners) listener()
 }
 // A foto mostra a tela da conta (os bares salvos): sai com ela.
 onAccountGone(() => {
+  shotGeneration++
   for (const source of Object.keys(shots) as ShotSource[]) {
     const uri = shots[source]
     if (uri) releaseCapture(uri)
@@ -273,8 +276,13 @@ export function useShotSource(source: ShotSource, enabled = true) {
     }
     // ~70 ms no simulador: parado há meio segundo, não pesa num gesto.
     const timer = setTimeout(() => {
+      const generation = shotGeneration
       captureRef(ref, { format: 'jpg', quality: 0.9, result: 'tmpfile' })
         .then((uri) => {
+          if (generation !== shotGeneration) {
+            releaseCapture(uri)
+            return
+          }
           const old = shots[source]
           if (old) releaseCapture(old)
           shots[source] = uri
