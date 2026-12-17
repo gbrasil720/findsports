@@ -136,6 +136,10 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
     }
     setErro(null)
     setEnviando(true)
+    if (!(await captcha.ready())) {
+      setEnviando(false)
+      return
+    }
     const { data, error } = await authClient.signIn.email({
       email: email.trim(),
       password: senha,
@@ -284,7 +288,7 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
           </button>
           {/* A folha fica montada em toda tela do torcedor: o Turnstile só
               carrega depois de ela abrir a primeira vez (WEB-566). O envio
-              espera o token (`waitForToken`), então abrir e enviar rápido
+              espera o token (`captcha.ready()`), então abrir e enviar rápido
               continua valendo. */}
           {mostrado ? captcha.widget : null}
         </form>

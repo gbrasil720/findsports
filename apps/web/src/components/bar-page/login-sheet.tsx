@@ -172,6 +172,10 @@ function Sheet({
     }
     setBusy(true)
     setError(null)
+    if (!(await captcha.ready())) {
+      setBusy(false)
+      return
+    }
     const { data, error: failure } = await authClient.signIn.email({
       email: email.trim(),
       password,

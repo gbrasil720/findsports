@@ -73,6 +73,10 @@ function LoginPage() {
       const email = value.email.trim()
       const password = value.password
       setIsLoading(true)
+      if (!(await captcha.ready())) {
+        setIsLoading(false)
+        return
+      }
       const { data, error } = await authClient.signIn.email({
         email,
         password,
