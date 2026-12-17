@@ -282,7 +282,11 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
           <button className="btn b-acid" type="submit" disabled={enviando}>
             {enviando ? 'Entrando…' : BOTAO[tipo]}
           </button>
-          {captcha.widget}
+          {/* A folha fica montada em toda tela do torcedor: o Turnstile só
+              carrega depois de ela abrir a primeira vez (WEB-566). O envio
+              espera o token (`waitForToken`), então abrir e enviar rápido
+              continua valendo. */}
+          {mostrado ? captcha.widget : null}
         </form>
         <p className="alt">
           Primeira vez?{' '}
