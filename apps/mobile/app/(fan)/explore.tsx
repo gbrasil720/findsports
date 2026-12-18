@@ -284,7 +284,20 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     now,
     filters.league ?? null
   )
-  const game = chosenGame(row, state.game, rulerRow)
+  const found = chosenGame(row, state.game, rulerRow)
+  // Enquanto a régua do maior raio não responde, o escolhido que saiu do raio
+  // (de 3 km para 1 km, antes de ela chegar) fica, sem bares: não vira "Todos"
+  // por um instante. Com a resposta, sai se a data ou os filtros o tiraram.
+  const [held, setHeld] = useState<RowGame | null>(null)
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só quando o escolhido muda
+  useEffect(() => {
+    if (found) setHeld(found)
+  }, [found?.key])
+  const game =
+    found ??
+    (held && held.key === state.game && rulerBoard.isPending
+      ? { ...held, bars: [] }
+      : undefined)
   // O escolhido não passa neste raio: a folha continua nele, sem bares.
   const away = !liveOnly && !!game && !row.some((g) => g.key === game.key)
   // Na fileira ele fica logo depois do "Todos", que é como se sai dele.
