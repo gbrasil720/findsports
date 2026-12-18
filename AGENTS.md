@@ -1147,8 +1147,10 @@ invente layout que o projeto não tem.
   aberta da busca com IA saem (`lib/ai-recents.ts`), e `onAccountGone` tira os bares da
   resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). O dono fica
   gravado em `onside.dono` (`initialOwner`): sessão que venceu, ou outra conta, com o app
-  fechado também apagam na abertura. Se o arquivo das conversas não sai, ele fica
-  fechado (`recentsStore`) e o dono gravado continua o anterior até ele sair
+  fechado também apagam na abertura. As conversas guardadas só abrem (ler e
+  gravar) com a sessão lida, ou recuperada numa queda, da conta dona gravada
+  (`recentsOpen`); lendo a sessão, ficam fechadas, e a busca com IA relê quando ela
+  chega. Se o arquivo não sai, o dono gravado continua o anterior até ele sair
   (`ownersStep`): cada passo da sessão, também depois de o app reabrir, tenta de novo. Lendo, numa
   queda e na conta sem dados nada sai; entrar vindo de visitante também não. O código
   guardado tem a própria saída. Filtros, atalhos, cidade sem conta, buscas recentes da

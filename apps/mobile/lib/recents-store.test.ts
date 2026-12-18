@@ -23,39 +23,26 @@ function fakeFile(text: string | null, deleteFails = false) {
 }
 
 describe('conversas guardadas da busca com IA', () => {
-  test('apagar com sucesso libera o arquivo para a conta nova', () => {
+  test('nasce fechado: nada se lê nem se grava antes de a sessão abrir', () => {
     const { state, open } = fakeFile(JSON.stringify(['da conta A']))
     const store = recentsStore<string>(open)
-    expect(store.read()).toEqual(['da conta A'])
-    expect(store.forget()).toBe(true)
-    expect(state.text).toBeNull()
-    store.write(['da conta B'])
-    expect(store.read()).toEqual(['da conta B'])
-  })
-
-  test('apagar que falha fecha o arquivo: a conta nova não lê nem grava nele', () => {
-    const { state, open } = fakeFile(JSON.stringify(['da conta A']), true)
-    const store = recentsStore<string>(open)
-    expect(store.forget()).toBe(false)
     expect(store.read()).toEqual([])
-    store.write(['da conta B'])
+    store.write(['outra'])
     expect(state.text).toBe(JSON.stringify(['da conta A']))
+    store.setOpen(true)
+    expect(store.read()).toEqual(['da conta A'])
   })
 
-  test('a nova tentativa que apaga abre o arquivo de novo', () => {
-    const { state, open } = fakeFile(JSON.stringify(['da conta A']), true)
-    const store = recentsStore<string>(open)
-    expect(store.forget()).toBe(false)
-    state.deleteFails = false
-    expect(store.forget()).toBe(true)
-    expect(store.read()).toEqual([])
-    store.write(['da conta B'])
-    expect(store.read()).toEqual(['da conta B'])
+  test('apagar devolve se o arquivo saiu', () => {
+    const ok = fakeFile(JSON.stringify(['da conta A']))
+    expect(recentsStore<string>(ok.open).forget()).toBe(true)
+    expect(ok.state.text).toBeNull()
+    const stuck = fakeFile(JSON.stringify(['da conta A']), true)
+    expect(recentsStore<string>(stuck.open).forget()).toBe(false)
+    expect(stuck.state.text).toBe(JSON.stringify(['da conta A']))
   })
 
-  test('sem arquivo, esquecer dá certo', () => {
-    const store = recentsStore<string>(fakeFile(null, true).open)
-    expect(store.forget()).toBe(true)
-    expect(store.read()).toEqual([])
+  test('sem arquivo, apagar dá certo', () => {
+    expect(recentsStore<string>(fakeFile(null, true).open).forget()).toBe(true)
   })
 })

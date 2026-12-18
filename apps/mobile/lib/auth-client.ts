@@ -15,7 +15,8 @@ import { roleToStore } from './account-role'
 import {
   deleteAiRecents,
   forgetOpenConversation,
-  hasAiRecents
+  hasAiRecents,
+  setAiRecentsOpen
 } from './ai-recents'
 import { env } from './env'
 import { queryClient } from './query-client'
@@ -26,6 +27,7 @@ import {
   isVisitor,
   type Owners,
   ownersStep,
+  recentsOpen,
   restorable,
   sessionStep,
   type sessionToKeep
@@ -128,6 +130,7 @@ sessionAtom.subscribe((state) => {
       : SecureStore.setItemAsync(OWNER_KEY, step.owners.file)
     ).catch(() => {})
   owners = step.owners
+  setAiRecentsOpen(recentsOpen(state, owners))
   if (!step.forget) return
   forgetOpenConversation()
   generation++
