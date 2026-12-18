@@ -243,8 +243,10 @@ export function GameRow({
     const to = from + (at < 0 ? ALL_STEP : GAME_STEP) - 8
     if (at < 0 && !lead) return
     if (from >= x && to <= x + width) return
-    // O primeiro jogo cabe ao lado do "Todos": os dois à vista.
-    scroller.current?.scrollTo({ x: at <= 0 ? 0 : from - 16, animated: true })
+    // O primeiro jogo cabe ao lado do "Todos": os dois à vista. Numa tela
+    // estreita (320 pt) não cabe, e o zero o deixava cortado.
+    const start = at < 0 || (at === 0 && (!width || to <= width))
+    scroller.current?.scrollTo({ x: start ? 0 : from - 16, animated: true })
   }, [at, lead])
   if (!games.length) return null
   return (
