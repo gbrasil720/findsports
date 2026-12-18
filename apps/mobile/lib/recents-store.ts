@@ -8,15 +8,18 @@ export type RecentsFile = {
 }
 
 /**
- * As conversas guardadas da busca com IA, num arquivo do aparelho. Se apagar
- * falha quando a conta sai, o arquivo ainda é da conta anterior: até sair,
- * nada se lê nem se grava nele, e `forget` devolve `false` para o dono gravado
- * continuar o anterior (`ownersStep`, que tenta apagar de novo a cada passo da
- * sessão, também depois de o app reabrir).
+ * As conversas guardadas da busca com IA, num arquivo do aparelho. Nasce
+ * fechado: só lê e grava depois de `setOpen(true)`, que a sessão dá quando a
+ * conta lida é a dona gravada do arquivo (`recentsOpen`). `forget` devolve
+ * `false` se o arquivo continua no aparelho, e aí o dono gravado não muda
+ * (`ownersStep`).
  */
 export function recentsStore<T>(open: () => RecentsFile) {
-  let stuck = false
+  let allowed = false
   return {
+    setOpen(next: boolean) {
+      allowed = next
+    },
     has() {
       try {
         return open().exists
@@ -25,7 +28,7 @@ export function recentsStore<T>(open: () => RecentsFile) {
       }
     },
     read(): T[] {
-      if (stuck) return []
+      if (!allowed) return []
       try {
         const file = open()
         return file.exists ? (JSON.parse(file.textSync()) as T[]) : []
@@ -34,7 +37,7 @@ export function recentsStore<T>(open: () => RecentsFile) {
       }
     },
     write(list: T[]) {
-      if (stuck) return
+      if (!allowed) return
       try {
         const file = open()
         if (!file.exists) file.create()
@@ -46,11 +49,10 @@ export function recentsStore<T>(open: () => RecentsFile) {
       try {
         const file = open()
         if (file.exists) file.delete()
-        stuck = false
+        return true
       } catch {
-        stuck = true
+        return false
       }
-      return !stuck
     }
   }
 }

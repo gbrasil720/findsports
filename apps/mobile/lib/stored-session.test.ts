@@ -12,6 +12,7 @@ import {
   isVisitor,
   type Owners,
   ownersStep,
+  recentsOpen,
   restorable,
   sessionStep,
   sessionToKeep
@@ -452,16 +453,16 @@ test('sessão que uma leitura sem resposta adotaria', () => {
   expect(restorable('não é JSON')).toBe(false)
 })
 
-test('A sai, a conversa não apaga, B entra e reabre o app: B não lê nada', () => {
-  const signedIn = (id: string): SessionState => ({
-    data: { user: { id } },
-    error: null,
-    isPending: false
-  })
-  const signedOut: SessionState = { data: null, error: null, isPending: false }
-  // O arquivo do aparelho, que não deixa apagar.
-  const disk = { text: JSON.stringify(['conversa de A']) as string | null }
-  let deleteFails = true
+const signedIn = (id: string): SessionState => ({
+  data: { user: { id } },
+  error: null,
+  isPending: false
+})
+const pendingState: SessionState = { data: null, error: null, isPending: true }
+
+/** O aparelho: o arquivo das conversas, o dono gravado e o app que abre. */
+function device(owner: string | null, text: string | null) {
+  const disk = { text, deleteFails: false, saved: owner }
   const file: RecentsFile = {
     get exists() {
       return disk.text !== null
@@ -470,53 +471,81 @@ test('A sai, a conversa não apaga, B entra e reabre o app: B não lê nada', ()
     create: () => {
       disk.text = ''
     },
-    write: (text) => {
-      disk.text = text
+    write: (next) => {
+      disk.text = next
     },
     delete: () => {
-      if (deleteFails) throw new Error('EPERM')
+      if (disk.deleteFails) throw new Error('EPERM')
       disk.text = null
     }
   }
-  let saved: string | null = 'A'
   const open = () => {
     const store = recentsStore<string>(() => file)
-    const first = initialOwner(saved, store.has())
+    const first = initialOwner(disk.saved, store.has())
     let owners: Owners = { cache: first, file: first }
     const tick = (state: SessionState) => {
       const step = ownersStep(state, owners, store.forget)
       owners = step.owners
-      saved = owners.file
+      disk.saved = owners.file
+      store.setOpen(recentsOpen(state, owners))
       return step
     }
     return { store, tick }
   }
+  return { disk, open }
+}
 
+test('A sai, a conversa não apaga, B entra e reabre o app: B não lê nada', () => {
+  const { disk, open } = device('A', JSON.stringify(['conversa de A']))
+  disk.deleteFails = true
   let app = open()
   expect(app.tick(signedIn('A')).forget).toBe(false)
   expect(app.store.read()).toEqual(['conversa de A'])
   // A sai e o arquivo fica: o dono gravado continua A.
-  expect(app.tick(signedOut).forget).toBe(true)
-  expect(saved).toBe('A')
+  expect(app.tick({ data: null, error: null, isPending: false }).forget).toBe(
+    true
+  )
+  expect(disk.saved).toBe('A')
   expect(app.store.read()).toEqual([])
   // B entra: nova tentativa, que falha de novo; o dono gravado continua A.
   app.tick(signedIn('B'))
-  expect(saved).toBe('A')
+  expect(disk.saved).toBe('A')
   expect(app.store.read()).toEqual([])
+  app.store.write(['conversa de B'])
+  expect(disk.text).toBe(JSON.stringify(['conversa de A']))
 
-  // O app reabre com B: o bloqueio da memória foi embora, o dono gravado não.
+  // O app reabre com B: a busca com IA lê antes de a sessão chegar.
   app = open()
-  app.tick({ data: null, error: null, isPending: true })
+  expect(app.store.read()).toEqual([])
+  app.tick(pendingState)
+  expect(app.store.read()).toEqual([])
   app.tick(signedIn('B'))
   expect(app.store.read()).toEqual([])
-  expect(saved).toBe('A')
+  expect(disk.saved).toBe('A')
 
   // Quando apagar dá certo, B passa a ser o dono, com o arquivo vazio.
-  deleteFails = false
+  disk.deleteFails = false
   app.tick(signedIn('B'))
-  expect(saved).toBe('B')
+  expect(disk.saved).toBe('B')
   expect(disk.text).toBeNull()
   expect(app.store.read()).toEqual([])
+  app.store.write(['conversa de B'])
+  expect(app.store.read()).toEqual(['conversa de B'])
+})
+
+test('reabrir sem rede com a mesma conta: o histórico aparece com a sessão recuperada', () => {
+  const { disk, open } = device('A', JSON.stringify(['conversa de A']))
+  const app = open()
+  app.tick(pendingState)
+  expect(app.store.read()).toEqual([])
+  // A leitura falhou sem resposta e a sessão guardada de A foi adotada.
+  app.tick({
+    data: { user: { id: 'A' } },
+    error: { status: 0 },
+    isPending: false
+  })
+  expect(app.store.read()).toEqual(['conversa de A'])
+  expect(disk.saved).toBe('A')
 })
 
 test('reabrir o app com a mesma conta não apaga as conversas', () => {

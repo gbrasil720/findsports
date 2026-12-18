@@ -183,6 +183,17 @@ export function ownersStep(
 }
 
 /**
+ * As conversas guardadas abrem só para a conta dona delas, com a sessão já
+ * lida, ou recuperada numa queda (`sessionToKeep`). Lendo a sessão, fechadas:
+ * a tela relê quando ela chega.
+ */
+export function recentsOpen(state: ReadState, owners: Owners) {
+  if (state.isPending) return false
+  const id = (state.data as { user?: { id?: unknown } } | null)?.user?.id
+  return typeof id === 'string' && id === owners.file
+}
+
+/**
  * Sem conta no aparelho: o servidor disse que não há sessão, ou não há cookie
  * de sessão válido. O cookie sozinho não basta: com a assinatura recusada
  * (troca do `BETTER_AUTH_SECRET`), o better-auth responde 200 sem sessão e não

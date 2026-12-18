@@ -253,6 +253,12 @@ export default function AiSearch() {
   // só turnos novos animam.
   const [restored, setRestored] = useState(() => turns.length > 0)
   const [recents, setRecents] = useState<Recent[]>(readRecents)
+  // As conversas guardadas só abrem com a sessão da dona delas lida
+  // (`recentsOpen`): a folha aberta antes disso relê quando ela chega.
+  const accountId = session.data?.user.id
+  useEffect(() => {
+    if (accountId) setRecents(readRecents())
+  }, [accountId])
   // Girar o tablet muda a largura da conversa, e a transição de layout dos
   // blocos ficava presa na largura antiga: a conversa monta de novo na nova,
   // pronta, sem replay das entradas.

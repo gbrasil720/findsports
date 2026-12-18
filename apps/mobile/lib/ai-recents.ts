@@ -25,10 +25,12 @@ const store = recentsStore<Recent>(() => new File(Paths.document, RECENTS))
 export const hasAiRecents = store.has
 export const readRecents = store.read
 export const writeRecents = store.write
+/** Abre ou fecha o arquivo para a sessão lida (`recentsOpen`, em `auth-client`). */
+export const setAiRecentsOpen = store.setOpen
 
 /**
- * Apaga as conversas guardadas. `false` se o arquivo não saiu: aí ele fica
- * fechado até sair (`recentsStore`), e o dono gravado não muda (`ownersStep`).
+ * Apaga as conversas guardadas. `false` se o arquivo não saiu: aí o dono
+ * gravado não muda (`ownersStep`), e ele segue fechado para a outra conta.
  */
 export const deleteAiRecents = store.forget
 
