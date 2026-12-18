@@ -474,6 +474,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // A régua aberta fica no vazio também (build 16: arrastar até um raio sem
   // bares não pode tirá-la da mão): a folha sobe a altura dela.
   const [rulerHeight, setRulerHeight] = useState(0)
+  // O cabeçalho da folha (alça, título e a linha de baixo) e a fileira de
+  // chips, medidos: com a fonte grande os dois crescem, e o porquê do vazio
+  // quebra a linha.
+  const [headHeight, setHeadHeight] = useState(0)
+  const [chipsHeight, setChipsHeight] = useState(0)
   // O que vem embaixo dos chips: a régua (também no "Ao vivo" sem bar que
   // case), o vazio e, sem conta, o convite.
   const below = [
@@ -481,15 +486,17 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     showsEmpty ? emptyHeight : 0,
     showsEmpty && emptyHeight && nudge ? nudgeHeight : 0
   ].filter(Boolean)
-  // O título, a linha e os chips (~136 pt), as peças de baixo, cada uma a 12
-  // da anterior (e a primeira a mais 4, o pé da fileira de chips), e a última
-  // a 16 pt da barra de abas (nas abas nativas, `insets.bottom` já é o topo da
-  // barra, mas só depois da primeira medida: antes é o da borda).
+  // O título, a linha e os chips (~136 pt em 1×, medidos: crescem com a
+  // fonte grande e com o porquê do vazio em duas linhas), as peças de baixo,
+  // cada uma a 12 da anterior (e a primeira a mais 4, o pé da fileira de
+  // chips), e a última a 16 pt da barra de abas (nas abas nativas,
+  // `insets.bottom` já é o topo da barra, mas só depois da primeira medida:
+  // antes é o da borda).
   const emptyRest =
     height -
     top -
     insets.bottom -
-    152 -
+    (headHeight && chipsHeight ? headHeight + chipsHeight + 14 : 152) -
     below.reduce((sum, piece) => sum + piece + 12, below.length ? 4 : 0)
   // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
   // tela toda em branco embaixo do "Mudar filtros" (TestFlight 13). Com a
@@ -1728,7 +1735,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               </ScalePress>
             )}
             <GestureDetector gesture={pan}>
-              <View>
+              <View
+                onLayout={(e) =>
+                  setHeadHeight(Math.ceil(e.nativeEvent.layout.height))
+                }
+              >
                 {/* O desenho não tem "Lista": quem não arrasta abre e fecha
                     pela alça, com o leitor de tela. */}
                 <View
@@ -1745,7 +1756,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                   <View style={{ flex: 1, minWidth: 0 }}>{sheetTitle}</View>
                 </View>
                 <Text
-                  numberOfLines={1}
+                  // O porquê do vazio só aparece aqui: quebra a linha em vez de
+                  // cortar com a fonte grande, e a folha sobe o que ela crescer.
+                  numberOfLines={blank ? undefined : 1}
                   style={[
                     styles.sheetLine,
                     { color: palette.muted, paddingHorizontal: 16 }
@@ -1779,7 +1792,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                   showsVerticalScrollIndicator={false}
                 >
                   {chosen ? null : (
-                    <View ref={tourFilters} collapsable={false}>
+                    <View
+                      ref={tourFilters}
+                      collapsable={false}
+                      onLayout={(e) =>
+                        setChipsHeight(Math.ceil(e.nativeEvent.layout.height))
+                      }
+                    >
                       <ScrollView
                         horizontal
                         showsHorizontalScrollIndicator={false}
