@@ -8,51 +8,47 @@ export type RecentsFile = {
 }
 
 /**
- * As conversas guardadas da busca com IA, num arquivo do aparelho. Nasce
- * fechado: só lê e grava depois de `setOpen(true)`, que a sessão dá quando a
- * conta lida é a dona gravada do arquivo (`recentsOpen`). `forget` devolve
- * `false` se o arquivo continua no aparelho, e aí o dono gravado não muda
- * (`ownersStep`).
+ * As conversas guardadas da busca com IA, num arquivo do aparelho, com o id da
+ * conta dona dentro (`{ owner, recents }`), gravados juntos. Só a conta da
+ * sessão lida (`setAccount`, de `sessionAccount`) lê e grava: arquivo de outra
+ * conta, ou do formato antigo (sem dono), lê vazio, e a gravação seguinte o
+ * troca. Apagar na troca de conta (`forget`) é só limpeza.
  */
 export function recentsStore<T>(open: () => RecentsFile) {
-  let allowed = false
+  let account: string | null = null
   return {
-    setOpen(next: boolean) {
-      allowed = next
-    },
-    has() {
-      try {
-        return open().exists
-      } catch {
-        return false
-      }
+    setAccount(next: string | null) {
+      account = next
     },
     read(): T[] {
-      if (!allowed) return []
+      if (!account) return []
       try {
         const file = open()
-        return file.exists ? (JSON.parse(file.textSync()) as T[]) : []
+        if (!file.exists) return []
+        const saved = JSON.parse(file.textSync()) as {
+          owner?: unknown
+          recents?: unknown
+        } | null
+        return saved?.owner === account && Array.isArray(saved.recents)
+          ? (saved.recents as T[])
+          : []
       } catch {
         return []
       }
     },
     write(list: T[]) {
-      if (!allowed) return
+      if (!account) return
       try {
         const file = open()
         if (!file.exists) file.create()
-        file.write(JSON.stringify(list))
+        file.write(JSON.stringify({ owner: account, recents: list }))
       } catch {}
     },
-    /** Apaga o arquivo; `false` se ele continua no aparelho. */
     forget() {
       try {
         const file = open()
         if (file.exists) file.delete()
-        return true
-      } catch {
-        return false
-      }
+      } catch {}
     }
   }
 }

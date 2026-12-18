@@ -1145,13 +1145,12 @@ invente layout que o projeto não tem.
   conta (link do e-mail, 2FA), o cache do React Query volta ao começo (tela à vista sem
   dado, buscando de novo; o resto apagado, mutations também), os recentes e a conversa
   aberta da busca com IA saem (`lib/ai-recents.ts`), e `onAccountGone` tira os bares da
-  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). O dono fica
-  gravado em `onside.dono` (`initialOwner`): sessão que venceu, ou outra conta, com o app
-  fechado também apagam na abertura. As conversas guardadas só abrem (ler e
-  gravar) com a sessão lida, ou recuperada numa queda, da conta dona gravada
-  (`recentsOpen`); lendo a sessão, ficam fechadas, e a busca com IA relê quando ela
-  chega. Se o arquivo não sai, o dono gravado continua o anterior até ele sair
-  (`ownersStep`): cada passo da sessão, também depois de o app reabrir, tenta de novo. Lendo, numa
+  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). As
+  conversas guardadas levam o id da conta dona dentro do próprio arquivo (`{ owner,
+  recents }`, `recentsStore`, numa escrita só) e só abrem, para ler e gravar, para a
+  conta da sessão lida ou recuperada numa queda (`sessionAccount`): arquivo de outra
+  conta ou sem dono lê vazio, e lendo a sessão nada se lê nem se grava (a busca com IA
+  relê quando ela chega). Apagar o arquivo na troca é só limpeza. Lendo, numa
   queda e na conta sem dados nada sai; entrar vindo de visitante também não. O código
   guardado tem a própria saída. Filtros, atalhos, cidade sem conta, buscas recentes da
   busca normal, avisos lidos e o passeio são do aparelho e ficam. Coisa nova que guarde

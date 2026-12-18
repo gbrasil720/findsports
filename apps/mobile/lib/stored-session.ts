@@ -119,8 +119,7 @@ export function isSignedOut(state: SessionState): boolean {
 }
 
 /**
- * De quem é o que o aparelho guarda da conta (o cache das consultas, as
- * conversas da IA): o id da conta, `null` para ninguém e `''` para uma conta
+ * De quem é o cache das consultas: o id da conta, `null` para ninguém e `''` para uma conta
  * que ainda não respondeu (a conta sem dados, ou uma queda antes da primeira
  * sessão). `forget` diz que o dono mudou: o servidor respondeu sem sessão
  * (sair, sessão revogada, conta excluída) ou chegou outra conta (o link do
@@ -141,56 +140,15 @@ export function cacheOwner(
   return { owner: before ?? '', forget: false }
 }
 
-/** Dono de antes desta regra: há conversas guardadas, de quem não se sabe. */
-export const UNKNOWN_OWNER = '?'
-
 /**
- * O dono com que o app abre: o gravado da última vez (`cacheOwner` vive na
- * memória, e as conversas da IA ficam num arquivo que sobrevive ao app
- * fechado). Sem nada gravado e com conversas no aparelho, o dono é
- * desconhecido: a primeira resposta do servidor as apaga, de qualquer conta.
- * Sem rede o dono gravado fica, então a mesma conta não perde nada.
+ * A conta da sessão já lida, ou recuperada numa queda (`sessionToKeep`); lendo
+ * a sessão, ou sem conta, `null`. As conversas guardadas da IA só abrem para
+ * ela (`recentsStore`).
  */
-export function initialOwner(
-  saved: string | null,
-  hasRecents: boolean
-): string | null {
-  if (saved !== null) return saved
-  return hasRecents ? UNKNOWN_OWNER : null
-}
-
-/**
- * Os dois donos da conta no aparelho: o do cache das consultas (`cacheOwner`,
- * só na memória) e o das conversas da IA guardadas (gravado em `onside.dono`).
- */
-export type Owners = { cache: string | null; file: string | null }
-
-/**
- * Um passo da sessão. O arquivo das conversas só passa à conta do cache depois
- * de apagado (`deleteFile` devolve `false` se ele ficou): até lá o dono dele
- * continua o anterior, gravado, e cada passo seguinte tenta apagar de novo,
- * também depois de o app fechar. `forget` é o `cacheOwner` de sempre.
- */
-export function ownersStep(
-  state: ReadState,
-  owners: Owners,
-  deleteFile: () => boolean
-): { owners: Owners; forget: boolean } {
-  const step = cacheOwner(state, owners.cache)
-  const file =
-    step.owner !== owners.file && deleteFile() ? step.owner : owners.file
-  return { owners: { cache: step.owner, file }, forget: step.forget }
-}
-
-/**
- * As conversas guardadas abrem só para a conta dona delas, com a sessão já
- * lida, ou recuperada numa queda (`sessionToKeep`). Lendo a sessão, fechadas:
- * a tela relê quando ela chega.
- */
-export function recentsOpen(state: ReadState, owners: Owners) {
-  if (state.isPending) return false
+export function sessionAccount(state: ReadState): string | null {
+  if (state.isPending) return null
   const id = (state.data as { user?: { id?: unknown } } | null)?.user?.id
-  return typeof id === 'string' && id === owners.file
+  return typeof id === 'string' && id ? id : null
 }
 
 /**

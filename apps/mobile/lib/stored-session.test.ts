@@ -6,14 +6,11 @@ import {
   accountWithoutData,
   authFetch,
   cacheOwner,
-  initialOwner,
   isSessionBody,
   isSignedOut,
   isVisitor,
-  type Owners,
-  ownersStep,
-  recentsOpen,
   restorable,
+  sessionAccount,
   sessionStep,
   sessionToKeep
 } from './stored-session'
@@ -423,28 +420,6 @@ test('o cache fica: lendo, queda, conta sem dados e visitante que entra', () => 
   expect(cacheOwner(failed(null), fell.owner).forget).toBe(true)
 })
 
-test('o dono das conversas sobrevive ao app fechado', () => {
-  const ana = { data: { user: { id: 'u1' } }, error: null, isPending: false }
-  const bia = { data: { user: { id: 'u2' } }, error: null, isPending: false }
-  // Ana abre o app de novo: nada sai, nem sem rede.
-  const saved = initialOwner('u1', true)
-  expect(cacheOwner(ana, saved).forget).toBe(false)
-  expect(
-    cacheOwner(failed(new TypeError('Network request failed')), saved)
-  ).toEqual({ owner: 'u1', forget: false })
-  // A sessão da Ana venceu com o app fechado: o servidor responde sem sessão.
-  expect(cacheOwner(failed({ status: 401 }), saved).forget).toBe(true)
-  // A Bia entra no aparelho em que a Ana estava.
-  expect(cacheOwner(bia, saved).forget).toBe(true)
-  // Conversas de antes da regra: de quem não se sabe, saem na primeira resposta.
-  const unknown = initialOwner(null, true)
-  expect(cacheOwner(ana, unknown).forget).toBe(true)
-  expect(cacheOwner(failed(null), unknown).forget).toBe(true)
-  expect(cacheOwner(failed({ status: 502 }), unknown).forget).toBe(false)
-  // Aparelho sem nada: visitante que entra não apaga.
-  expect(cacheOwner(ana, initialOwner(null, false)).forget).toBe(false)
-})
-
 test('sessão que uma leitura sem resposta adotaria', () => {
   expect(restorable(stored)).toBe(true)
   // Sair grava `{}` no lugar.
@@ -459,10 +434,11 @@ const signedIn = (id: string): SessionState => ({
   isPending: false
 })
 const pendingState: SessionState = { data: null, error: null, isPending: true }
+const signedOut: SessionState = { data: null, error: null, isPending: false }
 
-/** O aparelho: o arquivo das conversas, o dono gravado e o app que abre. */
-function device(owner: string | null, text: string | null) {
-  const disk = { text, deleteFails: false, saved: owner }
+/** O aparelho: o arquivo das conversas e o app que abre sobre ele. */
+function device(text: string | null) {
+  const disk = { text, deleteFails: false }
   const file: RecentsFile = {
     get exists() {
       return disk.text !== null
@@ -479,63 +455,70 @@ function device(owner: string | null, text: string | null) {
       disk.text = null
     }
   }
+  // O passo da sessão do `auth-client`: a conta lida e a limpeza na troca.
   const open = () => {
     const store = recentsStore<string>(() => file)
-    const first = initialOwner(disk.saved, store.has())
-    let owners: Owners = { cache: first, file: first }
+    let cacheOf: string | null = null
     const tick = (state: SessionState) => {
-      const step = ownersStep(state, owners, store.forget)
-      owners = step.owners
-      disk.saved = owners.file
-      store.setOpen(recentsOpen(state, owners))
-      return step
+      store.setAccount(sessionAccount(state))
+      const step = cacheOwner(state, cacheOf)
+      cacheOf = step.owner
+      if (step.forget) store.forget()
     }
     return { store, tick }
   }
   return { disk, open }
 }
 
-test('A sai, a conversa não apaga, B entra e reabre o app: B não lê nada', () => {
-  const { disk, open } = device('A', JSON.stringify(['conversa de A']))
+test('A sai, apagar falha, B entra e reabre o app: B não lê nada', () => {
+  const { disk, open } = device(null)
   disk.deleteFails = true
   let app = open()
-  expect(app.tick(signedIn('A')).forget).toBe(false)
+  app.tick(signedIn('A'))
+  app.store.write(['conversa de A'])
   expect(app.store.read()).toEqual(['conversa de A'])
-  // A sai e o arquivo fica: o dono gravado continua A.
-  expect(app.tick({ data: null, error: null, isPending: false }).forget).toBe(
-    true
-  )
-  expect(disk.saved).toBe('A')
+  app.tick(signedOut)
   expect(app.store.read()).toEqual([])
-  // B entra: nova tentativa, que falha de novo; o dono gravado continua A.
   app.tick(signedIn('B'))
-  expect(disk.saved).toBe('A')
   expect(app.store.read()).toEqual([])
-  app.store.write(['conversa de B'])
-  expect(disk.text).toBe(JSON.stringify(['conversa de A']))
 
   // O app reabre com B: a busca com IA lê antes de a sessão chegar.
   app = open()
   expect(app.store.read()).toEqual([])
   app.tick(pendingState)
   expect(app.store.read()).toEqual([])
+  app.store.write(['escrita sem sessão'])
+  expect(disk.text).toContain('conversa de A')
   app.tick(signedIn('B'))
   expect(app.store.read()).toEqual([])
-  expect(disk.saved).toBe('A')
-
-  // Quando apagar dá certo, B passa a ser o dono, com o arquivo vazio.
-  disk.deleteFails = false
-  app.tick(signedIn('B'))
-  expect(disk.saved).toBe('B')
-  expect(disk.text).toBeNull()
-  expect(app.store.read()).toEqual([])
+  // A primeira gravação de B troca o arquivo: o de A sai junto.
   app.store.write(['conversa de B'])
   expect(app.store.read()).toEqual(['conversa de B'])
+  expect(disk.text).not.toContain('conversa de A')
+})
+
+test('A gravou, B entra com o app fechado e reabre: B não lê, sem apagar nada', () => {
+  const { disk, open } = device(null)
+  let app = open()
+  app.tick(signedIn('A'))
+  app.store.write(['conversa de A'])
+  // B entrou com o app fechado (outro aparelho, link do e-mail): nada apagou.
+  app = open()
+  app.tick(signedIn('B'))
+  expect(disk.text).toContain('conversa de A')
+  expect(app.store.read()).toEqual([])
+  // E A, de volta, lê as dela.
+  app = open()
+  app.tick(signedIn('A'))
+  expect(app.store.read()).toEqual(['conversa de A'])
 })
 
 test('reabrir sem rede com a mesma conta: o histórico aparece com a sessão recuperada', () => {
-  const { disk, open } = device('A', JSON.stringify(['conversa de A']))
-  const app = open()
+  const { open } = device(null)
+  let app = open()
+  app.tick(signedIn('A'))
+  app.store.write(['conversa de A'])
+  app = open()
   app.tick(pendingState)
   expect(app.store.read()).toEqual([])
   // A leitura falhou sem resposta e a sessão guardada de A foi adotada.
@@ -545,28 +528,11 @@ test('reabrir sem rede com a mesma conta: o histórico aparece com a sessão rec
     isPending: false
   })
   expect(app.store.read()).toEqual(['conversa de A'])
-  expect(disk.saved).toBe('A')
 })
 
-test('reabrir o app com a mesma conta não apaga as conversas', () => {
-  let deleted = false
-  const owners: Owners = { cache: 'A', file: 'A' }
-  const pending = ownersStep(
-    { data: null, error: null, isPending: true },
-    owners,
-    () => {
-      deleted = true
-      return true
-    }
-  )
-  const back = ownersStep(
-    { data: { user: { id: 'A' } }, error: null, isPending: false },
-    pending.owners,
-    () => {
-      deleted = true
-      return true
-    }
-  )
-  expect(deleted).toBe(false)
-  expect(back.owners).toEqual({ cache: 'A', file: 'A' })
+test('arquivo do formato antigo, sem dono, lê vazio', () => {
+  const { open } = device(JSON.stringify(['conversa sem dono']))
+  const app = open()
+  app.tick(signedIn('A'))
+  expect(app.store.read()).toEqual([])
 })
