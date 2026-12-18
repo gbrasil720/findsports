@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { OwnerCard, OwnerLabel } from '@/components/bar-owner'
 import { haptic } from '@/components/motion'
@@ -49,6 +49,17 @@ export function HouseTeams() {
   const key = trpc.pub.getMyHouseTeams.queryKey()
   const save = useMutation(
     trpc.pub.updateHouseTeams.mutationOptions({
+      // A lista de antes sai do cache antes da troca otimista, senão o
+      // desfazer devolvia a lista nova.
+      onMutate: async ({ teamIds }) => {
+        await queryClient.cancelQueries({ queryKey: key })
+        const previous = queryClient.getQueryData<Team[]>(key)
+        queryClient.setQueryData(
+          key,
+          teamIds.flatMap((id) => known.current.get(id) ?? [])
+        )
+        return { previous, generation: accountGeneration() }
+      },
       onSuccess: () => {
         haptic.success()
         queryClient.invalidateQueries({
@@ -60,19 +71,17 @@ export function HouseTeams() {
         haptic.error()
         // Desfaz só na mesma conta: a lista é da conta que mudou os times.
         if (context?.generation === accountGeneration())
-          queryClient.setQueryData(key, context.previous as Team[] | undefined)
+          queryClient.setQueryData(key, context.previous)
         setProblem(errorMessage(error, 'Não deu para salvar. Tente de novo.'))
-      },
-      onMutate: () => ({
-        previous: queryClient.getQueryData(key),
-        generation: accountGeneration()
-      })
+      }
     })
   )
+  // Os times pelo id, para a troca otimista montar a lista do `teamIds`.
+  const known = useRef(new Map<string, Team>())
   const teams = saved.data ?? []
   const change = (next: Team[]) => {
     setProblem(null)
-    queryClient.setQueryData(key, next)
+    for (const team of next) known.current.set(team.id, team)
     save.mutate({ teamIds: next.map((t) => t.id) })
   }
   const results = (found.data ?? [])
