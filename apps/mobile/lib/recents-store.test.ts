@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'bun:test'
 import { type RecentsFile, recentsStore } from './recents-store'
 
-function fakeFile(text: string | null, deleteFails = false) {
-  const state = { text, deleteFails }
+function fakeFile(text: string | null) {
+  const state = { text }
   const file: RecentsFile = {
     get exists() {
       return state.text !== null
@@ -15,34 +15,40 @@ function fakeFile(text: string | null, deleteFails = false) {
       state.text = next
     },
     delete: () => {
-      if (state.deleteFails) throw new Error('EPERM')
-      state.text = null
+      throw new Error('EPERM')
     }
   }
   return { state, open: () => file }
 }
 
 describe('conversas guardadas da busca com IA', () => {
-  test('nasce fechado: nada se lê nem se grava antes de a sessão abrir', () => {
-    const { state, open } = fakeFile(JSON.stringify(['da conta A']))
+  test('o dono vai dentro do arquivo, na mesma escrita', () => {
+    const { state, open } = fakeFile(null)
+    const store = recentsStore<string>(open)
+    store.setAccount('A')
+    store.write(['oi'])
+    expect(JSON.parse(state.text ?? '')).toEqual({
+      owner: 'A',
+      recents: ['oi']
+    })
+  })
+
+  test('sem conta lida, nada se lê nem se grava', () => {
+    const saved = JSON.stringify({ owner: 'A', recents: ['oi'] })
+    const { state, open } = fakeFile(saved)
     const store = recentsStore<string>(open)
     expect(store.read()).toEqual([])
     store.write(['outra'])
-    expect(state.text).toBe(JSON.stringify(['da conta A']))
-    store.setOpen(true)
-    expect(store.read()).toEqual(['da conta A'])
+    expect(state.text).toBe(saved)
   })
 
-  test('apagar devolve se o arquivo saiu', () => {
-    const ok = fakeFile(JSON.stringify(['da conta A']))
-    expect(recentsStore<string>(ok.open).forget()).toBe(true)
-    expect(ok.state.text).toBeNull()
-    const stuck = fakeFile(JSON.stringify(['da conta A']), true)
-    expect(recentsStore<string>(stuck.open).forget()).toBe(false)
-    expect(stuck.state.text).toBe(JSON.stringify(['da conta A']))
-  })
-
-  test('sem arquivo, apagar dá certo', () => {
-    expect(recentsStore<string>(fakeFile(null, true).open).forget()).toBe(true)
+  test('outra conta lê vazio, e apagar que falha não muda isso', () => {
+    const { open } = fakeFile(JSON.stringify({ owner: 'A', recents: ['oi'] }))
+    const store = recentsStore<string>(open)
+    store.forget()
+    store.setAccount('B')
+    expect(store.read()).toEqual([])
+    store.setAccount('A')
+    expect(store.read()).toEqual(['oi'])
   })
 })

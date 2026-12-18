@@ -253,8 +253,8 @@ export default function AiSearch() {
   // só turnos novos animam.
   const [restored, setRestored] = useState(() => turns.length > 0)
   const [recents, setRecents] = useState<Recent[]>(readRecents)
-  // As conversas guardadas só abrem com a sessão da dona delas lida
-  // (`recentsOpen`): a folha aberta antes disso relê quando ela chega.
+  // As conversas guardadas só abrem para a conta da sessão lida, dona delas
+  // (`recentsStore`): a folha aberta antes disso relê quando ela chega.
   const accountId = session.data?.user.id
   useEffect(() => {
     if (accountId) setRecents(readRecents())

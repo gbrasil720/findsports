@@ -15,20 +15,17 @@ import { roleToStore } from './account-role'
 import {
   deleteAiRecents,
   forgetOpenConversation,
-  hasAiRecents,
-  setAiRecentsOpen
+  setAiRecentsAccount
 } from './ai-recents'
 import { env } from './env'
 import { queryClient } from './query-client'
 import {
   accountWithoutData,
   authFetch,
-  initialOwner,
+  cacheOwner,
   isVisitor,
-  type Owners,
-  ownersStep,
-  recentsOpen,
   restorable,
+  sessionAccount,
   sessionStep,
   type sessionToKeep
 } from './stored-session'
@@ -108,9 +105,8 @@ export function onAccountGone(listener: () => void) {
     goneListeners.delete(listener)
   }
 }
-// O dono fica gravado: as conversas da IA sobrevivem ao app fechado, e a
-// sessão pode vencer, ou outra conta entrar, antes de o app abrir de novo.
-const OWNER_KEY = 'onside.dono'
+// Saiu de uso: o dono das conversas da IA vai dentro do arquivo delas.
+SecureStore.deleteItemAsync('onside.dono').catch(() => {})
 let generation = 0
 /**
  * Sobe cada vez que a conta sai do aparelho. Mutation otimista guarda a de
@@ -118,21 +114,14 @@ let generation = 0
  * resposta que falha depois da saída não grava a conta anterior de volta.
  */
 export const accountGeneration = () => generation
-const saved = initialOwner(SecureStore.getItem(OWNER_KEY), hasAiRecents())
-let owners: Owners = { cache: saved, file: saved }
+let cacheOf: string | null = null
 sessionAtom.subscribe((state) => {
-  const step = ownersStep(state, owners, deleteAiRecents)
-  // Gravado é o dono das conversas: muda só com o arquivo da conta anterior
-  // apagado, senão a próxima troca (ou abertura) tenta apagar de novo.
-  if (step.owners.file !== owners.file)
-    (step.owners.file === null
-      ? SecureStore.deleteItemAsync(OWNER_KEY)
-      : SecureStore.setItemAsync(OWNER_KEY, step.owners.file)
-    ).catch(() => {})
-  owners = step.owners
-  setAiRecentsOpen(recentsOpen(state, owners))
+  setAiRecentsAccount(sessionAccount(state))
+  const step = cacheOwner(state, cacheOf)
+  cacheOf = step.owner
   if (!step.forget) return
   forgetOpenConversation()
+  deleteAiRecents()
   generation++
   // Antes de apagar: o mutation cache também guarda o que foi mandado.
   queryClient.getMutationCache().clear()
