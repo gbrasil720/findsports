@@ -50,6 +50,7 @@ import {
 } from '@/components/ui'
 import { accountGeneration } from '@/lib/auth-client'
 import { monthName } from '@/lib/invite'
+import { applyOptimistic, undoOptimistic } from '@/lib/optimistic'
 import { trpc } from '@/lib/trpc'
 
 /**
@@ -76,17 +77,19 @@ export default function Friends() {
   const going = useMutation(
     trpc.attendance.set.mutationOptions({
       onMutate: (input) => {
-        const key = trpc.friends.activity.queryKey()
-        const before = queryClient.getQueryData(key)
-        if (before)
-          queryClient.setQueryData(key, {
-            ...before,
-            today: before.today.map((item) =>
-              item.eventId === input.eventId ? { ...item, mine: true } : item
-            )
-          })
         haptic.success()
-        return { before, generation: accountGeneration() }
+        return applyOptimistic<NonNullable<typeof activity.data>>(
+          queryClient,
+          trpc.friends.activity.queryKey(),
+          (before) =>
+            before && {
+              ...before,
+              today: before.today.map((item) =>
+                item.eventId === input.eventId ? { ...item, mine: true } : item
+              )
+            },
+          accountGeneration
+        )
       },
       onSuccess: () => {
         queryClient.invalidateQueries({
@@ -96,11 +99,12 @@ export default function Friends() {
       },
       onError: (_, __, context) => {
         haptic.error()
-        if (context?.before && context.generation === accountGeneration())
-          queryClient.setQueryData(
-            trpc.friends.activity.queryKey(),
-            context.before
-          )
+        undoOptimistic(
+          queryClient,
+          trpc.friends.activity.queryKey(),
+          context,
+          accountGeneration
+        )
       }
     })
   )

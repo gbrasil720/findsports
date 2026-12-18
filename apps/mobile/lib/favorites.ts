@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useFan, useWithAccount } from './account'
 import { accountGeneration } from './auth-client'
+import { applyOptimistic, undoOptimistic } from './optimistic'
 import { trpc } from './trpc'
 
 /**
@@ -48,19 +49,17 @@ export function useFavorites() {
         // Tirado logo depois de salvar, antes de a lista voltar: o bar ainda
         // estava no conjunto local e o coração só apagava no segundo toque.
         adjust(barId, false)
-        await queryClient.cancelQueries({ queryKey: key })
         // A lista de antes de tirar, para desfazer se o servidor recusar.
-        const before = queryClient.getQueryData<List>(key)
-        queryClient.setQueryData<List>(key, (list = []) =>
-          list.filter((item) => item.barId !== barId)
+        return applyOptimistic<List>(
+          queryClient,
+          key,
+          (list) => list?.filter((item) => item.barId !== barId),
+          accountGeneration
         )
-        return { before, generation: accountGeneration() }
       },
       // Desfaz só na mesma conta: a lista é da conta que tirou o bar.
-      onError: (_error, _input, context) => {
-        if (context?.generation === accountGeneration())
-          queryClient.setQueryData(key, context.before)
-      },
+      onError: (_error, _input, context) =>
+        undoOptimistic(queryClient, key, context, accountGeneration),
       onSettled: refresh
     })
   )
