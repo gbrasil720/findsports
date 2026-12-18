@@ -14,6 +14,7 @@ import {
   text
 } from '@/components/ui'
 import { accountGeneration } from '@/lib/auth-client'
+import { applyOptimistic, undoOptimistic } from '@/lib/optimistic'
 import { queryClient, trpc } from '@/lib/trpc'
 
 /*
@@ -51,15 +52,13 @@ export function HouseTeams() {
     trpc.pub.updateHouseTeams.mutationOptions({
       // A lista de antes sai do cache antes da troca otimista, senão o
       // desfazer devolvia a lista nova.
-      onMutate: async ({ teamIds }) => {
-        await queryClient.cancelQueries({ queryKey: key })
-        const previous = queryClient.getQueryData<Team[]>(key)
-        queryClient.setQueryData(
+      onMutate: ({ teamIds }) =>
+        applyOptimistic<Team[]>(
+          queryClient,
           key,
-          teamIds.flatMap((id) => known.current.get(id) ?? [])
-        )
-        return { previous, generation: accountGeneration() }
-      },
+          () => teamIds.flatMap((id) => known.current.get(id) ?? []),
+          accountGeneration
+        ),
       onSuccess: () => {
         haptic.success()
         queryClient.invalidateQueries({
@@ -69,9 +68,7 @@ export function HouseTeams() {
       },
       onError: (error, _input, context) => {
         haptic.error()
-        // Desfaz só na mesma conta: a lista é da conta que mudou os times.
-        if (context?.generation === accountGeneration())
-          queryClient.setQueryData(key, context.previous)
+        undoOptimistic(queryClient, key, context, accountGeneration)
         setProblem(errorMessage(error, 'Não deu para salvar. Tente de novo.'))
       }
     })
