@@ -1196,7 +1196,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       : `nenhum bar ${loneWords ? `${loneWords.ofThis} ${loneWords.one} ` : ''}com esses filtros`
   const sheetLineText =
     !online && savedAt
-      ? `${game ? `${formatTime(game.startsAt)} · ` : ''}salvo às ${savedAt}`
+      ? blank
+        ? `${blankLine} · salvo às ${savedAt}`
+        : `${game ? `${formatTime(game.startsAt)} · ` : ''}salvo às ${savedAt}`
       : blank
         ? blankLine
         : liveOnly
