@@ -64,6 +64,7 @@ import {
 import { HELP_URL } from '@/lib/env'
 import { searchCenter, teamMark } from '@/lib/explore'
 import { MAP_STYLE } from '@/lib/map-style'
+import { applyOptimistic, undoOptimistic } from '@/lib/optimistic'
 import { deviceLabel, lastSeen, preferenceSummary } from '@/lib/settings'
 import { trpc } from '@/lib/trpc'
 
@@ -1270,16 +1271,21 @@ function Privacy({
   // Otimista: a escolha aparece na hora e volta se o servidor recusar.
   const save = useMutation(
     trpc.friends.updatePrivacy.mutationOptions({
-      onMutate: (input) => {
-        const key = trpc.friends.me.queryKey()
-        const before = queryClient.getQueryData(key)
-        if (before) queryClient.setQueryData(key, { ...before, ...input })
-        return { before, generation: accountGeneration() }
-      },
+      onMutate: (input) =>
+        applyOptimistic<NonNullable<typeof me.data>>(
+          queryClient,
+          trpc.friends.me.queryKey(),
+          (before) => before && { ...before, ...input },
+          accountGeneration
+        ),
       onError: (_, __, context) => {
         haptic.error()
-        if (context?.before && context.generation === accountGeneration())
-          queryClient.setQueryData(trpc.friends.me.queryKey(), context.before)
+        undoOptimistic(
+          queryClient,
+          trpc.friends.me.queryKey(),
+          context,
+          accountGeneration
+        )
         Alert.alert('Não foi possível salvar', 'Tente de novo.')
       },
       // O ranking global e "Onde você foi" decidem quem entra na lista da cidade.
