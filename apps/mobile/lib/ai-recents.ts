@@ -1,5 +1,6 @@
 import { File, Paths } from 'expo-file-system'
 import type { Recent, Turn } from './ai-chat'
+import { recentsStore } from './recents-store'
 
 /*
  * O que a busca com IA guarda da conta no aparelho (o servidor não guarda
@@ -18,36 +19,18 @@ export const openConversation: { current: { id: string; turns: Turn[] } } = {
   current: { id: newConversationId(), turns: [] }
 }
 
+const store = recentsStore<Recent>(() => new File(Paths.document, RECENTS))
+
 /** Há conversas guardadas no aparelho (o dono delas é `onside.dono`). */
-export function hasAiRecents() {
-  try {
-    return new File(Paths.document, RECENTS).exists
-  } catch {
-    return false
-  }
-}
+export const hasAiRecents = store.has
+export const readRecents = store.read
+export const writeRecents = store.write
 
-export function readRecents(): Recent[] {
-  try {
-    const file = new File(Paths.document, RECENTS)
-    return file.exists ? (JSON.parse(file.textSync()) as Recent[]) : []
-  } catch {
-    return []
-  }
-}
-
-export function writeRecents(list: Recent[]) {
-  try {
-    const file = new File(Paths.document, RECENTS)
-    if (!file.exists) file.create()
-    file.write(JSON.stringify(list))
-  } catch {}
-}
-
+/**
+ * Esquece a conversa aberta e apaga as guardadas. `false` se o arquivo não
+ * saiu: aí ele fica fechado até o app abrir de novo (`recentsStore`).
+ */
 export function forgetAiRecents() {
   openConversation.current = { id: newConversationId(), turns: [] }
-  try {
-    const file = new File(Paths.document, RECENTS)
-    if (file.exists) file.delete()
-  } catch {}
+  return store.forget()
 }

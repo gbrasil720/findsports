@@ -114,12 +114,16 @@ export const accountGeneration = () => generation
 let cacheOf = initialOwner(SecureStore.getItem(OWNER_KEY), hasAiRecents())
 sessionAtom.subscribe((state) => {
   const step = cacheOwner(state, cacheOf)
-  if (step.owner !== cacheOf)
+  const before = cacheOf
+  cacheOf = step.owner
+  // Conversas da IA que não saíram do aparelho ainda são da conta anterior: o
+  // dono gravado fica o dela, e a próxima abertura tenta apagar de novo.
+  const cleaned = step.forget ? forgetAiRecents() : true
+  if (cleaned && step.owner !== before)
     (step.owner === null
       ? SecureStore.deleteItemAsync(OWNER_KEY)
       : SecureStore.setItemAsync(OWNER_KEY, step.owner)
     ).catch(() => {})
-  cacheOf = step.owner
   if (!step.forget) return
   generation++
   // Antes de apagar: o mutation cache também guarda o que foi mandado.
@@ -127,7 +131,6 @@ sessionAtom.subscribe((state) => {
   // A tela à vista volta ao começo (sem dado) e busca de novo; o resto sai.
   queryClient.removeQueries({ type: 'inactive' })
   queryClient.resetQueries()
-  forgetAiRecents()
   for (const listener of goneListeners) listener()
 })
 
