@@ -1,12 +1,12 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
 import {
+  type InfiniteData,
   useInfiniteQuery,
   useMutation,
   useQueryClient
 } from '@tanstack/react-query'
 import type { inferRouterOutputs } from '@trpc/server'
 import { type Href, useRouter } from 'expo-router'
-import { useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -30,6 +30,7 @@ import {
   Toggle,
   text
 } from '@/components/ui'
+import { accountGeneration } from '@/lib/auth-client'
 import { fansLabel, unit } from '@/lib/ranking'
 import { trpc } from '@/lib/trpc'
 
@@ -219,18 +220,28 @@ export function OffGlobal({ data }: { data: CityOff }) {
   const palette = usePalette()
   const router = useRouter()
   const queryClient = useQueryClient()
-  // O valor gravado, preso à leitura de antes de gravar: se a releitura
-  // falhar, a aba segue com a leitura antiga, e o interruptor não volta a ela.
-  const [confirmed, setConfirmed] = useState<{
-    on: boolean
-    over: CityOff
-  } | null>(null)
   const save = useMutation(
     trpc.friends.updatePrivacy.mutationOptions({
-      onSuccess: (_result, input) => {
+      onMutate: () => ({ generation: accountGeneration() }),
+      onSuccess: (_result, input, context) => {
         haptic.success()
-        if (input.rankingGlobal !== undefined)
-          setConfirmed({ on: input.rankingGlobal, over: data })
+        // O gravado entra no cache já (só o campo, as páginas ficam): se a
+        // releitura falhar, nem esta tela nem a próxima montagem voltam ao
+        // valor antigo. Só na mesma conta.
+        const value = input.rankingGlobal
+        if (value !== undefined && context?.generation === accountGeneration())
+          queryClient.setQueriesData<InfiniteData<CityPage>>(
+            { queryKey: trpc.ranking.city.pathKey() },
+            (old) =>
+              old && {
+                ...old,
+                pages: old.pages.map((page) =>
+                  page && !page.listed
+                    ? { ...page, rankingGlobal: value }
+                    : page
+                )
+              }
+          )
         queryClient.invalidateQueries({ queryKey: trpc.friends.me.queryKey() })
         return queryClient.invalidateQueries({
           queryKey: trpc.ranking.city.pathKey()
@@ -243,13 +254,10 @@ export function OffGlobal({ data }: { data: CityOff }) {
     })
   )
   // O interruptor anda no toque e fica até a aba reler (o `onSuccess` espera
-  // a releitura); se o servidor recusar, volta ao que o servidor diz. Releitura
-  // que falhou mantém o gravado até uma leitura nova chegar.
+  // a releitura); se o servidor recusar, volta ao que o servidor diz.
   const on = save.isPending
     ? !!save.variables?.rankingGlobal
-    : confirmed?.over === data
-      ? confirmed.on
-      : data.rankingGlobal
+    : data.rankingGlobal
   const flip = () => {
     if (save.isPending) return
     haptic.select()
