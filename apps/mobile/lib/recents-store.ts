@@ -9,9 +9,10 @@ export type RecentsFile = {
 
 /**
  * As conversas guardadas da busca com IA, num arquivo do aparelho. Se apagar
- * falha quando a conta sai, o arquivo ainda é da conta anterior: até o app
- * fechar, nada se lê nem se grava nele, e `forget` devolve `false` para o dono
- * gravado continuar o anterior (a próxima abertura tenta apagar de novo).
+ * falha quando a conta sai, o arquivo ainda é da conta anterior: até sair,
+ * nada se lê nem se grava nele, e `forget` devolve `false` para o dono gravado
+ * continuar o anterior (`ownersStep`, que tenta apagar de novo a cada passo da
+ * sessão, também depois de o app reabrir).
  */
 export function recentsStore<T>(open: () => RecentsFile) {
   let stuck = false

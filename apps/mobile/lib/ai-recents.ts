@@ -27,10 +27,12 @@ export const readRecents = store.read
 export const writeRecents = store.write
 
 /**
- * Esquece a conversa aberta e apaga as guardadas. `false` se o arquivo não
- * saiu: aí ele fica fechado até o app abrir de novo (`recentsStore`).
+ * Apaga as conversas guardadas. `false` se o arquivo não saiu: aí ele fica
+ * fechado até sair (`recentsStore`), e o dono gravado não muda (`ownersStep`).
  */
-export function forgetAiRecents() {
+export const deleteAiRecents = store.forget
+
+/** Esquece a conversa aberta, quando a conta sai. */
+export function forgetOpenConversation() {
   openConversation.current = { id: newConversationId(), turns: [] }
-  return store.forget()
 }

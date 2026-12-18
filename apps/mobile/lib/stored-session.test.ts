@@ -1,6 +1,7 @@
 import { expect, test } from 'bun:test'
 import { isTransientError } from '@findsports_oficial/api/lib/transient-error'
 import { retryable, settleAuth } from './auth-attempt'
+import { type RecentsFile, recentsStore } from './recents-store'
 import {
   accountWithoutData,
   authFetch,
@@ -9,10 +10,14 @@ import {
   isSessionBody,
   isSignedOut,
   isVisitor,
+  type Owners,
+  ownersStep,
   restorable,
   sessionStep,
   sessionToKeep
 } from './stored-session'
+
+type SessionState = { data: unknown; error: unknown; isPending: boolean }
 
 // Vencida há dias: o plugin do Expo não a usa na partida. O formato é o do
 // `/get-session` do better-auth (sem `token`).
@@ -445,4 +450,94 @@ test('sessão que uma leitura sem resposta adotaria', () => {
   expect(restorable('{}')).toBe(false)
   expect(restorable(null)).toBe(false)
   expect(restorable('não é JSON')).toBe(false)
+})
+
+test('A sai, a conversa não apaga, B entra e reabre o app: B não lê nada', () => {
+  const signedIn = (id: string): SessionState => ({
+    data: { user: { id } },
+    error: null,
+    isPending: false
+  })
+  const signedOut: SessionState = { data: null, error: null, isPending: false }
+  // O arquivo do aparelho, que não deixa apagar.
+  const disk = { text: JSON.stringify(['conversa de A']) as string | null }
+  let deleteFails = true
+  const file: RecentsFile = {
+    get exists() {
+      return disk.text !== null
+    },
+    textSync: () => disk.text ?? '',
+    create: () => {
+      disk.text = ''
+    },
+    write: (text) => {
+      disk.text = text
+    },
+    delete: () => {
+      if (deleteFails) throw new Error('EPERM')
+      disk.text = null
+    }
+  }
+  let saved: string | null = 'A'
+  const open = () => {
+    const store = recentsStore<string>(() => file)
+    const first = initialOwner(saved, store.has())
+    let owners: Owners = { cache: first, file: first }
+    const tick = (state: SessionState) => {
+      const step = ownersStep(state, owners, store.forget)
+      owners = step.owners
+      saved = owners.file
+      return step
+    }
+    return { store, tick }
+  }
+
+  let app = open()
+  expect(app.tick(signedIn('A')).forget).toBe(false)
+  expect(app.store.read()).toEqual(['conversa de A'])
+  // A sai e o arquivo fica: o dono gravado continua A.
+  expect(app.tick(signedOut).forget).toBe(true)
+  expect(saved).toBe('A')
+  expect(app.store.read()).toEqual([])
+  // B entra: nova tentativa, que falha de novo; o dono gravado continua A.
+  app.tick(signedIn('B'))
+  expect(saved).toBe('A')
+  expect(app.store.read()).toEqual([])
+
+  // O app reabre com B: o bloqueio da memória foi embora, o dono gravado não.
+  app = open()
+  app.tick({ data: null, error: null, isPending: true })
+  app.tick(signedIn('B'))
+  expect(app.store.read()).toEqual([])
+  expect(saved).toBe('A')
+
+  // Quando apagar dá certo, B passa a ser o dono, com o arquivo vazio.
+  deleteFails = false
+  app.tick(signedIn('B'))
+  expect(saved).toBe('B')
+  expect(disk.text).toBeNull()
+  expect(app.store.read()).toEqual([])
+})
+
+test('reabrir o app com a mesma conta não apaga as conversas', () => {
+  let deleted = false
+  const owners: Owners = { cache: 'A', file: 'A' }
+  const pending = ownersStep(
+    { data: null, error: null, isPending: true },
+    owners,
+    () => {
+      deleted = true
+      return true
+    }
+  )
+  const back = ownersStep(
+    { data: { user: { id: 'A' } }, error: null, isPending: false },
+    pending.owners,
+    () => {
+      deleted = true
+      return true
+    }
+  )
+  expect(deleted).toBe(false)
+  expect(back.owners).toEqual({ cache: 'A', file: 'A' })
 })
