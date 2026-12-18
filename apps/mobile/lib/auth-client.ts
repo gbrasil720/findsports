@@ -12,15 +12,20 @@ import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
 import { useRef } from 'react'
 import { roleToStore } from './account-role'
-import { forgetAiRecents, hasAiRecents } from './ai-recents'
+import {
+  deleteAiRecents,
+  forgetOpenConversation,
+  hasAiRecents
+} from './ai-recents'
 import { env } from './env'
 import { queryClient } from './query-client'
 import {
   accountWithoutData,
   authFetch,
-  cacheOwner,
   initialOwner,
   isVisitor,
+  type Owners,
+  ownersStep,
   restorable,
   sessionStep,
   type sessionToKeep
@@ -111,20 +116,20 @@ let generation = 0
  * resposta que falha depois da saída não grava a conta anterior de volta.
  */
 export const accountGeneration = () => generation
-let cacheOf = initialOwner(SecureStore.getItem(OWNER_KEY), hasAiRecents())
+const saved = initialOwner(SecureStore.getItem(OWNER_KEY), hasAiRecents())
+let owners: Owners = { cache: saved, file: saved }
 sessionAtom.subscribe((state) => {
-  const step = cacheOwner(state, cacheOf)
-  const before = cacheOf
-  cacheOf = step.owner
-  // Conversas da IA que não saíram do aparelho ainda são da conta anterior: o
-  // dono gravado fica o dela, e a próxima abertura tenta apagar de novo.
-  const cleaned = step.forget ? forgetAiRecents() : true
-  if (cleaned && step.owner !== before)
-    (step.owner === null
+  const step = ownersStep(state, owners, deleteAiRecents)
+  // Gravado é o dono das conversas: muda só com o arquivo da conta anterior
+  // apagado, senão a próxima troca (ou abertura) tenta apagar de novo.
+  if (step.owners.file !== owners.file)
+    (step.owners.file === null
       ? SecureStore.deleteItemAsync(OWNER_KEY)
-      : SecureStore.setItemAsync(OWNER_KEY, step.owner)
+      : SecureStore.setItemAsync(OWNER_KEY, step.owners.file)
     ).catch(() => {})
+  owners = step.owners
   if (!step.forget) return
+  forgetOpenConversation()
   generation++
   // Antes de apagar: o mutation cache também guarda o que foi mandado.
   queryClient.getMutationCache().clear()

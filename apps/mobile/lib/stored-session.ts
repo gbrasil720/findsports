@@ -160,6 +160,29 @@ export function initialOwner(
 }
 
 /**
+ * Os dois donos da conta no aparelho: o do cache das consultas (`cacheOwner`,
+ * só na memória) e o das conversas da IA guardadas (gravado em `onside.dono`).
+ */
+export type Owners = { cache: string | null; file: string | null }
+
+/**
+ * Um passo da sessão. O arquivo das conversas só passa à conta do cache depois
+ * de apagado (`deleteFile` devolve `false` se ele ficou): até lá o dono dele
+ * continua o anterior, gravado, e cada passo seguinte tenta apagar de novo,
+ * também depois de o app fechar. `forget` é o `cacheOwner` de sempre.
+ */
+export function ownersStep(
+  state: ReadState,
+  owners: Owners,
+  deleteFile: () => boolean
+): { owners: Owners; forget: boolean } {
+  const step = cacheOwner(state, owners.cache)
+  const file =
+    step.owner !== owners.file && deleteFile() ? step.owner : owners.file
+  return { owners: { cache: step.owner, file }, forget: step.forget }
+}
+
+/**
  * Sem conta no aparelho: o servidor disse que não há sessão, ou não há cookie
  * de sessão válido. O cookie sozinho não basta: com a assinatura recusada
  * (troca do `BETTER_AUTH_SECRET`), o better-auth responde 200 sem sessão e não
