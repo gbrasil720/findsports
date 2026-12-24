@@ -13,10 +13,12 @@ import { brasiliaWindows } from '../ai/limits'
 import { costUsd } from '../ai/models'
 import { readUsage, runAi } from '../ai/run'
 import { getAppConfig } from '../app-config'
+import { ALWAYS_CHAMPIONSHIPS } from './always'
 import {
   BudgetStop,
   brasiliaStart,
   brasiliaWeekOf,
+  capScope,
   createBudget,
   dayMonth,
   type FoundGame,
@@ -51,19 +53,16 @@ import {
  * (`weekly_games.config`).
  */
 
-/** Campeonatos por segunda: o protótipo mediu ~US$ 0,21 com 15. */
-const MAX_CHAMPIONSHIPS = 15
+/**
+ * Campeonatos por segunda: ~US$ 0,22 com 15 em produção (21/12/2026). São 17
+ * para NFL e Paulistão entrarem sem tirar um que os bares passam.
+ */
+const MAX_CHAMPIONSHIPS = 17
 const PAGES_PER_CHAMPIONSHIP = 2
 /** Buscas "onde assistir" de jogo sem canal por execução. */
 const MAX_FOLLOWUPS = 12
 /** Escopo: o que algum bar no ar publicou nas últimas 8 semanas. */
 const SCOPE_DAYS = 56
-/** Entram sempre, mesmo sem histórico de bar (futebol). */
-const DEFAULT_CHAMPIONSHIPS = [
-  'Brasileirão Série A',
-  'Copa do Brasil',
-  'Libertadores'
-]
 
 type Scope = { sportId: string; championship: string }
 
@@ -89,30 +88,32 @@ export async function readScope(
     ORDER BY bars DESC, championship
     LIMIT ${MAX_CHAMPIONSHIPS}
   `)
-  const { rows: futebol } = await db.execute<{ id: string; name: string }>(
-    sql`SELECT id, name FROM sport WHERE slug = 'futebol'`
-  )
+  const { rows: sports } = await db.execute<{
+    id: string
+    name: string
+    slug: string
+  }>(sql`
+    SELECT id, name, slug FROM sport
+    WHERE slug IN (${sql.join(
+      Object.keys(ALWAYS_CHAMPIONSHIPS).map((slug) => sql`${slug}`),
+      sql`, `
+    )})
+    ORDER BY slug
+  `)
   const byKey = new Map<string, ScopeItem>()
   const keyOf = (s: Scope) => `${s.sportId}|${fold(s.championship)}`
   for (const r of rows)
     if (!byKey.has(keyOf(r))) byKey.set(keyOf(r), { ...r, always: false })
-  const f = futebol[0]
-  if (f)
-    for (const championship of DEFAULT_CHAMPIONSHIPS) {
-      const item = { sportId: f.id, championship }
+  for (const { id: sportId, name: sport, slug } of sports)
+    for (const championship of ALWAYS_CHAMPIONSHIPS[slug] ?? []) {
+      const item = { sportId, championship }
       const known = byKey.get(keyOf(item))
       if (known) known.always = true
-      else
-        byKey.set(keyOf(item), {
-          ...item,
-          sport: f.name,
-          bars: 0,
-          always: true
-        })
+      else byKey.set(keyOf(item), { ...item, sport, bars: 0, always: true })
     }
   return {
-    scope: [...byKey.values()].slice(0, MAX_CHAMPIONSHIPS),
-    futebolId: f?.id ?? null
+    scope: capScope([...byKey.values()], MAX_CHAMPIONSHIPS),
+    futebolId: sports.find((s) => s.slug === 'futebol')?.id ?? null
   }
 }
 
@@ -126,7 +127,7 @@ export type ChampionshipRun = {
   championship: string
   /** Bares no ar que passaram o campeonato nas últimas 8 semanas. */
   bars: number
-  /** Da lista de sempre (Série A, Copa do Brasil, Libertadores). */
+  /** Da lista de sempre (`ALWAYS_CHAMPIONSHIPS`). */
   always: boolean
   /** O football-data cobre a liga (data e hora certas, sem canal). */
   footballData: boolean
