@@ -677,8 +677,8 @@ function JogosDaSemanaPage() {
               <h2 id="ws-camp">Campeonatos da semana</h2>
               <span className="meta">
                 {data.championships
-                  ? `${data.championships.length} de até 15 · os que bares no ar passaram em 8 semanas, mais 3 de sempre`
-                  : 'até 15 por semana'}
+                  ? `${data.championships.length} de até 17 · os que bares no ar passaram em 8 semanas, mais ${data.championships.filter((c) => c.always).length} de sempre`
+                  : 'até 17 por semana'}
               </span>
             </div>
             <Championships list={data.championships} />
