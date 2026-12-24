@@ -3,6 +3,7 @@ import {
   BudgetStop,
   brasiliaStart,
   brasiliaWeekOf,
+  capScope,
   createBudget,
   type FoundGame,
   gameKey,
@@ -59,6 +60,57 @@ describe('jogos da semana: contas puras', () => {
       gameKey('2026-11-19', 'A x B')
     )
     expect(splitSides('GP de Las Vegas')).toBeNull()
+  })
+
+  test('NFL: a chave é o apelido do time, não a cidade', () => {
+    const day = '2027-01-10'
+    expect(gameKey(day, 'Kansas City Chiefs x Buffalo Bills')).toBe(
+      gameKey(day, 'Bills × Chiefs')
+    )
+    expect(gameKey(day, 'San Francisco 49ers vs Tampa Bay Buccaneers')).toBe(
+      gameKey(day, 'Bucs x Niners')
+    )
+    const nfl = (name: string, channels: string[] = []) =>
+      found(name, channels, `https://nfl.example/${channels.length}`, {
+        sportId: 'nfl',
+        championship: 'NFL'
+      })
+    // Domingo à tarde: dois times de Nova York e dois de Los Angeles jogam na
+    // mesma hora, e são quatro jogos.
+    const names = [
+      'New York Jets x New England Patriots',
+      'Dallas Cowboys x New York Giants',
+      'Los Angeles Rams x Seattle Seahawks',
+      'Denver Broncos x Los Angeles Chargers'
+    ]
+    expect(mergeGames(names.map((n) => nfl(n))).map((g) => g.name)).toEqual(
+      names
+    )
+    // A segunda página escreve só o apelido: o mesmo jogo, com o canal somado.
+    const joined = mergeGames([
+      nfl('Kansas City Chiefs x Buffalo Bills'),
+      nfl('Chiefs x Bills', ['ESPN'])
+    ])
+    expect(joined).toHaveLength(1)
+    expect(joined[0]?.channels).toEqual(['ESPN'])
+  })
+
+  test('o corte do escopo tira os de menos bares, nunca os de sempre', () => {
+    const scope = [
+      { name: 'Premier League', always: false },
+      { name: 'Brasileirão Série A', always: true },
+      { name: 'NBA', always: false },
+      { name: 'Série B', always: false },
+      { name: 'Paulistão', always: true },
+      { name: 'NFL', always: true }
+    ]
+    expect(capScope(scope, 4).map((s) => s.name)).toEqual([
+      'Premier League',
+      'Brasileirão Série A',
+      'Paulistão',
+      'NFL'
+    ])
+    expect(capScope(scope, 15)).toEqual(scope)
   })
 
   test('canais: nome único, junta e tira o que não é canal', () => {
