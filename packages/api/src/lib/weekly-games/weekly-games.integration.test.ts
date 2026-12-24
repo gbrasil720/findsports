@@ -301,6 +301,17 @@ integrationTest(
       championship,
       startsAt: new Date('2027-02-25T22:00:00Z')
     })
+    // Os dois esportes dos campeonatos de sempre; o banco pode já tê-los.
+    const added = await db
+      .insert(sport)
+      .values(
+        [
+          { name: 'Futebol', slug: 'futebol' },
+          { name: 'Futebol Americano', slug: 'futebol-americano' }
+        ].map((s) => ({ ...s, id: crypto.randomUUID() }))
+      )
+      .onConflictDoNothing()
+      .returning({ id: sport.id })
     const keys = env as { CF_ACCOUNT_ID?: string }
     const previousAccount = keys.CF_ACCOUNT_ID
     keys.CF_ACCOUNT_ID = 'contadublada'
@@ -394,6 +405,22 @@ integrationTest(
         error: null
       })
       expect(calls).toContain('página')
+      // Sem nenhum bar que os passe, os de sempre entram e são procurados.
+      const always =
+        'byChampionship' in result
+          ? result.byChampionship.filter((c) => c.always)
+          : []
+      expect(always.map((c) => c.championship).sort()).toEqual([
+        'Brasileirão Série A',
+        'Copa do Brasil',
+        'Libertadores',
+        'NFL',
+        'Paulistão'
+      ])
+      for (const name of ['NFL', 'Paulistão'])
+        expect(calls).toContain(
+          `busca: ${name} jogos desta semana onde assistir 01/03 a 07/03 2027`
+        )
       const rows = await db
         .select()
         .from(weeklyGame)
@@ -433,6 +460,8 @@ integrationTest(
       await db.delete(aiRun).where(eq(aiRun.feature, 'weekly_games'))
       await seeded.cleanup()
       await db.delete(bar).where(eq(bar.id, seeded.barId))
+      const ids = added.map((s) => s.id)
+      if (ids.length) await db.delete(sport).where(inArray(sport.id, ids))
     }
   }
 )
