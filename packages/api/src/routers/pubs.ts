@@ -76,6 +76,7 @@ import {
 } from '../lib/favorite-teams'
 import { readGameBoard } from '../lib/game-board'
 import { byMatchOrder, gameMatchKey, gameTitle } from '../lib/game-participants'
+import { readGamesOfDay } from '../lib/games-of-day'
 import { type HereNow, readHereNow } from '../lib/here-now'
 import { effectiveHouseOffer } from '../lib/house-offer'
 import { decodeCursor, encodeCursor } from '../lib/keyset-cursor'
@@ -638,6 +639,15 @@ export const pubsRouter = router({
       })
     )
     .query(({ input }) => readBarsWithoutGame(input)),
+
+  /**
+   * "Jogos de hoje" do Explorar do web quando nenhum bar por perto publicou
+   * (WEB-578): os jogos do dia na lista da semana e o próximo dia com jogo
+   * (`lib/games-of-day`). Aberta; a tela só a chama com a régua vazia.
+   */
+  gamesOfDay: publicProcedure
+    .input(z.object({ day: z.string().date() }))
+    .query(({ input }) => readGamesOfDay(input.day)),
 
   search: publicProcedure
     .input(
