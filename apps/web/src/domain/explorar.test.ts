@@ -5,13 +5,17 @@ import {
   type BarSemJogo,
   baresDoJogo,
   baresSemJogo,
+  diaPorExtenso,
   diasDaRegua,
   distancia,
   estadoDoJogo,
   type JogoDaRegua,
   jogoInicial,
   jogosDaBusca,
-  regua
+  jogosDoDia,
+  proximoDia,
+  regua,
+  siglaDoTime
 } from './explorar'
 
 const bar = (over: Partial<BarDoJogo>): BarDoJogo => ({
@@ -197,5 +201,62 @@ describe('explorar', () => {
         opens: { day: 'hoje', time: '17:00' }
       })
     ).toBe('Abre hoje às 17:00')
+  })
+})
+
+describe('jogos do dia sem bar por perto (WEB-578)', () => {
+  const doDia = (key: string, startsAt: string) => ({
+    key,
+    title: key,
+    sides: null,
+    badges: [null, null] as [null, null],
+    championship: 'Copa',
+    startsAt
+  })
+  const now = Date.parse('2026-12-25T22:23:00Z')
+
+  test('ao vivo primeiro, depois por horário, e o que acabou sai', () => {
+    const lista = jogosDoDia(
+      [
+        doDia('tarde', '2026-12-26T01:00:00Z'),
+        doDia('noite', '2026-12-25T23:00:00Z'),
+        doDia('vivo-2', '2026-12-25T22:10:00Z'),
+        // O fim é exclusivo: 3 h depois do início já acabou.
+        doDia('acabou', '2026-12-25T19:23:00Z'),
+        doDia('vivo-1', '2026-12-25T19:24:00Z')
+      ],
+      now
+    )
+    expect(lista.map((j) => [j.jogo.key, j.aoVivo])).toEqual([
+      ['vivo-1', true],
+      ['vivo-2', true],
+      ['noite', false],
+      ['tarde', false]
+    ])
+  })
+
+  test('sigla: três letras, sem acento nem espaço', () => {
+    expect(siglaDoTime('São Paulo')).toBe('SAO')
+    expect(siglaDoTime('Ceará')).toBe('CEA')
+    expect(siglaDoTime('LA Lakers')).toBe('LAL')
+    expect(siglaDoTime('Ásia')).toBe('ASI')
+  })
+
+  test('o dia no meio da frase', () => {
+    expect(diaPorExtenso('2026-12-25', '2026-12-25')).toBe('hoje')
+    expect(diaPorExtenso('2026-12-26', '2026-12-25')).toBe('amanhã')
+    expect(diaPorExtenso('2026-12-27', '2026-12-25')).toBe('domingo, 27')
+    expect(diaPorExtenso('2027-01-01', '2026-12-25')).toBe('sexta, 1')
+  })
+
+  test('o próximo dia com jogo', () => {
+    expect(proximoDia('2026-12-26', '2026-12-25')).toEqual({
+      frase: 'O próximo é amanhã, sábado.',
+      botao: 'Ver jogos de amanhã'
+    })
+    expect(proximoDia('2026-12-27', '2026-12-25')).toEqual({
+      frase: 'O próximo é domingo, 27.',
+      botao: 'Ver jogos de domingo'
+    })
   })
 })
