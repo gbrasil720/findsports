@@ -41,7 +41,10 @@ export default defineConfig({
       // Sem rede externa: o que não for local nem interceptado por
       // `page.route` não resolve DNS e falha na hora.
       args: [
-        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1'
+        '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1',
+        // Sem isto o Chromium headless arredonda a largura de cada letra, e o
+        // texto fica mais largo do que no navegador de quem usa o site.
+        '--font-render-hinting=none'
       ]
     }
   },
