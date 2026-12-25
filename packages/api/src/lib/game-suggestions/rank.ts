@@ -3,6 +3,7 @@ import {
   BRASILIA_TIME_ZONE,
   brasiliaDay
 } from '@findsports_oficial/db/event-window'
+import { ALWAYS_CHAMPIONSHIPS } from '../weekly-games/always'
 
 /*
  * Ordem e motivo das sugestões do catálogo (WEB-433), sem banco: quanto o
@@ -156,6 +157,30 @@ function newBarBonus(game: CatalogCandidate) {
   return bonus
 }
 
+const ALWAYS = Object.values(ALWAYS_CHAMPIONSHIPS).flat().map(fold)
+
+/**
+ * A lista do bar novo não pode ser de um campeonato só: numa semana de
+ * Paulistão, os 10 lugares iam para ele, e a NFL nem aparecia para o bar que
+ * se cadastrou por causa dela. Depois dos três primeiros pela nota (o cadastro
+ * mostra quatro jogos), entram até dois de cada campeonato de sempre que ficou
+ * de fora deles; o resto segue pela nota.
+ */
+function spreadForNewBar(ranked: readonly CatalogCandidate[]) {
+  const top = ranked.slice(0, 3)
+  const missing = ALWAYS.map((name) =>
+    ranked.filter((g) => fold(g.championship).includes(name))
+  ).filter((games) => !games.some((g) => top.includes(g)))
+  return [
+    ...new Set([
+      ...top,
+      ...missing.flatMap((games) => games.slice(0, 1)),
+      ...missing.flatMap((games) => games.slice(1, 2)),
+      ...ranked
+    ])
+  ]
+}
+
 export function scoreGame(history: BarHistory, game: CatalogCandidate) {
   const championship = history.championships.get(fold(game.championship)) ?? 0
   const team = teamOf(history, game)
@@ -216,15 +241,17 @@ export function rankCatalogGames(
   games: readonly CatalogCandidate[],
   limit: number
 ): RankedGame[] {
-  return games
+  const ranked = games
     .map((game) => ({ game, score: scoreGame(history, game) }))
     .sort(
       (a, b) =>
         b.score - a.score ||
         a.game.startsAt.getTime() - b.game.startsAt.getTime()
     )
+    .map(({ game }) => game)
+  return (isNewBar(history) ? spreadForNewBar(ranked) : ranked)
     .slice(0, limit)
-    .map(({ game }, i) => ({
+    .map((game, i) => ({
       ...game,
       houseTeam: houseTeamOf(history, game),
       fansInCity: game.fans >= FANS_FLOOR ? game.fans : null,

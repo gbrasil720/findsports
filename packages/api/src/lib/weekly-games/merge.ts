@@ -46,6 +46,18 @@ export function brasiliaWeekOf(now: Date) {
 export const dayMonth = (day: string) =>
   `${day.slice(8, 10)}/${day.slice(5, 7)}`
 
+/**
+ * Corta o escopo no teto da semana sem perder os de sempre: quem sai é o fim
+ * da lista dos bares, que vem por número de bares.
+ */
+export function capScope<T extends { always: boolean }>(
+  scope: readonly T[],
+  max: number
+): T[] {
+  let room = max - scope.filter((s) => s.always).length
+  return scope.filter((s) => s.always || room-- > 0)
+}
+
 /** O instante de "HH:MM" no dia `day` de Brasília. */
 export function brasiliaStart(day: string, time: string): Date | null {
   const match = /^(\d{1,2}):(\d{2})$/.exec(time.trim())
@@ -67,18 +79,46 @@ export function splitSides(name: string): [string, string] | null {
 const NOISE = new Set(['afc', 'club', 'clube', 'esporte', 'sport', 'futebol'])
 
 /**
+ * Os 32 times da NFL pelo apelido, que não se repete na liga. A cidade não
+ * serve de chave: Jets e Giants são "New York", Rams e Chargers são "Los
+ * Angeles", e há página que escreve só "Chiefs".
+ */
+const NFL_NICKNAMES = new Set(
+  `49ers bears bengals bills broncos browns buccaneers cardinals chargers
+  chiefs colts commanders cowboys dolphins eagles falcons giants jaguars jets
+  lions packers panthers patriots raiders rams ravens saints seahawks steelers
+  texans titans vikings`.split(/\s+/)
+)
+const NFL_SHORT: Record<string, string> = {
+  bucs: 'buccaneers',
+  jags: 'jaguars',
+  niners: '49ers',
+  pats: 'patriots'
+}
+
+/** O apelido, quando o lado é um time da NFL ("Kansas City Chiefs" e "Chiefs"). */
+const nflNickname = (side: string) =>
+  fold(side)
+    .split(/[^a-z0-9]+/)
+    .map((word) => NFL_SHORT[word] ?? word)
+    .find((word) => NFL_NICKNAMES.has(word))
+
+/**
  * O mesmo jogo em fontes diferentes: dia e o começo do nome de cada lado, sem
- * acento, em ordem alfabética (mando invertido continua o mesmo jogo).
+ * acento, em ordem alfabética (mando invertido continua o mesmo jogo). Na NFL,
+ * o apelido do time no lugar do começo do nome.
  */
 export function gameKey(day: string, name: string) {
   const sides = splitSides(name) ?? [name]
   const parts = sides
-    .map((side) =>
-      fold(side)
-        .split(/[^a-z]+/)
-        .filter((w) => w.length > 2 && !NOISE.has(w))
-        .join('')
-        .slice(0, 5)
+    .map(
+      (side) =>
+        nflNickname(side) ??
+        fold(side)
+          .split(/[^a-z]+/)
+          .filter((w) => w.length > 2 && !NOISE.has(w))
+          .join('')
+          .slice(0, 5)
     )
     .sort()
   return `${day}|${parts.join('-')}`

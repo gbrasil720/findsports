@@ -175,6 +175,46 @@ describe('sugestões do catálogo: ordem e motivo', () => {
     expect(ranked[0]?.featured).toBe(true)
   })
 
+  test('bar novo em semana de Paulistão: a NFL é o quarto jogo e não some', () => {
+    const week = [
+      ...Array.from({ length: 12 }, (_, i) =>
+        game(`Paulistão ${i}`, `2027-01-13T${10 + i}:00:00Z`, {
+          championship: 'Paulistão'
+        })
+      ),
+      ...[0, 1, 2].map((i) =>
+        game(`NFL ${i}`, `2027-01-16T${20 + i}:00:00Z`, {
+          sportId: 'futebol-americano',
+          championship: 'NFL'
+        })
+      )
+    ]
+    const ids = (list: { id: string }[]) => list.map((g) => g.id)
+    expect(ids(rankCatalogGames(barHistory([]), week, 10))).toEqual([
+      'Paulistão 0',
+      'Paulistão 1',
+      'Paulistão 2',
+      'NFL 0',
+      'NFL 1',
+      'Paulistão 3',
+      'Paulistão 4',
+      'Paulistão 5',
+      'Paulistão 6',
+      'Paulistão 7'
+    ])
+    // Sem jogo da NFL na semana, nada muda.
+    const semNfl = week.slice(0, 12)
+    expect(ids(rankCatalogGames(barHistory([]), semNfl, 4))).toEqual(
+      ids(semNfl).slice(0, 4)
+    )
+    // Bar com histórico segue só pela nota dele.
+    expect(
+      rankCatalogGames(barHistory(wednesdays), week, 10).filter(
+        (g) => g.championship === 'NFL'
+      )
+    ).toHaveLength(0)
+  })
+
   test('bar com histórico não ganha o empurrão do bar novo', () => {
     const ranked = rankCatalogGames(
       barHistory(wednesdays),
