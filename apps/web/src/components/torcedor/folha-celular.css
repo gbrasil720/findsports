@@ -1,0 +1,7 @@
+/* A folha do Explorar no celular (`.msheet`), depois de `torcedor.css`.
+   Ela não tem recuo próprio: a margem negativa da fileira de filtros, que na
+   página sangra até a borda, aqui comeria o respiro da primeira e da última
+   pílula. */
+.tc .msheet .chips {
+  margin-inline: 0;
+}
