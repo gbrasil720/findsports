@@ -20,6 +20,8 @@ type Props = {
   escolhido: string | undefined
   onJogo: (key: string) => void
   now: number
+  /** Nenhum bar por perto publicou no dia: ficam os dias, sai a régua. */
+  soDias?: boolean
 }
 
 export function Dias({
@@ -118,7 +120,8 @@ export function Regua({
   jogos,
   escolhido,
   onJogo,
-  now
+  now,
+  soDias
 }: Props) {
   const wrap = useRef<HTMLDivElement>(null)
   const { horas, faixas, lanes, agora, minWidth } = regua(jogos, dia, now)
@@ -147,47 +150,52 @@ export function Regua({
           · {eventCount(jogos.map((j) => j.sport?.slug))} com bar perto
         </span>
       </div>
-      <div className="rule-wrap" ref={wrap}>
-        <div className="rule" style={{ minWidth, height: 36 + lanes * 63 + 4 }}>
-          <div className="hours">
-            {horas.map((h) => (
-              <span key={h.at} style={{ left: `${h.at}%` }}>
-                {String(h.hora).padStart(2, '0')}h
-              </span>
-            ))}
-          </div>
+      {soDias ? null : (
+        <div className="rule-wrap" ref={wrap}>
           <div
-            className="grid"
-            style={{ backgroundSize: `${100 / (horas.length - 1)}% 100%` }}
-          />
-          {agora !== null ? (
+            className="rule"
+            style={{ minWidth, height: 36 + lanes * 63 + 4 }}
+          >
+            <div className="hours">
+              {horas.map((h) => (
+                <span key={h.at} style={{ left: `${h.at}%` }}>
+                  {String(h.hora).padStart(2, '0')}h
+                </span>
+              ))}
+            </div>
             <div
-              className="nowline"
-              style={{ left: `${agora}%`, '--at': agora } as CSSProperties}
+              className="grid"
+              style={{ backgroundSize: `${100 / (horas.length - 1)}% 100%` }}
             />
-          ) : null}
-          {faixas.map(({ jogo, left, width, lane }) => {
-            const estado = estadoDoJogo(jogo, now)
-            const sel = jogo.key === escolhido
-            return (
-              <button
-                key={jogo.key}
-                type="button"
-                className={`gm${estado === 'next' ? '' : ` ${estado}`}${sel ? ' sel' : ''}`}
-                aria-pressed={sel}
-                onClick={() => onJogo(jogo.key)}
-                style={{
-                  left: `calc(${left}% + 3px)`,
-                  width: `calc(${width}% - 6px)`,
-                  top: 36 + lane * 63
-                }}
-              >
-                <Rotulo jogo={jogo} now={now} />
-              </button>
-            )
-          })}
+            {agora !== null ? (
+              <div
+                className="nowline"
+                style={{ left: `${agora}%`, '--at': agora } as CSSProperties}
+              />
+            ) : null}
+            {faixas.map(({ jogo, left, width, lane }) => {
+              const estado = estadoDoJogo(jogo, now)
+              const sel = jogo.key === escolhido
+              return (
+                <button
+                  key={jogo.key}
+                  type="button"
+                  className={`gm${estado === 'next' ? '' : ` ${estado}`}${sel ? ' sel' : ''}`}
+                  aria-pressed={sel}
+                  onClick={() => onJogo(jogo.key)}
+                  style={{
+                    left: `calc(${left}% + 3px)`,
+                    width: `calc(${width}% - 6px)`,
+                    top: 36 + lane * 63
+                  }}
+                >
+                  <Rotulo jogo={jogo} now={now} />
+                </button>
+              )
+            })}
+          </div>
         </div>
-      </div>
+      )}
     </section>
   )
 }
