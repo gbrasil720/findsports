@@ -82,7 +82,9 @@ test('no celular a fileira de filtros começa no título e respira no fim', asyn
   // A fileira rola até a borda da tela, sem corte antes dela.
   expect((await lados(fileira)).direita).toBeCloseTo(tela, 0)
 
-  await fileira.evaluate('(el) => { el.scrollLeft = el.scrollWidth }')
+  await fileira.evaluate((el) => {
+    el.scrollLeft = el.scrollWidth
+  })
   await expect
     .poll(async () => tela - (await lados(fileira.locator('.sort'))).direita)
     .toBeCloseTo(margem, 0)
