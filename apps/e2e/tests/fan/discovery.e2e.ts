@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { query } from '../../fixtures/db'
 import {
   createEvent,
@@ -51,6 +51,41 @@ test('visitante vê o jogo e os bares sem conta', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(freeText)
   await expect(cartao(page, pub.name)).toBeVisible()
   await expect(page.getByRole('button', { name: 'Entrar' })).toBeVisible()
+})
+
+test('no celular a fileira de filtros começa no título e respira no fim', async ({
+  page,
+  isMobile
+}) => {
+  test.skip(!isMobile, 'a folha com a fileira que rola só existe no celular')
+  const { pub, dia } = await barComJogo(page)
+
+  await page.goto(`/dashboard?dia=${dia}`)
+  await expect(cartao(page, pub.name)).toBeVisible()
+
+  const folha = page.getByRole('region', { name: 'Bares' })
+  const fileira = folha.getByRole('group', { name: 'Filtros' })
+  const lados = async (alvo: Locator) => {
+    const caixa = await alvo.boundingBox()
+    if (!caixa) throw new Error('fileira de filtros fora da tela')
+    return { esquerda: caixa.x, direita: caixa.x + caixa.width }
+  }
+  const tela = page.viewportSize()?.width ?? 0
+  const margem = (await lados(folha.getByRole('heading', { level: 1 })))
+    .esquerda
+
+  expect(margem).toBeGreaterThan(0)
+  expect((await lados(fileira.locator('.chip.rad'))).esquerda).toBeCloseTo(
+    margem,
+    0
+  )
+  // A fileira rola até a borda da tela, sem corte antes dela.
+  expect((await lados(fileira)).direita).toBeCloseTo(tela, 0)
+
+  await fileira.evaluate('(el) => { el.scrollLeft = el.scrollWidth }')
+  await expect
+    .poll(async () => tela - (await lados(fileira.locator('.sort'))).direita)
+    .toBeCloseTo(margem, 0)
 })
 
 test('visitante marca "Vou assistir aqui", entra pela folha e o código abre', async ({
