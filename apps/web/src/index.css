@@ -17,6 +17,7 @@
 @import "./components/painel/semana.css";
 @import "./components/torcedor/torcedor.css";
 @import "./components/torcedor/folha-celular.css";
+@import "./components/torcedor/explorar/jogos-do-dia.css";
 @import "./components/dialogo/dialogo.css";
 @import "./components/legal/legal.css";
 @import "./components/consent/cookie-consent.css";
