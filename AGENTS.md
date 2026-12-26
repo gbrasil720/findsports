@@ -1088,6 +1088,18 @@ mandado ao `/admin`.
   você (`/dashboard/pra-voce`, `recommendations.today`, frases de `domain/pra-voce.ts`,
   as mesmas do app) e Preferências (`/dashboard/preferencias`; conta e privacidade com as
   peças das Configurações do painel). Link para bar é `/pub/<id>`.
+- **"Avisar quando tiver"** (WEB-578), na faixa do Explorar sem bar por perto com jogo:
+  um e-mail, uma vez, quando um bar da área publicar jogo. Um aviso por pessoa em
+  `area_alert` (`areaAlerts.mine`, `turnOn`, `turnOff`): o ponto arredondado a duas casas
+  (~1 km), o raio e `sent_at`; ligar em outro lugar ou raio troca o anterior, desligar
+  apaga. A tela só o mostra ligado no mesmo lugar e raio (`mesmaArea`). Quem manda é
+  `lib/area-alerts.ts`, em segundo plano ao publicar (`createEvent` sem rascunho e
+  `updateEvent` que publica); vale jogo publicado depois de ligar, que ainda não acabou, de
+  bar no ar. Categoria `notices` da cota de e-mails: sem cota, o aviso segue ligado e a
+  rotina `area_alerts` do cron tenta no dia seguinte, depois do `bar_notices`. Visitante
+  passa pela folha de entrar com `?acao=area.<lat>_<lng>_<raio>` (centésimos de grau), que
+  não vai ao PostHog (`semDadosSensiveis`); sem localização, `?lugar=sp` o mantém em São
+  Paulo depois de entrar, e a conta nova volta das preferências ao mesmo lugar.
 - **Landing:** sem sessão, a chamada do torcedor ("Ver jogos de hoje") leva ao
   Explorar; a do bar segue no cadastro.
 - **"Me avise quando o app chegar"** (`AppChegando`, em Meus jogos e no perfil): tabela
