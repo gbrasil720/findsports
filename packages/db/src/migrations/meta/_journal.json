@@ -778,6 +778,13 @@
       "when": 1796862186565,
       "tag": "0111_ai_transcript",
       "breakpoints": true
+    },
+    {
+      "idx": 112,
+      "version": "7",
+      "when": 1798317894941,
+      "tag": "0112_area_alert",
+      "breakpoints": true
     }
   ]
 }
