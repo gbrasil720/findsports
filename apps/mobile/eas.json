@@ -29,6 +29,9 @@
     },
     "production": {
       "extends": "base",
+      "env": {
+        "EXPO_PUBLIC_SENTRY_DSN": "https://7336a16067001888d23f03f57463c77c@o4512260335468544.ingest.de.sentry.io/4512670512906320"
+      },
       "autoIncrement": true
     }
   },
