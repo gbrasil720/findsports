@@ -95,6 +95,7 @@ function useAcoes(avisar: (texto: string) => void) {
   const salvar = useMutation(trpc.pubs.favorite.mutationOptions())
   const lembrar = useMutation(trpc.recommendations.remind.mutationOptions())
   const avisarApp = useMutation(trpc.appWaitlist.join.mutationOptions())
+  const avisarArea = useMutation(trpc.areaAlerts.turnOn.mutationOptions())
   const acharJules = useMutation(trpc.achievements.findJules.mutationOptions())
 
   return useCallback(
@@ -161,6 +162,27 @@ function useAcoes(avisar: (texto: string) => void) {
           avisar('Bar salvo em Seus bares.')
           return
         }
+        if (acao.tipo === 'area') {
+          const ligado = await avisarArea.mutateAsync({
+            latitude: acao.lat,
+            longitude: acao.lng,
+            radiusKm: acao.raio
+          })
+          const meu = trpc.areaAlerts.mine.queryKey()
+          await queryClient.cancelQueries({ queryKey: meu })
+          queryClient.setQueryData(meu, ligado)
+          if (nova)
+            return irPara(
+              'Aviso ligado.',
+              destinoContaNova(
+                acao,
+                false,
+                semAcao(window.location.pathname + window.location.search)
+              )
+            )
+          avisar('Aviso ligado.')
+          return
+        }
         // O "Me lembrar 3 h antes" do app (`beforeMinutes: 180`).
         await lembrar.mutateAsync({
           eventId: acao.id,
@@ -173,7 +195,12 @@ function useAcoes(avisar: (texto: string) => void) {
         avisar(lembrete)
       } catch (error) {
         avisar(
-          getUserFacingMessage(error, 'Não deu para concluir. Tente de novo.')
+          getUserFacingMessage(
+            error,
+            acao.tipo === 'area'
+              ? 'Não deu para ligar o aviso. Tente de novo.'
+              : 'Não deu para concluir. Tente de novo.'
+          )
         )
       }
     },
@@ -183,6 +210,7 @@ function useAcoes(avisar: (texto: string) => void) {
       salvar,
       lembrar,
       avisarApp,
+      avisarArea,
       acharJules,
       navigate,
       queryClient,
@@ -195,6 +223,7 @@ const ICONE_CONFIRMAR: Record<Acao['tipo'], IconName> = {
   vou: 'ticket',
   fav: 'heart',
   lembrar: 'bell',
+  area: 'bell',
   app: 'bell'
 }
 
@@ -310,7 +339,9 @@ export function TorcedorShell({ aba, children, busca, onde, semAbas }: Props) {
     (p: Pedido & { acao: Acao }) => {
       if (fan) void concluir(p.acao, nova)
       else if (logado)
-        avisar('Só conta de torcedor marca presença e salva bares.')
+        avisar(
+          'Só conta de torcedor marca presença, salva bares e liga avisos.'
+        )
       else setPedido(p)
     },
     [fan, nova, logado, concluir, avisar]
@@ -608,21 +639,21 @@ function CartaoConfirmar({
   onResponder: (sim: boolean) => void
 }) {
   const trpc = useTRPC()
+  const temAlvo = acao.tipo !== 'app' && acao.tipo !== 'area'
   const alvo = useQuery({
     ...trpc.pubs.actionTarget.queryOptions(
-      acao.tipo === 'app' ? { tipo: 'fav', id: '' } : acao
+      temAlvo ? acao : { tipo: 'fav', id: '' }
     ),
-    enabled: acao.tipo !== 'app',
+    enabled: temAlvo,
     meta: { errorToast: false }
   })
-  const semAlvo =
-    acao.tipo !== 'app' && (alvo.isError || (alvo.isSuccess && !alvo.data))
+  const semAlvo = temAlvo && (alvo.isError || (alvo.isSuccess && !alvo.data))
   useEffect(() => {
     if (semAlvo) onResponder(false)
   }, [semAlvo, onResponder])
-  if (acao.tipo !== 'app' && !alvo.data) return null
+  if (temAlvo && !alvo.data) return null
   const dados = alvo.data
-  const [pergunta, botao] = perguntaConfirmar(acao.tipo, dados?.sportSlug)
+  const [pergunta, botao] = perguntaConfirmar(acao, dados?.sportSlug)
 
   return (
     <div
