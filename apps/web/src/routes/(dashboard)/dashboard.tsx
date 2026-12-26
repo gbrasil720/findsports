@@ -14,6 +14,7 @@ import { useMinuteNow } from '@/components/app/minute-tick'
 import { type MapBar, OnsideMap } from '@/components/app/onside-map'
 import { brasiliaTime } from '@/components/painel/noite'
 import { AchouJules, buscouJules } from '@/components/torcedor/achou-jules'
+import { useAvisoDaArea } from '@/components/torcedor/explorar/aviso-da-area'
 import {
   CartaoBar,
   CartaoSemJogo
@@ -47,7 +48,16 @@ import { PWA_LINKS, PWA_META } from '@/lib/pwa'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
-type Busca = { dia?: string; jogo?: string; raio?: number }
+type Busca = {
+  dia?: string
+  jogo?: string
+  raio?: number
+  /**
+   * O visitante via São Paulo (sem localização) e entrou pelo "Avisar quando
+   * tiver": segue lá, e não na cidade do perfil.
+   */
+  lugar?: 'sp'
+}
 
 /** Os raios da busca (o protótipo vai de 0,5 a 5 km; os bares estão mais espalhados). */
 const RAIOS = [1, 3, 5, 10, 25]
@@ -79,7 +89,8 @@ export const Route = createFileRoute('/(dashboard)/dashboard')({
     ...(typeof search.jogo === 'string' ? { jogo: search.jogo } : {}),
     ...(typeof search.raio === 'number' && RAIOS.includes(search.raio)
       ? { raio: search.raio }
-      : {})
+      : {}),
+    ...(search.lugar === 'sp' ? { lugar: 'sp' as const } : {})
   }),
   component: Explorar
 })
@@ -170,10 +181,11 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     enabled: fan,
     meta: { errorToast: false }
   })
-  const cidade = cidadeQuery.data ?? SAO_PAULO_CITY
+  const cidade = (search.lugar ? null : cidadeQuery.data) ?? SAO_PAULO_CITY
   const centro = aparelho ?? { lat: cidade.lat, lng: cidade.lng }
   const ondeRotulo = aparelho ? 'Perto de você' : `${cidade.name}, ${cidade.uf}`
-  const esperandoCidade = fan && cidadeQuery.isPending && !aparelho
+  const esperandoCidade =
+    fan && cidadeQuery.isPending && !aparelho && !search.lugar
 
   const quadro = useQuery({
     ...trpc.pubs.gameBoard.queryOptions({
@@ -327,6 +339,13 @@ function ExplorarConteudo({ busca }: { busca: string }) {
       search: (atual: Busca) => ({ ...atual, ...mudar }),
       replace: true
     })
+  const avisoDaArea = useAvisoDaArea({
+    centro,
+    raio,
+    visivel: semBar,
+    onVisitante: () =>
+      irPara({ dia, raio, ...(aparelho ? {} : { lugar: 'sp' }) })
+  })
 
   const salvar = (bar: BarDoJogo) => {
     if (salvos.has(bar.barId)) {
@@ -568,6 +587,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
           : undefined
       }
       now={now}
+      avisoDaArea={avisoDaArea}
     />
   ) : !jogo ? (
     <div className="empty">

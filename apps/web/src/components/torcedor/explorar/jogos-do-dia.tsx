@@ -16,6 +16,9 @@ import {
  * `jogos-do-dia.css`.
  */
 
+const LIGAR = 'Avisar quando tiver'
+const DESLIGAR = 'Desligar aviso'
+
 type Props = {
   dia: string
   hoje: string
@@ -29,6 +32,14 @@ type Props = {
   /** Sem ele, o erro não se resolve tentando de novo. */
   onTentar: (() => void) | undefined
   now: number
+  /** "Avisar quando tiver" (`useAvisoDaArea`). */
+  avisoDaArea: AvisoDaArea
+}
+
+export type AvisoDaArea = {
+  /** O que o botão mostra; `esperando` guarda o lugar dele. */
+  fase: 'esperando' | 'desligado' | 'ligando' | 'ligado' | 'desligando'
+  onMudar: () => void
 }
 
 export function JogosDoDia({
@@ -41,11 +52,17 @@ export function JogosDoDia({
   dados,
   erro,
   onTentar,
-  now
+  now,
+  avisoDaArea
 }: Props) {
   const quando = diaPorExtenso(dia, hoje)
   const lista = dados ? jogosDoDia(dados.games, now) : []
-  const aviso = `Nenhum bar até ${raio} km publicou jogo ${dia === hoje ? 'hoje' : `para ${quando}`}.`
+  const { fase } = avisoDaArea
+  const ligado = fase === 'ligado' || fase === 'desligando'
+  const ocupado = fase === 'ligando' || fase === 'desligando'
+  const aviso = ligado
+    ? `Aviso ligado. Mandamos um e-mail quando um bar até ${raio} km publicar jogo.`
+    : `Nenhum bar até ${raio} km publicou jogo ${dia === hoje ? 'hoje' : `para ${quando}`}.`
   return (
     <div className="jp">
       {dados ? (
@@ -85,8 +102,10 @@ export function JogosDoDia({
         </div>
       )}
       <div className="jp-n">
-        {/* A chave refaz o texto quando ele muda, para a opacidade entrar. */}
-        <p key={aviso}>{aviso}</p>
+        <div role="status">
+          {/* A chave refaz o texto quando ele muda, para a opacidade entrar. */}
+          <p key={aviso}>{aviso}</p>
+        </div>
         {proximoRaio ? (
           <button
             className="jp-km"
@@ -96,6 +115,30 @@ export function JogosDoDia({
             Ver até {proximoRaio} km
           </button>
         ) : null}
+        {/* Um botão só, que troca de papel: o foco fica nele. */}
+        <button
+          className={`btn sm jp-av ${ligado ? 'b-ghost' : 'b-ink'}`}
+          type="button"
+          hidden={fase === 'esperando'}
+          aria-disabled={ocupado}
+          onClick={ocupado ? undefined : avisoDaArea.onMudar}
+        >
+          {/* Salvando, o botão guarda a largura do rótulo parado. */}
+          {ocupado ? (
+            <span className="jp-av-l" aria-hidden="true">
+              {ligado ? DESLIGAR : LIGAR}
+            </span>
+          ) : null}
+          <span key={fase}>
+            {fase === 'ligando'
+              ? 'Ligando…'
+              : fase === 'desligando'
+                ? 'Desligando…'
+                : ligado
+                  ? DESLIGAR
+                  : LIGAR}
+          </span>
+        </button>
       </div>
     </div>
   )

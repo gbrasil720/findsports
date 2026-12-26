@@ -153,9 +153,32 @@ html[data-theme="dark"] .tc .vivo .jp-b {
 
 /* A faixa: ninguém publicou, e até onde dá para olhar. */
 .tc .jp-n {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
   padding: 16px 20px;
   border-radius: 20px;
   background: var(--sub);
+}
+/* O texto e o raio à esquerda; o botão à direita, na altura dos dois. */
+.tc .jp-n > * {
+  grid-column: 1;
+}
+.tc .jp-n .jp-av {
+  display: grid;
+  grid-area: 1 / 2 / span 2;
+  white-space: nowrap;
+}
+.tc .jp-n .jp-av[hidden] {
+  visibility: hidden;
+}
+.tc .jp-av > span {
+  grid-area: 1 / 1;
+  animation: jp-op 0.2s var(--ease) both;
+}
+.tc .jp-av > .jp-av-l {
+  visibility: hidden;
 }
 .tc .jp-n p {
   margin: 0;
@@ -164,6 +187,7 @@ html[data-theme="dark"] .tc .vivo .jp-b {
   animation: jp-op 0.2s var(--ease) both;
 }
 .tc .jp-km {
+  justify-self: start;
   margin-top: 6px;
   padding: 0;
   border: 0;
@@ -283,9 +307,15 @@ html[data-theme="dark"] .tc .vivo .jp-b {
   .tc .jp-n {
     padding: 14px 16px;
   }
+  .tc .jp-n > * {
+    grid-column: 1 / -1;
+  }
   .tc .jp-km {
-    display: block;
-    width: 100%;
+    justify-self: stretch;
     text-align: left;
+  }
+  .tc .jp-n .jp-av {
+    grid-area: auto / 1 / auto / -1;
+    margin-top: 12px;
   }
 }
