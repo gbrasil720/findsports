@@ -29,6 +29,35 @@ describe('acao', () => {
     expect(lerAcao(1)).toBeNull()
   })
 
+  test('o aviso da área leva o ponto arredondado e o raio (WEB-578)', () => {
+    const acao = {
+      tipo: 'area',
+      lat: -23.5512,
+      lng: -46.6333,
+      raio: 5
+    } as const
+    const com = comAcao('/dashboard?raio=5', acao)
+    expect(com).toBe('/dashboard?raio=5&acao=area.-2355_-4663_5')
+    expect(lerAcao('area.-2355_-4663_5')).toEqual({
+      tipo: 'area',
+      lat: -23.55,
+      lng: -46.63,
+      raio: 5
+    })
+    for (const ruim of [
+      'area.1_2',
+      'area.9001_0_5',
+      'area.0_0_51',
+      'area.0_0_0'
+    ])
+      expect(lerAcao(ruim)).toBeNull()
+    // Conta nova: a ação primeiro, e as preferências voltam ao mesmo lugar.
+    expect(acaoPulaOnboarding(com)).toBe(true)
+    expect(destinoContaNova(acao, false, '/dashboard?raio=5')).toBe(
+      `${BEM_VINDO_PATH}?feito=area&callbackUrl=%2Fdashboard%3Fraio%3D5`
+    )
+  })
+
   test('formato antigo da página do bar vale com o contexto dela', () => {
     const legado = { barId: ID, eventId: JOGO }
     expect(lerAcao('salvar', legado)).toEqual({ tipo: 'fav', id: ID })

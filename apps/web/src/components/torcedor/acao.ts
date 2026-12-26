@@ -20,12 +20,23 @@ export type TipoAcao = 'vou' | 'fav' | 'lembrar'
 export type Acao =
   | { tipo: TipoAcao; id: string }
   | { tipo: 'app'; jules?: boolean }
+  | AcaoArea
+
+/**
+ * `area`: "Avisar quando tiver" do Explorar (WEB-578), sem id: o ponto e o
+ * raio vão no texto (`area.-2355_-4663_5`). O ponto vai em centésimos de grau
+ * (~1 km), como o servidor o guarda: a URL não diz onde a pessoa está.
+ */
+export type AcaoArea = { tipo: 'area'; lat: number; lng: number; raio: number }
 
 const TIPOS: readonly TipoAcao[] = ['vou', 'fav', 'lembrar']
+const AREA = /^area\.(-?\d{1,4})_(-?\d{1,5})_(\d{1,2})$/
 const UUID = /^[0-9a-f-]{36}$/i
 
 export function acaoTexto(acao: Acao): string {
   if (acao.tipo === 'app') return acao.jules ? 'app.jules' : 'app'
+  if (acao.tipo === 'area')
+    return `area.${Math.round(acao.lat * 100)}_${Math.round(acao.lng * 100)}_${acao.raio}`
   return `${acao.tipo}.${acao.id}`
 }
 
@@ -44,6 +55,17 @@ export function lerAcao(
     return { tipo: 'fav', id: legado.barId }
   if (texto === 'vou' && legado?.eventId)
     return { tipo: 'vou', id: legado.eventId }
+  const area = AREA.exec(texto)
+  if (area) {
+    const [lat, lng, raio] = area.slice(1).map(Number) as [
+      number,
+      number,
+      number
+    ]
+    if (Math.abs(lat) > 9000 || Math.abs(lng) > 18000) return null
+    if (raio < 1 || raio > 50) return null
+    return { tipo: 'area', lat: lat / 100, lng: lng / 100, raio }
+  }
   const [tipo, id] = texto.split('.')
   if (!TIPOS.includes(tipo as TipoAcao) || !id || !UUID.test(id)) return null
   return { tipo: tipo as TipoAcao, id }
@@ -108,10 +130,13 @@ export const AVISO_LINK =
  * com o nome do evento pelo esporte ("nesta corrida").
  */
 export function perguntaConfirmar(
-  tipo: Acao['tipo'],
+  acao: Acao,
   sport?: string | null
 ): [string, string] {
   const w = eventWords(sport)
+  const { tipo } = acao
+  if (tipo === 'area')
+    return [`Ligar o aviso de jogo até ${acao.raio} km?`, 'Ligar aviso']
   if (tipo === 'vou')
     return [`Marcar presença ${w.inThis} ${w.one}?`, 'Marcar presença']
   if (tipo === 'lembrar')
@@ -148,9 +173,9 @@ export function temAcao(href: string): boolean {
  */
 
 /** O card da conta nova: `vouc` é a presença sem código (bar fora do Elite). */
-export type Novo = 'vou' | 'vouc' | 'fav' | 'lembrar'
+export type Novo = 'vou' | 'vouc' | 'fav' | 'lembrar' | 'area'
 
-const NOVOS: readonly Novo[] = ['vou', 'vouc', 'fav', 'lembrar']
+const NOVOS: readonly Novo[] = ['vou', 'vouc', 'fav', 'lembrar', 'area']
 
 export function lerNovo(texto: unknown): Novo | null {
   return NOVOS.includes(texto as Novo) ? (texto as Novo) : null
@@ -168,17 +193,21 @@ export const BEM_VINDO_PATH = '/dashboard/bem-vindo'
 /**
  * Onde a conta nova cai depois da ação concluída, com o card na URL
  * (`?novo=`): o código (bar Elite) ou Meus jogos, Seus bares › Favoritos, e o
- * lembrete, que não tem tela, direto nas preferências curtas.
+ * lembrete, que não tem tela, direto nas preferências curtas. O aviso da área
+ * também, e elas voltam para `volta`, o Explorar no mesmo dia, lugar e raio.
  */
 export function destinoContaNova(
   acao: Exclude<Acao, { tipo: 'app' }>,
-  comCodigo = false
+  comCodigo = false,
+  volta = ''
 ): string {
   if (acao.tipo === 'vou')
     return comCodigo
       ? `/dashboard/codigo/${acao.id}?novo=vou`
       : '/dashboard/games?novo=vouc'
   if (acao.tipo === 'fav') return '/dashboard/seus-bares?aba=salvos&novo=fav'
+  if (acao.tipo === 'area')
+    return `${BEM_VINDO_PATH}?feito=area&callbackUrl=${encodeURIComponent(volta)}`
   return `${BEM_VINDO_PATH}?feito=lembrar`
 }
 
