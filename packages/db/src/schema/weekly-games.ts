@@ -27,8 +27,8 @@ export type WeeklyGameSource = {
 }
 
 /**
- * Jogos da semana com onde passa (WEB-433): um catálogo só, montado às
- * segundas pela rotina `weekly_games` (`packages/api/src/lib/weekly-games/`),
+ * Jogos da semana com onde passa (WEB-433): um catálogo só, montado aos
+ * domingos pela rotina `weekly_games` (`packages/api/src/lib/weekly-games/`),
  * e lido pelas sugestões de jogo de cada bar. Uma linha por jogo e semana
  * (`key`: dia de Brasília + começo do nome dos times sem acento), regravada
  * pela rotina sem trocar o id, para o "Não passo esse" do bar continuar valendo.

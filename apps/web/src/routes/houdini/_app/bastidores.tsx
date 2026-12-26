@@ -117,9 +117,9 @@ const JOBS: Record<
   },
   weekly_games: {
     title: 'Jogos da semana',
-    sub: 'Monta às segundas, canal às quintas',
+    sub: 'Monta aos domingos, canal às quintas',
     about:
-      'Monta o catálogo às segundas e procura o canal que faltou às quintas.',
+      'Monta aos domingos a semana que começa e procura o canal que faltou às quintas.',
     tally: (r) => (num(r.games) === undefined ? null : `${r.games} jogos`),
     stats: (r) => [
       { k: 'Jogos achados', v: String(num(r.games) ?? '—') },

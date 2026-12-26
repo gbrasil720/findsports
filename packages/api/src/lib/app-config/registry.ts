@@ -218,7 +218,7 @@ export const APP_CONFIG_DEFINITIONS = {
 
   /**
    * WEB-433: jogos da semana com onde passa. A rotina `weekly_games` busca,
-   * lê páginas e extrai com IA às segundas (e refaz o canal às quintas). Nasce
+   * lê páginas e extrai com IA aos domingos (e refaz o canal às quintas). Nasce
    * desligada, como toda chave nova: o cron só gasta depois de ligada. O
    * "Rodar agora" do Houdini roda mesmo desligada, sempre dentro do teto. O
    * teto é só desta rotina (buscas, páginas e modelo somados em `ai_run`),
@@ -233,7 +233,7 @@ export const APP_CONFIG_DEFINITIONS = {
     publico: false,
     descricao:
       'Jogos da semana com onde passa. enabled: true deixa o cron montar o ' +
-      'catálogo às segundas e procurar o canal que faltou às quintas. ' +
+      'catálogo aos domingos e procurar o canal que faltou às quintas. ' +
       'monthlyBudgetUsd: teto do mês desta rotina em US$ (buscas, leitura ' +
       'das páginas e IA somadas); passou, a rotina para no meio e retoma no ' +
       'mês seguinte.'

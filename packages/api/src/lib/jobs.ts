@@ -55,9 +55,9 @@ const JOBS: Record<JobName, (trigger: JobTrigger) => Promise<unknown>> = {
       ...results.map((r) => (r as PromiseFulfilledResult<object>).value)
     )
   },
-  // Jogos da semana com onde passa (WEB-433): monta às segundas, procura o
-  // canal que faltou às quintas, nos outros dias não faz nada. Importado
-  // aqui dentro pelo mesmo motivo do `bar_notices`.
+  // Jogos da semana com onde passa (WEB-433): monta aos domingos a
+  // semana que começa, procura o canal que faltou às quintas, nos outros dias
+  // não faz nada. Importado aqui dentro pelo mesmo motivo do `bar_notices`.
   weekly_games: async (trigger) =>
     (await import('./weekly-games/catalog')).runWeeklyGames(
       trigger === 'cron' ? 'cron' : 'houdini'
