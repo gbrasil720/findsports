@@ -60,9 +60,7 @@ export function JogosDoDia({
   const { fase } = avisoDaArea
   const ligado = fase === 'ligado' || fase === 'desligando'
   const ocupado = fase === 'ligando' || fase === 'desligando'
-  const aviso = ligado
-    ? `Aviso ligado. Mandamos um e-mail quando um bar até ${raio} km publicar jogo.`
-    : `Nenhum bar até ${raio} km publicou jogo ${dia === hoje ? 'hoje' : `para ${quando}`}.`
+  const aviso = `Nenhum bar até ${raio} km publicou jogo ${dia === hoje ? 'hoje' : `para ${quando}`}.`
   return (
     <div className="jp">
       {dados ? (
@@ -104,7 +102,16 @@ export function JogosDoDia({
       <div className="jp-n">
         <div role="status">
           {/* A chave refaz o texto quando ele muda, para a opacidade entrar. */}
-          <p key={aviso}>{aviso}</p>
+          <p key={ligado ? `ligado-${raio}` : aviso}>
+            {ligado ? (
+              <>
+                Aviso ligado. Mandamos um <span className="jp-nq">e-mail</span>{' '}
+                quando um bar até {raio} km publicar jogo.
+              </>
+            ) : (
+              aviso
+            )}
+          </p>
         </div>
         {proximoRaio ? (
           <button
