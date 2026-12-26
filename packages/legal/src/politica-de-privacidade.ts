@@ -555,6 +555,11 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
               'Frankfurt, Alemanha (nuvem europeia)'
             ],
             [
+              'Sentry (Functional Software, Inc.)',
+              'Registro de falhas do site e do app: o erro, a página ou tela e o modelo do aparelho, sem nome, e-mail, localização nem cookies',
+              'Frankfurt, Alemanha (nuvem europeia)'
+            ],
+            [
               'Cloudflare',
               'Hospedagem do site e do app, armazenamento de fotos, proteção de formulários contra robôs e contagem de acessos sem cookies',
               'Estados Unidos, com rede de distribuição global'
