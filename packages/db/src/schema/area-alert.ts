@@ -14,7 +14,7 @@ import { user } from './auth'
  * quando um bar até `radius_km` do ponto publicar um jogo. Um por pessoa:
  * ligar em outro lugar ou raio troca o anterior, e desligar apaga a linha. O
  * ponto é arredondado a duas casas (~1 km): basta para o aviso e não guarda
- * onde a pessoa está. Com `sent_at`, o aviso já saiu e está desligado.
+ * onde a pessoa está. `sent_at` reserva o envio; o e-mail saiu, a linha é apagada.
  */
 export const areaAlert = pgTable(
   'area_alert',
