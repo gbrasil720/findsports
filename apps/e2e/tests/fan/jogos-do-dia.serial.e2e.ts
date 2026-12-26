@@ -322,3 +322,28 @@ test('com bar passando jogo, ou com busca, nada muda', async ({ page }) => {
   )
   await expect(jp).toHaveCount(0)
 })
+
+test('jogo que passa da meia-noite segue na régua do dia seguinte', async ({
+  page
+}, testInfo) => {
+  const spot = uniqueSpot()
+  const bar = await pubAt(north(spot, 1))
+  await createEvent({
+    barId: bar.barId,
+    startsAt: as(-1.5),
+    // O servidor segue o relógio de verdade: tem de estar rolando nele também.
+    endsAt: new Date(Date.now() + HORA),
+    freeText: 'Santos × Vasco'
+  })
+  await page.context().setGeolocation(spot)
+  await page.clock.setFixedTime(as(0.5))
+  await page.goto('/dashboard')
+  const jogo = page.locator('.gm:visible', { hasText: 'Santos × Vasco' })
+  await expect(jogo).toContainText('AO VIVO')
+  await expect(jogo).toContainText('22:30')
+  await expect(
+    page.locator('article:visible', { hasText: bar.name })
+  ).toHaveCount(1)
+  await expect(page.locator('.jp:visible')).toHaveCount(0)
+  await print(page, testInfo, 'depois-da-meia-noite', 600)
+})
