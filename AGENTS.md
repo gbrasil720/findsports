@@ -854,6 +854,32 @@ navegador, leia `docs/e2e.md`** — fixtures, dublês (outbox de e-mail, stub da
 LocationIQ, R2, API e webhook do Stripe), por que o servidor roda sem cache e as
 variáveis `E2E_PORT`/`E2E_DATABASE_URL` para rodar em paralelo entre worktrees.
 
+### Erros (Sentry)
+
+Organização `onside`, projetos `onside-web` (Worker e navegador, tag `onde`) e
+`onside-app`. O DSN é público e só existe no build do job `deploy`
+(`VITE_SENTRY_DSN`, var do GitHub) e no perfil `production` do `eas.json`
+(`EXPO_PUBLIC_SENTRY_DSN`): dev, testes, E2E e simulador do CI não enviam nada.
+
+- **Servidor** (`apps/web/src/worker.ts`): exceção sem tratamento, 5xx do tRPC (tag
+  `trpc`), server function, rotina que falha ou roda com erros (`lib/jobs.ts`, tag `job`)
+  e **todo `console.error`**, agrupado pelo nome da linha (`evt`, `event` ou `msg`).
+  Falha nova que merece aviso: `console.error(JSON.stringify({ evt: 'nome', … }))`, sem
+  mais nada. Recusa esperada é `console.warn`. O monitor `rotinas-diarias` avisa quando o
+  cron da 01:00 não roda.
+- **Navegador** (`lib/sentry.ts`): o SDK desce depois do `load`, fora do JavaScript de
+  entrada. O código para o suporte da página 500 é a tag `ref` (busque `ref:264C10FE`).
+- **App** (`apps/mobile/lib/sentry.ts`): queda nativa, app travado e erro de JavaScript.
+  Só em build de loja.
+- **Privacidade:** tudo passa por `limparEventoSentry`
+  (`packages/api/src/lib/sentry-scrub.ts`): sem usuário, IP, cookie, query de URL, e-mail
+  nem os `params:` do erro do Drizzle. Sem replay e sem tracing. Por isso não depende do
+  aceite de cookies; mudou o que vai, mude a política (seção 9.2).
+- **Houdini:** seção "Erros" do Bastidores (`lib/sentry-issues.ts`), com o segredo
+  `SENTRY_API_TOKEN` do Worker (só `event:read`).
+- **Source maps:** `SENTRY_AUTH_TOKEN` nos environments `Production`, `Preview` e
+  `testflight`. O job `deploy` os envia e apaga de `dist` antes de publicar.
+
 ### Houdini (painel interno)
 
 O painel interno é o Houdini (projeto Houdini no Linear, WEB-383 em diante), em
