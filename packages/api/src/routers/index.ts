@@ -8,6 +8,7 @@ import { adminUsersRouter } from './admin-users'
 import { aiRouter } from './ai'
 import { appConfigRouter } from './app-config'
 import { appWaitlistRouter } from './app-waitlist'
+import { areaAlertsRouter } from './area-alerts'
 import { attendanceRouter } from './attendance'
 import { barReservationsRouter } from './bar-reservations'
 import { bastidoresRouter } from './bastidores'
@@ -50,6 +51,7 @@ export const appRouter = router({
   adminUsers: adminUsersRouter,
   appConfig: appConfigRouter,
   appWaitlist: appWaitlistRouter,
+  areaAlerts: areaAlertsRouter,
   bastidores: bastidoresRouter,
   onboarding: onboardingRouter,
   pub: pubRouter,

@@ -22,6 +22,7 @@ const JOB_NAMES: readonly JobName[] = [
   'analytics_retention',
   'ai_stale_runs',
   'bar_notices',
+  'area_alerts',
   'weekly_games',
   'media_cleanup'
 ]
@@ -114,6 +115,19 @@ const JOBS: Record<
     ],
     line: (r) =>
       `${num(r.weeklySummaries) ?? 0} resumos · ${num(r.emptySchedules) ?? 0} grade vazia`
+  },
+  area_alerts: {
+    title: 'Avisos de jogo por perto',
+    sub: 'O "Avisar quando tiver" que não saiu na hora',
+    about:
+      'O e-mail do "Avisar quando tiver" sai quando o bar publica o jogo. Aqui saem os que ficaram sem cota ou falharam.',
+    tally: (r) => (num(r.sent) === undefined ? null : `${r.sent} enviados`),
+    stats: (r) => [
+      { k: 'Enviados', v: String(num(r.sent) ?? '—') },
+      { k: 'Esperando cota', v: String(num(r.waiting) ?? '—') }
+    ],
+    line: (r) =>
+      `${num(r.sent) ?? 0} enviados · ${num(r.waiting) ?? 0} esperando cota`
   },
   weekly_games: {
     title: 'Jogos da semana',

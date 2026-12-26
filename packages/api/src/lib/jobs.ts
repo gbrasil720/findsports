@@ -14,6 +14,7 @@ export const JOB_NAMES = [
   'analytics_retention',
   'ai_stale_runs',
   'bar_notices',
+  'area_alerts',
   'weekly_games',
   'media_cleanup'
 ] as const
@@ -55,6 +56,10 @@ const JOBS: Record<JobName, (trigger: JobTrigger) => Promise<unknown>> = {
       ...results.map((r) => (r as PromiseFulfilledResult<object>).value)
     )
   },
+  // O "Avisar quando tiver" do Explorar que não saiu na hora (WEB-578):
+  // faltou cota de e-mail ou o provedor falhou. Importado aqui dentro pelo
+  // mesmo motivo do `bar_notices`.
+  area_alerts: async () => (await import('./area-alerts')).retryAreaAlerts(),
   // Jogos da semana com onde passa (WEB-433): monta aos domingos a
   // semana que começa, procura o canal que faltou às quintas, nos outros dias
   // não faz nada. Importado aqui dentro pelo mesmo motivo do `bar_notices`.
@@ -135,7 +140,12 @@ export async function runScheduledJobs() {
           try {
             await runJob('bar_notices', 'cron')
           } finally {
-            await runJob('media_cleanup', 'cron')
+            // Depois dos avisos dos bares, que dividem a cota do dia com eles.
+            try {
+              await runJob('area_alerts', 'cron')
+            } finally {
+              await runJob('media_cleanup', 'cron')
+            }
           }
         }
       }

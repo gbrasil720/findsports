@@ -49,6 +49,7 @@ const JOB_TITLES: Record<string, string> = {
   analytics_retention: 'Limpeza dos analytics',
   ai_stale_runs: 'Execuções presas da IA',
   bar_notices: 'Avisos da semana dos bares',
+  area_alerts: 'Avisos de jogo por perto',
   weekly_games: 'Jogos da semana',
   media_cleanup: 'Fotos sem confirmar'
 }
