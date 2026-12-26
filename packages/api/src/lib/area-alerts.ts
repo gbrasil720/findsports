@@ -153,7 +153,6 @@ export async function sendAreaAlerts({
           radiusKm: row.radius_km
         })
       })
-      sent++
     } catch (error) {
       await db.update(areaAlert).set({ sentAt: null }).where(mine)
       if (error instanceof EmailBudgetExceeded)
@@ -166,7 +165,11 @@ export async function sendAreaAlerts({
           message: error instanceof Error ? error.message : String(error)
         })
       )
+      continue
     }
+    sent++
+    // Já serviu: o ponto da pessoa não fica guardado (política, seção 4.4).
+    await db.delete(areaAlert).where(mine)
   }
   return { sent, failed, waiting: 0 }
 }

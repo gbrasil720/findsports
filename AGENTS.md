@@ -1092,7 +1092,7 @@ mandado ao `/admin`.
   peças das Configurações do painel). Link para bar é `/pub/<id>`.
 - **"Avisar quando tiver"** (WEB-578), na faixa do Explorar sem bar por perto com jogo:
   um e-mail, uma vez, quando um bar da área publicar jogo. Um aviso por pessoa em
-  `area_alert` (`areaAlerts.mine`, `turnOn`, `turnOff`): o ponto arredondado a duas casas
+  `area_alert` (`areaAlerts.mine`, `turnOn`, `turnOff`; apagado quando o e-mail sai): o ponto arredondado a duas casas
   (~1 km), o raio e `sent_at`; ligar em outro lugar ou raio troca o anterior, desligar
   apaga. A tela só o mostra ligado no mesmo lugar e raio (`mesmaArea`). Quem manda é
   `lib/area-alerts.ts`, em segundo plano ao publicar (`createEvent` sem rascunho e

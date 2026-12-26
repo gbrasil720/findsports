@@ -121,7 +121,7 @@ integrationTest(
     expect(sent[0]?.text).toContain('/bar/bar-de-integracao-teste-')
     expect(sent[0]?.text).toContain('Este aviso já foi desligado.')
     expect(await fan.areaAlerts.mine()).toBeNull()
-    expect((await alert())?.sentAt).toBeInstanceOf(Date)
+    expect(await alert()).toBeUndefined()
     expect(await sendAreaAlerts()).toMatchObject({ sent: 0 })
   }
 )
