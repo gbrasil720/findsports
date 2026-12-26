@@ -8,7 +8,8 @@ name: iOS TestFlight
 # (`next-version.ts`) e vira a tag `ios/v<versão>` quando a build fica VALID.
 #
 # Segredos só no environment `testflight` (política de branch `master`):
-# EXPO_TOKEN, ASC_KEY_ID, ASC_ISSUER_ID e ASC_KEY_P8 (conteúdo da .p8).
+# EXPO_TOKEN, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (conteúdo da .p8) e
+# SENTRY_AUTH_TOKEN (opcional, source maps).
 on:
   push:
     branches: [master]
@@ -80,6 +81,12 @@ jobs:
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app
       - name: Build (EAS local, credenciais do EAS)
         working-directory: apps/mobile
+        # Sem o token, o build sai sem enviar os mapas; com ele, Sentry fora do
+        # ar também não derruba o build.
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_DISABLE_AUTO_UPLOAD: ${{ secrets.SENTRY_AUTH_TOKEN == '' }}
+          SENTRY_ALLOW_FAILURE: 'true'
         run: bunx eas-cli@28.0.0 build -p ios --profile production --local --non-interactive --output "$RUNNER_TEMP/onside.ipa"
       - name: Checagem do .ipa (permissões, compliance, perfil, versão)
         id: check
@@ -116,6 +123,8 @@ jobs:
       - run: sudo xcode-select -s /Applications/Xcode_27.2.app
       - name: Build de simulador
         working-directory: apps/mobile
+        env:
+          SENTRY_DISABLE_AUTO_UPLOAD: 'true'
         run: |
           bunx eas-cli@28.0.0 build -p ios --profile simulator --local --non-interactive --output "$RUNNER_TEMP/sim.tar.gz"
           mkdir "$RUNNER_TEMP/sim" && tar -xzf "$RUNNER_TEMP/sim.tar.gz" -C "$RUNNER_TEMP/sim"
