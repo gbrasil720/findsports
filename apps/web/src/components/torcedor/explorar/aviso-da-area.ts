@@ -1,7 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTorcedor } from '@/components/torcedor/shell'
 import { mesmaArea } from '@/domain/explorar'
-import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 import type { AvisoDaArea } from './jogos-do-dia'
 
@@ -38,7 +37,7 @@ export function useAvisoDaArea({
       await queryClient.cancelQueries({ queryKey })
       queryClient.setQueryData(queryKey, aviso)
     },
-    onError: (error: unknown) => avisar(getUserFacingMessage(error, falha)),
+    onError: () => avisar(falha),
     meta: { errorToast: false }
   })
   const ligar = useMutation(
