@@ -16,6 +16,7 @@ import {
   runJob,
   runOutcome
 } from '../lib/jobs'
+import { readSentryIssues } from '../lib/sentry-issues'
 
 /**
  * TileJSON do basemap: pequeno e servido pelo Worker `onside-tiles`, então
@@ -128,6 +129,9 @@ export const bastidoresRouter = router({
       deploy: getDeployVersion()
     }
   }),
+
+  /** À parte do `status`: o Sentry lento não segura a tela. */
+  errors: adminProcedure.query(() => readSentryIssues()),
 
   run: adminProcedure
     .input(z.object({ job: z.enum(JOB_NAMES) }))
