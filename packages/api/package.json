@@ -25,6 +25,7 @@
     "@findsports_oficial/config": "workspace:*",
     "@findsports_oficial/db": "workspace:*",
     "@findsports_oficial/env": "workspace:*",
+    "@sentry/core": "11.29.0",
     "@trpc/server": "catalog:",
     "zod": "catalog:"
   },
