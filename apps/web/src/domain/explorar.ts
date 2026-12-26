@@ -354,3 +354,20 @@ export function proximoDia(day: string, hoje: string) {
     botao: `Ver jogos de ${amanha ? 'amanhã' : semana}`
   }
 }
+
+/**
+ * O aviso ligado é o desta tela? O raio tem de ser o mesmo, e o ponto, que o
+ * servidor guarda arredondado, pode variar um pouco: o GPS muda alguns metros
+ * a cada leitura e cairia no arredondamento vizinho.
+ */
+export function mesmaArea(
+  aviso: { latitude: number; longitude: number; radiusKm: number },
+  centro: { lat: number; lng: number },
+  raio: number
+): boolean {
+  return (
+    aviso.radiusKm === raio &&
+    Math.abs(aviso.latitude - centro.lat) < 0.015 &&
+    Math.abs(aviso.longitude - centro.lng) < 0.015
+  )
+}
