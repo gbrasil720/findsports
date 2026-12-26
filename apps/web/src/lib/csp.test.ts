@@ -43,6 +43,21 @@ describe('CSP do SSR', () => {
     )
   })
 
+  test('connect-src leva o Sentry só com DSN', () => {
+    expect(directive(contentSecurityPolicy('n'), 'connect-src')).not.toContain(
+      'sentry'
+    )
+    const com = contentSecurityPolicy(
+      'n',
+      undefined,
+      undefined,
+      'https://chave@o1.ingest.de.sentry.io/2'
+    )
+    expect(directive(com, 'connect-src')).toEndWith(
+      ' https://o1.ingest.de.sentry.io'
+    )
+  })
+
   test('connect-src leva o host do PostHog configurado', () => {
     expect(directive(contentSecurityPolicy('n'), 'connect-src')).toContain(
       'https://a.onside.sh'

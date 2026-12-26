@@ -3,6 +3,7 @@ import { useRouter } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
 import { PaginaErro, type TipoErro } from '@/components/erro/pagina-erro'
 import { useSignOut } from '@/hooks/use-sign-out'
+import { reportarErro } from '@/lib/sentry'
 
 /** Qual das páginas de erro (WEB-554) mostrar para a falha de uma rota. */
 export function tipoDoErro(error: unknown, online = true): TipoErro {
@@ -23,7 +24,7 @@ function novaReferencia() {
  * Tela de erro padrão das rotas. Sem ela, falha num `beforeLoad` ou loader
  * caía na tela do TanStack Router: em inglês e com a mensagem crua do erro.
  * Aqui o erro não chega à tela, nem mensagem, nem stack: o 500 mostra só um
- * código de referência, que vai ao log junto com o erro.
+ * código de referência, que vai ao Sentry junto com o erro (busca `ref:CÓDIGO`).
  */
 export function RouteErrorPage({ error }: { error?: unknown }) {
   const router = useRouter()
@@ -39,6 +40,7 @@ export function RouteErrorPage({ error }: { error?: unknown }) {
     const ref = novaReferencia()
     setReferencia(ref)
     console.error(JSON.stringify({ msg: 'route_error', ref }), error)
+    reportarErro(error, { ref })
   }, [error])
 
   return (

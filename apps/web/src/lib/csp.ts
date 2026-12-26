@@ -38,7 +38,9 @@ export function contentSecurityPolicy(
   // Tiles do mapa: `tiles.onside.sh` em produção, o stub no E2E.
   tilesUrl?: string,
   // PostHog: `VITE_POSTHOG_HOST`, o proxy próprio por padrão.
-  posthogHost?: string
+  posthogHost?: string,
+  // Sentry: a origem do DSN. Sem ele, nada a liberar.
+  sentryDsn?: string
 ): string {
   const connect = [
     "'self'",
@@ -51,7 +53,8 @@ export function contentSecurityPolicy(
     // Endereço pelo CEP (`lib/cep.ts`).
     'https://viacep.com.br',
     'https://challenges.cloudflare.com',
-    'https://cloudflareinsights.com'
+    'https://cloudflareinsights.com',
+    ...(origin(sentryDsn) ? [origin(sentryDsn)] : [])
   ]
   return [
     "default-src 'self'",

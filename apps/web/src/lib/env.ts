@@ -69,6 +69,13 @@ export const env = createEnv({
     VITE_POSTHOG_HOST: z._default(z.url(), 'https://a.onside.sh'),
 
     /**
+     * Sentry: o DSN é público (só deixa enviar) e a versão é o commit. Só o
+     * job `deploy` os define; ausentes, nada é enviado (`lib/sentry.ts`).
+     */
+    VITE_SENTRY_DSN: z.optional(z.url()),
+    VITE_SENTRY_RELEASE: z.optional(z.string()),
+
+    /**
      * Site key do Cloudflare Turnstile (pública). Ausente = sem widget, que é
      * o estado de dev e do E2E; o servidor só exige o token quando tem
      * `TURNSTILE_SECRET_KEY`.
@@ -88,6 +95,8 @@ export const env = createEnv({
     VITE_MAP_TILES_URL: import.meta.env.VITE_MAP_TILES_URL,
     VITE_POSTHOG_KEY: import.meta.env.VITE_POSTHOG_KEY,
     VITE_POSTHOG_HOST: import.meta.env.VITE_POSTHOG_HOST,
+    VITE_SENTRY_DSN: import.meta.env.VITE_SENTRY_DSN,
+    VITE_SENTRY_RELEASE: import.meta.env.VITE_SENTRY_RELEASE,
     VITE_TURNSTILE_SITE_KEY: import.meta.env.VITE_TURNSTILE_SITE_KEY,
     VITE_E2E_CONSENT_BANNER: import.meta.env.VITE_E2E_CONSENT_BANNER,
     VITE_E2E_NO_DEVTOOLS: import.meta.env.VITE_E2E_NO_DEVTOOLS
