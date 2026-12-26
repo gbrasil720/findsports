@@ -107,6 +107,22 @@ describe('explorar', () => {
     expect(r.agora).not.toBeNull()
   })
 
+  test('régua: o jogo de ontem que segue rolando começa antes da meia-noite', () => {
+    const r = regua(
+      [jogo('a', '2026-11-08T01:30:00Z')], // 22:30 de 7/11
+      '2026-11-08',
+      Date.parse('2026-11-08T03:30:00Z') // 00:30 de 8/11
+    )
+    expect(r.horas.slice(0, 3).map((h) => h.hora)).toEqual([22, 23, 0])
+    const [faixa] = r.faixas
+    expect(r.agora).toBeGreaterThan(faixa?.left ?? 0)
+    expect(r.agora).toBeLessThan((faixa?.left ?? 0) + (faixa?.width ?? 0))
+    // Num dia que ainda não chegou, sem a linha do "agora".
+    expect(
+      regua([], '2026-11-09', Date.parse('2026-11-08T03:30:00Z')).agora
+    ).toBeNull()
+  })
+
   test('filtro, busca e ordem dos bares de um jogo', () => {
     const j = jogo('Fla × Pal', '2026-11-08T00:30:00Z', [
       bar({ barId: 'perto', distanceKm: 0.4, amenities: [1] }),
