@@ -78,6 +78,8 @@ export const SERVER_ENV: Record<string, string> = {
   UPSTASH_REDIS_REST_TOKEN: '',
   VITE_MAP_TILES_URL: `${STUB_URL}/tiles.json`,
   VITE_POSTHOG_KEY: '',
+  VITE_SENTRY_DSN: '',
+  SENTRY_API_TOKEN: '',
   // Sem análise em `vite dev` o aviso de cookies não existiria. Isto liga só
   // o aviso; `fixtures/test.ts` já o deixa respondido em todo teste.
   VITE_E2E_CONSENT_BANNER: '1',
