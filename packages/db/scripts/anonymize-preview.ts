@@ -36,6 +36,8 @@ const passos: [string, string][] = [
   ['account', `delete from account where user_id in (${ALVO})`],
   ['two_factor', `delete from two_factor where user_id in (${ALVO})`],
   ['push_token', `delete from push_token where user_id in (${ALVO})`],
+  // Onde a pessoa procura bar.
+  ['area_alert', `delete from area_alert where user_id in (${ALVO})`],
   // Tokens de verificação e reset, com o e-mail no identificador.
   ['verification', 'delete from verification'],
   [
