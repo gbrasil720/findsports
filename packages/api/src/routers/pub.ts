@@ -9,6 +9,7 @@ import {
   upsertCustomer
 } from '@findsports_oficial/auth/abacatepay'
 import { liveStripeSubscriptionId } from '@findsports_oficial/auth/account-deletion-policy'
+import { runInBackground } from '@findsports_oficial/auth/background'
 import {
   checkMediaUpload,
   confirmMediaUpload,
@@ -72,6 +73,7 @@ import {
   MAX_SCREEN_COUNT,
   writableAmenityIds
 } from '../lib/amenities'
+import { notifyAreaAlerts } from '../lib/area-alerts'
 import { readInterestSignal } from '../lib/attendance'
 import { descriptionSubmission } from '../lib/bar-description'
 import {
@@ -1362,6 +1364,7 @@ export const pubRouter = router({
         return newEvent.id
       })
 
+      if (!input.draft) runInBackground(notifyAreaAlerts(eventId))
       // O id deixa "Editar o jogo" e "Desfazer" no card publicado (WEB-433).
       return { success: true, eventId }
     }),
@@ -1490,6 +1493,7 @@ export const pubRouter = router({
         }
       })
 
+      if (publishing) runInBackground(notifyAreaAlerts(input.eventId))
       return { success: true }
     }),
 

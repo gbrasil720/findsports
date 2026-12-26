@@ -44,6 +44,7 @@ const JOB_LABELS: Record<string, string> = {
   analytics_retention: 'a limpeza dos analytics',
   ai_stale_runs: 'o encerramento das execuções presas da IA',
   bar_notices: 'os avisos da semana dos bares',
+  area_alerts: 'os avisos de jogo por perto',
   weekly_games: 'os jogos da semana',
   media_cleanup: 'a limpeza das fotos sem confirmar'
 }

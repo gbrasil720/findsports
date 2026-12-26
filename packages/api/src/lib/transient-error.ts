@@ -150,6 +150,8 @@ export const IDEMPOTENT_MUTATIONS = [
   'pubs.updateMyPreferences',
   'pubs.updateMyTeams',
   'pubs.updateMyCity',
+  'areaAlerts.turnOn',
+  'areaAlerts.turnOff',
   'recommendations.recordImpressions',
   'recommendations.recordOpen',
   'recommendations.dismiss',

@@ -6,6 +6,7 @@ import {
 import { sendEmail } from '@findsports_oficial/auth/verification-email'
 import { db, eq, sql } from '@findsports_oficial/db'
 import { appWaitlist } from '@findsports_oficial/db/schema/app-waitlist'
+import { areaAlert } from '@findsports_oficial/db/schema/area-alert'
 import { attendanceReport } from '@findsports_oficial/db/schema/attendance'
 import { user } from '@findsports_oficial/db/schema/auth'
 import {
@@ -103,6 +104,7 @@ export async function fanData(me: string) {
     reports,
     ratings,
     waitlist,
+    alerts,
     friends,
     achievements
   ] = await Promise.all([
@@ -183,6 +185,17 @@ export async function fanData(me: string) {
       })
       .from(appWaitlist)
       .where(eq(appWaitlist.userId, me)),
+    // "Avisar quando tiver" do Explorar.
+    db
+      .select({
+        latitude: areaAlert.latitude,
+        longitude: areaAlert.longitude,
+        radiusKm: areaAlert.radiusKm,
+        createdAt: areaAlert.createdAt,
+        sentAt: areaAlert.sentAt
+      })
+      .from(areaAlert)
+      .where(eq(areaAlert.userId, me)),
     db
       .select({
         name: user.name,
@@ -236,6 +249,11 @@ export async function fanData(me: string) {
       createdAt: iso(w.createdAt),
       notifiedAt: iso(w.notifiedAt),
       unsubscribedAt: iso(w.unsubscribedAt)
+    })),
+    areaAlerts: alerts.map((a) => ({
+      ...a,
+      createdAt: iso(a.createdAt),
+      sentAt: iso(a.sentAt)
     })),
     friends: friends.map((f) => ({
       name: f.name,
