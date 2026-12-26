@@ -416,7 +416,23 @@ jobs:
           VITE_POSTHOG_KEY: ${{ vars.VITE_POSTHOG_KEY }}
           VITE_POSTHOG_HOST: ${{ vars.VITE_POSTHOG_HOST }}
           VITE_TURNSTILE_SITE_KEY: ${{ vars.VITE_TURNSTILE_SITE_KEY }}
+          VITE_SENTRY_DSN: ${{ vars.VITE_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
         run: bun run build:cf
+      # Marca cada arquivo com o id do mapa dele e envia os mapas ao Sentry,
+      # antes do deploy porque muda o JavaScript. Falha aqui não segura o
+      # deploy: só a pilha dos erros sai minificada.
+      - name: Source maps no Sentry
+        if: vars.VITE_SENTRY_DSN != ''
+        continue-on-error: true
+        working-directory: apps/web
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+        run: bunx @sentry/cli@4.9.0 sourcemaps upload onside/onside-web dist --release "$GITHUB_SHA" --no-wait
+      # À parte e sem `continue-on-error`: mapa em `dist/client` iria ao ar.
+      - name: Tira os source maps do deploy
+        working-directory: apps/web
+        run: find dist -name '*.map' -delete
       - name: Deploy
         working-directory: apps/web
         # WEB-389: a tag (commit curto) é o que o Bastidores do Houdini mostra.
