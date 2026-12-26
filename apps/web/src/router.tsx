@@ -119,13 +119,15 @@ export const getRouter = () => {
       // Stripe; no mesmo
       // lote, seguravam a assinatura de `/admin/billing` e de `/plan` em
       // "Carregando…" até o Stripe responder (WEB-348) — o saldo, num refetch
-      // junto com a assinatura. Cada uma sai em requisição própria.
+      // junto com a assinatura. Os erros do Bastidores vão ao Sentry e
+      // segurariam a situação das rotinas. Cada uma sai em requisição própria.
       splitLink({
         condition: (op) =>
           op.path === 'pub.getFounderCouponAvailable' ||
           op.path === 'pub.getAnnualPlansAvailable' ||
           op.path === 'pub.getMyBillingBalance' ||
-          op.path === 'pub.getMyInvoices',
+          op.path === 'pub.getMyInvoices' ||
+          op.path === 'bastidores.errors',
         true: httpLink(linkOptions),
         false: httpBatchLink(linkOptions)
       })
