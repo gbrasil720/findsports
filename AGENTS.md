@@ -194,6 +194,8 @@ sem imports, lido pelo servidor, pelo web e pelo app. Em SQL, os mesmos nomes es
 `event-window-sql.ts` (só servidor: `eventEndSql`, `eventEndedSql`, `eventNotEndedSql`,
 `brasiliaDaySql`, `brasiliaTodaySql`, `brasiliaDayStartSql`, `onBrasiliaDaysSql`,
 `utcNowSql`), e `event-window-sql.integration.test.ts` confere os dois lados no Postgres.
+"Jogos de hoje" é `eventOnDaySql`: os que começam no dia e, em hoje, o de ontem que
+ainda não acabou (o das 22:30, à 00:30); régua, lista do dia e contagens usam o mesmo.
 "Hoje" é sempre o dia de Brasília; o fim derivado é exclusivo (no instante do fim o jogo
 já acabou). `starts_at`, `ends_at` e `current_period_end` são `timestamp` sem fuso em
 UTC: não compare com `now()` cru nem passe `Date` cru no `sql` (o driver o escreve no
