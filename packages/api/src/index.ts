@@ -2,7 +2,9 @@ import {
   isReadOnlyImpersonation,
   READ_ONLY_IMPERSONATION_MESSAGE
 } from '@findsports_oficial/auth/impersonation-mode'
+import { captureException } from '@sentry/core'
 import { initTRPC, TRPCError } from '@trpc/server'
+import { getHTTPStatusCodeFromError } from '@trpc/server/http'
 
 import type { Context } from './context'
 import { actsAsFan } from './lib/acts-as-fan'
@@ -43,6 +45,13 @@ const comRegistro = t.procedure.use(async ({ path, type, next }) => {
     if (nivel === 'error') console.error(linha)
     else if (nivel === 'warn') console.warn(linha)
     else console.log(linha)
+  }
+
+  // Só o defeito (5xx) vai ao Sentry; recusa da regra fica no log. Sem SDK
+  // iniciado (dev, testes) não faz nada.
+  if (!resultado.ok && getHTTPStatusCodeFromError(resultado.error) >= 500) {
+    const { cause, code } = resultado.error
+    captureException(cause ?? resultado.error, { tags: { trpc: path, code } })
   }
 
   return resultado
