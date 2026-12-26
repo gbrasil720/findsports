@@ -1,5 +1,6 @@
 import { and, db, eq, sql } from '@findsports_oficial/db'
 import { jobRun } from '@findsports_oficial/db/schema/houdini'
+import { captureException, captureMessage } from '@sentry/core'
 
 import { closeStaleRuns } from './ai/stale-runs'
 import { reconcileBarPlans } from './bar-plan-sync'
@@ -90,6 +91,9 @@ export async function recordJobRun<T>(
   try {
     result = await fn()
   } catch (error) {
+    // Aqui, e não no `scheduled()`: lá só chega o erro da última rotina que
+    // falhou, e a fila engole o dela.
+    captureException(error, { tags: { job, trigger } })
     const message = error instanceof Error ? error.message : String(error)
     await db
       .insert(jobRun)
@@ -111,6 +115,12 @@ export async function recordJobRun<T>(
   await db
     .insert(jobRun)
     .values({ job, trigger, startedAt, ok: true, result: result ?? null })
+  if (ranWithErrors({ ok: true, startedAt, result }))
+    captureMessage(`Rotina ${job} rodou com erros`, {
+      level: 'warning',
+      tags: { job, trigger },
+      extra: { result }
+    })
   return result
 }
 

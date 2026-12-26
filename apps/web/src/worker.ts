@@ -3,6 +3,7 @@
  * `server.ts`, porque o TanStack Start usaria `src/server.ts` também no
  * `vite dev` em Node, onde `cloudflare:workers` não existe.
  */
+/// <reference types="vite/types/importMeta.d.ts" />
 import { waitUntil } from 'cloudflare:workers'
 import {
   type AiBinding,
@@ -15,15 +16,62 @@ import {
 } from '@findsports_oficial/api/lib/job-queue'
 import { runJob, runScheduledJobs } from '@findsports_oficial/api/lib/jobs'
 import { PUSH_CRON, pushDueReminders } from '@findsports_oficial/api/lib/push'
+import { limparEventoSentry } from '@findsports_oficial/api/lib/sentry-scrub'
 import { setBackgroundTaskHandler } from '@findsports_oficial/auth/background'
 import { runWithDb } from '@findsports_oficial/db'
+import * as Sentry from '@sentry/cloudflare'
 import handler from '@tanstack/react-start/server-entry'
 
 import { withSecurityHeaders } from './lib/security-headers'
 
 setBackgroundTaskHandler(waitUntil)
 
-export default {
+/**
+ * Sentry: exceção sem tratamento, os defeitos do tRPC (`packages/api/src/index.ts`),
+ * as rotinas (`lib/jobs.ts`) e todo `console.error`, agrupado pelo nome da
+ * linha. `VITE_SENTRY_DSN` só existe no build do job `deploy`: em dev, no CI e
+ * no E2E o SDK não envia nada. Sem tracing: a duração já está no log do Worker.
+ */
+function sentryOptions(env: Env): Sentry.CloudflareOptions {
+  return {
+    dsn: import.meta.env.VITE_SENTRY_DSN,
+    enabled: Boolean(import.meta.env.VITE_SENTRY_DSN),
+    release: import.meta.env.VITE_SENTRY_RELEASE,
+    environment:
+      env.PUBLIC_APP_URL === 'https://www.onside.sh' ? 'production' : 'preview',
+    initialScope: { tags: { onde: 'worker' } },
+    // Endereço, corpo e cabeçalho de pedido levam dado de pessoa.
+    dataCollection: {
+      userInfo: false,
+      cookies: false,
+      httpHeaders: false,
+      httpBodies: [],
+      urlQueryParams: false,
+      databaseQueryData: false,
+      queues: false,
+      genAI: { inputs: false, outputs: false }
+    },
+    maxBreadcrumbs: 0,
+    beforeSend: limparEventoSentry,
+    integrations: [
+      Sentry.captureConsoleIntegration({ levels: ['error'] }),
+      // Avisa quando o cron diário não roda. O de 15 min fica de fora: o
+      // plano grátis tem um monitor só.
+      Sentry.cronTriggersIntegration({
+        monitorSlug: (cron) =>
+          cron === PUSH_CRON
+            ? undefined
+            : {
+                monitorSlug: 'rotinas-diarias',
+                checkinMargin: 30,
+                maxRuntime: 15
+              }
+      })
+    ]
+  }
+}
+
+export default Sentry.withSentry(sentryOptions, {
   async fetch(request, env) {
     setDeployVersion(env.CF_VERSION_METADATA)
     // WEB-433: o "Rodar agora" das rotinas longas vai para a fila.
@@ -81,4 +129,4 @@ export default {
       message.ack()
     }
   }
-} satisfies ExportedHandler<Env, JobMessage>
+} satisfies ExportedHandler<Env, JobMessage>)
