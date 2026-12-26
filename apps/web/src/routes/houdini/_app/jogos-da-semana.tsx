@@ -501,8 +501,9 @@ function JogosDaSemanaPage() {
         title="Jogos da semana"
         summary={
           <span className="hd-ws-lead">
-            Os jogos que os bares passam, com onde passa no Brasil. Monta às
-            segundas e procura o canal que faltou às quintas.
+            Os jogos que os bares passam, com onde passa no Brasil. Monta aos
+            domingos a semana que começa e procura o canal que faltou às
+            quintas.
           </span>
         }
         actions={<span className="hd-ws-run-top">{runButton(false)}</span>}

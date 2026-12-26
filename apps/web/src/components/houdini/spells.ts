@@ -104,7 +104,7 @@ const SPELLS: Record<AppConfigKey, SpellInfo> = {
     name: 'Rotina e teto',
     group: 'Jogos da semana',
     about:
-      'O cron monta o catálogo às segundas e procura o canal que faltou às quintas. Passou do teto, a rotina para e retoma no mês seguinte.',
+      'O cron monta aos domingos a semana que começa e procura o canal que faltou às quintas. Passou do teto, a rotina para e retoma no mês seguinte.',
     phrase: (v) =>
       `Cron ${rec(v).enabled ? 'ligado' : 'desligado'} · teto de ${reais(rec(v).monthlyBudgetUsd)} no mês`,
     fields: {

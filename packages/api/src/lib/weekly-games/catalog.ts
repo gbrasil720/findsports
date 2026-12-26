@@ -45,8 +45,9 @@ import {
 } from './sources'
 
 /*
- * A rotina `weekly_games` (WEB-433). Segunda: monta o catálogo da semana
- * (segunda a domingo de Brasília) para os campeonatos que os bares passam.
+ * A rotina `weekly_games` (WEB-433). Domingo: monta o catálogo da semana que
+ * começa na segunda (segunda a domingo de Brasília) para os campeonatos que os
+ * bares passam.
  * Quinta: procura de novo o canal dos jogos que ficaram sem. Tudo numa linha
  * de `ai_run` (feature `weekly_games`), com buscas e páginas somadas ao custo
  * do modelo, e parando antes de passar do teto do mês
@@ -54,7 +55,7 @@ import {
  */
 
 /**
- * Campeonatos por segunda: ~US$ 0,22 com 15 em produção (21/12/2026). São 17
+ * Campeonatos por montagem: ~US$ 0,22 com 15 em produção (21/12/2026). São 17
  * para NFL e Paulistão entrarem sem tirar um que os bares passam.
  */
 const MAX_CHAMPIONSHIPS = 17
@@ -270,11 +271,24 @@ export type WeeklyGamesResult =
 
 /**
  * O que a rotina faz hoje. Cron (com a chave ligada): semana ainda sem
- * catálogo monta, qualquer dia (a segunda que falhou tenta de novo na terça);
+ * catálogo monta, qualquer dia (o domingo que falhou tenta de novo na segunda);
  * com catálogo, quinta procura canal e os outros dias nada. Houdini ("Rodar
  * agora"): monta se a semana não tem catálogo, senão procura canal, ligada ou
  * não.
  */
+/**
+ * A semana em que a rotina trabalha. No domingo o cron já cuida da seguinte:
+ * montada só na segunda, a lista acabaria no próprio domingo e o Explorar não
+ * saberia dizer qual é o próximo dia com jogo (WEB-578). `today` e `weekday`
+ * são sempre os de hoje.
+ */
+export function weeklyGamesWeek(trigger: 'cron' | 'houdini', now: Date) {
+  const week = brasiliaWeekOf(now)
+  if (trigger !== 'cron' || week.weekday !== 0) return week
+  const next = brasiliaWeekOf(new Date(now.getTime() + 86_400_000))
+  return { ...next, weekday: week.weekday, today: week.today }
+}
+
 /** A passada de hoje, ou `null` para não fazer nada (`runWeeklyGames`). */
 export function weeklyGamesMode(
   trigger: 'cron' | 'houdini',
@@ -291,7 +305,7 @@ export async function runWeeklyGames(
   now = new Date()
 ): Promise<WeeklyGamesResult> {
   const config = await getAppConfig('weekly_games.config')
-  const week = brasiliaWeekOf(now)
+  const week = weeklyGamesWeek(trigger, now)
   if (trigger === 'cron' && !config.enabled) return { skipped: 'desligada' }
   const [row] = await db
     .select({ id: weeklyGame.id })

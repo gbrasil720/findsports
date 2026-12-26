@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
-import { weeklyGamesMode } from './catalog'
+import { weeklyGamesMode, weeklyGamesWeek } from './catalog'
 import { cfPost, extractionInput } from './sources'
 
 const cf = { accountId: 'acc', token: 't', gatewayId: 'g' }
@@ -28,6 +28,18 @@ describe('jogos da semana', () => {
     expect(weeklyGamesMode('cron', 4, true)).toBe('channels')
     expect(weeklyGamesMode('cron', 2, true)).toBeNull()
     expect(weeklyGamesMode('houdini', 2, true)).toBe('channels')
+  })
+
+  test('semana: domingo o cron monta a seguinte; o Houdini fica na atual', () => {
+    const domingo = new Date('2026-12-27T04:00:00Z')
+    expect(weeklyGamesWeek('cron', domingo)).toMatchObject({
+      monday: '2026-12-28',
+      weekday: 0,
+      today: '2026-12-27'
+    })
+    expect(weeklyGamesWeek('houdini', domingo).monday).toBe('2026-12-21')
+    const segunda = new Date('2026-12-28T04:00:00Z')
+    expect(weeklyGamesWeek('cron', segunda).monday).toBe('2026-12-28')
   })
 
   test('Cloudflare: 5xx tenta de novo, 4xx não', async () => {

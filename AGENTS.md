@@ -949,9 +949,11 @@ navegável). Duas partes:
 ### Jogos da semana com onde passa (WEB-433)
 
 Catálogo único da semana (segunda a domingo de Brasília) em `weekly_game`, montado pela
-rotina `weekly_games` do cron diário (`packages/api/src/lib/weekly-games/`): **segunda**
-monta, **quinta** procura de novo o canal só dos jogos que ficaram sem; nos outros dias
-não faz nada. Método e números do protótipo em `docs/web-433-prototipo.md`:
+rotina `weekly_games` do cron diário (`packages/api/src/lib/weekly-games/`): **domingo**
+monta a semana que começa na segunda (`weeklyGamesWeek`; montada só na segunda, o Explorar
+chegava ao domingo sem próximo dia com jogo), **quinta** procura de novo o canal só dos
+jogos que ficaram sem; nos outros dias não faz nada, a não ser montar a semana que ainda
+não tem catálogo. Método e números do protótipo em `docs/web-433-prototipo.md`:
 - Escopo: campeonatos que algum bar no ar publicou nas últimas 8 semanas, mais Série A,
   Copa do Brasil e Libertadores (até 15).
 - Calendário do **football-data.org** (plano grátis, `FOOTBALL_DATA_API_KEY`, cabeçalho
