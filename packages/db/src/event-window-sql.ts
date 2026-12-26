@@ -1,6 +1,7 @@
 import { type AnyColumn, type SQL, sql } from 'drizzle-orm'
 import {
   BRASILIA_TIME_ZONE,
+  brasiliaDay,
   DEFAULT_EVENT_DURATION_INTERVAL
 } from './event-window'
 import { event } from './schema/platform'
@@ -89,4 +90,19 @@ export function onBrasiliaDaysSql(
   days = 1
 ): SQL<boolean> {
   return sql<boolean>`(${ts} >= ${brasiliaDayStartSql(from)} AND ${ts} < ${brasiliaDayStartSql(from, days)})`
+}
+
+/**
+ * O jogo entra na lista do dia `day` ("2026-10-24"): começa nele ou, se `day`
+ * é hoje, começou ontem e ainda não acabou (o das 22:30, à 00:30).
+ */
+export function eventOnDaySql(
+  e: EventClock,
+  day: string,
+  now = new Date()
+): SQL<boolean> {
+  const { startsAt } = columns(e)
+  const onDay = onBrasiliaDaysSql(startsAt, day)
+  if (day !== brasiliaDay(now)) return onDay
+  return sql<boolean>`(${onDay} OR (${onBrasiliaDaysSql(startsAt, brasiliaDay(now, -1))} AND ${eventNotEndedSql(e, now)}))`
 }

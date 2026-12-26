@@ -2,7 +2,7 @@ import { db, sql } from '@findsports_oficial/db'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import {
   brasiliaDaySql,
-  eventNotEndedSql,
+  eventOnDaySql,
   onBrasiliaDaysSql
 } from '@findsports_oficial/db/event-window-sql'
 import { type TeamBadge, teamBadge } from '@findsports_oficial/db/team-colors'
@@ -59,12 +59,7 @@ export async function loadGamesOfDay(
   now = new Date()
 ): Promise<GamesOfDay> {
   const startsAt = sql`w.starts_at`
-  const onDay = onBrasiliaDaysSql(startsAt, day)
   const clock = { startsAt, endsAt: sql`NULL::timestamp` }
-  const shown =
-    day === brasiliaDay(now)
-      ? sql`(${onDay} OR (${onBrasiliaDaysSql(startsAt, brasiliaDay(now, -1))} AND ${eventNotEndedSql(clock, now)}))`
-      : onDay
   const [games, next] = await Promise.all([
     // O mesmo jogo pode ter vindo em duas semanas: vale a leitura mais nova.
     db.execute<Row>(sql`
@@ -75,7 +70,7 @@ export async function loadGamesOfDay(
         FROM weekly_game w
         LEFT JOIN team home ON home.id = w.home_team_id
         LEFT JOIN team away ON away.id = w.away_team_id
-        WHERE ${shown}
+        WHERE ${eventOnDaySql(clock, day, now)}
         ORDER BY w.key, w.updated_at DESC, w.id
       ) g
       ORDER BY g.starts_at, g.title, g.key
