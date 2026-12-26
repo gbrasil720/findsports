@@ -1,5 +1,5 @@
 import { db, sql } from '@findsports_oficial/db'
-import { brasiliaDayStart } from '@findsports_oficial/db/event-window'
+import { eventOnDaySql } from '@findsports_oficial/db/event-window-sql'
 
 import { declaredAmenityIds } from './amenities'
 import { getCurrentPlan, type SubscriptionForPlan } from './current-plan'
@@ -50,8 +50,7 @@ const cache = createTtlCache<Row[]>({
   maxEntries: 200
 })
 
-function readRows(input: WithoutGameInput) {
-  const start = brasiliaDayStart(input.day).toISOString()
+function readRows(input: WithoutGameInput, now: Date) {
   const origin = sql`ST_SetSRID(ST_MakePoint(${input.lng}, ${input.lat}), 4326)::geography`
   return db
     .execute<Row>(sql`
@@ -67,8 +66,7 @@ function readRows(input: WithoutGameInput) {
           SELECT 1 FROM event e
           WHERE e.bar_id = b.id
             AND e.published_at IS NOT NULL
-            AND e.starts_at >= ${start}::timestamp
-            AND e.starts_at < ${start}::timestamp + interval '1 day'
+            AND ${eventOnDaySql('e', input.day, now)}
         )
       ORDER BY distance_km, b.id
       LIMIT ${LIMIT}
@@ -81,7 +79,7 @@ export async function readBarsWithoutGame(
   now = new Date()
 ) {
   const key = `${input.day}:${input.radiusKm}:${input.lat.toFixed(3)}:${input.lng.toFixed(3)}`
-  const rows = await cache.get(key, () => readRows(input))
+  const rows = await cache.get(key, () => readRows(input, now))
   // Aberto ou fechado é do minuto: fica fora do cache.
   return rows.map((row) => ({
     barId: row.id,

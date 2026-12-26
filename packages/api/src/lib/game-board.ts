@@ -1,8 +1,6 @@
 import { db, sql } from '@findsports_oficial/db'
-import {
-  BRASILIA_TIME_ZONE,
-  brasiliaDayStart
-} from '@findsports_oficial/db/event-window'
+import { BRASILIA_TIME_ZONE } from '@findsports_oficial/db/event-window'
+import { eventOnDaySql } from '@findsports_oficial/db/event-window-sql'
 
 import { declaredAmenityIds } from './amenities'
 import { getAppConfig } from './app-config'
@@ -32,7 +30,8 @@ import { utcIso } from './utc-timestamp'
  * entra aqui, e o que sai é o que a página pública do bar já mostra.
  *
  * O mesmo jogo em vários bares é um jogo só: mesmo título e mesmo início,
- * como em `pubs.todayGames`.
+ * como em `pubs.todayGames`. Em "hoje" entra ainda o que começou ontem e segue
+ * rolando (`eventOnDaySql`).
  */
 
 /** Teto de linhas (jogo × bar) num dia; a régua é de um raio de bairro. */
@@ -86,11 +85,8 @@ const cache = createTtlCache<BoardRow[]>({
   maxEntries: 200
 })
 
-function readRows(input: BoardInput) {
-  const start = brasiliaDayStart(input.day).toISOString()
+function readRows(input: BoardInput, now: Date) {
   const origin = sql`ST_SetSRID(ST_MakePoint(${input.lng}, ${input.lat}), 4326)::geography`
-  // `starts_at` é `timestamp` sem fuso, em UTC: o ISO com `Z` vira a mesma
-  // hora sem fuso no `::timestamp`.
   return db
     .execute<BoardRow>(sql`
       WITH ${currentClassicRulesCte}
@@ -123,8 +119,7 @@ function readRows(input: BoardInput) {
       ${classicRuleLateral(sql`e`)}
       WHERE b.is_active
         AND e.published_at IS NOT NULL
-        AND e.starts_at >= ${start}::timestamp
-        AND e.starts_at < ${start}::timestamp + interval '1 day'
+        AND ${eventOnDaySql('e', input.day, now)}
         AND ST_DWithin(b.geo, ${origin}, ${input.radiusKm * 1000})
       ORDER BY e.starts_at, distance_km, e.id
       LIMIT ${BOARD_LIMIT}
@@ -139,7 +134,7 @@ export type BoardBar = Awaited<
 export async function readGameBoard(input: BoardInput, now = new Date()) {
   const key = `${input.day}:${input.radiusKm}:${input.lat.toFixed(3)}:${input.lng.toFixed(3)}`
   const [rows, ratingPublic] = await Promise.all([
-    cache.get(key, () => readRows(input)),
+    cache.get(key, () => readRows(input, now)),
     getAppConfig('rating.public_display')
   ])
   // A contagem de quem vai muda a cada marcação: fica fora do cache.
