@@ -8,22 +8,30 @@
  * localização: os dois saem antes do envio.
  */
 
-/** Texto sem parâmetros de SQL, query de URL, token do reset nem e-mail. */
+/** Texto sem parâmetros de SQL, query de URL, token do reset, e-mail nem id de pessoa. */
 export function limparTexto(texto: string): string {
   return texto
     .replace(/\nparams:[\s\S]*$/, '\nparams: [apagado]')
     .replace(/((?:https?:\/|onside:\/)?\/[^\s?#"']*)[?#]\S*/g, '$1')
     .replace(/(\/reset-password\/)[^\s/?#"']+/g, '$1[token]')
+    .replace(/\b(users|pessoas)\/[\w-]+/g, '$1/[id]')
+    .replace(/\bcus_\w+/g, '[cliente]')
     .replace(/[^\s@"'<>()=:,]+@[^\s@"'<>()=:,]+\.[a-z]{2,}/gi, '[e-mail]')
 }
 
-/** Limpa todo texto dentro de um valor de JSON. */
+/** Campos de log que dizem quem é a pessoa: a linha vai sem eles. */
+const ID_DE_PESSOA =
+  /^(user|target|customer|actor|admin|fan|owner|viewer|friend|person)_?id$/i
+
+/** Limpa todo texto dentro de um valor de JSON e tira os ids de pessoa. */
 function limpar<T>(valor: T, nivel = 0): T {
   if (typeof valor === 'string') return limparTexto(valor) as T
   if (typeof valor !== 'object' || valor === null || nivel > 6) return valor
   if (Array.isArray(valor)) return valor.map((v) => limpar(v, nivel + 1)) as T
   return Object.fromEntries(
-    Object.entries(valor).map(([k, v]) => [k, limpar(v, nivel + 1)])
+    Object.entries(valor)
+      .filter(([k]) => !ID_DE_PESSOA.test(k))
+      .map(([k, v]) => [k, limpar(v, nivel + 1)])
   ) as T
 }
 
