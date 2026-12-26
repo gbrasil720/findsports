@@ -186,6 +186,10 @@ html[data-theme="dark"] .tc .vivo .jp-b {
   color: var(--body);
   animation: jp-op 0.2s var(--ease) both;
 }
+/* "e-mail" não quebra no hífen. */
+.tc .jp-nq {
+  white-space: nowrap;
+}
 .tc .jp-km {
   justify-self: start;
   margin-top: 6px;

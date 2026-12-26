@@ -70,6 +70,11 @@ test('torcedor liga, vê ligado só neste raio e desliga', async ({
     expect(b.x + b.width, `${width} px`).toBeLessThanOrEqual(
       caixa.x + caixa.width
     )
+    // "e-mail" numa linha só.
+    expect(
+      (await jp.locator('.jp-nq').boundingBox())?.height,
+      `${width} px`
+    ).toBeLessThan(25)
     await print(page, testInfo, `aviso-${width}`, 300)
   }
   if (tamanho) await page.setViewportSize(tamanho)
