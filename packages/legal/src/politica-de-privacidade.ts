@@ -5,7 +5,7 @@ import type { LegalDocument } from './legal-types'
 export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
   kicker: 'Legal · Política de Privacidade',
   title: 'Política de privacidade',
-  updated: '3 de dezembro de 2026',
+  updated: '26 de dezembro de 2026',
   reading: '17 seções · ~18 min',
   intro: [
     'Privacidade não é página de rodapé para a gente. Esta Política explica, em português claro, quais dados a plataforma Onside coleta, por que coleta, com quem compartilha, por quanto tempo guarda e o que você pode exigir de nós a qualquer momento. Ela integra os nossos Termos de Uso e segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).',
@@ -178,6 +178,11 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
           type: 'p',
           content:
             'Usamos a sua localização aproximada para mostrar os bares perto de você. O acesso é opcional, pedido no momento em que a função é usada, e pode ser revogado a qualquer momento nas configurações do aparelho — sem ele, você informa a cidade ou o bairro manualmente e o resto da plataforma continua funcionando. Não rastreamos a sua localização em segundo plano e não guardamos histórico de deslocamento.'
+        },
+        {
+          type: 'p',
+          content:
+            'Se você ligar o aviso de jogo por perto, guardamos um ponto aproximado (cerca de 1 km) e o raio escolhido, até o e-mail sair, você desligar o aviso ou excluir a conta, e enviamos um e-mail quando um bar da área publicar jogo.'
         },
         {
           type: 'p',
