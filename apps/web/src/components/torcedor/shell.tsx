@@ -70,6 +70,9 @@ export function useTorcedor(): Torcedor {
   return valor
 }
 
+/** O endereço desta tela, sem a `acao`. */
+const aqui = () => semAcao(window.location.pathname + window.location.search)
+
 function iniciais(nome: string) {
   return (
     nome
@@ -85,7 +88,8 @@ function iniciais(nome: string) {
 /**
  * Conclui uma ação que pedia conta: marcar presença, salvar o bar. `nova`:
  * conta sem onboarding, que vai à tela da ação com o card da conta nova
- * (`destinoContaNova`) e escolhe as preferências depois.
+ * (`destinoContaNova`) e escolhe as preferências depois. `volta`: onde ela
+ * estava, para a ação que não tem tela.
  */
 function useAcoes(avisar: (texto: string) => void) {
   const trpc = useTRPC()
@@ -99,7 +103,7 @@ function useAcoes(avisar: (texto: string) => void) {
   const acharJules = useMutation(trpc.achievements.findJules.mutationOptions())
 
   return useCallback(
-    async (acao: Acao, nova = false) => {
+    async (acao: Acao, nova = false, volta = aqui()) => {
       const irPara = async (texto: string, to: string) => {
         const mesmaRota =
           new URL(to, 'http://local').pathname === window.location.pathname
@@ -172,14 +176,7 @@ function useAcoes(avisar: (texto: string) => void) {
           await queryClient.cancelQueries({ queryKey: meu })
           queryClient.setQueryData(meu, ligado)
           if (nova)
-            return irPara(
-              'Aviso ligado.',
-              destinoContaNova(
-                acao,
-                false,
-                semAcao(window.location.pathname + window.location.search)
-              )
-            )
+            return irPara('Aviso ligado.', destinoContaNova(acao, false, volta))
           avisar('Aviso ligado.')
           return
         }
@@ -581,9 +578,12 @@ export function TorcedorShell({ aba, children, busca, onde, semAbas }: Props) {
           pedido={pedido}
           onFechar={fechar}
           onEntrou={async (acao, novaConta) => {
+            // Antes de reler a sessão: sem a `acao` na URL, a guarda leva a
+            // conta nova ao onboarding.
+            const volta = aqui()
             await router.invalidate()
             esquecerAcao()
-            if (acao) await concluir(acao, novaConta)
+            if (acao) await concluir(acao, novaConta, volta)
             else avisar('Você entrou.')
             // O que a sessão nova liga (favoritos, Minha agenda) pode ter lido
             // antes de a ação gravar: lê de novo o que está na tela.
