@@ -62,6 +62,11 @@ export default defineConfig(({ mode, command }) => ({
    * ("Cannot read properties of null (reading 'useContext')").
    */
   ssr: command === 'build' ? { noExternal: true } : undefined,
+  /**
+   * Source maps só no build que vai ao Sentry. `hidden`: o arquivo não cita o
+   * mapa, e o job `deploy` os envia e apaga antes de publicar.
+   */
+  build: { sourcemap: process.env.VITE_SENTRY_DSN ? 'hidden' : false },
   server: {
     port: 3001,
     allowedHosts: ['host.docker.internal']
