@@ -4,6 +4,8 @@ import {
   SIGNUP_ORIGIN_COOKIE,
   SIGNUP_ORIGIN_MAX_AGE
 } from '@findsports_oficial/db/signup-origin'
+import { captureException } from '@sentry/core'
+import { isNotFound, isRedirect } from '@tanstack/react-router'
 import {
   createCsrfMiddleware,
   createMiddleware,
@@ -76,7 +78,8 @@ export function applyContentSecurityPolicy(headers: Headers, nonce: string) {
     contentSecurityPolicy(
       nonce,
       import.meta.env.VITE_MAP_TILES_URL,
-      import.meta.env.VITE_POSTHOG_HOST
+      import.meta.env.VITE_POSTHOG_HOST,
+      import.meta.env.VITE_SENTRY_DSN
     )
   )
 }
@@ -98,7 +101,20 @@ export function applySignupOrigin(request: Request, headers: Headers) {
   )
 }
 
+/** A falha de uma server function vira resposta 500 sem passar pelo Worker. */
+const reportServerFnError = createMiddleware({ type: 'function' }).server(
+  async ({ next }) => {
+    try {
+      return await next()
+    } catch (error) {
+      if (!isRedirect(error) && !isNotFound(error)) captureException(error)
+      throw error
+    }
+  }
+)
+
 export const startInstance = createStart(() => ({
+  functionMiddleware: [reportServerFnError],
   requestMiddleware: [
     // O padrão do Start quando não há `start.ts`; declará-lo aqui o mantém.
     createCsrfMiddleware({ filter: (ctx) => ctx.handlerType === 'serverFn' }),

@@ -23,6 +23,7 @@ import { Loader } from './components/loader'
 import { NotFoundPage } from './components/not-found/not-found-page'
 import { RouteErrorPage } from './components/route-error-page'
 import { houdiniRewriteInput, houdiniRewriteOutput } from './lib/houdini-host'
+import { iniciarSentry } from './lib/sentry'
 import { getUserFacingError, shouldRetryQuery } from './lib/user-facing-error'
 import type { RouterAppContext } from './routes/__root'
 import { routeTree } from './routeTree.gen'
@@ -54,6 +55,8 @@ function ssrNonce(): string | undefined {
     return undefined
   }
 }
+
+iniciarSentry()
 
 export const getRouter = () => {
   let cachedUserId: string | null = null
