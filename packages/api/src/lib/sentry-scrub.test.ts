@@ -58,6 +58,25 @@ describe('evento do Sentry', () => {
     } as never)
   })
 
+  it('tira os ids de pessoa e deixa o resto do diagnóstico', () => {
+    const evento = limparEventoSentry({
+      message: JSON.stringify({
+        evt: 'area_alert_failed',
+        userId: 'u1',
+        user_id: 'u1',
+        targetId: 'u2',
+        customerId: 'cus_123',
+        barId: 'b1',
+        message: "No such customer: 'cus_123' em users/u1/avatar"
+      })
+    }) as { extra?: unknown } | null
+    expect(evento?.extra).toEqual({
+      evt: 'area_alert_failed',
+      barId: 'b1',
+      message: "No such customer: '[cliente]' em users/[id]/avatar"
+    })
+  })
+
   it('descarta a linha do tRPC e a recusa do better-auth', () => {
     expect(limparEventoSentry({ message: '{"evt":"trpc"}' })).toBeNull()
     expect(
