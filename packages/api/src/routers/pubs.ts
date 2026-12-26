@@ -20,6 +20,7 @@ import {
   brasiliaDaySql,
   brasiliaTodaySql,
   eventNotEndedSql,
+  eventOnDaySql,
   onBrasiliaDaysSql,
   utcNowSql
 } from '@findsports_oficial/db/event-window-sql'
@@ -76,6 +77,7 @@ import {
 } from '../lib/favorite-teams'
 import { readGameBoard } from '../lib/game-board'
 import { byMatchOrder, gameMatchKey, gameTitle } from '../lib/game-participants'
+import { readGamesOfDay } from '../lib/games-of-day'
 import { type HereNow, readHereNow } from '../lib/here-now'
 import { effectiveHouseOffer } from '../lib/house-offer'
 import { decodeCursor, encodeCursor } from '../lib/keyset-cursor'
@@ -427,7 +429,7 @@ export const pubsRouter = router({
         JOIN sport s ON s.id = e.sport_id
         WHERE b.is_active
           AND e.published_at IS NOT NULL
-          AND ${onBrasiliaDaysSql(sql`e.starts_at`, brasiliaTodaySql())}
+          AND ${eventOnDaySql('e', brasiliaDay(new Date()))}
       ),
       -- Com os times em ordens diferentes, vale o título que mais bares
       -- usaram; no empate, o primeiro na ordem dos códigos (majorityTitle).
@@ -638,6 +640,15 @@ export const pubsRouter = router({
       })
     )
     .query(({ input }) => readBarsWithoutGame(input)),
+
+  /**
+   * "Jogos de hoje" do Explorar do web quando nenhum bar por perto publicou
+   * (WEB-578): os jogos do dia na lista da semana e o próximo dia com jogo
+   * (`lib/games-of-day`). Aberta; a tela só a chama com a régua vazia.
+   */
+  gamesOfDay: publicProcedure
+    .input(z.object({ day: z.string().date() }))
+    .query(({ input }) => readGamesOfDay(input.day)),
 
   search: publicProcedure
     .input(
@@ -1285,7 +1296,7 @@ export const pubsRouter = router({
                 SELECT 1 FROM event e
                 WHERE e.bar_id = b.id
                   AND e.published_at IS NOT NULL
-                  AND ${onBrasiliaDaysSql(sql`e.starts_at`, brasiliaTodaySql())}
+                  AND ${eventOnDaySql('e', brasiliaDay(new Date()))}
               ))::int AS today
             FROM bar b
             WHERE is_active GROUP BY city, uf
@@ -1341,7 +1352,7 @@ export const pubsRouter = router({
             SELECT 1 FROM event e
             WHERE e.bar_id = b.id
               AND e.published_at IS NOT NULL
-              AND ${onBrasiliaDaysSql(sql`e.starts_at`, brasiliaTodaySql())}
+              AND ${eventOnDaySql('e', brasiliaDay(new Date()))}
           )
       `)
       return { bars: Number(result.rows[0]?.bars ?? 0) }
@@ -1436,7 +1447,8 @@ export const pubsRouter = router({
         games: number
         sports: string[]
       }>(sql`
-        SELECT to_char(${brasiliaDaySql(sql`e.starts_at`)}, 'YYYY-MM-DD') AS day,
+        -- O que começou ontem e segue rolando conta em hoje, como na régua.
+        SELECT to_char(greatest(${brasiliaDaySql(sql`e.starts_at`)}, ${brasiliaTodaySql(now)}), 'YYYY-MM-DD') AS day,
           -- O mesmo jogo em vários bares conta uma vez, como na régua.
           count(DISTINCT (e.starts_at, e.sport_id, ${gameMatchKey({
             id: sql`e.id`,
@@ -1450,7 +1462,8 @@ export const pubsRouter = router({
         WHERE b.is_active
           AND e.published_at IS NOT NULL
           AND ST_DWithin(b.geo, ${filtros.origin}, ${filtros.radiusMeters})
-          AND ${onBrasiliaDaysSql(sql`e.starts_at`, brasiliaTodaySql(now), 7)}
+          AND (${eventOnDaySql('e', brasiliaDay(now), now)}
+            OR ${onBrasiliaDaysSql(sql`e.starts_at`, brasiliaDay(now, 1), 6)})
           ${input.sportId ? sql`AND e.sport_id = ${input.sportId}` : sql``}
           ${input.championship ? sql`AND upper(e.championship) = upper(${input.championship})` : sql``}
           ${filtros.amenityFilter(sql`b`)}

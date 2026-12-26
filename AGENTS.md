@@ -194,6 +194,8 @@ sem imports, lido pelo servidor, pelo web e pelo app. Em SQL, os mesmos nomes es
 `event-window-sql.ts` (só servidor: `eventEndSql`, `eventEndedSql`, `eventNotEndedSql`,
 `brasiliaDaySql`, `brasiliaTodaySql`, `brasiliaDayStartSql`, `onBrasiliaDaysSql`,
 `utcNowSql`), e `event-window-sql.integration.test.ts` confere os dois lados no Postgres.
+"Jogos de hoje" é `eventOnDaySql`: os que começam no dia e, em hoje, o de ontem que
+ainda não acabou (o das 22:30, à 00:30); régua, lista do dia e contagens usam o mesmo.
 "Hoje" é sempre o dia de Brasília; o fim derivado é exclusivo (no instante do fim o jogo
 já acabou). `starts_at`, `ends_at` e `current_period_end` são `timestamp` sem fuso em
 UTC: não compare com `now()` cru nem passe `Date` cru no `sql` (o driver o escreve no
@@ -949,9 +951,11 @@ navegável). Duas partes:
 ### Jogos da semana com onde passa (WEB-433)
 
 Catálogo único da semana (segunda a domingo de Brasília) em `weekly_game`, montado pela
-rotina `weekly_games` do cron diário (`packages/api/src/lib/weekly-games/`): **segunda**
-monta, **quinta** procura de novo o canal só dos jogos que ficaram sem; nos outros dias
-não faz nada. Método e números do protótipo em `docs/web-433-prototipo.md`:
+rotina `weekly_games` do cron diário (`packages/api/src/lib/weekly-games/`): **domingo**
+monta a semana que começa na segunda (`weeklyGamesWeek`; montada só na segunda, o Explorar
+chegava ao domingo sem próximo dia com jogo), **quinta** procura de novo o canal só dos
+jogos que ficaram sem; nos outros dias não faz nada, a não ser montar a semana que ainda
+não tem catálogo. Método e números do protótipo em `docs/web-433-prototipo.md`:
 - Escopo: campeonatos que algum bar no ar publicou nas últimas 8 semanas, mais Série A,
   Copa do Brasil e Libertadores (até 15).
 - Calendário do **football-data.org** (plano grátis, `FOOTBALL_DATA_API_KEY`, cabeçalho
@@ -1086,6 +1090,18 @@ mandado ao `/admin`.
   você (`/dashboard/pra-voce`, `recommendations.today`, frases de `domain/pra-voce.ts`,
   as mesmas do app) e Preferências (`/dashboard/preferencias`; conta e privacidade com as
   peças das Configurações do painel). Link para bar é `/pub/<id>`.
+- **"Avisar quando tiver"** (WEB-578), na faixa do Explorar sem bar por perto com jogo:
+  um e-mail, uma vez, quando um bar da área publicar jogo. Um aviso por pessoa em
+  `area_alert` (`areaAlerts.mine`, `turnOn`, `turnOff`; apagado quando o e-mail sai): o ponto arredondado a duas casas
+  (~1 km), o raio e `sent_at`; ligar em outro lugar ou raio troca o anterior, desligar
+  apaga. A tela só o mostra ligado no mesmo lugar e raio (`mesmaArea`). Quem manda é
+  `lib/area-alerts.ts`, em segundo plano ao publicar (`createEvent` sem rascunho e
+  `updateEvent` que publica); vale jogo publicado depois de ligar, que ainda não acabou, de
+  bar no ar. Categoria `notices` da cota de e-mails: sem cota, o aviso segue ligado e a
+  rotina `area_alerts` do cron tenta no dia seguinte, depois do `bar_notices`. Visitante
+  passa pela folha de entrar com `?acao=area.<lat>_<lng>_<raio>` (centésimos de grau), que
+  não vai ao PostHog (`semDadosSensiveis`); sem localização, `?lugar=sp` o mantém em São
+  Paulo depois de entrar, e a conta nova volta das preferências ao mesmo lugar.
 - **Landing:** sem sessão, a chamada do torcedor ("Ver jogos de hoje") leva ao
   Explorar; a do bar segue no cadastro.
 - **"Me avise quando o app chegar"** (`AppChegando`, em Meus jogos e no perfil): tabela

@@ -12,6 +12,7 @@ import {
   brasiliaTodaySql,
   eventEndedSql,
   eventNotEndedSql,
+  eventOnDaySql,
   onBrasiliaDaysSql
 } from './event-window-sql'
 import { db } from './index'
@@ -165,6 +166,29 @@ describe('relógio do jogo: SQL e TypeScript concordam', () => {
             })
           }
         }
+      }
+    )
+
+    integrationTest(
+      `jogos do dia, com o de ontem que segue rolando (sessão ${zone})`,
+      async () => {
+        const startsAt = new Date('2026-10-25T01:30:00.000Z') // 22:30 de 24/10
+        const onDay = async (day: string, now: string) => {
+          const [row] = await inSession<{ shown: boolean }>(
+            zone,
+            sql`SELECT ${eventOnDaySql('e', day, new Date(now))} AS shown
+              FROM (VALUES (${column(startsAt)}, NULL::timestamp)) AS e(starts_at, ends_at)`
+          )
+          return row?.shown
+        }
+        const rolando = '2026-10-25T03:30:00.000Z' // 00:30 de 25/10
+        expect(await onDay('2026-10-25', rolando)).toBe(true)
+        expect(await onDay('2026-10-24', rolando)).toBe(true)
+        expect(await onDay('2026-10-26', rolando)).toBe(false)
+        const acabou = new Date(
+          startsAt.getTime() + DEFAULT_EVENT_DURATION_MS
+        ).toISOString()
+        expect(await onDay('2026-10-25', acabou)).toBe(false)
       }
     )
   }

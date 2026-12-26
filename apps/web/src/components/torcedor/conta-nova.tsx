@@ -36,7 +36,14 @@ export const CONTA_NOVA: Record<Novo, [string, string]> = {
     'Conta criada e bar salvo',
     'Ele está em Seus bares, com a semana dele.'
   ],
-  lembrar: ['Conta criada e lembrete marcado', 'Avisamos 3 h antes de começar.']
+  lembrar: [
+    'Conta criada e lembrete marcado',
+    'Avisamos 3 h antes de começar.'
+  ],
+  area: [
+    'Conta criada e aviso ligado',
+    'Mandamos um e-mail quando um bar publicar jogo.'
+  ]
 }
 
 /** Conta de antes (mais de um dia) sem onboarding: o mesmo card, sem "Conta criada". */
@@ -44,7 +51,8 @@ const SO_A_ACAO: Record<Novo, string> = {
   vou: 'Presença marcada',
   vouc: 'Presença marcada',
   fav: 'Bar salvo',
-  lembrar: 'Lembrete marcado'
+  lembrar: 'Lembrete marcado',
+  area: 'Aviso ligado'
 }
 
 /** O título do card e da tag da tela curta, pela idade da conta da sessão. */

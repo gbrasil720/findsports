@@ -1,5 +1,10 @@
-import { getEventEnd } from '@findsports_oficial/db/event-window'
-import { brasiliaTime, shiftDay } from '@/components/painel/noite'
+import {
+  brasiliaDayStart,
+  getEventEnd,
+  hasEventEnded,
+  isEventLive
+} from '@findsports_oficial/db/event-window'
+import { shiftDay } from '@/components/painel/noite'
 
 /*
  * Contas do Explorar do web do torcedor (WEB-501): os dias da régua, a régua
@@ -80,14 +85,11 @@ export function diasDaRegua(
   })
 }
 
-/** Minutos desde a meia-noite de Brasília do dia `day`. */
-function minutosNoDia(at: Date | string, day: string): number {
-  const [h = 0, m = 0] = brasiliaTime(at).split(':').map(Number)
-  const dia =
-    new Date(at).getTime() >=
-    new Date(`${shiftDay(day, 1)}T03:00:00Z`).getTime()
-  return h * 60 + m + (dia ? 24 * 60 : 0)
-}
+/** Minutos desde a meia-noite de Brasília do dia `day`; antes dela, negativo. */
+const minutosNoDia = (at: Date | string, day: string) =>
+  Math.floor(
+    (new Date(at).getTime() - brasiliaDayStart(day).getTime()) / MINUTE
+  )
 
 export type EstadoDoJogo = 'past' | 'live' | 'next'
 
@@ -110,7 +112,7 @@ export type FaixaDaRegua = {
 
 /**
  * A régua do dia: das 16h às 2h, como no protótipo, esticada em horas cheias
- * para caber um jogo da tarde ou da madrugada. Jogos que se cruzam vão em
+ * para caber um jogo da tarde, da madrugada ou de ontem ainda rolando. Jogos que se cruzam vão em
  * faixas.
  */
 export function regua(jogos: JogoDaRegua[], day: string, now: number) {
@@ -142,15 +144,14 @@ export function regua(jogos: JogoDaRegua[], day: string, now: number) {
     return { jogo, left, width: at(end) - left, lane }
   })
   const agora = minutosNoDia(new Date(now), day)
-  const hoje = new Date(now).getTime() >= new Date(`${day}T03:00:00Z`).getTime()
   return {
     horas: Array.from({ length: width / 60 + 1 }, (_, i) => ({
-      hora: (from / 60 + i) % 24,
+      hora: (from / 60 + i + 24) % 24,
       at: ((i * 60) / width) * 100
     })),
     faixas,
     lanes: Math.max(1, laneEnds.length),
-    agora: hoje && agora >= from && agora <= to ? at(agora) : null,
+    agora: agora >= from && agora <= to ? at(agora) : null,
     /** Largura mínima em px: 98 por hora, como os 980 px do protótipo. */
     minWidth: (width / 60) * 98
   }
@@ -274,4 +275,96 @@ export function abertoAgora(opening: BarSemJogo['opening']): string | null {
     return opening.closes ? `Aberto até ${opening.closes}` : 'Aberto agora'
   if (opening.opens) return `Abre ${opening.opens.day} às ${opening.opens.time}`
   return 'Fechado'
+}
+
+/** Sigla e cores do time: `ink` é a letra, sobre `main`; `stripe`, a faixa. */
+export type Distintivo = {
+  code: string
+  main: string
+  stripe: string
+  ink: string
+}
+
+/** Um jogo da lista da semana, com ou sem bar passando (`pubs.gamesOfDay`). */
+export type JogoDoDia = {
+  key: string
+  title: string
+  /** Os dois lados do confronto; nulo numa corrida, por exemplo. */
+  sides: [string, string] | null
+  /** O distintivo de cada lado; nulo no time sem cor cadastrada. */
+  badges: [Distintivo | null, Distintivo | null]
+  championship: string
+  startsAt: string
+}
+
+/** Quantos jogos a lista mostra antes do "Ver mais", contando o ao vivo. */
+export const JOGOS_A_VISTA = 4
+
+/**
+ * Os jogos do dia que ainda valem, para a tela sem bar por perto (WEB-578): os
+ * ao vivo primeiro, depois os próximos, por horário. O que acabou sai.
+ */
+export function jogosDoDia(
+  jogos: JogoDoDia[],
+  now: number
+): { jogo: JogoDoDia; aoVivo: boolean }[] {
+  const lista = jogos
+    .map((jogo) => ({ ...jogo, endsAt: null }))
+    .filter((jogo) => !hasEventEnded(jogo, now))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .map((jogo) => ({ jogo, aoVivo: isEventLive(jogo, now) }))
+  return [...lista.filter((j) => j.aoVivo), ...lista.filter((j) => !j.aoVivo)]
+}
+
+/** "FLA": as três primeiras letras do nome, sem acento, em maiúsculas. */
+export const siglaDoTime = (nome: string) =>
+  nome
+    .normalize('NFD')
+    .replace(/[^a-z0-9]/gi, '')
+    .slice(0, 3)
+    .toUpperCase()
+
+const WEEKDAY_LONG = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: 'UTC',
+  weekday: 'long'
+})
+
+/** "domingo", "sexta": sem o "-feira". */
+const diaDaSemana = (day: string) =>
+  WEEKDAY_LONG.format(new Date(`${day}T12:00:00.000Z`)).split('-')[0]
+
+/** O dia no meio da frase: "hoje", "amanhã" ou "domingo, 27". */
+export function diaPorExtenso(day: string, hoje: string): string {
+  if (day === hoje) return 'hoje'
+  if (day === shiftDay(hoje, 1)) return 'amanhã'
+  return `${diaDaSemana(day)}, ${Number(day.slice(8))}`
+}
+
+/** O convite para o próximo dia com jogo: a frase e o botão. */
+export function proximoDia(day: string, hoje: string) {
+  const amanha = day === shiftDay(hoje, 1)
+  const semana = diaDaSemana(day)
+  return {
+    frase: amanha
+      ? `O próximo é amanhã, ${semana}.`
+      : `O próximo é ${diaPorExtenso(day, hoje)}.`,
+    botao: `Ver jogos de ${amanha ? 'amanhã' : semana}`
+  }
+}
+
+/**
+ * O aviso ligado é o desta tela? O raio tem de ser o mesmo, e o ponto, que o
+ * servidor guarda arredondado, pode variar um pouco: o GPS muda alguns metros
+ * a cada leitura e cairia no arredondamento vizinho.
+ */
+export function mesmaArea(
+  aviso: { latitude: number; longitude: number; radiusKm: number },
+  centro: { lat: number; lng: number },
+  raio: number
+): boolean {
+  return (
+    aviso.radiusKm === raio &&
+    Math.abs(aviso.latitude - centro.lat) < 0.015 &&
+    Math.abs(aviso.longitude - centro.lng) < 0.015
+  )
 }

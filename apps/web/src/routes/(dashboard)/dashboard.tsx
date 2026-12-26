@@ -14,10 +14,12 @@ import { useMinuteNow } from '@/components/app/minute-tick'
 import { type MapBar, OnsideMap } from '@/components/app/onside-map'
 import { brasiliaTime } from '@/components/painel/noite'
 import { AchouJules, buscouJules } from '@/components/torcedor/achou-jules'
+import { useAvisoDaArea } from '@/components/torcedor/explorar/aviso-da-area'
 import {
   CartaoBar,
   CartaoSemJogo
 } from '@/components/torcedor/explorar/cartao-bar'
+import { JogosDoDia } from '@/components/torcedor/explorar/jogos-do-dia'
 import { Carrossel, Dias, Regua } from '@/components/torcedor/explorar/regua'
 import { Ic } from '@/components/torcedor/icones'
 import { TorcedorShell, useTorcedor } from '@/components/torcedor/shell'
@@ -27,6 +29,7 @@ import {
   type BarSemJogo,
   baresDoJogo,
   baresSemJogo,
+  diaPorExtenso,
   diasDaRegua,
   distancia,
   eliteNoClassico,
@@ -34,6 +37,7 @@ import {
   type JogoDaRegua,
   jogoInicial,
   jogosDaBusca,
+  jogosDoDia,
   type Ordem
 } from '@/domain/explorar'
 import { canRecordCommercialEvents } from '@/domain/viewer'
@@ -44,7 +48,16 @@ import { PWA_LINKS, PWA_META } from '@/lib/pwa'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
-type Busca = { dia?: string; jogo?: string; raio?: number }
+type Busca = {
+  dia?: string
+  jogo?: string
+  raio?: number
+  /**
+   * O visitante via São Paulo (sem localização) e entrou pelo "Avisar quando
+   * tiver": segue lá, e não na cidade do perfil.
+   */
+  lugar?: 'sp'
+}
 
 /** Os raios da busca (o protótipo vai de 0,5 a 5 km; os bares estão mais espalhados). */
 const RAIOS = [1, 3, 5, 10, 25]
@@ -76,7 +89,8 @@ export const Route = createFileRoute('/(dashboard)/dashboard')({
     ...(typeof search.jogo === 'string' ? { jogo: search.jogo } : {}),
     ...(typeof search.raio === 'number' && RAIOS.includes(search.raio)
       ? { raio: search.raio }
-      : {})
+      : {}),
+    ...(search.lugar === 'sp' ? { lugar: 'sp' as const } : {})
   }),
   component: Explorar
 })
@@ -167,10 +181,11 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     enabled: fan,
     meta: { errorToast: false }
   })
-  const cidade = cidadeQuery.data ?? SAO_PAULO_CITY
+  const cidade = (search.lugar ? null : cidadeQuery.data) ?? SAO_PAULO_CITY
   const centro = aparelho ?? { lat: cidade.lat, lng: cidade.lng }
   const ondeRotulo = aparelho ? 'Perto de você' : `${cidade.name}, ${cidade.uf}`
-  const esperandoCidade = fan && cidadeQuery.isPending && !aparelho
+  const esperandoCidade =
+    fan && cidadeQuery.isPending && !aparelho && !search.lugar
 
   const quadro = useQuery({
     ...trpc.pubs.gameBoard.queryOptions({
@@ -252,6 +267,15 @@ function ExplorarConteudo({ busca }: { busca: string }) {
   const jogos = jogosDaBusca(todos, busca)
   const jogo = jogoInicial(jogos, search.jogo, now)
   const estado = jogo ? estadoDoJogo(jogo, now) : 'next'
+  // Ninguém por perto publicou no dia (WEB-578): entram os jogos do dia, com
+  // ou sem bar. A consulta espera a régua do dia certo voltar vazia.
+  const semBar = quadro.isSuccess && !jogo && !busca.trim()
+  const doDiaQuery = useQuery({
+    ...trpc.pubs.gamesOfDay.queryOptions({ day: dia }),
+    enabled: semBar && !quadro.isPlaceholderData,
+    meta: { errorToast: false }
+  })
+  const doDia = doDiaQuery.data
   const palavras = eventWords(jogo?.sport?.slug)
   const amenities = FILTROS.flatMap(([id, , valor]) =>
     ligados.includes(id) && valor !== null ? [valor] : []
@@ -315,6 +339,13 @@ function ExplorarConteudo({ busca }: { busca: string }) {
       search: (atual: Busca) => ({ ...atual, ...mudar }),
       replace: true
     })
+  const avisoDaArea = useAvisoDaArea({
+    centro,
+    raio,
+    visivel: semBar,
+    onVisitante: () =>
+      irPara({ dia, raio, ...(aparelho ? {} : { lugar: 'sp' }) })
+  })
 
   const salvar = (bar: BarDoJogo) => {
     if (salvos.has(bar.barId)) {
@@ -385,6 +416,8 @@ function ExplorarConteudo({ busca }: { busca: string }) {
 
   const titulo = jogo ? (
     <TituloDoJogo titulo={jogo.title} />
+  ) : semBar && !(doDia && !jogosDoDia(doDia.games, now).length) ? (
+    `Jogos de ${diaPorExtenso(dia, hoje)}`
   ) : (
     'Nada na tela por perto'
   )
@@ -538,14 +571,28 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     </div>
   ) : !jogo && buscouJules(busca) ? (
     <AchouJules />
+  ) : semBar ? (
+    <JogosDoDia
+      dia={dia}
+      hoje={hoje}
+      raio={raio}
+      proximoRaio={proximoRaio}
+      onRaio={(r) => void irPara({ raio: r })}
+      onDia={(d) => void irPara({ dia: d, jogo: undefined })}
+      dados={doDia}
+      erro={doDiaQuery.isError}
+      onTentar={
+        isRetryableError(doDiaQuery.error)
+          ? () => void doDiaQuery.refetch()
+          : undefined
+      }
+      now={now}
+      avisoDaArea={avisoDaArea}
+    />
   ) : !jogo ? (
     <div className="empty">
       <b>Nada na tela por perto</b>
-      <p>
-        {busca
-          ? 'Nada com essa busca neste dia. Tente outro time, bar ou bairro.'
-          : `Nenhum bar até ${raio} km publicou nada para ${rotuloDoDia.toLowerCase()}.`}
-      </p>
+      <p>Nada com essa busca neste dia. Tente outro time, bar ou bairro.</p>
       {proximoRaio ? (
         <button
           className="btn b-ink sm"
@@ -662,6 +709,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
           </>
         }
         chips={chips('rad-m')}
+        alta={semBar}
       >
         <div className="mcards">
           {vazio ?? cartoes(true)}
@@ -681,6 +729,17 @@ function ExplorarConteudo({ busca }: { busca: string }) {
     )
   }
 
+  // Sem bar por perto, na linha do título: flutuando, cobriria o "Ver mais".
+  const botaoMapa = (
+    <button
+      className={`btn b-ink mapbtn${semBar && !mapaAberto ? ' no-titulo' : ''}`}
+      type="button"
+      onClick={() => setMapaAberto((aberto) => !aberto)}
+    >
+      {mapaAberto ? 'Ver lista' : 'Ver mapa'}
+    </button>
+  )
+
   return (
     <>
       <Regua
@@ -692,6 +751,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
         escolhido={jogo?.key}
         onJogo={(key) => void irPara({ jogo: key })}
         now={now}
+        soDias={semBar}
       />
       <div className={`main${mapaAberto ? ' showmap' : ''}`}>
         <section className="list" aria-labelledby="lt">
@@ -726,6 +786,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
                 </button>
               </div>
             ) : null}
+            {semBar ? botaoMapa : null}
           </div>
           {chips('rad-d')}
           <div className="cards">
@@ -779,13 +840,7 @@ function ExplorarConteudo({ busca }: { busca: string }) {
           </div>
         </div>
       </div>
-      <button
-        className="btn b-ink mapbtn"
-        type="button"
-        onClick={() => setMapaAberto((aberto) => !aberto)}
-      >
-        {mapaAberto ? 'Ver lista' : 'Ver mapa'}
-      </button>
+      {semBar ? null : botaoMapa}
     </>
   )
 }
@@ -818,6 +873,7 @@ function Celular({
   onAbrir,
   cabeca,
   chips,
+  alta,
   children
 }: {
   topo: ReactNode
@@ -827,6 +883,8 @@ function Celular({
   onAbrir: () => void
   cabeca: ReactNode
   chips: ReactNode
+  /** Sem bar com jogo no mapa: a folha abre logo abaixo dos dias. */
+  alta: boolean
   children: ReactNode
 }) {
   const mx = useRef<HTMLDivElement>(null)
@@ -838,7 +896,11 @@ function Celular({
   const alturas = () => {
     const H = mx.current?.clientHeight ?? 700
     const t = mtop.current?.offsetHeight ?? 120
-    return { full: t - 14, half: Math.round(H * 0.46), peek: H - 150 }
+    return {
+      full: t - 14,
+      half: alta ? t + 47 : Math.round(H * 0.46),
+      peek: H - 150
+    }
   }
   // Pela caixa, não pela janela: o aviso de cookies encolhe o mapa ao
   // aparecer e o devolve ao sumir (`torcedor.css`).
@@ -848,6 +910,8 @@ function Celular({
     if (!mx.current || typeof ResizeObserver === 'undefined') return
     const observer = new ResizeObserver(medir)
     observer.observe(mx.current)
+    // O topo muda de altura quando o dia ganha ou perde a fileira de jogos.
+    if (mtop.current) observer.observe(mtop.current)
     return () => observer.disconnect()
   }, [])
   useEffect(() => {

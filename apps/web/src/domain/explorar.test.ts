@@ -5,13 +5,17 @@ import {
   type BarSemJogo,
   baresDoJogo,
   baresSemJogo,
+  diaPorExtenso,
   diasDaRegua,
   distancia,
   estadoDoJogo,
   type JogoDaRegua,
   jogoInicial,
   jogosDaBusca,
-  regua
+  jogosDoDia,
+  proximoDia,
+  regua,
+  siglaDoTime
 } from './explorar'
 
 const bar = (over: Partial<BarDoJogo>): BarDoJogo => ({
@@ -101,6 +105,22 @@ describe('explorar', () => {
     expect(r.horas.at(-1)?.hora).toBe(4) // o jogo da 1h vai até as 4h
     expect(r.faixas.map((f) => f.lane)).toEqual([0, 1, 0])
     expect(r.agora).not.toBeNull()
+  })
+
+  test('régua: o jogo de ontem que segue rolando começa antes da meia-noite', () => {
+    const r = regua(
+      [jogo('a', '2026-11-08T01:30:00Z')], // 22:30 de 7/11
+      '2026-11-08',
+      Date.parse('2026-11-08T03:30:00Z') // 00:30 de 8/11
+    )
+    expect(r.horas.slice(0, 3).map((h) => h.hora)).toEqual([22, 23, 0])
+    const [faixa] = r.faixas
+    expect(r.agora).toBeGreaterThan(faixa?.left ?? 0)
+    expect(r.agora).toBeLessThan((faixa?.left ?? 0) + (faixa?.width ?? 0))
+    // Num dia que ainda não chegou, sem a linha do "agora".
+    expect(
+      regua([], '2026-11-09', Date.parse('2026-11-08T03:30:00Z')).agora
+    ).toBeNull()
   })
 
   test('filtro, busca e ordem dos bares de um jogo', () => {
@@ -197,5 +217,62 @@ describe('explorar', () => {
         opens: { day: 'hoje', time: '17:00' }
       })
     ).toBe('Abre hoje às 17:00')
+  })
+})
+
+describe('jogos do dia sem bar por perto (WEB-578)', () => {
+  const doDia = (key: string, startsAt: string) => ({
+    key,
+    title: key,
+    sides: null,
+    badges: [null, null] as [null, null],
+    championship: 'Copa',
+    startsAt
+  })
+  const now = Date.parse('2026-12-25T22:23:00Z')
+
+  test('ao vivo primeiro, depois por horário, e o que acabou sai', () => {
+    const lista = jogosDoDia(
+      [
+        doDia('tarde', '2026-12-26T01:00:00Z'),
+        doDia('noite', '2026-12-25T23:00:00Z'),
+        doDia('vivo-2', '2026-12-25T22:10:00Z'),
+        // O fim é exclusivo: 3 h depois do início já acabou.
+        doDia('acabou', '2026-12-25T19:23:00Z'),
+        doDia('vivo-1', '2026-12-25T19:24:00Z')
+      ],
+      now
+    )
+    expect(lista.map((j) => [j.jogo.key, j.aoVivo])).toEqual([
+      ['vivo-1', true],
+      ['vivo-2', true],
+      ['noite', false],
+      ['tarde', false]
+    ])
+  })
+
+  test('sigla: três letras, sem acento nem espaço', () => {
+    expect(siglaDoTime('São Paulo')).toBe('SAO')
+    expect(siglaDoTime('Ceará')).toBe('CEA')
+    expect(siglaDoTime('LA Lakers')).toBe('LAL')
+    expect(siglaDoTime('Ásia')).toBe('ASI')
+  })
+
+  test('o dia no meio da frase', () => {
+    expect(diaPorExtenso('2026-12-25', '2026-12-25')).toBe('hoje')
+    expect(diaPorExtenso('2026-12-26', '2026-12-25')).toBe('amanhã')
+    expect(diaPorExtenso('2026-12-27', '2026-12-25')).toBe('domingo, 27')
+    expect(diaPorExtenso('2027-01-01', '2026-12-25')).toBe('sexta, 1')
+  })
+
+  test('o próximo dia com jogo', () => {
+    expect(proximoDia('2026-12-26', '2026-12-25')).toEqual({
+      frase: 'O próximo é amanhã, sábado.',
+      botao: 'Ver jogos de amanhã'
+    })
+    expect(proximoDia('2026-12-27', '2026-12-25')).toEqual({
+      frase: 'O próximo é domingo, 27.',
+      botao: 'Ver jogos de domingo'
+    })
   })
 })

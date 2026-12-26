@@ -1,0 +1,325 @@
+/* Os jogos do dia quando nenhum bar por perto publicou (WEB-578). */
+.tc .jp {
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.tc .jp :focus-visible {
+  outline-color: var(--fg);
+}
+.tc .jp-l {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tc .jp-l + .jp-n {
+  margin-top: 16px;
+}
+.tc .jp .empty {
+  margin-bottom: 16px;
+}
+
+/* A linha: time, hora e time. As pontas nunca encolhem além da maior palavra. */
+.tc .jp-j {
+  position: relative;
+  display: grid;
+  grid-template-columns:
+    minmax(min-content, 1fr) fit-content(220px)
+    minmax(min-content, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  min-height: 66px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.tc .jp-s {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.tc .jp-s.fora {
+  flex-direction: row-reverse;
+  text-align: right;
+}
+.tc .jp-t {
+  font: 700 17px / 1.15 var(--text);
+  color: var(--fg);
+}
+.tc .jp-m {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  text-align: center;
+}
+.tc .jp-h {
+  font: 600 16px / 1 var(--mono);
+  font-variant-numeric: tabular-nums;
+  color: var(--fg);
+  white-space: nowrap;
+}
+.tc .jp-c {
+  font: 500 11.5px / 1.15 var(--mono);
+  color: var(--muted);
+  text-wrap: balance;
+}
+
+/* A sigla nas cores do time; quem não tem cor cadastrada fica no neutro. */
+.tc .jp-b {
+  flex: none;
+  width: 34px;
+  height: 36px;
+  border-radius: 12px;
+  font: 400 13px / 28px var(--display);
+  text-align: center;
+  color: var(--letra, #fff);
+  background: linear-gradient(
+    var(--cor, #12120f) 78%,
+    var(--faixa, #f1eee6) 78%
+  );
+  box-shadow: inset 0 0 0 1px rgba(18, 18, 15, 0.22);
+}
+html[data-theme="dark"] .tc .jp-b {
+  box-shadow: inset 0 0 0 1px rgba(241, 238, 230, 0.36);
+}
+
+/*
+ * Entre 761 e 1100 px o "Ver mapa" flutua no meio da tela e cobriria o "Ver
+ * mais": aqui ele fica na linha do título e só flutua com o mapa aberto.
+ */
+.tc .mapbtn.no-titulo {
+  position: static;
+  flex: none;
+  transform: none;
+}
+
+/* Corrida e outros eventos sem dois lados: uma coluna só. */
+.tc .jp-j.um {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 12px 0;
+}
+
+/* O primeiro ao vivo, igual nos dois temas. */
+.tc .jp-j.vivo {
+  grid-template-columns: minmax(0, 1fr) 170px minmax(0, 1fr);
+  min-height: 118px;
+  margin-bottom: 9px;
+  padding: 10px 14px;
+  border: 0;
+  border-radius: 24px;
+  background: var(--acid);
+  box-shadow: 0 3px 0 var(--acid-drop);
+}
+.tc .jp-j.vivo.um {
+  grid-template-columns: minmax(0, 1fr);
+}
+.tc .vivo .jp-s {
+  flex-direction: column;
+  gap: 7px;
+  text-align: center;
+}
+.tc .vivo .jp-b {
+  width: 48px;
+  height: 50px;
+  border-radius: 16px;
+  font-size: 19px;
+  line-height: 39px;
+}
+html[data-theme="dark"] .tc .vivo .jp-b {
+  box-shadow: inset 0 0 0 1px rgba(18, 18, 15, 0.22);
+}
+.tc .vivo .jp-h {
+  font-size: 14px;
+}
+.tc .vivo .jp-h,
+.tc .vivo .jp-t {
+  color: #12120f;
+}
+.tc .vivo .jp-c {
+  color: #3d4a06;
+}
+/* O vermelho do tema escuro não tem contraste sobre o acid. */
+.tc .vivo .pulse {
+  background: #e8320c;
+}
+
+.tc .jp-mais {
+  display: flex;
+  justify-content: center;
+  padding: 12px 0 16px;
+}
+.tc .jp-mais + .jp-n {
+  margin-top: 0;
+}
+
+/* A faixa: ninguém publicou, e até onde dá para olhar. */
+.tc .jp-n {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 12px;
+  padding: 16px 20px;
+  border-radius: 20px;
+  background: var(--sub);
+}
+/* O texto e o raio à esquerda; o botão à direita, na altura dos dois. */
+.tc .jp-n > * {
+  grid-column: 1;
+}
+.tc .jp-n .jp-av {
+  display: grid;
+  grid-area: 1 / 2 / span 2;
+  white-space: nowrap;
+}
+.tc .jp-n .jp-av[hidden] {
+  visibility: hidden;
+}
+.tc .jp-av > span {
+  grid-area: 1 / 1;
+  animation: jp-op 0.2s var(--ease) both;
+}
+.tc .jp-av > .jp-av-l {
+  visibility: hidden;
+}
+.tc .jp-n p {
+  margin: 0;
+  font: 400 16px / 1.35 var(--text);
+  color: var(--body);
+  animation: jp-op 0.2s var(--ease) both;
+}
+/* "e-mail" não quebra no hífen. */
+.tc .jp-nq {
+  white-space: nowrap;
+}
+.tc .jp-km {
+  justify-self: start;
+  margin-top: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 700 14.5px / 1.35 var(--text);
+  color: var(--fg);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+/* Área de toque de 44 px sem mudar o desenho. */
+.tc .jp-km,
+.tc .jp .btn.sm {
+  position: relative;
+}
+.tc .jp-km::after,
+.tc .jp .btn.sm::after {
+  content: "";
+  position: absolute;
+  inset: 50% 0 auto;
+  height: 44px;
+  transform: translateY(-50%);
+}
+
+.tc .jp-j.nova {
+  animation: jp-op 0.2s var(--ease) both;
+}
+@keyframes jp-op {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Esqueleto: a altura da linha de verdade. */
+.tc .jp-esq i {
+  height: 36px;
+  border-radius: 12px;
+  background: var(--sub);
+}
+.tc .jp-esq i:nth-child(2) {
+  width: 110px;
+}
+
+@media (max-width: 760px) {
+  .tc .jp .empty {
+    padding: 28px 20px;
+  }
+  .tc .jp-j {
+    grid-template-columns:
+      minmax(min-content, 1fr) fit-content(124px)
+      minmax(min-content, 1fr);
+    column-gap: 8px;
+    min-height: 62px;
+  }
+  .tc .jp-s {
+    gap: 8px;
+  }
+  /* O nome só fica menor que 15 px quando a maior palavra dos dois lados não
+     cabe: 32 do respiro da folha, 84 das siglas, 16 entre colunas; cada letra
+     tem 0,52em, e as do campeonato, 6,9 px. */
+  .tc .jp-t {
+    font-size: min(
+      15px,
+      calc((100vw - 132px - var(--camp, 7) * 6.9px) / (var(--times, 1) * 0.52))
+    );
+  }
+  .tc .vivo .jp-t {
+    font-size: min(15px, calc((50vw - 93px) / (var(--time, 1) * 0.52)));
+  }
+  .tc .jp-j.vivo {
+    grid-template-columns: minmax(0, 1fr) 110px minmax(0, 1fr);
+    min-height: 108px;
+  }
+  .tc .jp-mais {
+    padding: 12px 0;
+  }
+  .tc .jp-n {
+    padding: 12px 14px 12px 16px;
+  }
+  .tc .jp-n p {
+    font-size: 14.5px;
+  }
+}
+@media (max-width: 359px) {
+  .tc .jp-j {
+    column-gap: 4px;
+  }
+  .tc .jp-s {
+    gap: 6px;
+  }
+  .tc .jp-t {
+    font-size: min(
+      13px,
+      calc((100vw - 112px - var(--camp, 7) * 6.6px) / (var(--times, 1) * 0.52))
+    );
+  }
+  .tc .vivo .jp-t {
+    font-size: min(13px, calc((50vw - 80px) / (var(--time, 1) * 0.52)));
+  }
+  .tc .jp-h {
+    font-size: 14px;
+  }
+  .tc .jp-c {
+    font-size: 11px;
+  }
+  .tc .jp-j:not(.vivo) .jp-b {
+    width: 30px;
+    height: 32px;
+    border-radius: 11px;
+    font-size: 11.5px;
+    line-height: 25px;
+  }
+  .tc .jp-j.vivo {
+    grid-template-columns: minmax(0, 1fr) 104px minmax(0, 1fr);
+    padding-inline: 8px;
+  }
+  .tc .jp-n {
+    padding: 14px 16px;
+  }
+  .tc .jp-n > * {
+    grid-column: 1 / -1;
+  }
+  .tc .jp-km {
+    justify-self: stretch;
+    text-align: left;
+  }
+  .tc .jp-n .jp-av {
+    grid-area: auto / 1 / auto / -1;
+    margin-top: 12px;
+  }
+}

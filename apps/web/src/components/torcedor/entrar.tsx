@@ -20,7 +20,7 @@ import { Ic, type IconName } from './icones'
  * na URL (`acao.ts`).
  */
 
-export type TipoPedido = 'vou' | 'fav' | 'lembrar' | 'app' | 'entrar'
+export type TipoPedido = 'vou' | 'fav' | 'lembrar' | 'area' | 'app' | 'entrar'
 
 export type Pedido = {
   tipo: TipoPedido
@@ -37,6 +37,7 @@ const TITULO: Record<TipoPedido, string> = {
   vou: 'Entre para marcar presença',
   fav: 'Entre para salvar este bar',
   lembrar: 'Entre para receber o lembrete',
+  area: 'Entre para ligar o aviso',
   app: 'Entre para saber quando o app chegar',
   entrar: 'Entre na Onside'
 }
@@ -44,10 +45,12 @@ const BOTAO: Record<TipoPedido, string> = {
   vou: 'Entrar e marcar presença',
   fav: 'Entrar e salvar',
   lembrar: 'Entrar e me lembrar',
+  area: 'Entrar e ligar o aviso',
   app: 'Entrar e me avisar',
   entrar: 'Entrar'
 }
 const ICONES: IconName[] = ['ticket', 'people', 'star']
+const ICONES_AREA: IconName[] = ['mail', 'check', 'close']
 const PORQUE: Record<TipoPedido, [string, string][]> = {
   vou: [
     ['Código do balcão', 'Nos bares Elite, libera a oferta da casa.'],
@@ -66,6 +69,11 @@ const PORQUE: Record<TipoPedido, [string, string][]> = {
     ['Aviso 3 h antes', 'Com os bares que vão passar.'],
     ['Sem perder o horário', 'Você escolhe o bar na hora.'],
     ['Funciona no web e no app', 'A mesma conta nos dois.']
+  ],
+  area: [
+    ['Um e-mail quando tiver jogo', 'Quando um bar por perto publicar.'],
+    ['Só uma vez', 'Depois do e-mail, o aviso desliga sozinho.'],
+    ['Desliga quando quiser', 'Aqui mesmo, no Explorar.']
   ],
   app: [
     ['Um e-mail só', 'No dia em que o app sair, para o e-mail da conta.'],
@@ -103,6 +111,7 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
   const mostrado = pedido ?? ultimo
   const tipo = mostrado?.tipo ?? 'entrar'
   const destino = comAcao(href, mostrado?.acao)
+  const area = mostrado?.acao?.tipo === 'area' ? mostrado.acao : null
 
   // A volta do cadastro, do e-mail e do 2FA só conclui a ação guardada aqui.
   const acaoPedida = pedido?.acao
@@ -238,11 +247,15 @@ export function FolhaEntrar({ pedido, onFechar, onEntrou }: Props) {
           {PORQUE[tipo].map(([titulo, texto], i) => (
             <li key={titulo}>
               <i>
-                <Ic n={ICONES[i] ?? 'star'} s={20} />
+                <Ic n={(area ? ICONES_AREA : ICONES)[i] ?? 'star'} s={20} />
               </i>
               <span>
                 <b>{titulo}</b>
-                <span>{texto}</span>
+                <span>
+                  {area && i === 0
+                    ? `Quando um bar até ${area.raio} km publicar.`
+                    : texto}
+                </span>
               </span>
             </li>
           ))}

@@ -1,5 +1,8 @@
 import { expect, test } from 'bun:test'
-import { brasiliaDay } from '@findsports_oficial/db/event-window'
+import {
+  brasiliaDay,
+  brasiliaDayStart
+} from '@findsports_oficial/db/event-window'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
 import { inAMonth, load, seedBar } from './integration-seed'
 
@@ -129,6 +132,50 @@ integrationTest(
       await elite.cleanup()
       const { eq } = await import('@findsports_oficial/db')
       await db.delete(sport).where(eq(sport.id, sportId))
+    }
+  }
+)
+
+integrationTest(
+  'jogo de ontem que segue rolando conta em hoje, na régua e nos dias',
+  async () => {
+    const { appRouter } = await load()
+    // Um ponto só deste teste.
+    const ponto = { lat: -24.9, lng: -48.1, radiusKm: 1 as const }
+    const hoje = brasiliaDay(new Date())
+    const ontem = brasiliaDayStart(hoje).getTime() - 90 * 60_000
+    const at = {
+      latitude: ponto.lat.toFixed(8),
+      longitude: ponto.lng.toFixed(8)
+    }
+    const rolando = await seedBar('starter', 'active', inAMonth(), at)
+    const acabou = await seedBar('starter', 'active', inAMonth(), at)
+    try {
+      const eventId = await rolando.seedGame({
+        startsAt: new Date(ontem),
+        endsAt: new Date(Date.now() + 3_600_000)
+      })
+      await acabou.seedGame({
+        startsAt: new Date(ontem),
+        endsAt: new Date(ontem + 60 * 60_000)
+      })
+      const { pubs } = appRouter.createCaller({
+        auth: null,
+        session: null,
+        clientIp: '127.0.0.1'
+      })
+      const board = await pubs.gameBoard({ ...ponto, day: hoje })
+      expect(board.games.flatMap((g) => g.bars.map((b) => b.eventId))).toEqual([
+        eventId
+      ])
+      const semJogo = await pubs.barsWithoutGame({ ...ponto, day: hoje })
+      expect(semJogo.map((b) => b.barId)).toEqual([acabou.barId])
+      const dias = await pubs.gameDays(ponto)
+      expect(dias.map((d) => d.games)).toEqual([1, 0, 0, 0, 0, 0, 0])
+      expect(await pubs.countTodayNear(ponto)).toEqual({ bars: 1 })
+    } finally {
+      await rolando.cleanup()
+      await acabou.cleanup()
     }
   }
 )

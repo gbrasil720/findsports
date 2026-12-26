@@ -18,6 +18,18 @@ describe('URL sem dados sensíveis para o PostHog', () => {
     )
   })
 
+  test('tira o ponto do aviso de área, solto ou no callbackUrl (WEB-578)', () => {
+    expect(
+      semDadosSensiveis(
+        'https://www.onside.sh/dashboard?acao=area.-2355_-4663_5'
+      )
+    ).toBe('https://www.onside.sh/dashboard?acao=area.5')
+    const volta = encodeURIComponent('/dashboard?acao=area.-2355_-4663_5')
+    expect(
+      semDadosSensiveis(`https://www.onside.sh/signup?callbackUrl=${volta}`)
+    ).not.toContain('2355')
+  })
+
   test('o que não é URL perde a query', () => {
     expect(semDadosSensiveis('/reset-password?token=abc')).toBe(
       '/reset-password'
