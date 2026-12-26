@@ -435,14 +435,75 @@ const VENDORS = [
     sub: 'MillionSend',
     label: 'Abrir',
     url: 'https://app.millionsend.com/emails'
-  },
-  {
-    title: 'Erros no app',
-    sub: 'PostHog',
-    label: 'Abrir',
-    url: 'https://eu.posthog.com/error_tracking'
   }
 ] as const
+
+const SENTRY_URL =
+  'https://onside.sentry.io/issues/?query=is%3Aunresolved&environment=production&statsPeriod=24h'
+
+/** Os erros sem resolver do site e do app nas últimas 24 h, lidos do Sentry. */
+function Erros() {
+  const trpc = useTRPC()
+  const { data, isError, isPending } = useQuery({
+    ...trpc.bastidores.errors.queryOptions(),
+    staleTime: 60_000,
+    meta: { errorToast: false }
+  })
+  const vazio = isPending
+    ? 'Lendo do Sentry…'
+    : isError
+      ? 'Não deu para ler o Sentry agora'
+      : !data
+        ? 'Leitura desligada: falta o SENTRY_API_TOKEN'
+        : data.issues.length === 0
+          ? 'Nenhum erro sem resolver'
+          : null
+  return (
+    <Section
+      title="Erros"
+      meta={data?.total ? `${data.total} em 24 h` : 'últimas 24 h'}
+    >
+      {data?.issues.map((erro) => (
+        <a
+          key={erro.id}
+          className="hd-bs-row is-link"
+          href={erro.url}
+          target="_blank"
+          rel="noreferrer"
+        >
+          <span className="hd-bs-dot" data-tone="live" />
+          <span className="hd-bs-txt">
+            <b>{erro.title}</b>
+            <small className="sub">{erro.where}</small>
+          </span>
+          <span className="hd-bs-end">
+            {erro.count}× · há {ago(erro.lastSeen)}
+            <Icon name="external" size={13} />
+          </span>
+        </a>
+      ))}
+      <a
+        className="hd-bs-row is-link"
+        href={SENTRY_URL}
+        target="_blank"
+        rel="noreferrer"
+      >
+        <span
+          className="hd-bs-dot"
+          data-tone={isError ? 'sand' : data && vazio ? 'ok' : 'idle'}
+        />
+        <span className="hd-bs-txt">
+          <b>{vazio ?? 'Todos os erros'}</b>
+          <small className="sub">Site, servidor e app, no Sentry</small>
+        </span>
+        <span className="hd-bs-end">
+          Abrir
+          <Icon name="external" size={13} />
+        </span>
+      </a>
+    </Section>
+  )
+}
 
 function Ficha({
   job,
@@ -690,6 +751,8 @@ function BastidoresPage() {
                 ))}
               </Section>
             ) : null}
+
+            <Erros />
 
             <Section title="No ar" meta="medido agora">
               {live

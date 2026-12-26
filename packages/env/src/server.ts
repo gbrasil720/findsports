@@ -123,6 +123,11 @@ const rawEnv = createEnv({
      * sem ela, o catálogo sai só da busca.
      */
     CF_API_TOKEN: z.string().min(1).optional(),
+    /**
+     * Leitura dos erros do Sentry no Bastidores (`lib/sentry-issues.ts`), só
+     * com o escopo `event:read`. O envio usa o DSN, que é público.
+     */
+    SENTRY_API_TOKEN: z.string().min(1).optional(),
     FOOTBALL_DATA_API_KEY: z.string().min(1).optional(),
     /**
      * Chaves só do E2E (WEB-174, `docs/e2e.md`). Recusadas em produção logo
