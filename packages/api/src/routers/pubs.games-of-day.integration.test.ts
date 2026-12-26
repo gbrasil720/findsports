@@ -5,6 +5,7 @@ import { sport, team } from '@findsports_oficial/db/schema/platform'
 import { weeklyGame } from '@findsports_oficial/db/schema/weekly-games'
 import { TEAM_COLORS } from '@findsports_oficial/db/team-colors'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
+import { loadGamesOfDay } from '../lib/games-of-day'
 import { load } from './integration-seed'
 
 /**
@@ -114,6 +115,22 @@ integrationTest('os jogos do dia e o próximo dia, sem sessão', async () => {
       games: [],
       nextDay: null
     })
+
+    // Hoje, à 00:30: o das 22:30 da véspera ainda rola, então aparece. Às
+    // 3h já acabou, e a véspera não faz o dia "ter tido jogo".
+    await db
+      .insert(weeklyGame)
+      .values(game('madrugada', at('2031-03-12', 22, 30)))
+    const naMadrugada = async (now: Date) =>
+      (await loadGamesOfDay('2031-03-13', now)).games.map((g) => g.key)
+    expect(await naMadrugada(at('2031-03-13', 0, 30))).toEqual([
+      `${mark}-madrugada`,
+      `${mark}-tarde`
+    ])
+    expect(await naMadrugada(at('2031-03-13', 3))).toEqual([])
+    // Visto de outro dia, o dia 13 não tem jogo.
+    expect(await naMadrugada(at('2031-03-12', 23, 45))).toEqual([])
+
     await expect(
       caller.pubs.gamesOfDay({ day: '2031-02-31' })
     ).rejects.toMatchObject({ code: 'BAD_REQUEST' })

@@ -2,6 +2,7 @@ import { db, sql } from '@findsports_oficial/db'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import {
   brasiliaDaySql,
+  eventNotEndedSql,
   onBrasiliaDaysSql
 } from '@findsports_oficial/db/event-window-sql'
 import { type TeamBadge, teamBadge } from '@findsports_oficial/db/team-colors'
@@ -15,7 +16,8 @@ import { splitSides } from './weekly-games/merge'
  * semana (`weekly_game`), com ou sem bar passando, para a tela não ficar vazia
  * quando nenhum bar por perto publicou. Igual para todo mundo, então vai no
  * cache da instância. O que já acabou vai junto: quem tira é a tela, no
- * relógio dela, e ela precisa saber que o dia teve jogo.
+ * relógio dela, e ela precisa saber que o dia teve jogo. Em "hoje" entra ainda
+ * o jogo que começou ontem e segue rolando (o das 22:30, à 00:30).
  */
 
 /** Até quantos dias à frente procurar o próximo dia com jogo. */
@@ -52,8 +54,17 @@ export type GamesOfDay = {
 
 const cache = createTtlCache<GamesOfDay>({ ttlMs: 60_000, maxEntries: 60 })
 
-async function load(day: string): Promise<GamesOfDay> {
+export async function loadGamesOfDay(
+  day: string,
+  now = new Date()
+): Promise<GamesOfDay> {
   const startsAt = sql`w.starts_at`
+  const onDay = onBrasiliaDaysSql(startsAt, day)
+  const clock = { startsAt, endsAt: sql`NULL::timestamp` }
+  const shown =
+    day === brasiliaDay(now)
+      ? sql`(${onDay} OR (${onBrasiliaDaysSql(startsAt, brasiliaDay(now, -1))} AND ${eventNotEndedSql(clock, now)}))`
+      : onDay
   const [games, next] = await Promise.all([
     // O mesmo jogo pode ter vindo em duas semanas: vale a leitura mais nova.
     db.execute<Row>(sql`
@@ -64,7 +75,7 @@ async function load(day: string): Promise<GamesOfDay> {
         FROM weekly_game w
         LEFT JOIN team home ON home.id = w.home_team_id
         LEFT JOIN team away ON away.id = w.away_team_id
-        WHERE ${onBrasiliaDaysSql(startsAt, day)}
+        WHERE ${shown}
         ORDER BY w.key, w.updated_at DESC, w.id
       ) g
       ORDER BY g.starts_at, g.title, g.key
@@ -95,4 +106,5 @@ async function load(day: string): Promise<GamesOfDay> {
   }
 }
 
-export const readGamesOfDay = (day: string) => cache.get(day, () => load(day))
+export const readGamesOfDay = (day: string) =>
+  cache.get(day, () => loadGamesOfDay(day))
