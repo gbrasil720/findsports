@@ -111,6 +111,27 @@ afterAll(async () => {
   await ctx?.cleanup()
 })
 
+integrationTest('na pele, abrir não cria a rodada da pessoa', async () => {
+  if (!ctx) throw new Error('sem seed')
+  const { db, schema, fanId } = ctx
+  const { appRouter } = await load()
+  const context = contextFor(fanId, 'fan')
+  const skin = appRouter.createCaller({
+    ...context,
+    session: {
+      ...context.session,
+      session: { ...context.session.session, impersonatedBy: 'admin' }
+    }
+  })
+  expect((await skin.recommendations.today({ where: ORIGIN })).round).toBeNull()
+  expect(
+    await db
+      .select()
+      .from(schema.recommendationRound)
+      .where(eq(schema.recommendationRound.actorUserId, fanId))
+  ).toEqual([])
+})
+
 integrationTest(
   'cinco por dia, a mesma rodada até as 10:00 de Brasília',
   async () => {

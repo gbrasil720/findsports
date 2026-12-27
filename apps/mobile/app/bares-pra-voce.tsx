@@ -72,6 +72,8 @@ import { type Coordinates, searchCenter } from '@/lib/explore'
 import { dayKey } from '@/lib/filters'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { todayGoing } from '@/lib/notices'
+import { useSkin } from '@/lib/skin'
+import { firstName } from '@/lib/skin-rules'
 import {
   isToday,
   nextRoundLabel,
@@ -132,6 +134,7 @@ export default function SuggestionsScreen() {
     })
   )
   const round = today.data?.round ?? null
+  const skin = useSkin()
   const userRadius = today.data?.userRadiusKm ?? 3
 
   // Decisões desta visita, antes de o servidor responder (e o Voltar).
@@ -320,7 +323,21 @@ export default function SuggestionsScreen() {
   const demo = __DEV__ ? estado : undefined
   let body: React.ReactNode
   let subtitle = ''
-  if (
+  if (skin && today.data && !round) {
+    // O servidor não cria a rodada na pele (`recommendations.today`).
+    subtitle = 'Sem rodada hoje'
+    body = (
+      <Text
+        style={[
+          text(16, 'Regular', 1.45),
+          { color: palette.muted, paddingHorizontal: 20, paddingTop: 16 }
+        ]}
+      >
+        {firstName(skin.name)} ainda não abriu os bares de hoje. A rodada nasce
+        quando a própria pessoa abre.
+      </Text>
+    )
+  } else if (
     demo === 'sem-local' ||
     picking ||
     (!round && !where && !today.isPending)
