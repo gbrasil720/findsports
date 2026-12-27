@@ -328,6 +328,39 @@ integrationTest(
       )
       expect(acting.status).toBe(200)
 
+      // A troca de modo do app passa em "Só olhar", fica no Grimório e não
+      // vale fora da pele.
+      const mode = { mode: 'act' as const }
+      expect(
+        (await call(skin.cookie, '/impersonation-mode', mode)).data
+      ).toEqual(mode)
+      const { db, and, eq } = await import('@findsports_oficial/db')
+      const { adminAction } = await import(
+        '@findsports_oficial/db/schema/houdini'
+      )
+      const logged = await db
+        .select({ after: adminAction.after, targetId: adminAction.targetId })
+        .from(adminAction)
+        .where(
+          and(
+            eq(adminAction.actorId, admin.id),
+            eq(adminAction.kind, 'user.impersonation_mode')
+          )
+        )
+      expect(logged).toEqual([{ after: mode, targetId: fan.id }])
+      const outside = await auth.handler(
+        new Request(`${baseUrl}/api/auth/impersonation-mode`, {
+          method: 'POST',
+          headers: {
+            cookie: adminCookie,
+            origin: baseUrl,
+            'content-type': 'application/json'
+          },
+          body: JSON.stringify(mode)
+        })
+      )
+      expect(outside.status).toBe(403)
+
       // Sair da pele continua livre em "Só olhar".
       await call(skin.cookie, '/admin/stop-impersonating', {})
     } finally {

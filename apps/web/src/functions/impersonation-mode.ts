@@ -5,9 +5,7 @@ import {
   type ImpersonationMode,
   impersonationModeCookieValue
 } from '@findsports_oficial/auth/impersonation-mode'
-import { db, eq } from '@findsports_oficial/db'
-import { recordAdminAction } from '@findsports_oficial/db/admin-action'
-import { user } from '@findsports_oficial/db/schema/auth'
+import { recordImpersonationMode } from '@findsports_oficial/auth/impersonation-mode-route'
 import { createServerFn } from '@tanstack/react-start'
 import { setCookie } from '@tanstack/react-start/server'
 
@@ -28,23 +26,10 @@ export const setImpersonationMode = createServerFn({ method: 'POST' })
   })
   .handler(async ({ context, data: mode }) => {
     const session = context.session
-    const actorId = session?.session.impersonatedBy
-    if (!session || !actorId)
+    if (!session?.session.impersonatedBy)
       throw new Error('Você não está na pele de ninguém.')
 
-    const actor = await db.query.user.findFirst({
-      where: eq(user.id, actorId),
-      columns: { name: true }
-    })
-    await recordAdminAction({
-      kind: 'user.impersonation_mode',
-      actorId,
-      actorName: actor?.name ?? actorId,
-      targetType: 'user',
-      targetId: session.user.id,
-      targetLabel: session.user.email,
-      after: { mode }
-    })
+    await recordImpersonationMode(session, mode)
 
     setCookie(
       IMPERSONATION_MODE_COOKIE,
