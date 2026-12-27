@@ -48,6 +48,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { deleteAiRecents } from '@/lib/ai-recents'
 import { settleAuth } from '@/lib/auth-attempt'
 import {
   accountGeneration,
@@ -1165,6 +1166,7 @@ async function signOutFailed(skin: boolean) {
 function useLeaveActions() {
   const router = useRouter()
   const skin = useSkin() !== null
+  const userId = authClient.useSession().data?.user.id
   const signOut = () =>
     Alert.alert('Sair da conta?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
@@ -1204,6 +1206,7 @@ function useLeaveActions() {
                       result.error.message ?? 'Confira a senha e tente de novo.'
                     )
                   )
+                if (userId) deleteAiRecents(userId)
                 router.replace('/explore')
               },
               'secure-text'

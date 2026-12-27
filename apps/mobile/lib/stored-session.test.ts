@@ -436,91 +436,77 @@ const signedIn = (id: string): SessionState => ({
 const pendingState: SessionState = { data: null, error: null, isPending: true }
 const signedOut: SessionState = { data: null, error: null, isPending: false }
 
-/** O aparelho: o arquivo das conversas e o app que abre sobre ele. */
-function device(text: string | null) {
-  const disk = { text, deleteFails: false }
-  const file: RecentsFile = {
+/** O aparelho: um arquivo de conversas por conta e o app que abre sobre eles. */
+function device() {
+  const disk = new Map<string, string>()
+  const file = (account: string): RecentsFile => ({
     get exists() {
-      return disk.text !== null
+      return disk.has(account)
     },
-    textSync: () => disk.text ?? '',
+    textSync: () => disk.get(account) ?? '',
     create: () => {
-      disk.text = ''
+      disk.set(account, '')
     },
     write: (next) => {
-      disk.text = next
+      disk.set(account, next)
     },
     delete: () => {
-      if (disk.deleteFails) throw new Error('EPERM')
-      disk.text = null
+      disk.delete(account)
     }
-  }
-  // O passo da sessão do `auth-client`: a conta lida e a limpeza na troca.
+  })
   const open = () => {
-    const store = recentsStore<string>(() => file)
-    let cacheOf: string | null = null
-    const tick = (state: SessionState) => {
+    const store = recentsStore<string>(file)
+    const tick = (state: SessionState) =>
       store.setAccount(sessionAccount(state))
-      const step = cacheOwner(state, cacheOf)
-      cacheOf = step.owner
-      if (step.forget) store.forget()
-    }
     return { store, tick }
   }
   return { disk, open }
 }
 
-test('A sai, apagar falha, B entra e reabre o app: B não lê nada', () => {
-  const { disk, open } = device(null)
-  disk.deleteFails = true
-  let app = open()
+test('A sai e volta: as conversas dela continuam; B, no meio, não as lê', () => {
+  const { disk, open } = device()
+  const app = open()
   app.tick(signedIn('A'))
   app.store.write(['conversa de A'])
-  expect(app.store.read()).toEqual(['conversa de A'])
   app.tick(signedOut)
   expect(app.store.read()).toEqual([])
   app.tick(signedIn('B'))
   expect(app.store.read()).toEqual([])
-
-  // O app reabre com B: a busca com IA lê antes de a sessão chegar.
-  app = open()
-  expect(app.store.read()).toEqual([])
-  app.tick(pendingState)
-  expect(app.store.read()).toEqual([])
-  app.store.write(['escrita sem sessão'])
-  expect(disk.text).toContain('conversa de A')
-  app.tick(signedIn('B'))
-  expect(app.store.read()).toEqual([])
-  // A primeira gravação de B troca o arquivo: o de A sai junto.
   app.store.write(['conversa de B'])
-  expect(app.store.read()).toEqual(['conversa de B'])
-  expect(disk.text).not.toContain('conversa de A')
-})
-
-test('A gravou, B entra com o app fechado e reabre: B não lê, sem apagar nada', () => {
-  const { disk, open } = device(null)
-  let app = open()
-  app.tick(signedIn('A'))
-  app.store.write(['conversa de A'])
-  // B entrou com o app fechado (outro aparelho, link do e-mail): nada apagou.
-  app = open()
-  app.tick(signedIn('B'))
-  expect(disk.text).toContain('conversa de A')
-  expect(app.store.read()).toEqual([])
-  // E A, de volta, lê as dela.
-  app = open()
   app.tick(signedIn('A'))
   expect(app.store.read()).toEqual(['conversa de A'])
+  // Excluir a conta de A leva só as dela.
+  app.store.forget('A')
+  expect([...disk.keys()]).toEqual(['B'])
+})
+
+test('na pele, o aparelho do admin não lê nem grava conversa', () => {
+  const { disk, open } = device()
+  const app = open()
+  app.tick(signedIn('admin'))
+  app.store.write(['conversa do admin'])
+  app.tick({
+    data: { user: { id: 'alvo' }, session: { impersonatedBy: 'admin' } },
+    error: null,
+    isPending: false
+  } as SessionState)
+  app.store.write(['conversa na pele'])
+  expect(app.store.read()).toEqual([])
+  expect([...disk.keys()]).toEqual(['admin'])
+  app.tick(signedIn('admin'))
+  expect(app.store.read()).toEqual(['conversa do admin'])
 })
 
 test('reabrir sem rede com a mesma conta: o histórico aparece com a sessão recuperada', () => {
-  const { open } = device(null)
+  const { open } = device()
   let app = open()
   app.tick(signedIn('A'))
   app.store.write(['conversa de A'])
   app = open()
   app.tick(pendingState)
   expect(app.store.read()).toEqual([])
+  // Sem a sessão lida, nada se grava.
+  app.store.write(['escrita sem sessão'])
   // A leitura falhou sem resposta e a sessão guardada de A foi adotada.
   app.tick({
     data: { user: { id: 'A' } },
@@ -528,11 +514,4 @@ test('reabrir sem rede com a mesma conta: o histórico aparece com a sessão rec
     isPending: false
   })
   expect(app.store.read()).toEqual(['conversa de A'])
-})
-
-test('arquivo do formato antigo, sem dono, lê vazio', () => {
-  const { open } = device(JSON.stringify(['conversa sem dono']))
-  const app = open()
-  app.tick(signedIn('A'))
-  expect(app.store.read()).toEqual([])
 })

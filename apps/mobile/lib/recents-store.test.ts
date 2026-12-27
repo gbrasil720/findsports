@@ -42,10 +42,10 @@ describe('conversas guardadas da busca com IA', () => {
     expect(state.text).toBe(saved)
   })
 
-  test('outra conta lê vazio, e apagar que falha não muda isso', () => {
+  test('arquivo com outra dona dentro lê vazio', () => {
     const { open } = fakeFile(JSON.stringify({ owner: 'A', recents: ['oi'] }))
     const store = recentsStore<string>(open)
-    store.forget()
+    store.forget('A')
     store.setAccount('B')
     expect(store.read()).toEqual([])
     store.setAccount('A')

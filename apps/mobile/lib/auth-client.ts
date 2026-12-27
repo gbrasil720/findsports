@@ -13,11 +13,7 @@ import Constants from 'expo-constants'
 import * as SecureStore from 'expo-secure-store'
 import { useRef } from 'react'
 import { roleToStore } from './account-role'
-import {
-  deleteAiRecents,
-  forgetOpenConversation,
-  setAiRecentsAccount
-} from './ai-recents'
+import { forgetOpenConversation, setAiRecentsAccount } from './ai-recents'
 import { env } from './env'
 import { queryClient } from './query-client'
 import {
@@ -107,7 +103,8 @@ sessionAtom.subscribe((state) => {
 // 2FA (`cacheOwner`, em `lib/stored-session.ts`; lendo, numa queda e na conta
 // sem dados, fica). Sem isso, quem pegasse o aparelho via as respostas da
 // conta anterior (os bares salvos atrás do menu Você). O código guardado tem
-// a própria saída (`useKeepTodayCode`); o resto do aparelho (filtros, atalhos,
+// a própria saída (`useKeepTodayCode`), as conversas da IA ficam para a dona
+// voltar (`lib/ai-recents.ts`), e o resto do aparelho (filtros, atalhos,
 // cidade sem conta, buscas recentes, avisos lidos) é do aparelho, não da conta.
 const goneListeners = new Set<() => void>()
 /** Roda `listener` quando a conta sai do aparelho. Devolve o cancelamento. */
@@ -117,7 +114,7 @@ export function onAccountGone(listener: () => void) {
     goneListeners.delete(listener)
   }
 }
-// Saiu de uso: o dono das conversas da IA vai dentro do arquivo delas.
+// Saiu de uso: o dono das conversas da IA vai no arquivo delas.
 SecureStore.deleteItemAsync('onside.dono').catch(() => {})
 let generation = 0
 /**
@@ -133,7 +130,6 @@ sessionAtom.subscribe((state) => {
   cacheOf = step.owner
   if (!step.forget) return
   forgetOpenConversation()
-  deleteAiRecents()
   generation++
   // Antes de apagar: o mutation cache também guarda o que foi mandado.
   queryClient.getMutationCache().clear()
