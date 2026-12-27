@@ -4,6 +4,7 @@ import {
   storageAdapter
 } from '@better-auth/expo/client'
 import {
+  adminClient,
   inferAdditionalFields,
   twoFactorClient
 } from 'better-auth/client/plugins'
@@ -35,11 +36,20 @@ import {
 // em cada chamada (ver `lib/trpc.ts`).
 const scheme = Constants.expoConfig?.scheme as string
 
+let refusedListener = (_error: unknown) => {}
+/** Quem ouve as recusas do better-auth: só a pele (`lib/skin.ts`). */
+export const onAuthRefused = (listener: typeof refusedListener) => {
+  refusedListener = listener
+}
+
 export const authClient = createAuthClient({
   baseURL: env.EXPO_PUBLIC_SERVER_URL,
   // Portal de Wi-Fi e servidor mudo viram falha de rede, em toda rota
   // (`authFetch`, em `lib/stored-session.ts`).
-  fetchOptions: { customFetchImpl: authFetch() },
+  fetchOptions: {
+    customFetchImpl: authFetch(),
+    onError: ({ error }) => refusedListener(error)
+  },
   plugins: [
     expoClient({
       scheme,
@@ -56,7 +66,9 @@ export const authClient = createAuthClient({
         searchRadiusKm: { type: 'number', required: false }
       }
     }),
-    twoFactorClient()
+    twoFactorClient(),
+    // Entrar na pele (`lib/skin.ts`).
+    adminClient()
   ]
 })
 
@@ -67,7 +79,7 @@ export const authClient = createAuthClient({
 // Pelo `storageAdapter`, como o plugin: sessão grande vai em pedaços.
 const storage = storageAdapter(SecureStore)
 const sessionKey = `${scheme}_session_data`
-const sessionAtom = authClient.$store.atoms.session
+export const sessionAtom = authClient.$store.atoms.session
 let restored: ReturnType<typeof sessionToKeep> = null
 sessionAtom.listen((state) => {
   const step = sessionStep(state, storage.getItem(sessionKey), restored)
@@ -133,6 +145,11 @@ sessionAtom.subscribe((state) => {
 
 /** O papel guardado da última sessão boa (`fan`, `pub`) ou `null`. */
 export const readStoredRole = () => SecureStore.getItem(ROLE_KEY)
+
+const cookieKey = `${scheme}_cookie`
+/** Os cookies guardados pelo plugin, em JSON (`{ "<nome>": { value, expires } }`). */
+export const readCookies = () => storage.getItem(cookieKey)
+export const writeCookies = (raw: string) => storage.setItem(cookieKey, raw)
 
 /**
  * Adota a sessão que volta pelo link do e-mail de confirmação. O link abre no

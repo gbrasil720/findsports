@@ -226,7 +226,9 @@ function respond(response: Response, router: Router) {
  */
 export function PushResponder() {
   const router = useRouter()
-  const sessionId = authClient.useSession().data?.session.id
+  const session = authClient.useSession().data?.session
+  // Na pele, o aparelho continua do admin.
+  const sessionId = session?.impersonatedBy ? undefined : session?.id
   useEffect(() => {
     if (sessionId) syncRegistration()
   }, [sessionId])
