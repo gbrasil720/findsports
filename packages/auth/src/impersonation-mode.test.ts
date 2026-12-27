@@ -38,6 +38,7 @@ describe('modo da pele (WEB-390)', () => {
   test('rotas do better-auth: o que passa em "Só olhar"', () => {
     const open = [
       ['/admin/stop-impersonating', 'POST'],
+      ['/impersonation-mode', 'POST'],
       ['/sign-out', 'POST'],
       ['/get-session', 'GET'],
       ['/get-session', 'POST'],

@@ -69,10 +69,12 @@ export function isReadOnlyImpersonation(
 
 /**
  * Rotas do better-auth que passam em "Só olhar" mesmo sem ser GET: sair da
- * pele, sair da conta e as que só leem ou descartam o cache da sessão.
+ * pele, trocar o modo dela, sair da conta e as que só leem ou descartam o
+ * cache da sessão.
  */
 const OPEN_AUTH_PATHS = new Set([
   '/admin/stop-impersonating',
+  '/impersonation-mode',
   '/sign-out',
   '/get-session',
   '/expire-session-cache'

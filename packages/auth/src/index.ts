@@ -43,6 +43,7 @@ import {
   isReadOnlyImpersonation,
   READ_ONLY_IMPERSONATION_MESSAGE
 } from './impersonation-mode'
+import { impersonationModeRoute } from './impersonation-mode-route'
 import {
   checkMediaUpload,
   confirmMediaUpload,
@@ -640,6 +641,8 @@ export function createAuth() {
         }
       },
       sessionTokenGuard(),
+      // A troca "Só olhar" / "Pode agir" do app (`impersonation-mode-route.ts`).
+      impersonationModeRoute(),
       // O app nativo (`apps/mobile`): troca o cookie de navegador pela sessão
       // guardada no aparelho e aceita `onside://` como origem.
       expo(),
