@@ -1166,6 +1166,19 @@ invente layout que o projeto não tem.
 - **Admin no app** (dono, 07/12/2026): age como torcedor (`appRole` em
   `lib/account-role.ts`, `actsAsFan` no servidor, que libera o `fanProcedure`) e abre
   todas as telas, as do dono do bar inclusive (`leavesRoute` com `admin`).
+- **Entrar na pele no app** (impersonar; dono, 27/12/2026): item do menu Você só do admin,
+  `app/entrar-na-pele.tsx` (`adminUsers.list` e `adminUsers.impersonated`, as últimas pelo
+  Grimório; exige 2FA). `components/skin.tsx`, na raiz e por cima de folhas e modais, tem a
+  faixa (tinta em "Só olhar", acid em "Pode agir"), a folha de controle e os avisos; estado
+  em `lib/skin.ts`, contas puras em `lib/skin-rules.ts`. Quem recusa escrita é o servidor; o
+  modo é o cookie `onside_impersonation_mode`, trocado por `POST /api/auth/impersonation-mode`
+  (grava no Grimório antes). Entrar guarda no SecureStore (`onside.pele`) a sessão do admin,
+  usada uma vez quando a pele vence (1 h) ou cai; "Sair da conta" na pele volta ao admin, e o
+  push não registra o aparelho. A troca de conta limpa o que o aparelho guarda, inclusive as
+  conversas do Jules. **Tela lê `useSafeAreaInsets` de `@/lib/insets`**, nunca do pacote, senão
+  o topo fica sob a faixa (36 pt; `useSkinBand` para o que é fixo). Mutation que grava sozinha
+  ao abrir a tela leva `meta: { quiet: true }`, senão mostra "Você está só olhando" sem toque.
+  Recarregar a quente `lib/skin.ts` deixa dois ouvintes: reabra o app para testar a volta.
 - **Sessão:** `@better-auth/expo` guarda a sessão no SecureStore e a manda como cabeçalho
   `Cookie`. No servidor, o plugin `expo()` e o esquema `onside://` em
   `packages/auth/src/trusted-origins.ts` (`APP_SCHEME`, igual ao `scheme` do `app.json`).
