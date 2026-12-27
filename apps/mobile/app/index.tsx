@@ -2,7 +2,6 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, Redirect, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Alert, Pressable, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { usePalette } from '@/components/theme'
 import {
   authErrorMessage,
@@ -20,6 +19,7 @@ import {
   useAccountWithoutData
 } from '@/lib/auth-client'
 import { firstOpenSeen } from '@/lib/first-open'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { readTodayCode } from '@/lib/maintenance'
 import { trpc } from '@/lib/trpc'
 

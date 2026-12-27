@@ -6,7 +6,6 @@ import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   alertFailure,
   OwnerCard,
@@ -31,6 +30,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { dayMonth } from '@/lib/bar-owner'
+import { useSafeAreaInsets } from '@/lib/insets'
 import {
   PLAN_NAMES,
   type Plan,

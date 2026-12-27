@@ -2,11 +2,11 @@ import { groupOpeningHours } from '@findsports_oficial/api/lib/opening-hours'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { SlideInDown } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HardShadow } from '@/components/explore'
 import { EASE, haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import { ACID, INK, PAPER, Text, text } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * O horário da semana no cadastro do bar (passo "Horário", opcional): os sete

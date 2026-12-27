@@ -23,7 +23,6 @@ import Animated, {
   withRepeat,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import { haptic, usePressScale } from '@/components/motion'
 import { OnsideMark } from '@/components/onside-mark'
@@ -38,6 +37,7 @@ import {
 } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import {
   type Maintenance,
   readTodayCode,
@@ -45,6 +45,7 @@ import {
   useMaintenance
 } from '@/lib/maintenance'
 import { shortTitle, tickerItem } from '@/lib/maintenance-ticker'
+import { skinBarStyle } from '@/lib/skin'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -234,8 +235,8 @@ export function MaintenanceScreen({
   const code = readTodayCode(userId, now)
 
   useEffect(() => {
-    setStatusBarStyle('light')
-    return () => setStatusBarStyle('auto')
+    setStatusBarStyle(skinBarStyle('light'))
+    return () => setStatusBarStyle(skinBarStyle('auto'))
   }, [])
 
   return (

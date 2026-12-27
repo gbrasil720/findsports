@@ -13,7 +13,6 @@ import {
 } from 'react-native'
 import MapView from 'react-native-maps'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { haptic, SWAP } from '@/components/motion'
@@ -42,6 +41,7 @@ import {
 } from '@/components/ui'
 import { useFan } from '@/lib/account'
 import { leaveFirstOpen } from '@/lib/first-open'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { MAP_STYLE } from '@/lib/map-style'
 import { trpc } from '@/lib/trpc'
 

@@ -8,7 +8,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   AddButton,
   PersonRow,
@@ -30,6 +29,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /**

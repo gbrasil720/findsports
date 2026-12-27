@@ -2,11 +2,9 @@ import * as ScreenOrientation from 'expo-screen-orientation'
 import * as SystemUI from 'expo-system-ui'
 import { createContext, useContext, useEffect } from 'react'
 import { Platform, useColorScheme, useWindowDimensions } from 'react-native'
-import {
-  useSafeAreaFrame,
-  useSafeAreaInsets
-} from 'react-native-safe-area-context'
+import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import { INK, PAPER } from '@/components/theme'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { classify, type Layout, locksPortrait } from '@/lib/layout'
 import { usePosture } from '@/modules/fold-posture'
 

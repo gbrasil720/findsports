@@ -8,7 +8,6 @@ import { TERMOS_DE_USO } from '@findsports_oficial/legal/termos-de-uso'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Segmented } from '@/components/segmented'
 import { usePalette } from '@/components/theme'
 import {
@@ -24,6 +23,7 @@ import {
   themed,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * Termos de Uso e Política de Privacidade (rodada 7, 06): o texto de

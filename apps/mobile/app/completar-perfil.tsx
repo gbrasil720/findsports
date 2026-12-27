@@ -2,7 +2,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HardShadow, Photo } from '@/components/explore'
 import { haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
@@ -17,6 +16,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { BarPhotoError, pickBarPhoto, uploadBarPhoto } from '@/lib/bar-photo'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 

@@ -7,7 +7,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -18,6 +17,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * As telas de segurança dentro da Conta (rodada 8, telas 6b e 6c): voltar

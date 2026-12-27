@@ -17,7 +17,6 @@ import Animated, {
   withDelay,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useLayout } from '@/components/layout'
 import { Medal3D, useMedalPalette } from '@/components/medal'
 import {
@@ -52,6 +51,7 @@ import {
   progressShare,
   unlockedLine
 } from '@/lib/achievements'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*

@@ -11,7 +11,6 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import { Photo } from '@/components/explore'
 import { FanCard } from '@/components/fan-card'
@@ -42,6 +41,7 @@ import {
 } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { clearPendingInvite, savePendingInvite } from '@/lib/invite'
 import { firstName, monthLabel } from '@/lib/ranking'
 import { trpc } from '@/lib/trpc'

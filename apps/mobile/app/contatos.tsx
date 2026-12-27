@@ -15,7 +15,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DotField } from '@/components/fan-card'
 import {
   AddButton,
@@ -37,6 +36,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { inviteMessage } from '@/lib/invite'
 import { trpc } from '@/lib/trpc'
 

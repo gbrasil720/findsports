@@ -9,7 +9,6 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { EASE, haptic, usePress } from '@/components/motion'
 import { usePalette } from '@/components/theme'
@@ -22,6 +21,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * A moldura do onboarding B (rodada 2 do redesign, `obFrame` do desenho):

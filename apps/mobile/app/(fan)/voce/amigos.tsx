@@ -9,7 +9,6 @@ import {
   View
 } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Card } from '@/components/card'
 import { HardShadow } from '@/components/explore'
 import {
@@ -49,6 +48,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { accountGeneration } from '@/lib/auth-client'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { monthName } from '@/lib/invite'
 import { applyOptimistic, undoOptimistic } from '@/lib/optimistic'
 import { trpc } from '@/lib/trpc'

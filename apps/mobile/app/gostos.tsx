@@ -2,7 +2,6 @@ import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DayRow } from '@/components/explore-board'
 import { haptic } from '@/components/motion'
 import { AcidButton } from '@/components/ob-frame'
@@ -18,6 +17,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { refreshSession } from '@/lib/auth-client'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { bySportOrder, sportChip } from '@/lib/onboarding'
 import { queryClient, trpc } from '@/lib/trpc'
 

@@ -11,7 +11,6 @@ import Animated, {
   LinearTransition,
   useReducedMotion
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { alertFailure } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
 import { EASE, haptic, SWAP } from '@/components/motion'
@@ -27,6 +26,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { dayMonth } from '@/lib/bar-owner'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { PLAN_NAMES, type Plan, useOwnerBar, usePlanPrices } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 

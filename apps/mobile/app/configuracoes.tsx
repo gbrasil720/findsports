@@ -25,7 +25,6 @@ import {
   View
 } from 'react-native'
 import MapView from 'react-native-maps'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Card } from '@/components/card'
 import { initials, MeDot, RadiusCircle } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
@@ -63,9 +62,11 @@ import {
 } from '@/lib/avatar'
 import { HELP_URL } from '@/lib/env'
 import { searchCenter, teamMark } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { MAP_STYLE } from '@/lib/map-style'
 import { applyOptimistic, undoOptimistic } from '@/lib/optimistic'
 import { deviceLabel, lastSeen, preferenceSummary } from '@/lib/settings'
+import { leaveSkin, useSkin } from '@/lib/skin'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -1090,7 +1091,8 @@ export function Sessions() {
               accessibilityRole="button"
               onPress={async () => {
                 const email = user?.email
-                if (await signOutFailed()) return
+                if (await signOutFailed(!!session.data?.session.impersonatedBy))
+                  return
                 router.replace({ pathname: '/sign-in', params: { email } })
               }}
               suppressHighlighting
@@ -1146,12 +1148,15 @@ export function Sessions() {
  * Sai da conta; `true` se o servidor não respondeu. Sem rede o cliente lança
  * e a sessão fica: a pessoa continua na tela, com a frase de conexão.
  */
-async function signOutFailed() {
-  const result = await settleAuth(authClient.signOut())
-  if (!result.error) return false
+async function signOutFailed(skin: boolean) {
+  // Na pele, sair é voltar para a conta do admin.
+  const error = skin
+    ? await leaveSkin()
+    : (await settleAuth(authClient.signOut())).error
+  if (!error) return false
   Alert.alert(
     'Não foi possível sair',
-    authErrorMessage(result.error, 'Tente de novo.')
+    authErrorMessage(error, 'Tente de novo.')
   )
   return true
 }
@@ -1159,6 +1164,7 @@ async function signOutFailed() {
 /** "Sair da conta" e "Excluir conta", no fim da Conta e à esquerda do "Você" deitado. */
 function useLeaveActions() {
   const router = useRouter()
+  const skin = useSkin() !== null
   const signOut = () =>
     Alert.alert('Sair da conta?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
@@ -1166,8 +1172,8 @@ function useLeaveActions() {
         text: 'Sair',
         style: 'destructive',
         onPress: async () => {
-          if (await signOutFailed()) return
-          router.replace('/explore')
+          if (await signOutFailed(skin)) return
+          router.replace(skin ? '/' : '/explore')
         }
       }
     ])

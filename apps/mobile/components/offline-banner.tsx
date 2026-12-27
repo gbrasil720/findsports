@@ -14,7 +14,6 @@ import Animated, {
   type LayoutAnimation,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { FullWindowOverlay } from 'react-native-screens'
 import { EASE, haptic, SWAP, usePressScale } from '@/components/motion'
 import { usePalette } from '@/components/theme'
@@ -29,6 +28,7 @@ import {
   Text,
   text
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * "Sem internet" (14j do design, rodada 7; WEB-460): a faixa de tinta no

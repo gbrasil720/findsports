@@ -16,7 +16,6 @@ import Animated, {
   withDelay,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { dayLabel, Photo } from '@/components/explore'
 import { EASE, haptic } from '@/components/motion'
 import {
@@ -34,6 +33,7 @@ import {
   hasStoredSession
 } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { latestURL } from '@/lib/latest-url'
 import { type Acao, finishPending } from '@/lib/pending-action'
 import { queryClient, trpc } from '@/lib/trpc'

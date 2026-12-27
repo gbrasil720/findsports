@@ -1,6 +1,5 @@
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { DotField } from '@/components/fan-card'
 import { OnsideMark } from '@/components/onside-mark'
 import { usePalette } from '@/components/theme'
@@ -14,6 +13,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * A casca das telas de conta em tela cheia (rodada 8, telas 4 a 6): um topo

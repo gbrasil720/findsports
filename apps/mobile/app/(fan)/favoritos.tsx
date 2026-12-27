@@ -13,7 +13,6 @@ import {
   View
 } from 'react-native'
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Card, FilterChip } from '@/components/card'
 import { SavedEmpty, SaveMap } from '@/components/empty-states'
 import { HardShadow, Photo } from '@/components/explore'
@@ -65,6 +64,7 @@ import { useFan } from '@/lib/account'
 import { authClient } from '@/lib/auth-client'
 import { distanceKm, formatKm, searchCenter } from '@/lib/explore'
 import { useFavorites } from '@/lib/favorites'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 import {
   type BarSort,

@@ -9,11 +9,11 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { EASE, haptic } from '@/components/motion'
 import { ACID, Icon, INK, PAPER, Text, text } from '@/components/ui'
 import { refreshSession } from '@/lib/auth-client'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { DONE_TEXT, setDone, useDone } from '@/lib/pending-action'
 import { queryClient, trpc } from '@/lib/trpc'
 

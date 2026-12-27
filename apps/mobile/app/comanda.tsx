@@ -2,7 +2,6 @@ import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { OwnerCard, OwnerLabel, OwnerRow } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
 import { haptic } from '@/components/motion'
@@ -27,6 +26,7 @@ import {
   splitLateCodes
 } from '@/lib/bar-owner'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { queryClient, trpc } from '@/lib/trpc'
 
 /*

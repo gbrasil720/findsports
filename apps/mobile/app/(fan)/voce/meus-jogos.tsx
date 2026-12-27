@@ -10,7 +10,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { CheckInCard } from '@/components/check-in'
 import { MyGamesEmpty } from '@/components/empty-states'
 import { BarRow, dayLabel } from '@/components/explore'
@@ -45,6 +44,7 @@ import {
 import { authClient } from '@/lib/auth-client'
 import { formatTime, searchCenter } from '@/lib/explore'
 import { dayKey, NO_FILTERS, searchInput } from '@/lib/filters'
+import { useSafeAreaInsets } from '@/lib/insets'
 import {
   calendarEvent,
   dayShort,

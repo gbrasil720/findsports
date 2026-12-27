@@ -13,7 +13,6 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Mask, Rect } from 'react-native-svg'
 import { MascotStill } from '@/components/ai/mascot'
 import { useLayout } from '@/components/layout'
@@ -27,6 +26,7 @@ import {
 } from '@/components/side-nav'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, PillButton, Text, text } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * Passeio guiado (rodada 5, tela 3b), no lugar do aviso só da IA (4o): o

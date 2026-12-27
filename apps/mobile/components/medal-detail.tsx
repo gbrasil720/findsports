@@ -2,7 +2,6 @@ import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { Platform, Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Card } from '@/components/card'
 import { Glass } from '@/components/glass'
@@ -35,6 +34,7 @@ import {
   seriesLabel,
   unit
 } from '@/lib/achievements'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /** iPad e Galaxy Tab: o desbloqueio abre como cartão (regra 05 da A06). */
 export const medalCard = (nav: string) =>

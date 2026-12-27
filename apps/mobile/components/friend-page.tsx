@@ -10,7 +10,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { dayLabel } from '@/components/explore'
 import { useFriendActions, type Via } from '@/components/friends'
 import { DuelCard } from '@/components/friends-activity'
@@ -34,6 +33,7 @@ import {
 } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { monthName } from '@/lib/invite'
 import type { MedalId } from '@/lib/medals'
 import { crownLabel } from '@/lib/ranking'

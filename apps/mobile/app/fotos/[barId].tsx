@@ -9,7 +9,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic } from '@/components/motion'
 import { type Frame, onScreen, PhotoViewer } from '@/components/photo-viewer'
 import { EmptyCard, Skeleton } from '@/components/states'
@@ -22,6 +21,7 @@ import {
   galleryChips,
   parseFilter
 } from '@/lib/gallery'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*

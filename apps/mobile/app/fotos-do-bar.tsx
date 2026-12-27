@@ -16,7 +16,6 @@ import {
   useWindowDimensions,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { alertFailure, PlanNudge } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
 import { haptic } from '@/components/motion'
@@ -33,6 +32,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { BarPhotoError, pickBarPhoto, uploadBarPhoto } from '@/lib/bar-photo'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 

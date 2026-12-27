@@ -30,7 +30,6 @@ import Animated, {
   withSequence,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PlanNudge } from '@/components/bar-owner'
 import { useLocalSteps } from '@/components/bar-tour'
 import { Seal, useStamp } from '@/components/fan-card'
@@ -48,6 +47,7 @@ import {
 } from '@/components/ui'
 import { gameState, shortDate, sinceLabel, visitLine } from '@/lib/bar-owner'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 

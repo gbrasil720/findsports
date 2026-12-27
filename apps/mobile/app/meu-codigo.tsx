@@ -16,7 +16,6 @@ import {
   View
 } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
 import QRCode from 'react-qr-code'
 import { CardBrand } from '@/components/fan-card'
@@ -35,6 +34,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { inviteMessage, inviteUrl } from '@/lib/invite'
 import { trpc } from '@/lib/trpc'
 

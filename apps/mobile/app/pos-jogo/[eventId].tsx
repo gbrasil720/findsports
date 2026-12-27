@@ -22,7 +22,6 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { markAchievementsSeen } from '@/components/achievement-watcher'
 import { Photo } from '@/components/explore'
 import { MedalImage } from '@/components/medal'
@@ -44,6 +43,7 @@ import {
 import type { Achievement } from '@/lib/achievements'
 import { authClient } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import type { MedalId } from '@/lib/medals'
 import { trpc, trpcClient } from '@/lib/trpc'
 

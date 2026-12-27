@@ -12,7 +12,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { PlanNudge } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
 import { haptic } from '@/components/motion'
@@ -39,6 +38,7 @@ import {
 import { dayKicker } from '@/lib/bar-owner'
 import { env } from '@/lib/env'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets, useSkinBand } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 
@@ -64,6 +64,7 @@ export default function NovoJogo() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const band = useSkinBand()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const { id, primeiro, sugestao } = useLocalSearchParams<{
     id?: string
@@ -209,8 +210,10 @@ export default function NovoJogo() {
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           padding: 18,
-          // No iOS a modal é um cartão abaixo da barra de status; no Android é a tela inteira.
-          paddingTop: first || Platform.OS === 'android' ? insets.top + 12 : 22,
+          // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
+          // cobre o topo dele); no Android é a tela inteira.
+          paddingTop:
+            first || Platform.OS === 'android' ? insets.top + 12 : 22 + band,
           paddingBottom: (footHeight ?? insets.bottom + 86) + 24,
           gap: 12
         }}

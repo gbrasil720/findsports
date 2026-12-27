@@ -3,7 +3,6 @@ import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HardShadow } from '@/components/explore'
 import {
   ACID,
@@ -16,6 +15,7 @@ import {
 } from '@/components/ui'
 import { dayMonth, gameState, shortDate } from '@/lib/bar-owner'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { trpc } from '@/lib/trpc'
 import { Plate } from './cadastro-bar'

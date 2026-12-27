@@ -8,12 +8,13 @@ import { type Href, useRouter } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
 import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
 import { useExploreState } from '@/components/explore-state'
 import { usePressScale } from '@/components/motion'
 import { ACID, INK, PAPER, PillButton, Text, text } from '@/components/ui'
 import { formatTime, SAO_PAULO } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
+import { skinBarStyle } from '@/lib/skin'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -54,8 +55,8 @@ export default function NotFound() {
     .slice(0, 2)
 
   useEffect(() => {
-    setStatusBarStyle('light')
-    return () => setStatusBarStyle('auto')
+    setStatusBarStyle(skinBarStyle('light'))
+    return () => setStatusBarStyle(skinBarStyle('auto'))
   }, [])
 
   const explore = (jogo?: string) =>

@@ -1,7 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { type Href, useRouter } from 'expo-router'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Photo } from '@/components/explore'
 import { DashedNote, emptyCard } from '@/components/friends-empty'
 import { GroupLabel, LineList } from '@/components/game-line'
@@ -20,6 +19,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
+import { useSafeAreaInsets } from '@/lib/insets'
 import type { MedalId } from '@/lib/medals'
 import { topBars } from '@/lib/profile'
 import { trpc } from '@/lib/trpc'
