@@ -33,7 +33,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "A Onside usa sua localização para contar a distância até os bares com jogo perto de você. Ela não fica salva e nunca aparece para os bares.",
+          "locationWhenInUsePermission": "A Onside usa sua localização para contar a distância até os bares com jogo perto de você e para confirmar o check-in no bar. Ela só fica salva quando você faz check-in e nunca aparece para os bares.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "motionUsagePermission": "A Onside não usa os sensores de movimento do celular. Esta permissão nunca é pedida; ela só existe porque o módulo de localização a menciona."
