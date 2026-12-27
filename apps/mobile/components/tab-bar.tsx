@@ -1,5 +1,11 @@
 import type { ReactNode, RefObject } from 'react'
-import { Image, Pressable, StyleSheet, View } from 'react-native'
+import {
+  Image,
+  Pressable,
+  StyleSheet,
+  useWindowDimensions,
+  View
+} from 'react-native'
 import Animated, {
   type EntryExitAnimationFunction,
   FadeIn,
@@ -8,6 +14,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { EASE } from '@/components/motion'
+import { MAX_FONT_SCALE } from '@/components/text'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, Text, text } from '@/components/ui'
 
@@ -122,11 +129,16 @@ export function YouMenu({
   // mesa, 420 de largura sobre a barra, fora das faixas laterais (WEB-491).
   const { width } = useLayout()
   const free = width - nav.left - nav.right
-  // Com conta, o menu da rodada 6: 272 de largura, encostado à direita,
+  const letter = Math.min(
+    Math.max(useWindowDimensions().fontScale, 1),
+    MAX_FONT_SCALE
+  )
+  // Com conta, o menu da rodada 6 (272, com 16 a mais para "Minha agenda"
+  // caber inteira ao lado de "4 para avaliar"; cresce com a letra do sistema), encostado à direita,
   // saindo da aba Você. Sem conta, largo, por causa do cartão da conta.
   const menuWidth = visitor
     ? Math.min(free - 28, 420)
-    : Math.min(wide ? 340 : 272, free - 24)
+    : Math.min((wide ? 340 : 288) * letter, free - 24)
   return (
     <>
       {/* O escurecido para acima da barra: tocar numa aba com o menu aberto
