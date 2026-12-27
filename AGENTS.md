@@ -1175,7 +1175,9 @@ invente layout que o projeto não tem.
   (grava no Grimório antes). Entrar guarda no SecureStore (`onside.pele`) a sessão do admin,
   usada uma vez quando a pele vence (1 h) ou cai; "Sair da conta" na pele volta ao admin, e o
   push não registra o aparelho. As conversas do Jules do admin ficam no aparelho e as da pele
-  não são gravadas. **Tela lê `useSafeAreaInsets` de `@/lib/insets`**, nunca do pacote, senão
+  não são gravadas. **Leitura que grava** (query que cria linha no primeiro acesso) passa pela
+  trava de "Só olhar", que só vê mutation: trate `impersonatedBy` nela, como
+  `recommendations.today`, que não cria a rodada na pele. **Tela lê `useSafeAreaInsets` de `@/lib/insets`**, nunca do pacote, senão
   o topo fica sob a faixa (36 pt; `useSkinBand` para o que é fixo). Mutation que grava sozinha
   ao abrir a tela leva `meta: { quiet: true }`, senão mostra "Você está só olhando" sem toque.
   Recarregar a quente `lib/skin.ts` deixa dois ouvintes: reabra o app para testar a volta.
