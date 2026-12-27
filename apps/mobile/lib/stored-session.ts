@@ -143,11 +143,17 @@ export function cacheOwner(
 /**
  * A conta da sessão já lida, ou recuperada numa queda (`sessionToKeep`); lendo
  * a sessão, ou sem conta, `null`. As conversas guardadas da IA só abrem para
- * ela (`recentsStore`).
+ * ela (`recentsStore`). Na pele (`lib/skin.ts`) também é `null`: o aparelho é do
+ * admin e não guarda conversa em nome de outra pessoa.
  */
 export function sessionAccount(state: ReadState): string | null {
   if (state.isPending) return null
-  const id = (state.data as { user?: { id?: unknown } } | null)?.user?.id
+  const data = state.data as {
+    user?: { id?: unknown }
+    session?: { impersonatedBy?: unknown }
+  } | null
+  if (data?.session?.impersonatedBy) return null
+  const id = data?.user?.id
   return typeof id === 'string' && id ? id : null
 }
 

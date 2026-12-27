@@ -8,13 +8,13 @@ export type RecentsFile = {
 }
 
 /**
- * As conversas guardadas da busca com IA, num arquivo do aparelho, com o id da
- * conta dona dentro (`{ owner, recents }`), gravados juntos. Só a conta da
- * sessão lida (`setAccount`, de `sessionAccount`) lê e grava: arquivo de outra
- * conta, ou do formato antigo (sem dono), lê vazio, e a gravação seguinte o
- * troca. Apagar na troca de conta (`forget`) é só limpeza.
+ * As conversas guardadas da busca com IA, um arquivo do aparelho por conta, com
+ * o id da dona dentro (`{ owner, recents }`), gravados juntos. Só a conta da
+ * sessão lida (`setAccount`, de `sessionAccount`) lê e grava, e só o arquivo
+ * dela. Sair da conta não apaga: quem volta encontra as suas (dono,
+ * 27/12/2026). `forget` é da exclusão da conta.
  */
-export function recentsStore<T>(open: () => RecentsFile) {
+export function recentsStore<T>(open: (account: string) => RecentsFile) {
   let account: string | null = null
   return {
     setAccount(next: string | null) {
@@ -23,7 +23,7 @@ export function recentsStore<T>(open: () => RecentsFile) {
     read(): T[] {
       if (!account) return []
       try {
-        const file = open()
+        const file = open(account)
         if (!file.exists) return []
         const saved = JSON.parse(file.textSync()) as {
           owner?: unknown
@@ -39,14 +39,14 @@ export function recentsStore<T>(open: () => RecentsFile) {
     write(list: T[]) {
       if (!account) return
       try {
-        const file = open()
+        const file = open(account)
         if (!file.exists) file.create()
         file.write(JSON.stringify({ owner: account, recents: list }))
       } catch {}
     },
-    forget() {
+    forget(gone: string) {
       try {
-        const file = open()
+        const file = open(gone)
         if (file.exists) file.delete()
       } catch {}
     }
