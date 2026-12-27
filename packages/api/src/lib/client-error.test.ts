@@ -20,7 +20,7 @@ const app = router({
   })
 })
 
-async function mensagem(path: string) {
+async function erro(path: string) {
   const response = await fetchRequestHandler({
     endpoint: '/api/trpc',
     req: new Request(`http://x/api/trpc/${path}`),
@@ -28,16 +28,17 @@ async function mensagem(path: string) {
     createContext: () => ({ session: null, headers: new Headers() }) as never
   })
   return ((await response.json()) as { error: { message: string } }).error
-    .message
 }
 
 it('a exceção sem tratamento chega sem o SQL nem os parâmetros', async () => {
-  expect(await mensagem('sql')).toBe(
-    'Não deu certo agora. Tente de novo em instantes.'
-  )
+  expect(await erro('sql')).toEqual({
+    message: 'Não deu certo agora. Tente de novo em instantes.',
+    code: -32603,
+    data: { code: 'INTERNAL_SERVER_ERROR', httpStatus: 500, path: 'sql' }
+  } as never)
 })
 
 it('a frase escrita por nós passa inteira', async () => {
-  expect(await mensagem('nossa')).toBe('Não conseguimos enviar agora.')
-  expect(await mensagem('regra')).toBe('CNPJ inválido.')
+  expect((await erro('nossa')).message).toBe('Não conseguimos enviar agora.')
+  expect((await erro('regra')).message).toBe('CNPJ inválido.')
 })
