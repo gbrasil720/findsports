@@ -47,7 +47,6 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Line } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import {
@@ -108,6 +107,7 @@ import { env } from '@/lib/env'
 import { formatKm, formatTime, isLive } from '@/lib/explore'
 import { distance } from '@/lib/explore-board'
 import { useFavorites } from '@/lib/favorites'
+import { useSafeAreaInsets, useSkinBand } from '@/lib/insets'
 import { byHeight } from '@/lib/layout'
 import { shortTitle } from '@/lib/maintenance-ticker'
 import { MAP_STYLE } from '@/lib/map-style'
@@ -286,6 +286,7 @@ export function BarDetail({
   back = true
 }: BarParams & { width?: number; back?: boolean }) {
   const insets = useSafeAreaInsets()
+  const band = useSkinBand()
   const layout = useLayout()
   const W = given ?? layout.width
   // Fora do celular a página segue o Adaptativo 02 (WEB-488). A tela de fora
@@ -311,8 +312,9 @@ export function BarDetail({
   const cols = wide && !halves && !duoClosed && pageW >= 700
   const leftW = halves ? layout.split : pageW
   const portrait = layout.height > layout.width
+  // Na pele, a capa cresce o que a faixa cobre dela.
   const heroH = !wide
-    ? HERO
+    ? HERO + band
     : duoClosed
       ? 250
       : halves
@@ -1212,72 +1214,75 @@ export function BarDetail({
           onPress={openGallery}
         />
       ) : (
-        <>
-          {/* Jogo ao vivo no bar: o selo vermelho sobre a foto (rodada 8). */}
-          {pinLive ? (
-            <View style={[styles.liveBadge, { top: insets.top + 54 }]}>
-              <View style={styles.liveBadgeDot} />
-              <Text
-                style={styles.liveBadgeText}
-                maxFontSizeMultiplier={HERO_FONT_SCALE}
-              >
-                AO VIVO
-              </Text>
-            </View>
-          ) : null}
-          <View style={styles.heroText}>
-            {/* O topo cresce para cima (`flex-end`): as etiquetas chegam
+        <View style={styles.heroText}>
+          {/* O topo cresce para cima (`flex-end`): as etiquetas chegam
                 acima do nome sem empurrá-lo. São vidro: entram só pela
                 posição, como o corpo (com `FadeIn` o vidro não desenhava e o
                 "Elite" ficava quase invisível sobre a foto). */}
-            {data?.plan === 'elite' ? (
-              <View style={styles.eliteTag}>
-                <Text
-                  maxFontSizeMultiplier={HERO_FONT_SCALE}
-                  style={{
-                    fontFamily: 'GeistMono-SemiBold',
-                    fontSize: 11,
-                    letterSpacing: 0.77,
-                    color: INK
-                  }}
-                >
-                  ELITE
-                </Text>
-              </View>
-            ) : null}
+          {/* "Ao vivo" ao lado do Elite: solto no topo da foto, batia nele
+                com o nome em duas linhas. */}
+          {pinLive || data?.plan === 'elite' ? (
+            <View style={styles.tags}>
+              {pinLive ? (
+                <View style={styles.liveBadge}>
+                  <View style={styles.liveBadgeDot} />
+                  <Text
+                    style={styles.liveBadgeText}
+                    maxFontSizeMultiplier={HERO_FONT_SCALE}
+                  >
+                    AO VIVO
+                  </Text>
+                </View>
+              ) : null}
+              {data?.plan === 'elite' ? (
+                <View style={styles.eliteTag}>
+                  <Text
+                    maxFontSizeMultiplier={HERO_FONT_SCALE}
+                    style={{
+                      fontFamily: 'GeistMono-SemiBold',
+                      fontSize: 11,
+                      letterSpacing: 0.77,
+                      color: INK
+                    }}
+                  >
+                    ELITE
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
+          <Text
+            style={styles.name}
+            numberOfLines={2}
+            adjustsFontSizeToFit
+            minimumFontScale={0.6}
+            maxFontSizeMultiplier={HERO_FONT_SCALE}
+          >
+            {(data?.name ?? name ?? '').toUpperCase()}
+          </Text>
+          {/* "aberto agora · até 02:00" em acid (2g); sem horário, nada. */}
+          {turn ? (
             <Text
-              style={styles.name}
-              numberOfLines={2}
-              adjustsFontSizeToFit
-              minimumFontScale={0.6}
+              style={[styles.turn, { color: turn.open ? ACID : PAPER }]}
               maxFontSizeMultiplier={HERO_FONT_SCALE}
             >
-              {(data?.name ?? name ?? '').toUpperCase()}
+              {/* Fechado em papel, não em vermelho: vermelho é só ao vivo. */}
+              {turn.open
+                ? `● aberto agora · até ${turn.closes}`
+                : `● fechado · abre ${turn.inDays === 0 ? 'hoje' : turn.inDays === 1 ? 'amanhã' : weekdayName(turn.day)} às ${turn.opens}`}
             </Text>
-            {/* "aberto agora · até 02:00" em acid (2g); sem horário, nada. */}
-            {turn ? (
-              <Text
-                style={[styles.turn, { color: turn.open ? ACID : PAPER }]}
-                maxFontSizeMultiplier={HERO_FONT_SCALE}
-              >
-                {/* Fechado em papel, não em vermelho: vermelho é só ao vivo. */}
-                {turn.open
-                  ? `● aberto agora · até ${turn.closes}`
-                  : `● fechado · abre ${turn.inDays === 0 ? 'hoje' : turn.inDays === 1 ? 'amanhã' : weekdayName(turn.day)} às ${turn.opens}`}
-              </Text>
-            ) : null}
-            {/* Um espaço segura a linha enquanto carrega: o nome não sobe. */}
-            <Animated.Text
-              key={data ? 'info' : 'wait'}
-              entering={SWAP}
-              style={[text(15, 'Regular', 1.4), styles.info]}
-              numberOfLines={2}
-              maxFontSizeMultiplier={HERO_FONT_SCALE}
-            >
-              {heroInfo || ' '}
-            </Animated.Text>
-          </View>
-        </>
+          ) : null}
+          {/* Um espaço segura a linha enquanto carrega: o nome não sobe. */}
+          <Animated.Text
+            key={data ? 'info' : 'wait'}
+            entering={SWAP}
+            style={[text(15, 'Regular', 1.4), styles.info]}
+            numberOfLines={2}
+            maxFontSizeMultiplier={HERO_FONT_SCALE}
+          >
+            {heroInfo || ' '}
+          </Animated.Text>
+        </View>
       )}
     </View>
   )
@@ -2159,16 +2164,14 @@ const styles = StyleSheet.create({
   },
   monoBold: { fontFamily: 'GeistMono-Bold', fontSize: 13.5 },
   // `.lvband`: o selo vermelho do jogo ao vivo sobre a foto.
+  tags: { flexDirection: 'row', gap: 6, marginBottom: 8 },
   liveBadge: {
-    position: 'absolute',
-    left: 16,
-    zIndex: 3,
+    height: 24,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 7,
-    paddingVertical: 7,
-    paddingHorizontal: 10,
-    borderRadius: 7,
+    gap: 6,
+    paddingHorizontal: 8,
+    borderRadius: 6,
     backgroundColor: LIVE_RED
   },
   liveBadgeDot: {
@@ -2184,13 +2187,11 @@ const styles = StyleSheet.create({
     color: INK
   },
   eliteTag: {
-    alignSelf: 'flex-start',
     backgroundColor: ACID,
     height: 24,
     justifyContent: 'center',
     paddingHorizontal: 8,
-    borderRadius: 6,
-    marginBottom: 8
+    borderRadius: 6
   },
   turn: {
     fontFamily: 'GeistMono-SemiBold',
