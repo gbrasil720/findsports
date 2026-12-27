@@ -18,6 +18,7 @@ import {
 } from '@/components/layout'
 import { MaintenanceGate } from '@/components/maintenance'
 import { OfflineBanner } from '@/components/offline-banner'
+import { Skin } from '@/components/skin'
 import { Splash, SplashDone, type TodayGames } from '@/components/splash'
 import { PaletteProvider } from '@/components/theme'
 import { useAccountSheet } from '@/components/ui'
@@ -282,6 +283,14 @@ export default function Layout() {
                     animation: 'fade'
                   }}
                 />
+                {/* Entrar na pele (só admin), pelo menu Você. */}
+                <Stack.Screen
+                  name="entrar-na-pele"
+                  options={{
+                    presentation: 'fullScreenModal',
+                    animation: 'fade'
+                  }}
+                />
                 {/* Abertos também da busca, que é tela cheia: empilhados
                     num modal, o iOS os mostrava como folha, com a faixa
                     cinza no topo. */}
@@ -331,6 +340,8 @@ export default function Layout() {
           {/* Conta em tela de outro papel volta à abertura (WEB-538). */}
           <OfflineRouteGuard />
           <DevTab />
+          {/* A faixa da pele, por cima até das folhas (só na conta de outra pessoa). */}
+          {splashDone ? <Skin /> : null}
           {splashDone ? null : (
             <Splash today={today ?? undefined} onDone={endSplash} />
           )}
