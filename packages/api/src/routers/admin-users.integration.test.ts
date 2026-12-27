@@ -284,3 +284,38 @@ integrationTest('ficha e e-mails são só de admin', async () => {
     pub.adminUsers.sendPasswordReset({ userId: person.id })
   ).rejects.toThrow('administradores')
 })
+
+integrationTest(
+  'últimas contas em que o admin entrou: só as dele, uma vez cada, a mais recente antes',
+  async () => {
+    const { admin, adminId } = await setup()
+    const { db } = await load()
+    const { adminAction } = await import(
+      '@findsports_oficial/db/schema/houdini'
+    )
+    const [first, second, other] = [
+      await seedPerson(true),
+      await seedPerson(true),
+      await seedPerson(true)
+    ]
+    const entry = (actorId: string, target: typeof first, minute: number) => ({
+      kind: 'user.impersonate',
+      actorId,
+      actorName: 'Admin',
+      targetType: 'user',
+      targetId: target.id,
+      targetLabel: target.email,
+      createdAt: new Date(Date.UTC(2026, 0, 1, 0, minute))
+    })
+    await db
+      .insert(adminAction)
+      .values([
+        entry(adminId, first, 1),
+        entry(adminId, second, 2),
+        entry(adminId, first, 3),
+        entry(crypto.randomUUID(), other, 4)
+      ])
+    const seen = await admin.adminUsers.impersonated()
+    expect(seen.map((person) => person.id)).toEqual([first.id, second.id])
+  }
+)

@@ -8,6 +8,7 @@ import {
   and,
   count,
   db,
+  desc,
   eq,
   gte,
   isNull,
@@ -21,6 +22,7 @@ import {
 import { onboardingTimeline } from '@findsports_oficial/db/onboarding-steps'
 import { attendance } from '@findsports_oficial/db/schema/attendance'
 import { session, user } from '@findsports_oficial/db/schema/auth'
+import { adminAction } from '@findsports_oficial/db/schema/houdini'
 import {
   bar,
   subscription,
@@ -202,6 +204,29 @@ export const adminUsersRouter = router({
         banned: counts?.banned ?? 0
       }
     }),
+
+  /** As últimas contas em que este admin entrou na pele, pelo Grimório. */
+  impersonated: adminProcedure.query(({ ctx }) =>
+    db
+      .select({
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        banned: user.banned
+      })
+      .from(adminAction)
+      .innerJoin(user, eq(user.id, adminAction.targetId))
+      .where(
+        and(
+          eq(adminAction.kind, 'user.impersonate'),
+          eq(adminAction.actorId, ctx.session.user.id)
+        )
+      )
+      .groupBy(user.id)
+      .orderBy(desc(sql`max(${adminAction.createdAt})`))
+      .limit(5)
+  ),
 
   /** Ficha da pessoa. O Grimório dela vem de `grimorio.list` por alvo. */
   ficha: adminProcedure.input(userIdInput).query(async ({ input }) => {
