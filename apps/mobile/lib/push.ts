@@ -3,7 +3,7 @@ import Constants from 'expo-constants'
 import { useRouter } from 'expo-router'
 import { useEffect } from 'react'
 import { Platform } from 'react-native'
-import { authClient } from './auth-client'
+import { authClient, sessionAtom } from './auth-client'
 import { queryClient, trpcClient } from './trpc'
 
 /*
@@ -122,6 +122,8 @@ async function syncRegistration() {
  */
 export async function askForPush() {
   if (!Notifications || !projectId) return
+  // Na pele, o aparelho continua do admin (`PushResponder`).
+  if (sessionAtom.get().data?.session.impersonatedBy) return
   try {
     const current = await Notifications.getPermissionsAsync()
     if (current.granted) return await register()

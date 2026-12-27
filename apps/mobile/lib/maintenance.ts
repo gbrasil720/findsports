@@ -136,7 +136,10 @@ function keepTodayCode(userId: string, games: readonly MyGame[]) {
 export function useKeepTodayCode() {
   const queryClient = useQueryClient()
   const session = authClient.useSession()
-  const userId = session.data?.user.id
+  // Na pele, o código é de outra pessoa: o do admin fica como está.
+  const userId = session.data?.session.impersonatedBy
+    ? undefined
+    : session.data?.user.id
   // Só a saída de verdade: servidor fora do ar também deixa `data` vazio.
   const signedOut = isSignedOut(session)
 
