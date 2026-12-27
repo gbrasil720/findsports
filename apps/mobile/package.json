@@ -17,6 +17,7 @@
     "@findsports_oficial/auth": "workspace:*",
     "@findsports_oficial/db": "workspace:*",
     "@findsports_oficial/legal": "workspace:*",
+    "@sentry/cli": "2.58.4",
     "@sentry/react-native": "~7.11.0",
     "@tanstack/react-query": "^5.104.1",
     "@trpc/client": "catalog:",
