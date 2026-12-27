@@ -65,8 +65,14 @@ const current = () => {
   return data?.session.impersonatedBy ? data : null
 }
 /** O modo mora no cookie, preso à sessão: sem ele, "Só olhar". */
-const currentMode = () =>
-  impersonationModeFrom(authClient.getCookie(), current()?.session.id ?? '')
+const currentMode = (): ImpersonationMode => {
+  const skin = current()
+  // Fora da pele não abre o Keychain: `useStatusBar` passa aqui a cada
+  // renderização de quase toda tela.
+  return skin
+    ? impersonationModeFrom(authClient.getCookie(), skin.session.id)
+    : 'look'
+}
 
 /** A pele em que o admin está, ou `null` na própria conta. */
 export function useSkin() {
@@ -154,8 +160,10 @@ export async function leaveSkin(): Promise<AuthFailure | null> {
     const failure = result.error as AuthFailure
     // Sem resposta, a pele segue viva no servidor: tentar de novo a encerra e
     // registra. Recusa é a sessão que já acabou: vale a cópia do aparelho.
+    // 429 é só espera: a pele também segue viva.
     const status = getErrorStatus(failure) ?? 0
-    if (status < 400 || status >= 500 || !(await restoreAdmin())) return failure
+    const over = status >= 400 && status < 500 && status !== 429
+    if (!over || !(await restoreAdmin())) return failure
   }
   return (await sessionArrived((data) => !data.session.impersonatedBy))
     ? null
@@ -214,8 +222,14 @@ export async function endSkin() {
 sessionAtom.subscribe((session) => {
   if (session.isPending || session.isRefetching) return
   if (isSignedOut(session)) endSkin()
-  // A conta do admin de volta: a cópia dela não serve mais.
-  else if (session.data && !session.data.session.impersonatedBy && readBackup())
+  // A conta do admin de volta: a cópia dela não serve mais. Com erro, `data` é
+  // a de antes de entrar (a releitura caiu), e a cópia ainda é a única volta.
+  else if (
+    session.data &&
+    !session.error &&
+    !session.data.session.impersonatedBy &&
+    readBackup()
+  )
     SecureStore.setItem(BACKUP_KEY, '')
 })
 
