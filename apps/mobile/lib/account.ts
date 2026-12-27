@@ -97,10 +97,11 @@ export function useOfflineRouteGuard() {
 /**
  * Roda a ação com conta de torcedor; sem ela, abre a folha de entrar com o
  * contexto (o bar, o jogo, o que pedia conta) e guarda a ação, que sai feita
- * quando a conta existir (`lib/pending-action.ts`).
+ * quando a conta existir (`lib/pending-action.ts`). Conta de bar vê por que não
+ * dá, como no web.
  */
 export function useWithAccount() {
-  const fan = useFan()
+  const kind = useAccountKind()
   const offline = useAccountWithoutData()
   const router = useRouter()
   return (action: () => void, acao: Acao = { kind: 'conta', what: '' }) => {
@@ -111,7 +112,13 @@ export function useWithAccount() {
         'Sem conexão',
         'Sua conta continua aqui. Tente de novo quando a rede voltar.'
       )
-    if (fan) return action()
+    if (kind === 'fan') return action()
+    // O dono do bar já entrou: a folha de entrar diria o contrário.
+    if (kind === 'pub')
+      return Alert.alert(
+        'Conta de bar',
+        'Só conta de torcedor marca presença, salva bares e liga avisos.'
+      )
     savePending(acao)
     router.push({
       pathname: '/entrar',
