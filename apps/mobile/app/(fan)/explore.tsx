@@ -37,7 +37,6 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { BarDetail } from '@/app/bar/[id]'
 import {
@@ -121,6 +120,7 @@ import {
   shortcutLabel,
   shortcutOn
 } from '@/lib/filters'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { readTodayCode } from '@/lib/maintenance'
 import {
   expandGroup,

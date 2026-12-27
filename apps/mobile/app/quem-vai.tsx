@@ -4,7 +4,6 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import {
   DayBoard,
@@ -31,6 +30,7 @@ import {
 } from '@/components/ui'
 import { arrivalsByHour, gameState, sinceLabel } from '@/lib/bar-owner'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { trpc } from '@/lib/trpc'
 

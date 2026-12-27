@@ -1,11 +1,11 @@
 import { useQuery } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Image, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Glass } from '@/components/glass'
 import { Text } from '@/components/text'
 import { ACID, PAPER } from '@/components/theme'
 import { formatTime, teamMark } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*

@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Mascot } from '@/components/ai/mascot'
 import { useAiPalette } from '@/components/ai/theme'
 import { BackButton, Text, text, useStatusBar } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 import type { MascotState } from '@/lib/mascot'
 
 /*

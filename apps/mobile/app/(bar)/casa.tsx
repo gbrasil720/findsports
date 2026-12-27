@@ -9,7 +9,6 @@ import Animated, {
   LinearTransition,
   useReducedMotion
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   BoardCell,
   DayBoard,
@@ -51,6 +50,7 @@ import {
   weekdayName
 } from '@/lib/bar-owner'
 import { formatTime } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { trpc } from '@/lib/trpc'
 

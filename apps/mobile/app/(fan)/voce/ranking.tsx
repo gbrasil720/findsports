@@ -15,7 +15,6 @@ import {
   View
 } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Card, FilterChip } from '@/components/card'
 import {
   type CityBoard,
@@ -58,6 +57,7 @@ import {
   usePullRefresh,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 import {
   chaseLabel,
   closesLabel,

@@ -18,7 +18,6 @@ import {
   View
 } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { NoticesEmpty } from '@/components/empty-states'
 import { useExploreState } from '@/components/explore-state'
 import { AddButton, useFriendActions, useKept } from '@/components/friends'
@@ -53,6 +52,7 @@ import {
 } from '@/components/ui'
 import { type Achievement, unit } from '@/lib/achievements'
 import { firstName, formatTime, searchCenter } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import type { MedalId } from '@/lib/medals'
 import { formatCode } from '@/lib/my-games'
 import {

@@ -8,7 +8,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   alertFailure,
   OwnerCard,
@@ -30,6 +29,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 

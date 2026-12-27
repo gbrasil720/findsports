@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Card, FilterChip } from '@/components/card'
 import {
   type CityMetric,
@@ -27,6 +26,7 @@ import {
   usePullRefresh,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 import {
   CITY_METRICS,
   cityLayout,

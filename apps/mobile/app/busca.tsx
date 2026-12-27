@@ -5,7 +5,6 @@ import * as SecureStore from 'expo-secure-store'
 import { type ReactNode, useDeferredValue, useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { MascotStill } from '@/components/ai/mascot'
 import { useAiReady } from '@/components/ai/ready'
 import { SearchEmpty } from '@/components/empty-states'
@@ -30,6 +29,7 @@ import { authClient } from '@/lib/auth-client'
 import { formatKm, formatTime, searchCenter } from '@/lib/explore'
 import { gameRow, type RowGame } from '@/lib/explore-board'
 import { dayKey, searchRadius } from '@/lib/filters'
+import { useSafeAreaInsets } from '@/lib/insets'
 import {
   type Hood,
   highlight,

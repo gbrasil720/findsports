@@ -11,13 +11,13 @@ import Animated, {
   withSequence,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
 import { HardShadow } from '@/components/explore'
 import { MarkSmall } from '@/components/fan-card'
 import { EASE, haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, Text, text } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * O comprovante do cadastro do bar (rodada 10): o mesmo do web

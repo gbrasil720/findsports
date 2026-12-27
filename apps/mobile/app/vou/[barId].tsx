@@ -12,7 +12,6 @@ import {
   View
 } from 'react-native'
 import Animated, { useReducedMotion } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Mascot, MascotStill } from '@/components/ai/mascot'
 import { useAiPalette } from '@/components/ai/theme'
 import { dayLabel } from '@/components/explore'
@@ -35,6 +34,7 @@ import {
 } from '@/components/ui'
 import { useFan } from '@/lib/account'
 import { formatTime, goingSummary, isLive } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*

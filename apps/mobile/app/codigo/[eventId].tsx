@@ -24,7 +24,6 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import QRCode from 'react-qr-code'
 import { dayLabel } from '@/components/explore'
 import { Seal, useStamp } from '@/components/fan-card'
@@ -43,6 +42,7 @@ import {
 import { authClient } from '@/lib/auth-client'
 import { env } from '@/lib/env'
 import { formatTime, isLive } from '@/lib/explore'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { readTodayCode } from '@/lib/maintenance'
 import { formatCode } from '@/lib/my-games'
 import { trpc } from '@/lib/trpc'

@@ -13,7 +13,6 @@ import {
   View
 } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
 import { Card, FilterChip } from '@/components/card'
 import { GroupLabel } from '@/components/game-line'
@@ -61,6 +60,7 @@ import {
   timeline,
   timelineLine
 } from '@/lib/achievements'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*

@@ -3,7 +3,6 @@ import { useMutation } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { HardShadow } from '@/components/explore'
 import { HouseTeams } from '@/components/house-teams'
 import { haptic } from '@/components/motion'
@@ -17,6 +16,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*

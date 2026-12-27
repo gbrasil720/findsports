@@ -7,10 +7,7 @@ import Animated, {
   useSharedValue,
   withSpring
 } from 'react-native-reanimated'
-import {
-  useSafeAreaFrame,
-  useSafeAreaInsets
-} from 'react-native-safe-area-context'
+import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { initials } from '@/components/explore'
 import { Glass } from '@/components/glass'
@@ -20,6 +17,7 @@ import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, Text, text } from '@/components/ui'
 import { useWithAccount } from '@/lib/account'
 import { authClient } from '@/lib/auth-client'
+import { useSafeAreaInsets } from '@/lib/insets'
 import type { NavKind } from '@/lib/layout'
 
 /*

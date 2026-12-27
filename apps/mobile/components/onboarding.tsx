@@ -129,7 +129,9 @@ export function OnboardingProvider({ children }: { children: ReactNode }) {
   }, [editing, userId, pathname, choices])
   // Onde parou, para o Houdini: o passo e os pulados, sem as escolhas. Só ao
   // trocar de tela; falha não atrapalha o cadastro.
-  const progress = useMutation(trpc.onboarding.saveProgress.mutationOptions())
+  const progress = useMutation(
+    trpc.onboarding.saveProgress.mutationOptions({ meta: { quiet: true } })
+  )
   const route = FLOW[stepOf(pathname)].route as keyof typeof PROGRESS_KEYS | ''
   // biome-ignore lint/correctness/useExhaustiveDependencies: grava ao trocar de passo
   useEffect(() => {

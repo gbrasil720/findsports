@@ -22,7 +22,6 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { JulesEmpty } from '@/components/empty-states'
 import { initials } from '@/components/explore'
@@ -71,6 +70,7 @@ import { authClient } from '@/lib/auth-client'
 import { env } from '@/lib/env'
 import { type Coordinates, searchCenter } from '@/lib/explore'
 import { dayKey } from '@/lib/filters'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { todayGoing } from '@/lib/notices'
 import {
   isToday,
@@ -161,7 +161,10 @@ export default function SuggestionsScreen() {
   const pass = useMutation(trpc.recommendations.dismiss.mutationOptions())
   const undo = useMutation(trpc.recommendations.undo.mutationOptions())
   const impressions = useMutation(
-    trpc.recommendations.recordImpressions.mutationOptions()
+    trpc.recommendations.recordImpressions.mutationOptions({
+      // Grava sozinha: na pele em "Só olhar", a recusa fica calada.
+      meta: { quiet: true }
+    })
   )
   const recordOpen = useMutation(
     trpc.recommendations.recordOpen.mutationOptions()

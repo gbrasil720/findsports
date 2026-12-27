@@ -5,7 +5,6 @@ import { useRouter } from 'expo-router'
 import { type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useExploreState } from '@/components/explore-state'
 import { haptic, ScalePress } from '@/components/motion'
 import { usePalette } from '@/components/theme'
@@ -32,6 +31,7 @@ import {
   toggleAmenity,
   toggleShortcut
 } from '@/lib/filters'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*

@@ -23,10 +23,11 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Icon, PAPER, Text, text } from '@/components/ui'
 import { categoryIcon, categoryLabel, type GalleryPhoto } from '@/lib/gallery'
+import { useSafeAreaInsets } from '@/lib/insets'
+import { skinBarStyle } from '@/lib/skin'
 
 /*
  * A foto aberta (rodada 7, 25b): tela escura, a foto inteira, a categoria e a
@@ -112,8 +113,8 @@ export function PhotoViewer({
 
   // Sobre o preto, a barra de status clara; ao fechar, volta a do tema.
   useEffect(() => {
-    setStatusBarStyle('light')
-    return () => setStatusBarStyle('auto')
+    setStatusBarStyle(skinBarStyle('light'))
+    return () => setStatusBarStyle(skinBarStyle('auto'))
   }, [])
 
   useEffect(() => {

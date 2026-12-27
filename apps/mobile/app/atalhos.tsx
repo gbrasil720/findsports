@@ -14,7 +14,6 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { useExploreState } from '@/components/explore-state'
 import { GroupLabel, LineList } from '@/components/game-line'
@@ -38,6 +37,7 @@ import {
   shortcutOn,
   toggleShortcut
 } from '@/lib/filters'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*

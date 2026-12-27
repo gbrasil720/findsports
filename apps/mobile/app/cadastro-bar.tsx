@@ -6,7 +6,6 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Path } from 'react-native-svg'
 import { AuthField } from '@/components/auth-shell'
 import { HardShadow } from '@/components/explore'
@@ -33,6 +32,7 @@ import {
 import { refreshSession } from '@/lib/auth-client'
 import { dayMonth } from '@/lib/bar-owner'
 import { type CepAddress, findCep, formatCep } from '@/lib/cep'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 
@@ -129,7 +129,9 @@ export default function CadastroBar() {
 
   // Onde parou, para o Houdini: o passo e os pulados, sem o que foi digitado.
   // Falha não atrapalha o cadastro.
-  const progress = useMutation(trpc.onboarding.saveProgress.mutationOptions())
+  const progress = useMutation(
+    trpc.onboarding.saveProgress.mutationOptions({ meta: { quiet: true } })
+  )
   // biome-ignore lint/correctness/useExhaustiveDependencies: grava ao trocar de passo
   useEffect(() => {
     if (step === 'receipt' || preview) return

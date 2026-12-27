@@ -8,7 +8,6 @@ import Animated, {
   useReducedMotion,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Ladder } from '@/components/levels'
 import { MedalImage } from '@/components/medal'
@@ -26,6 +25,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { amountLine } from '@/lib/achievements'
+import { useSafeAreaInsets } from '@/lib/insets'
 import type { MedalId } from '@/lib/medals'
 import { trpc } from '@/lib/trpc'
 

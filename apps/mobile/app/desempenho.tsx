@@ -17,7 +17,6 @@ import Animated, {
   useReducedMotion,
   useSharedValue
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import {
   DayBoard,
@@ -45,6 +44,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { dayMonth, delta, nextGameWhen, shortDate } from '@/lib/bar-owner'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { trpc } from '@/lib/trpc'
 

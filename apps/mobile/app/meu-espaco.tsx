@@ -18,7 +18,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle } from 'react-native-svg'
 import {
   alertFailure,
@@ -43,6 +42,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { brasiliaWeekday, profileChecklist } from '@/lib/bar-owner'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 

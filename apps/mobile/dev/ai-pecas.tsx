@@ -6,7 +6,6 @@ import {
   type TextInput,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { Actions, FollowUps } from '@/components/ai/actions'
 import { ConfirmCard, DecisionLine } from '@/components/ai/confirmation'
 import { AiHeader } from '@/components/ai/header'
@@ -26,6 +25,7 @@ import { BackButton, useStatusBar } from '@/components/ui'
 import { followUps } from '@/lib/ai-chat'
 import { dublaBars } from '@/lib/ai-dubla'
 import type { FilterChip, Proposal } from '@/lib/ai-events'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * Quadro de componentes do chat da IA (t24c), só em desenvolvimento: cada

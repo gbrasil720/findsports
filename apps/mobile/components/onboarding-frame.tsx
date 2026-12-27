@@ -8,10 +8,7 @@ import {
 import { type ReactNode, useEffect, useState } from 'react'
 import { Image, Platform, Pressable, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated'
-import {
-  SafeAreaInsetsContext,
-  useSafeAreaInsets
-} from 'react-native-safe-area-context'
+import { SafeAreaInsetsContext } from 'react-native-safe-area-context'
 import { InnerLayout, useLayout, useNavInsets } from '@/components/layout'
 import { EASE } from '@/components/motion'
 import { FrameKind, Pane, useOnboarding } from '@/components/onboarding'
@@ -28,6 +25,7 @@ import {
   Title,
   text
 } from '@/components/ui'
+import { useSafeAreaInsets, useSkinBand } from '@/lib/insets'
 import { coverNote, FLOW, frameOf, stepOf, twoDigits } from '@/lib/onboarding'
 import { trpc } from '@/lib/trpc'
 
@@ -351,6 +349,7 @@ function Cover({ step, onContinue }: { step: number; onContinue: () => void }) {
 export function OnboardingFrame({ children }: { children: ReactNode }) {
   const layout = useLayout()
   const insets = useSafeAreaInsets()
+  const band = useSkinBand()
   const step = stepOf(usePathname())
   // A edição pelas Configurações (esportes e times) não é o caminho do
   // cadastro: só a coluna, sem o entorno.
@@ -425,7 +424,8 @@ export function OnboardingFrame({ children }: { children: ReactNode }) {
     column = width >= 540 + 48 ? 540 : width
   }
   // Dentro do quadro do passo, a barra de status só conta onde ele encosta.
-  const paneInsets = { ...insets, top }
+  // O passo lê pelo `lib/insets`, que soma a faixa da pele de novo.
+  const paneInsets = { ...insets, top: top - band }
   const side = (pane.width - Math.min(column, pane.width)) / 2
 
   return (

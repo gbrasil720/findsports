@@ -9,7 +9,6 @@ import {
   View
 } from 'react-native'
 import Animated from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { haptic, usePressScale } from '@/components/motion'
 import { type Frame, onScreen, PhotoViewer } from '@/components/photo-viewer'
 import { usePalette } from '@/components/theme'
@@ -19,6 +18,7 @@ import {
   type GalleryPhoto,
   galleryChips
 } from '@/lib/gallery'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * Fotos do bar para o torcedor (WEB-462): "O ambiente" na página do bar

@@ -9,7 +9,6 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import {
   LeaveAccount,
   SettingsSection,
@@ -31,6 +30,7 @@ import {
 } from '@/components/ui'
 import { useFan } from '@/lib/account'
 import { APP_VERSION, HELP_URL } from '@/lib/env'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { markedToday, yourBarCount } from '@/lib/profile'
 import { trpc } from '@/lib/trpc'
 
