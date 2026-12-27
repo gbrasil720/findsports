@@ -16,6 +16,9 @@ import {
 } from './lib/observability'
 
 export const t = initTRPC.context<Context>().create({
+  // A pilha vai na resposta com `isDev`, e o padrão do tRPC é ligá-lo em tudo
+  // que não se diga produção.
+  isDev: process.env.NODE_ENV === 'development',
   errorFormatter: ({ shape, error }) => ({
     ...shape,
     message: mensagemParaOCliente(error)
