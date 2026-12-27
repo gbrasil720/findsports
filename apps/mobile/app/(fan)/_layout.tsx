@@ -3,7 +3,6 @@ import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router'
 import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNewAchievement } from '@/components/achievement-watcher'
 import { useAiReady } from '@/components/ai/ready'
 import { initials } from '@/components/explore'
@@ -19,6 +18,7 @@ import { ACID, INK, Text, text } from '@/components/ui'
 import { YouPanel } from '@/components/you-panel'
 import { useFan, useWithAccount } from '@/lib/account'
 import { authClient, useAccountWithoutData } from '@/lib/auth-client'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { freshCount } from '@/lib/suggestions'
 import { trpc } from '@/lib/trpc'
 import type { SettingsTab } from '../configuracoes'
@@ -241,7 +241,23 @@ export default function FanTabs() {
         closeMenu()
         router.push('/configuracoes')
       }
-    }
+    },
+    // Só o admin: impersonar, como no Houdini (`lib/skin.ts`).
+    ...(user?.role === 'admin'
+      ? [
+          {
+            key: 'pele',
+            icon: 'skin' as const,
+            label: 'Entrar na pele',
+            soon: '',
+            meta: 'admin',
+            open: () => {
+              closeMenu()
+              router.push('/entrar-na-pele')
+            }
+          }
+        ]
+      : [])
   ]
   // Sem conta (rodada 2, tela 5): os itens que precisam de conta ficam à
   // vista com "com conta" e abrem a folha de entrar; cidade, raio e termos

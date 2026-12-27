@@ -222,7 +222,8 @@ const SECTIONS: { title: string; items: Item[] }[] = [
       },
       // Sem desenho próprio: a linha de Segurança da 11h abre. Ligada, a
       // tela desliga com a senha.
-      { code: '11h', label: 'Duas etapas: ligar', href: '/duas-etapas' }
+      { code: '11h', label: 'Duas etapas: ligar', href: '/duas-etapas' },
+      { code: 'Pele', label: 'Entrar na pele (admin)', href: '/entrar-na-pele' }
     ]
   },
   {

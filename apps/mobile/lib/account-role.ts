@@ -138,7 +138,8 @@ const ACCOUNT = new Set([
   'configuracoes',
   'aparelhos',
   'senha',
-  'duas-etapas'
+  'duas-etapas',
+  'entrar-na-pele'
 ])
 
 /**

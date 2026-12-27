@@ -45,6 +45,7 @@ export type MenuItem = {
     | 'camera'
     | 'beer'
     | 'gear'
+    | 'skin'
   label: string
   meta?: string
   /** A variação em acid ("▲ 32%", Desempenho do dono). */

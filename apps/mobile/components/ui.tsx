@@ -39,7 +39,6 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
 import { AuthBrand } from '@/components/auth-brand'
 import { Glass } from '@/components/glass'
@@ -67,6 +66,8 @@ import {
   type Palette
 } from '@/components/theme'
 import { APP_VERSION, HELP_URL } from '@/lib/env'
+import { useSafeAreaInsets } from '@/lib/insets'
+import { skinBarStyle, useSkin } from '@/lib/skin'
 
 /*
  * As peças das telas de conta ("04 Conta" do design): botão de voltar em
@@ -524,6 +525,26 @@ const ICONS = {
       <Path d="M8.7 7.5h6.6V21H8.7z" fill={c} />
       <Path
         d="M12 1.1Q12.45 3.15 14.5 3.6Q12.45 4.05 12 6.1Q11.55 4.05 9.5 3.6Q11.55 3.15 12 1.1Z"
+        fill={a}
+      />
+    </>
+  ),
+  /** Entrar na pele: a pessoa e a troca de conta no acento. */
+  skin: (c: string, a: string) => (
+    <>
+      <Circle cx={8.6} cy={8} r={4.2} fill={c} />
+      <Path d="M1.4 20.8a7.2 7.2 0 0 1 14.4 0z" fill={c} />
+      <Path
+        d="M14.6 3.4h4.4V1.2l4 3.3-4 3.3V5.6h-4.4zM23 10.6h-4.4V8.4l-4 3.3 4 3.3v-2.2H23z"
+        fill={a}
+      />
+    </>
+  ),
+  pen: (c: string, a: string) => (
+    <>
+      <Path d="M4 20.5 5.2 15 15 5.2 18.8 9 9 18.800z" fill={c} />
+      <Path
+        d="m16.3 3.9 1.2-1.200q1-1 2 0l1.8 1.800q1 1 0 2l-1.2 1.200z"
         fill={a}
       />
     </>
@@ -1030,8 +1051,12 @@ export function useStatusBar(asked: 'light' | 'dark' | 'auto') {
   // "auto" resolvido aqui: o do expo-status-bar só olha o tema na hora da
   // chamada, e trocar o tema com a tela aberta deixaria a barra errada.
   const scheme = useColorScheme()
-  const style =
-    wanted === 'auto' ? (scheme === 'dark' ? 'light' : 'dark') : wanted
+  // Na pele, a barra de status fica sobre a faixa, não sobre a tela.
+  const mode = useSkin()?.mode ?? null
+  const style = skinBarStyle(
+    wanted === 'auto' ? (scheme === 'dark' ? 'light' : 'dark') : wanted,
+    mode
+  )
   useFocusEffect(useCallback(() => setStatusBarStyle(style), [style]))
   useEffect(
     () =>
