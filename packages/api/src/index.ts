@@ -8,13 +8,19 @@ import { getHTTPStatusCodeFromError } from '@trpc/server/http'
 
 import type { Context } from './context'
 import { actsAsFan } from './lib/acts-as-fan'
+import { mensagemParaOCliente } from './lib/client-error'
 import {
   deveRegistrar,
   montarLinhaDeLog,
   nivelDoLog
 } from './lib/observability'
 
-export const t = initTRPC.context<Context>().create()
+export const t = initTRPC.context<Context>().create({
+  errorFormatter: ({ shape, error }) => ({
+    ...shape,
+    message: mensagemParaOCliente(error)
+  })
+})
 
 export const router = t.router
 
