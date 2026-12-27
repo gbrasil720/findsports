@@ -1174,8 +1174,8 @@ invente layout que o projeto não tem.
   modo é o cookie `onside_impersonation_mode`, trocado por `POST /api/auth/impersonation-mode`
   (grava no Grimório antes). Entrar guarda no SecureStore (`onside.pele`) a sessão do admin,
   usada uma vez quando a pele vence (1 h) ou cai; "Sair da conta" na pele volta ao admin, e o
-  push não registra o aparelho. A troca de conta limpa o que o aparelho guarda, inclusive as
-  conversas do Jules. **Tela lê `useSafeAreaInsets` de `@/lib/insets`**, nunca do pacote, senão
+  push não registra o aparelho. As conversas do Jules do admin ficam no aparelho e as da pele
+  não são gravadas. **Tela lê `useSafeAreaInsets` de `@/lib/insets`**, nunca do pacote, senão
   o topo fica sob a faixa (36 pt; `useSkinBand` para o que é fixo). Mutation que grava sozinha
   ao abrir a tela leva `meta: { quiet: true }`, senão mostra "Você está só olhando" sem toque.
   Recarregar a quente `lib/skin.ts` deixa dois ouvintes: reabra o app para testar a volta.
@@ -1198,14 +1198,14 @@ invente layout que o projeto não tem.
   (`cacheOwner` em `lib/stored-session.ts`, ligado em `lib/auth-client.ts`): quando o
   servidor diz que não há sessão (sair, sessão revogada, conta excluída) ou chega outra
   conta (link do e-mail, 2FA), o cache do React Query volta ao começo (tela à vista sem
-  dado, buscando de novo; o resto apagado, mutations também), os recentes e a conversa
-  aberta da busca com IA saem (`lib/ai-recents.ts`), e `onAccountGone` tira os bares da
-  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). As
-  conversas guardadas levam o id da conta dona dentro do próprio arquivo (`{ owner,
-  recents }`, `recentsStore`, numa escrita só) e só abrem, para ler e gravar, para a
-  conta da sessão lida ou recuperada numa queda (`sessionAccount`): arquivo de outra
-  conta ou sem dono lê vazio, e lendo a sessão nada se lê nem se grava (a busca com IA
-  relê quando ela chega). Apagar o arquivo na troca é só limpeza. Lendo, numa
+  dado, buscando de novo; o resto apagado, mutations também), a conversa
+  aberta da busca com IA sai (`lib/ai-recents.ts`), e `onAccountGone` tira os bares da
+  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). **As
+  conversas guardadas da IA ficam** (dono, 27/12/2026: quem sai e volta encontra as
+  suas): um arquivo por conta, com o id da dona dentro (`{ owner, recents }`,
+  `recentsStore`), que só abre, para ler e gravar, para a conta da sessão lida ou
+  recuperada numa queda (`sessionAccount`; lendo a sessão, nada, e a busca com IA relê
+  quando ela chega). Na pele não lê nem grava. Só "Excluir conta" no app apaga o arquivo. Lendo, numa
   queda e na conta sem dados nada sai; entrar vindo de visitante também não. O código
   guardado tem a própria saída. Filtros, atalhos, cidade sem conta, buscas recentes da
   busca normal, avisos lidos e o passeio são do aparelho e ficam. Coisa nova que guarde
@@ -1843,8 +1843,8 @@ invente layout que o projeto não tem.
   atalhos, "Ao vivo", "Ampliar"), pedir outro "Ver no mapa" ou tocar no "voltar ao raio";
   arrastar o mapa ou tocar num bar não os solta. Chips de local
   e dia só no campo do início (24a); "+" troca o contexto depois. Recentes (até 20, com a
-  conversa inteira) ficam no aparelho, em `busca-ia-recentes.json` (`Paths.document`,
-  `lib/ai-recents.ts`), e saem com a conta: o
+  conversa inteira) ficam no aparelho, em `busca-ia-recentes-<conta>.json`
+  (`Paths.document`, `lib/ai-recents.ts`), e continuam lá quando a conta sai: o
   servidor não guarda texto. Depois do "Confirmar" (24e) a frase é do app (`confirmText`) e
   o cartão do código abre `app/codigo/[eventId]`. Parar manda `ai.stop` (o servidor
   não chama o modelo de novo e a pergunta não desconta) e deixa de mostrar. Abrir um bar fecha a folha antes e leva `?ai=<run_id>`.
