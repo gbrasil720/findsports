@@ -233,7 +233,9 @@ export const recommendationsRouter = router({
       const round = await readOrCreateRound({
         userId: ctx.session.user.id,
         userRadiusKm: ctx.session.user.searchRadiusKm,
-        where: input.where,
+        // Na pele, a rodada não nasce: seria a do dia da pessoa, gravada com a
+        // localização do admin e contada no teste da IA.
+        where: ctx.session.session.impersonatedBy ? null : input.where,
         now,
         aiEligible: fromApp(ctx.headers)
       })
