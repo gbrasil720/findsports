@@ -177,7 +177,12 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
         {
           type: 'p',
           content:
-            'Usamos a sua localização aproximada para mostrar os bares perto de você. O acesso é opcional, pedido no momento em que a função é usada, e pode ser revogado a qualquer momento nas configurações do aparelho — sem ele, você informa a cidade ou o bairro manualmente e o resto da plataforma continua funcionando. Não rastreamos a sua localização em segundo plano e não guardamos histórico de deslocamento.'
+            'Usamos a localização do seu aparelho, que pode ser exata, para mostrar os bares perto de você e calcular a distância até eles. O acesso é opcional, pedido no momento em que a função é usada, e pode ser revogado a qualquer momento nas configurações do aparelho — sem ele, você informa a cidade ou o bairro manualmente e o resto da plataforma continua funcionando. Não rastreamos a sua localização em segundo plano. Fora dos casos descritos a seguir, ela não fica guardada.'
+        },
+        {
+          type: 'p',
+          content:
+            'Se você fizer check-in com "Estou aqui" no aplicativo, guardamos a posição exata daquele momento, a distância até o bar e o horário, para comprovar que você estava lá. É isso que registra a sua visita e pode tornar verificada a sua avaliação daquele jogo. O bar não recebe a sua posição. O registro fica ligado à sua conta e é apagado quando você a exclui.'
         },
         {
           type: 'p',
@@ -412,7 +417,12 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
             ],
             [
               'Mostrar bares perto de você',
-              'Localização aproximada',
+              'Localização do aparelho',
+              'Consentimento (art. 7º, I)'
+            ],
+            [
+              'Confirmar a sua presença no check-in "Estou aqui"',
+              'Posição exata no momento do check-in, distância até o bar e horário',
               'Consentimento (art. 7º, I)'
             ],
             [
@@ -720,6 +730,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
               'Dados de cadastro e conteúdo publicado',
               'Enquanto a conta existir'
             ],
+            ['Posição do check-in "Estou aqui"', 'Enquanto a conta existir'],
             ['Eventos de uso do produto', '12 meses'],
             [
               'Registros de acesso à aplicação (IP, data e hora)',
