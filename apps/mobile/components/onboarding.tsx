@@ -191,7 +191,8 @@ export function useEditing() {
   }, [editing, ready, filled])
   // Fecha o onboarding inteiro e volta a quem abriu a edição: as
   // Configurações da aba "Você", as avulsas ou o painel do tablet.
-  const root = useNavigation().getParent()
+  const screen = useNavigation()
+  const root = screen.getParent()
   const exit = () =>
     root?.canGoBack() ? root.goBack() : router.dismissTo('/configuracoes')
   const savePrefs = useMutation(trpc.pubs.updateMyPreferences.mutationOptions())
@@ -206,7 +207,8 @@ export function useEditing() {
       trpc.recommendations.get.queryKey()
     ])
       queryClient.invalidateQueries({ queryKey: key })
-    exit()
+    // Quem saiu enquanto salvava já está em outra tela: não a feche.
+    if (screen.isFocused()) exit()
   }
   // Por baixo da primeira tela da edição o expo-router põe as boas-vindas:
   // voltar (botão ou gesto) sai da edição, menos dos times para os esportes.
