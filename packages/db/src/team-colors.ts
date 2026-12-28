@@ -70,6 +70,9 @@ export const TEAM_COLORS: Record<string, Colors> = {
   Q739701: ['CON', '#0a4ea2', WHITE],
   Q2663005: ['BRU', '#ffd400', '#d5001c'],
   Q674632: ['YPI', '#ffd400', '#00793d'],
+  Q10292312: ['NOV', '#ffd400', DARK],
+  Q557103: ['SBE', '#ffd400', DARK],
+  Q9636189: ['ATC', DARK, WHITE],
 
   // Inglaterra
   Q18656: ['MUN', '#da020e', DARK],
