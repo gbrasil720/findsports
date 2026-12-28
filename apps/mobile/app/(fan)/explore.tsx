@@ -864,6 +864,12 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     .onEnd((event, ok) => {
       if (dragging.get()) release(ok ? event.velocityY : 0)
     })
+    .onFinalize((_, success) => {
+      // O dedo parou a mola e o gesto não vingou: a folha não fica no meio do
+      // caminho. Toque com ela já parada não mexe em nada.
+      const to = nearest(y.get())
+      if (!success && y.get() !== to) settle(to)
+    })
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y)
   })
