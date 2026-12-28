@@ -18,7 +18,7 @@ export const TEAM_COLORS: Record<string, Colors> = {
   // Brasil
   Q83459: ['BRA', '#ffdc02', '#009739'],
   Q35933: ['COR', DARK, WHITE],
-  Q38568: ['SAO', '#d5001c', DARK],
+  Q38568: ['SAO', WHITE, '#d5001c'],
   Q17479: ['FLA', '#c8102e', DARK],
   Q80964: ['PAL', '#006437', WHITE],
   Q80955: ['SAN', WHITE, DARK],
