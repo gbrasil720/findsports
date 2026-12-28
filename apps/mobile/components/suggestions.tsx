@@ -515,6 +515,12 @@ export const Deck = forwardRef<DeckHandle, DeckProps>(function Deck(
     .onStart(() => {
       // Pegar o card no meio da volta continua de onde ele está.
       start.set({ x: x.get(), y: y.get() })
+      // Pego saindo, antes da decisão ir ao JS: aquela saída não vale mais,
+      // quem decide é o novo soltar.
+      if (leaving.get() === 0) return
+      leaving.set(0)
+      flying.set(false)
+      promote.set(withTiming(0, { duration: 250, easing: EASE }))
     })
     .onUpdate((e) => {
       x.set(start.get().x + e.translationX)
@@ -522,6 +528,8 @@ export const Deck = forwardRef<DeckHandle, DeckProps>(function Deck(
       y.set(rubberband(start.get().y + e.translationY, CARD_H))
     })
     .onEnd((e, ok) => {
+      // Já decidido, só falta o JS trocar o card: não decide de novo.
+      if (flying.get()) return
       // O sistema tomou o gesto (ligação, central de notificações): volta.
       if (!ok) {
         x.set(withSpring(0, SNAP))
