@@ -119,7 +119,8 @@ export default function Plano() {
         contentContainerStyle={{
           paddingTop: insets.top + 10,
           paddingBottom: nav.bottom + (trial || ended ? 150 : 40),
-          paddingHorizontal: 16,
+          paddingLeft: 16 + nav.left,
+          paddingRight: 16 + nav.right,
           gap: 14
         }}
       >
@@ -472,7 +473,12 @@ export default function Plano() {
         <View
           style={[
             styles.foot,
-            { paddingBottom: nav.bottom + 10, backgroundColor: palette.bg }
+            {
+              paddingBottom: nav.bottom + 10,
+              paddingLeft: 16 + nav.left,
+              paddingRight: 16 + nav.right,
+              backgroundColor: palette.bg
+            }
           ]}
         >
           <Pressable
@@ -751,7 +757,6 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    paddingHorizontal: 16,
     paddingTop: 12,
     gap: 8
   },
