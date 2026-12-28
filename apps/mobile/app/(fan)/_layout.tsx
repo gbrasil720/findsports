@@ -1,6 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
 import { useGlobalSearchParams, usePathname, useRouter } from 'expo-router'
-import { NativeTabs } from 'expo-router/unstable-native-tabs'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, View } from 'react-native'
 import { useNewAchievement } from '@/components/achievement-watcher'
@@ -9,9 +8,11 @@ import { initials } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
 import { usePendingInvite } from '@/components/friends'
 import { useLayout } from '@/components/layout'
-import { SideNav, TAB_ICONS } from '@/components/side-nav'
+import { fanTabs, SideNav } from '@/components/side-nav'
 import { useSoon } from '@/components/soon'
-import { type MenuItem, YouMenu } from '@/components/tab-bar'
+import type { MenuItem, YouMenuProps } from '@/components/tab-bar'
+import type { YouIcon } from '@/components/tab-icons'
+import { TabScreens } from '@/components/tab-screens'
 import { usePalette } from '@/components/theme'
 import { Tour, TourInvite } from '@/components/tour'
 import { ACID, INK, Text, text } from '@/components/ui'
@@ -24,48 +25,56 @@ import { trpc } from '@/lib/trpc'
 import type { SettingsTab } from '../configuracoes'
 
 /*
- * As abas do torcedor ("02 Navbar glass"): Explorar, Bares (Seus bares) e Você, com a
- * busca com IA no círculo à direita. O design põe o Ranking no lugar dos
- * Favoritos; o dono trocou (16/10/2026), e o Ranking foi para o menu. É a barra nativa do iOS 26
- * (UITabBarController, pelo `NativeTabs`): o vidro distorce o que passa por
- * baixo e o destaque da aba se arrasta de uma para outra, como no sistema.
- * A IA abre a busca com IA (2h) numa folha; "Você" mostra o
- * mesmo Explorar com o menu de vidro (2c) por cima.
+ * As abas do torcedor: Explorar, Bares (Seus bares), Minha agenda (dono,
+ * 28/12/2026) e Você, com a busca com IA no círculo à direita. O design põe o
+ * Ranking no lugar dos Favoritos; o dono trocou (16/10/2026), e o Ranking foi
+ * para o menu. A barra é nossa (`SideNav`); as telas ficam em
+ * `TabScreens`. A IA abre a busca com IA (2h) numa folha; "Você" abre o
+ * menu (2c) por cima da tela em que a pessoa está.
  */
 
-/** A tela da pilha "Você" e o item do menu que a abre. */
-const MENU_SCREENS: Record<string, string> = {
-  '/voce/perfil': 'perfil',
-  '/voce/conquistas': 'conquistas',
-  '/voce/meus-jogos': 'jogos',
-  '/voce/ranking': 'ranking',
-  '/voce/amigos': 'amigos'
+/** A tela da pilha "Você": o item do menu que a abre e o ícone da aba. */
+const MENU_SCREENS: Record<string, { item: string; icon: YouIcon }> = {
+  '/voce/perfil': { item: 'perfil', icon: 'you' },
+  '/voce/conquistas': { item: 'conquistas', icon: 'medal' },
+  '/voce/ranking': { item: 'ranking', icon: 'ranking' },
+  '/voce/ranking-cidade': { item: 'ranking', icon: 'ranking' },
+  '/voce/amigos': { item: 'amigos', icon: 'people' },
+  '/voce/configuracoes': { item: 'preferencias', icon: 'sliders' }
+}
+
+/** O item do menu de cada aba. */
+const TAB_ITEM: Record<string, string | undefined> = {
+  '/explore': 'explorar',
+  '/favoritos': 'bares',
+  '/agenda': 'jogos'
 }
 
 // O estado do Explorar (`ExploreStateProvider`) mora em `app/_layout.tsx`:
 // a folha de filtros (19d) fica fora das abas e mexe nele também.
 export default function FanTabs() {
   const router = useRouter()
-  const palette = usePalette()
   const soon = useSoon()
   const session = authClient.useSession()
   useNewAchievement()
   usePendingInvite()
-  // "Você" é uma aba de verdade (a barra a mantém marcada) que mostra o
-  // mesmo Explorar com o menu por cima; fechar o menu volta para Explorar.
-  // Numa tela da pilha da aba (Conquistas, Minha agenda), tocar em "Você" abre
-  // o menu por cima dela (`over`), e fechar deixa a pessoa onde estava.
+  // "Você" abre o menu por cima de qualquer tela das abas (`over`). A rota
+  // `/voce`, sem tela própria, é o mesmo menu para quem chega por link ou é
+  // mandado para lá; fechar volta para a última aba.
   const pathname = usePathname()
   const [over, setOver] = useState(false)
   // Sem conta (o app abre no Explorar): Bares, Você e a IA levam ao
   // "Entrar", e nada só do torcedor é consultado.
   const fan = useFan()
   // A última aba fora do "Você": fechar o menu volta para ela. Sem conta,
-  // Seus bares (aberta por link) não conta: o guarda de rotas a troca pelo
+  // Seus bares e a agenda (abertas por link) não contam: o guarda as troca pelo
   // Você, e fechar o menu voltaria para ela em laço.
-  const from = useRef<'/explore' | '/favoritos'>('/explore')
+  const from = useRef<'/explore' | '/favoritos' | '/agenda'>('/explore')
   useEffect(() => {
-    if (pathname === '/explore' || (pathname === '/favoritos' && fan))
+    if (
+      pathname === '/explore' ||
+      ((pathname === '/favoritos' || pathname === '/agenda') && fan)
+    )
       from.current = pathname
   }, [pathname, fan])
   // Trocar de tela ou de aba fecha o menu aberto por cima.
@@ -77,11 +86,13 @@ export default function FanTabs() {
   const inTabs =
     pathname === '/explore' ||
     pathname === '/favoritos' ||
+    pathname === '/agenda' ||
     pathname.startsWith('/voce')
   const [tabPath, setTabPath] = useState(pathname)
   useEffect(() => {
     if (inTabs) setTabPath(pathname)
   }, [inTabs, pathname])
+  const youIcon = MENU_SCREENS[inTabs ? pathname : tabPath]?.icon ?? 'you'
   const closeMenu = () =>
     over ? setOver(false) : router.navigate(from.current)
   // Passeio guiado (rodada 5, 3b), no lugar do aviso só da IA (4o): abre
@@ -96,7 +107,9 @@ export default function FanTabs() {
   useEffect(() => {
     if (passeio !== '1' || pathname !== '/explore') return
     setTouring(true)
-  }, [passeio, pathname])
+    // Sem apagar, o passeio recomeçava a cada volta ao Explorar.
+    router.setParams({ passeio: undefined })
+  }, [passeio, pathname, router])
   // Conta no aparelho sem resposta do servidor (WEB-538): o menu da conta,
   // com o erro no lugar do nome, que só o servidor dá.
   const offline = useAccountWithoutData()
@@ -141,7 +154,6 @@ export default function FanTabs() {
     (row) => row.id === session.data?.user.id
   )
   const toRate = pending.data?.length ?? 0
-  const icons = TAB_ICONS[palette.dark ? 'dark' : 'light']
   const user = session.data?.user
   const layout = useLayout()
   // Tablet deitado e dobrável aberto: o "Você" é uma tela (menu e seção lado
@@ -149,16 +161,33 @@ export default function FanTabs() {
   // Sem conta, o menu (com o cartão da conta), também no tablet.
   const panel = layout.kind === 'split' && fan && !offline
   const panelOpen = panel && (menuOpen || (!inTabs && tabPath === '/voce'))
-  // O mesmo toque da aba "Você" na barra nativa.
   const pressYou = () => {
-    if (panel) {
-      if (!menuOpen) router.navigate('/voce')
-    } else if (menuOpen) closeMenu()
-    else if (pathname.startsWith('/voce/')) setOver(true)
-    else router.navigate('/voce')
+    if (menuOpen) panel || closeMenu()
+    else if (panel) router.navigate('/voce')
+    else setOver(true)
   }
 
+  // O menu cobre a barra: Explorar e Bares também estão nele, como no Visor.
+  const go = (to: '/explore' | '/favoritos') => () => {
+    setOver(false)
+    router.navigate(to)
+  }
+  const explore: MenuItem = {
+    key: 'explorar',
+    icon: 'map',
+    label: 'Explorar',
+    soon: '',
+    open: go('/explore')
+  }
   const items: MenuItem[] = [
+    explore,
+    {
+      key: 'bares',
+      icon: 'fan',
+      label: 'Bares',
+      soon: '',
+      open: go('/favoritos')
+    },
     {
       key: 'perfil',
       icon: 'you',
@@ -182,8 +211,7 @@ export default function FanTabs() {
       label: 'Minha agenda',
       soon: 'Minha agenda chega em breve',
       badge: toRate ? `${toRate} para avaliar` : undefined,
-      // Na pilha da própria aba: a barra fica e o menu some sozinho.
-      open: () => router.navigate('/voce/meus-jogos')
+      open: () => router.navigate('/agenda')
     },
     {
       key: 'sugestoes',
@@ -206,10 +234,7 @@ export default function FanTabs() {
         ? `${requests} ${requests === 1 ? 'pedido' : 'pedidos'}`
         : undefined,
       // Na pilha do Você, com a barra, como Ranking e Conquistas.
-      open: () => {
-        closeMenu()
-        router.push('/voce/amigos')
-      }
+      open: () => router.navigate('/voce/amigos')
     },
     {
       key: 'ranking',
@@ -237,10 +262,11 @@ export default function FanTabs() {
       icon: 'sliders',
       label: 'Preferências',
       soon: 'As preferências chegam em breve',
-      open: () => {
-        closeMenu()
-        router.push('/configuracoes')
-      }
+      open: () =>
+        router.navigate({
+          pathname: '/voce/configuracoes',
+          params: { aba: 'preferencias' }
+        })
     },
     // Só o admin: impersonar, como no Houdini (`lib/skin.ts`).
     ...(user?.role === 'admin'
@@ -267,6 +293,15 @@ export default function FanTabs() {
     withAccount(() => {}, { kind: 'conta', what })
   }
   const visitorItems: MenuItem[] = [
+    explore,
+    {
+      key: 'bares',
+      icon: 'fan',
+      label: 'Bares',
+      soon: '',
+      account: true,
+      open: ask('ver seus bares')
+    },
     {
       key: 'jogos',
       icon: 'ticket',
@@ -332,129 +367,112 @@ export default function FanTabs() {
       }
     }
   ]
-  // As Configurações (11f–11i) abrem por cima, sem a barra.
+  // As Configurações (11f–11i), na pilha da aba, com a barra.
   const settings = () => {
-    closeMenu()
-    router.push({ pathname: '/configuracoes', params: { aba: 'conta' } })
+    setOver(false)
+    router.navigate({
+      pathname: '/voce/configuracoes',
+      params: { aba: 'conta' }
+    })
+  }
+
+  // A aba marcada: a da tela, ou a última vista sob o menu de `/voce`.
+  const place = inTabs ? pathname : tabPath
+  const under = place === '/voce' ? from.current : place
+  const menu: YouMenuProps = {
+    open: menuOpen && !panel,
+    name: user?.name ?? '',
+    initials: initials(user?.name ?? ''),
+    image: user?.image,
+    level: medals.data?.level,
+    head: offline ? (
+      <OfflineHead
+        retrying={session.isRefetching}
+        onRetry={() => session.refetch()}
+      />
+    ) : undefined,
+    items: fan ? items : visitorItems,
+    visitor: fan
+      ? undefined
+      : {
+          onCreate: () => {
+            closeMenu()
+            router.push({ pathname: '/entrar', params: { modo: 'criar' } })
+          },
+          onEnter: () => {
+            closeMenu()
+            router.push('/entrar')
+          }
+        },
+    // A tela de baixo; em `/voce`, a última aba vista.
+    current: MENU_SCREENS[under]?.item ?? TAB_ITEM[under],
+    onClose: closeMenu,
+    onItem: (item) => {
+      if (!item.open) return soon.show(item.soon)
+      setOver(false)
+      item.open()
+    },
+    onSettings: fan ? settings : ask('ver as configurações')
   }
 
   return (
     <View style={{ flex: 1 }}>
-      <NativeTabs
-        // Fora do celular a navegação é a do aparelho (`SideNav`); a barra
-        // nativa só se esconde, para as abas não remontarem ao abrir o dobrável.
-        hidden={layout.nav !== 'tabs'}
-        minimizeBehavior="never"
-        tintColor={palette.ink}
-        // No aparelho, uma renderização do JS feita antes do toque chegava
-        // ao nativo depois dele e devolvia a seleção à aba anterior: a lente
-        // ia ao "Você", voltava e ia de novo. Recusa o pedido antigo.
-        unstable_nativeProps={{ rejectStaleNavStateUpdates: true }}
-      >
-        <NativeTabs.Trigger name="explore">
-          <NativeTabs.Trigger.Icon src={icons.map} renderingMode="original" />
-          <NativeTabs.Trigger.Label hidden>Explorar</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        {/* Sem o recuo automático: a aba somava o topo seguro ao
-            `paddingTop` da tela, e o título descia 48 pt. */}
-        <NativeTabs.Trigger
-          name="favoritos"
-          disableAutomaticContentInsets
-          disabled={!fan}
-          listeners={
-            fan
-              ? undefined
-              : {
-                  tabPress: () =>
-                    withAccount(() => {}, {
-                      kind: 'conta',
-                      what: 'ver seus bares'
-                    })
-                }
-          }
-        >
-          <NativeTabs.Trigger.Icon src={icons.fan} renderingMode="original" />
-          <NativeTabs.Trigger.Label hidden>Bares</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name="voce"
-          // A troca vem do nativo, sem esperar o JS (a foto sob o menu já
-          // está pronta). Tocar de novo com o menu aberto fecha. Numa tela
-          // da pilha da aba, o menu abre por cima dela: o sistema voltaria
-          // ao começo da pilha (`disablePopToTop` impede). Vindo de outra
-          // aba, a pilha já voltou ao menu (`voce/_layout.tsx`).
-          disablePopToTop
-          listeners={{
-            tabPress: () => {
-              if (menuOpen) closeMenu()
-              else if (pathname.startsWith('/voce/')) setOver(true)
-            }
-          }}
-        >
-          <NativeTabs.Trigger.Icon src={icons.you} renderingMode="original" />
-          <NativeTabs.Trigger.Label hidden>Você</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name="ia"
-          role="search"
-          disabled
-          accessibilityLabel="Jules, a IA da Onside"
-          // A busca com IA (2h) é uma folha por cima da aba atual.
-          listeners={{
-            tabPress: () =>
-              withAccount(() => router.push('/busca-ia'), {
-                kind: 'conta',
-                what: 'buscar com a IA'
-              })
-          }}
-        >
-          <NativeTabs.Trigger.Icon src={icons.jules} renderingMode="original" />
-          <NativeTabs.Trigger.Label>IA</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-      </NativeTabs>
+      <TabScreens names={['explore', 'favoritos', 'agenda', 'voce']} />
       {panelOpen ? (
         <YouPanel
           name={user?.name ?? ''}
           initials={initials(user?.name ?? '')}
           image={user?.image}
           items={items.filter(
-            (item) => item.key !== 'perfil' && item.key !== 'preferencias'
+            (item) =>
+              !['explorar', 'bares', 'perfil', 'preferencias'].includes(
+                item.key
+              )
           )}
           tab={aba}
           onProfile={() => router.navigate('/voce/perfil')}
           onItem={(item) => (item.open ? item.open() : soon.show(item.soon))}
         />
       ) : null}
-      {layout.nav !== 'tabs' && layout.nav !== 'none' ? (
+      {layout.nav !== 'none' ? (
         <SideNav
           kind={layout.nav}
+          tabs={fanTabs(youIcon)}
+          menu={menu}
           current={
-            menuOpen || panelOpen || pathname.startsWith('/voce')
+            panelOpen || under.startsWith('/voce/')
               ? 'voce'
-              : pathname === '/favoritos'
+              : under === '/favoritos'
                 ? 'favoritos'
-                : 'explore'
+                : under === '/agenda'
+                  ? 'agenda'
+                  : 'explore'
           }
           onTab={(tab) =>
             tab === 'explore'
               ? router.navigate('/explore')
               : tab === 'voce'
                 ? pressYou()
-                : withAccount(() => router.navigate(`/${tab}`))
+                : withAccount(() => router.navigate(`/${tab}`), {
+                    kind: 'conta',
+                    what: tab === 'agenda' ? 'ver sua agenda' : 'ver seus bares'
+                  })
           }
-          onAi={() =>
-            withAccount(() => router.push('/busca-ia'), {
-              kind: 'conta',
-              what: 'buscar com a IA'
-            })
-          }
+          circle={{
+            icon: 'jules',
+            label: 'Jules, a IA da Onside',
+            // A busca com IA (2h) é uma folha por cima da aba atual.
+            onPress: () =>
+              withAccount(() => router.push('/busca-ia'), {
+                kind: 'conta',
+                what: 'buscar com a IA'
+              })
+          }}
           onShortcut={(to) =>
             withAccount(() =>
               to === 'avisos'
                 ? router.push('/avisos')
-                : router.navigate(
-                    to === 'jogos' ? '/voce/meus-jogos' : `/voce/${to}`
-                  )
+                : router.navigate(`/voce/${to}`)
             )
           }
           initials={initials(user?.name ?? '')}
@@ -475,50 +493,6 @@ export default function FanTabs() {
               ? layout.width - layout.split
               : 0
           }
-        />
-      ) : null}
-      {menuOpen && !panel ? (
-        <YouMenu
-          name={user?.name ?? ''}
-          initials={initials(user?.name ?? '')}
-          image={user?.image}
-          level={medals.data?.level}
-          head={
-            offline ? (
-              <OfflineHead
-                retrying={session.isRefetching}
-                onRetry={() => session.refetch()}
-              />
-            ) : undefined
-          }
-          items={fan ? items : visitorItems}
-          visitor={
-            fan
-              ? undefined
-              : {
-                  onCreate: () => {
-                    closeMenu()
-                    router.push({
-                      pathname: '/entrar',
-                      params: { modo: 'criar' }
-                    })
-                  },
-                  onEnter: () => {
-                    closeMenu()
-                    router.push('/entrar')
-                  }
-                }
-          }
-          // Destaca a tela de baixo; sobre o Explorar, nenhum item, para não
-          // sugerir um toque.
-          current={MENU_SCREENS[pathname]}
-          onClose={closeMenu}
-          onItem={(item) => {
-            if (!item.open) return soon.show(item.soon)
-            setOver(false)
-            item.open()
-          }}
-          onSettings={fan ? settings : ask('ver as configurações')}
         />
       ) : null}
       {pathname === '/explore' &&
