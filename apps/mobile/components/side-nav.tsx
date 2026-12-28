@@ -373,6 +373,8 @@ function GlassTabs<K extends string>({
   const drag = Gesture.Pan()
     .enabled(!open)
     .minDistance(0)
+    // O segundo dedo puxava a pílula para o meio dos dois.
+    .maxPointers(1)
     .onBegin(() => pressed.set(withTiming(1, PRESS)))
     .onUpdate((e) => {
       const finger = vertical ? e.y : e.x
