@@ -1567,7 +1567,7 @@ function HardShadow({
 /**
  * Encolher o rótulo só no "Texto maior" do iOS, onde ele não cabe. No
  * tamanho padrão o `adjustsFontSizeToFit` media a linha antes de o botão
- * ter largura (a raiz de uma aba nativa, como Seus bares) e deixava o
+ * ter largura (a raiz de uma aba, como Seus bares) e deixava o
  * "Tentar de novo" com uns 6 pt.
  */
 export const useFitLabel = () => useWindowDimensions().fontScale > 1
