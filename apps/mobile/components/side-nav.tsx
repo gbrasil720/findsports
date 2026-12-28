@@ -416,7 +416,10 @@ function GlassTabs<K extends string>({
       // Arrastada, a pílula fica onde o dedo a largou, e o menu a cobre.
       const target = next === menuAt && !dragging.get() ? index : next
       lit.set(target)
-      land(target, vertical ? e.velocityY : e.velocityX)
+      // Além das pontas a pílula mal anda: a velocidade é a dela, não a do dedo.
+      const finger = (vertical ? e.y : e.x) - BAR.inset - step / 2
+      const inside = finger >= 0 && finger <= step * (tabs.length - 1)
+      land(target, inside ? (vertical ? e.velocityY : e.velocityX) : 0)
       scheduleOnRN(choose, next)
     })
 
