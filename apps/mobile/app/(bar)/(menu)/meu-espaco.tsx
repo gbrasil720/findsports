@@ -141,7 +141,8 @@ export default function MeuEspaco() {
         contentContainerStyle={{
           paddingTop: insets.top + 10,
           paddingBottom: nav.bottom + 32,
-          paddingHorizontal: 16,
+          paddingLeft: 16 + nav.left,
+          paddingRight: 16 + nav.right,
           gap: 14
         }}
       >

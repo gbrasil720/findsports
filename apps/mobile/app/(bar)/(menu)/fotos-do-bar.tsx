@@ -100,7 +100,7 @@ export default function FotosDoBar() {
   const review = all.filter((p) => p.status === 'pending')
   const rejected = all.filter((p) => p.status === 'rejected')
   const gallery = owner.plan === 'pro' || owner.plan === 'elite'
-  const cell = (width - 32 - 16) / 3
+  const cell = (width - nav.left - nav.right - 32 - 16) / 3
 
   const addPhoto = async (category?: PhotoCategory) => {
     setProblem(null)
@@ -144,7 +144,8 @@ export default function FotosDoBar() {
         contentContainerStyle={{
           paddingTop: insets.top + 10,
           paddingBottom: nav.bottom + 32,
-          paddingHorizontal: 16,
+          paddingLeft: 16 + nav.left,
+          paddingRight: 16 + nav.right,
           gap: 14
         }}
       >

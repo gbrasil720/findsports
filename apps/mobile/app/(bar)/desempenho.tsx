@@ -134,10 +134,13 @@ export default function Desempenho() {
       style={{ flex: 1, backgroundColor: palette.bg }}
     >
       <ScrollView
+        onScrollEndDrag={shot.again}
+        onMomentumScrollEnd={shot.again}
         contentContainerStyle={{
           paddingTop: insets.top + 10,
           paddingBottom: nav.bottom + 32,
-          paddingHorizontal: 16,
+          paddingLeft: 16 + nav.left,
+          paddingRight: 16 + nav.right,
           gap: 14
         }}
       >
