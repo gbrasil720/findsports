@@ -25,6 +25,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { EASE, haptic, SWAP, usePressScale } from '@/components/motion'
 import { ACID, Icon, INK, LIVE, PAPER, Text, text } from '@/components/ui'
+import { project, rubberband, thrown } from '@/lib/gesture'
 import {
   chips,
   distanceText,
@@ -62,18 +63,6 @@ const OUT = {
 const GONE = 330
 // Com movimento reduzido a viagem vira fade, e o fade não pode virar corte.
 const FADE = { duration: 160, reduceMotion: ReduceMotion.Never } as const
-
-/** Quanto mais longe do lugar, menos o card segue o dedo (borda macia). */
-function rubberband(offset: number, dimension: number) {
-  'worklet'
-  return (offset * dimension * 0.55) / (dimension + 0.55 * Math.abs(offset))
-}
-
-/** Onde o dedo pararia se continuasse desacelerando (curva da Apple). */
-function project(velocity: number) {
-  'worklet'
-  return ((velocity / 1000) * 0.998) / (1 - 0.998)
-}
 
 // --- Peças do card -----------------------------------------------------------
 
@@ -532,13 +521,19 @@ export const Deck = forwardRef<DeckHandle, DeckProps>(function Deck(
       // Só "para cima" tem função (abrir o bar): o vertical resiste.
       y.set(rubberband(start.get().y + e.translationY, CARD_H))
     })
-    .onEnd((e) => {
-      const px = x.get() + project(e.velocityX)
+    .onEnd((e, ok) => {
+      // O sistema tomou o gesto (ligação, central de notificações): volta.
+      if (!ok) {
+        x.set(withSpring(0, SNAP))
+        y.set(withSpring(0, SNAP))
+        return
+      }
+      const side = thrown(x.get(), e.velocityX, COMMIT_X)
       // A decisão olha o dedo, não o card que resiste.
       const py = start.get().y + e.translationY + project(e.velocityY)
-      if (px > COMMIT_X || px < -COMMIT_X) {
+      if (side) {
         scheduleOnRN(Haptics.impactAsync, Haptics.ImpactFeedbackStyle.Light)
-        flyOut(px > 0 ? 'like' : 'pass', e.velocityX)
+        flyOut(side > 0 ? 'like' : 'pass', e.velocityX)
         return
       }
       if (py < -COMMIT_UP && Math.abs(x.get()) < 60) scheduleOnRN(open)
