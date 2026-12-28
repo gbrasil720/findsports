@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { BarTour, useBarGuide, useBarTourAsk } from '@/components/bar-tour'
 import { initials } from '@/components/explore'
-import { useLayout } from '@/components/layout'
+import { BarOnCover, useLayout } from '@/components/layout'
 import { SideNav } from '@/components/side-nav'
 import { useSoon } from '@/components/soon'
 import type { MenuItem } from '@/components/tab-bar'
@@ -197,96 +197,100 @@ export default function OwnerTabs() {
   if (owner.noBar) return <Redirect href="/cadastro-bar" />
 
   return (
-    <View style={{ flex: 1 }}>
-      <TabScreens names={['casa', 'jogos', 'desempenho', '(menu)']} />
-      <SideNav
-        // ponytail: na tela de fora do Flip a barra cobre o pé da tela; ela
-        // ganha a dela quando o app sair no Android.
-        kind={layout.nav === 'none' ? 'tabs' : layout.nav}
-        tabs={[
-          { key: '/casa', label: 'Hoje na casa', icon: 'hoje' },
-          { key: '/jogos', label: 'Jogos', icon: 'agenda' },
-          { key: '/desempenho', label: 'Desempenho', icon: 'desempenho' },
-          {
-            key: '/menu',
-            label: 'Bar, abre o menu',
-            icon: here?.icon ?? 'bar',
-            menu: true
-          }
-        ]}
-        current={under}
-        onTab={(tab) => {
-          if (tab !== '/menu') router.navigate(tab)
-          else if (menuOpen) closeMenu()
-          else setOver(true)
-        }}
-        circle={{
-          icon: 'qr',
-          label: 'Validar código',
-          onPress: () => {
-            setOver(false)
-            router.push('/validar-codigo')
-          }
-        }}
-        menu={{
-          open: menuOpen,
-          name: bar?.name ?? '',
-          initials: initials(bar?.name ?? ''),
-          items,
-          // Em `/menu`, a tela de baixo é a última aba vista.
-          current: screenOf(pathname === '/menu' ? from.current : pathname)
-            ?.item,
-          onClose: closeMenu,
-          onItem: (item) => {
-            setOver(false)
-            item.open?.()
-          },
-          onSettings: () => router.navigate('/configuracoes-bar'),
-          head: (
-            <>
-              <View style={styles.mark}>
-                <Text style={styles.markText}>{mark}</Text>
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
-                <Text
-                  numberOfLines={1}
-                  style={[text(16, 'Bold', 1.2), { color: palette.ink }]}
-                >
-                  {bar?.name}
-                </Text>
-                {owner.planName ? (
-                  <View style={styles.plan}>
-                    <View style={styles.planDot}>
-                      <Text style={styles.planLetter}>
-                        {owner.planName.charAt(0)}
+    <BarOnCover value={true}>
+      <View style={{ flex: 1 }}>
+        <TabScreens names={['casa', 'jogos', 'desempenho', '(menu)']} />
+        <SideNav
+          // Na tela de fora do Flip, a do celular (`BarOnCover`).
+          kind={layout.nav === 'none' ? 'tabs' : layout.nav}
+          tabs={[
+            { key: '/casa', label: 'Hoje na casa', icon: 'hoje' },
+            { key: '/jogos', label: 'Jogos', icon: 'agenda' },
+            { key: '/desempenho', label: 'Desempenho', icon: 'desempenho' },
+            {
+              key: '/menu',
+              label: 'Bar, abre o menu',
+              icon: here?.icon ?? 'bar',
+              menu: true
+            }
+          ]}
+          current={under}
+          onTab={(tab) => {
+            if (tab !== '/menu') router.navigate(tab)
+            else if (menuOpen) closeMenu()
+            else setOver(true)
+          }}
+          circle={{
+            icon: 'qr',
+            label: 'Validar código',
+            onPress: () => {
+              setOver(false)
+              router.push('/validar-codigo')
+            }
+          }}
+          menu={{
+            open: menuOpen,
+            name: bar?.name ?? '',
+            initials: initials(bar?.name ?? ''),
+            items,
+            // Em `/menu`, a tela de baixo é a última aba vista.
+            current: screenOf(pathname === '/menu' ? from.current : pathname)
+              ?.item,
+            onClose: closeMenu,
+            onItem: (item) => {
+              setOver(false)
+              item.open?.()
+            },
+            onSettings: () => {
+              setOver(false)
+              router.navigate('/configuracoes-bar')
+            },
+            head: (
+              <>
+                <View style={styles.mark}>
+                  <Text style={styles.markText}>{mark}</Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0, gap: 6 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={[text(16, 'Bold', 1.2), { color: palette.ink }]}
+                  >
+                    {bar?.name}
+                  </Text>
+                  {owner.planName ? (
+                    <View style={styles.plan}>
+                      <View style={styles.planDot}>
+                        <Text style={styles.planLetter}>
+                          {owner.planName.charAt(0)}
+                        </Text>
+                      </View>
+                      <Text
+                        numberOfLines={1}
+                        adjustsFontSizeToFit
+                        style={styles.planText}
+                      >
+                        {`${owner.planName}${owner.trial ? ' · teste' : ''} · ${bar?.isActive ? 'no ar' : 'fora do ar'}`}
                       </Text>
                     </View>
-                    <Text
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      style={styles.planText}
-                    >
-                      {`${owner.planName}${owner.trial ? ' · teste' : ''} · ${bar?.isActive ? 'no ar' : 'fora do ar'}`}
-                    </Text>
-                  </View>
-                ) : null}
-              </View>
-            </>
-          )
-        }}
-      />
-      {tour ? (
-        <BarTour
-          steps={tour}
-          onMenu={(open) => {
-            if (open) setOver(true)
-            else if (menuOpen) closeMenu()
+                  ) : null}
+                </View>
+              </>
+            )
           }}
-          onClose={() => setTour(null)}
         />
-      ) : null}
-      {soon.toast}
-    </View>
+        {tour ? (
+          <BarTour
+            steps={tour}
+            onMenu={(open) => {
+              if (open) setOver(true)
+              else if (menuOpen) closeMenu()
+            }}
+            onClose={() => setTour(null)}
+          />
+        ) : null}
+        {soon.toast}
+      </View>
+    </BarOnCover>
   )
 }
 
