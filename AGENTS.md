@@ -1932,8 +1932,9 @@ invente layout que o projeto não tem.
 - Conferir sem aparelho: `cd apps/mobile && bunx expo export --platform ios --output-dir <pasta>`
   empacota com o Metro. Mapa e outros módulos nativos vão exigir build de desenvolvimento
   (`expo run:ios` / `expo run:android`), não Expo Go.
-- **TestFlight pelo CI** (`.github/workflows/ios-testflight.yml`): todo push em `master` que
-  mexe em `apps/mobile`, `packages/legal` ou `packages/db/src/*.ts` (ou rodado à mão) gera o
+- **TestFlight pelo CI** (`.github/workflows/ios-testflight.yml`): **só por pedido** (dono,
+  28/12/2026): merge não gera build. "Lança" é `gh workflow run ios-testflight.yml --ref master`,
+  de preferência de manhã, quando há mais Mac no GitHub (actions/runner-images#15291). Gera o
   .ipa de loja no runner `xcode-27` (`eas build --local`, credenciais do EAS) e o entrega pelo
   `altool`. Antes de subir: `scripts/release/check-ipa.ts` (classe do sistema usada sem o texto
   de permissão no Info.plist, o ITMS-90683 da build 1; compliance; `PrivacyInfo.xcprivacy`;
