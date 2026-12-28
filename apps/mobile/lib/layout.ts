@@ -10,8 +10,8 @@
  *   controles embaixo;
  * - `cover`: a tela de fora do Z Flip 8, só o essencial (regra 07 da T1).
  *
- * A navegação de cada um (regras 01, 03, 04, 04b e 05 da T1): a barra nativa
- * no celular, a faixa da direita no Duo, a barra flutuante embaixo no iPad e nos
+ * A navegação de cada um (regras 01, 03, 04, 04b e 05 da T1): a barra no pé
+ * do celular, a faixa da direita no Duo, a barra flutuante embaixo no iPad e nos
  * dobráveis abertos, o rail à esquerda nos Galaxy Tab e nenhuma na tela de fora.
  *
  * A postura vem de `modules/fold-posture` (build de desenvolvimento); sem ela
@@ -102,9 +102,7 @@ export function classify({
     }
     if (width >= DUO_CLOSED && height > width)
       return { ...base, kind: 'duoClosed', nav: 'duoRail', split: width }
-    // A barra nativa (`NativeTabs`), com o vidro e a lente do sistema. A IA
-    // fica no círculo à parte pelo `UISearchTab` (react-native-screens 4.29+):
-    // no 4.26 o iOS 27.2 a punha dentro da cápsula.
+    // A cápsula de vidro no pé, com o círculo à parte (`GlassTabs`).
     return { ...base, kind: 'phone', nav: 'tabs', split: width }
   }
   // A tela de fora do Z Flip 8 (360 x 400 dp): menor que qualquer celular.
