@@ -1159,6 +1159,7 @@ export function RadiusRuler({
   }
   const pan = Gesture.Pan()
     .minDistance(0)
+    .maxPointers(1)
     .onBegin((e) => choose(e.x))
     .onUpdate((e) => choose(e.x))
     .onFinalize(() => {

@@ -541,6 +541,7 @@ function Chart({ points }: { points: { date: string; value: number }[] }) {
   }
   const pan = Gesture.Pan()
     .minDistance(0)
+    .maxPointers(1)
     // Arrastar na vertical rola a tela; na horizontal, percorre os dias.
     .failOffsetY([-12, 12])
     .onBegin((e) => follow(e.x))

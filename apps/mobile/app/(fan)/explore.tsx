@@ -832,12 +832,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   }
   // O cabeçalho da folha arrasta sempre. Tocar sem arrastar a reassenta.
   const pan = Gesture.Pan()
+    .maxPointers(1)
     .onBegin(() => {
       cancelAnimation(y)
       start.set(y.get())
     })
     .onUpdate((event) => follow(event.translationY))
-    .onEnd((event) => release(event.velocityY))
+    .onEnd((event, ok) => release(ok ? event.velocityY : 0))
     .onFinalize((_, success) => {
       if (!success) settle(nearest(y.get()))
     })
@@ -847,6 +848,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const dragging = useSharedValue(false)
   const listPan = Gesture.Pan()
     .simultaneousWithExternalGesture(scroll)
+    .maxPointers(1)
     .onBegin(() => {
       cancelAnimation(y)
       start.set(y.get())
@@ -859,8 +861,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         follow(event.translationY)
       }
     })
-    .onEnd((event) => {
-      if (dragging.get()) release(event.velocityY)
+    .onEnd((event, ok) => {
+      if (dragging.get()) release(ok ? event.velocityY : 0)
     })
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y)

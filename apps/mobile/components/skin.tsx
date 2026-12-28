@@ -352,14 +352,15 @@ function Control({
   }, [])
   const pan = Gesture.Pan()
     .activeOffsetY([-8, 8])
+    .maxPointers(1)
     .onBegin(() => start.set(y.get()))
     .onUpdate((event) => {
       const next = start.get() + event.translationY
       // Para cima, resiste: não há mais folha.
       y.set(next < 0 ? next * 0.15 : next)
     })
-    .onEnd((event) => {
-      if (y.get() + event.velocityY * 0.15 > height.get() / 2)
+    .onEnd((event, ok) => {
+      if (ok && y.get() + event.velocityY * 0.15 > height.get() / 2)
         y.set(
           withSpring(
             height.get(),
