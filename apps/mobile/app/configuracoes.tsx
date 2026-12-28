@@ -29,7 +29,7 @@ import { Card } from '@/components/card'
 import { initials, MeDot, RadiusCircle } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
 import { LineList } from '@/components/game-line'
-import { NAV, useLayout } from '@/components/layout'
+import { NAV, useLayout, useNavInsets } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
 import { MyFanCard } from '@/components/my-fan-card'
 import { Segmented } from '@/components/segmented'
@@ -136,7 +136,13 @@ export function SettingsSection({
 }
 
 export default function Settings() {
+  return <SettingsScreen />
+}
+
+/** Por cima de tudo (`/configuracoes`) ou na aba "Você" (`inTabs`). */
+export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
   const router = useRouter()
+  const nav = useNavInsets()
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   useStatusBar('auto')
@@ -154,18 +160,28 @@ export default function Settings() {
   // aberto, as seções ficam à direita do menu "Você" (regra 02 da T5).
   const { kind, width } = useLayout()
   const column = Math.min(
-    width - (kind === 'duoClosed' ? NAV.duoRail.width : 0),
+    width - (kind === 'duoClosed' ? NAV.duoRail.width : inTabs ? nav.left : 0),
     COLUMN
   )
   if (kind === 'split')
     return <Redirect href={{ pathname: '/voce', params: { aba: tab } }} />
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.bg }]}>
+    <View
+      style={[
+        styles.screen,
+        { backgroundColor: palette.bg },
+        // O rail do Galaxy Tab, à esquerda.
+        inTabs && { paddingLeft: nav.left }
+      ]}
+    >
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
+          {
+            paddingTop: insets.top + 12,
+            paddingBottom: (inTabs ? nav.bottom : insets.bottom) + 32
+          },
           // A faixa da direita do Duo fechado (status e Dynamic Island).
           kind === 'duoClosed' && { paddingRight: 16 + NAV.duoRail.width },
           width > COLUMN && { width: COLUMN, alignSelf: 'center' }
@@ -173,7 +189,7 @@ export default function Settings() {
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Fechar"
+          accessibilityLabel={inTabs ? 'Voltar' : 'Fechar'}
           hitSlop={8}
           onPress={() => router.back()}
           style={[
@@ -181,7 +197,11 @@ export default function Settings() {
             { backgroundColor: palette.card, shadowColor: palette.drop }
           ]}
         >
-          <Icon name="close" size={20} color={palette.ink} />
+          <Icon
+            name={inTabs ? 'back' : 'close'}
+            size={20}
+            color={palette.ink}
+          />
         </Pressable>
         <Text style={[styles.title, { color: palette.ink }]}>
           Configurações

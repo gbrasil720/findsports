@@ -122,7 +122,7 @@ export default function Profile() {
             accessibilityRole="button"
             accessibilityLabel="Configurações"
             hitSlop={8}
-            onPress={() => router.push('/configuracoes')}
+            onPress={() => router.push('/voce/configuracoes')}
             style={[
               styles.round,
               { backgroundColor: palette.card, shadowColor: palette.drop }

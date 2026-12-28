@@ -380,7 +380,9 @@ export function OffGlobal({ data }: { data: CityOff }) {
         Também dá para mudar em{' '}
         <Text
           accessibilityRole="link"
-          onPress={() => router.push('/configuracoes?aba=privacidade' as Href)}
+          onPress={() =>
+            router.push('/voce/configuracoes?aba=privacidade' as Href)
+          }
           style={[text(13.5, 'SemiBold', 1.4), { color: palette.ink }]}
         >
           Configurações › Privacidade
