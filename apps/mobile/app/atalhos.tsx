@@ -37,6 +37,7 @@ import {
   shortcutOn,
   toggleShortcut
 } from '@/lib/filters'
+import { rubberband } from '@/lib/gesture'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
@@ -361,6 +362,7 @@ function SortRow({
   )
   const pan = Gesture.Pan()
     .activateAfterLongPress(250)
+    .maxPointers(1)
     .onStart(() => {
       dragging.set(true)
       start.set(y.value)
@@ -368,23 +370,23 @@ function SortRow({
       scheduleOnRN(onPick)
     })
     .onUpdate((e) => {
-      const next = Math.max(
-        0,
-        Math.min((count - 1) * ROW, start.value + e.translationY)
-      )
-      y.set(next)
+      const end = (count - 1) * ROW
+      const at = start.value + e.translationY
+      const next = Math.max(0, Math.min(end, at))
+      // Além da primeira e da última casa, a linha resiste.
+      y.set(next + rubberband(at - next, ROW))
       const to = Math.round(next / ROW)
       if (positions.value[id] !== to) {
         positions.set(shift(positions.value, id, to))
         scheduleOnRN(onTick)
       }
     })
-    .onFinalize(() => {
+    .onFinalize((e, ok) => {
       if (!dragging.value) return
       dragging.set(false)
       lift.set(withTiming(0, { duration: 180, easing: EASE }))
       const at = positions.value[id] ?? 0
-      y.set(withSpring(at * ROW, SETTLE))
+      y.set(withSpring(at * ROW, { ...SETTLE, velocity: ok ? e.velocityY : 0 }))
       const order = Object.keys(positions.value).sort(
         (a, b) => (positions.value[a] ?? 0) - (positions.value[b] ?? 0)
       )
