@@ -146,13 +146,7 @@ export default function Layout() {
                   name="validar-codigo"
                   options={{ presentation: 'fullScreenModal' }}
                 />
-                <Stack.Screen name="quem-vai" />
                 <Stack.Screen name="comanda" />
-                <Stack.Screen name="desempenho" />
-                <Stack.Screen name="meu-espaco" />
-                <Stack.Screen name="fotos-do-bar" />
-                <Stack.Screen name="plano" />
-                <Stack.Screen name="configuracoes-bar" />
                 <Stack.Screen
                   name="cadastro-bar"
                   options={{ gestureEnabled: false }}

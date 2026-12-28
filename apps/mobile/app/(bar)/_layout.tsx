@@ -5,14 +5,15 @@ import {
   usePathname,
   useRouter
 } from 'expo-router'
-import { NativeTabs } from 'expo-router/unstable-native-tabs'
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { BarTour, useBarGuide, useBarTourAsk } from '@/components/bar-tour'
 import { initials } from '@/components/explore'
-import { OWNER_TAB_ICONS } from '@/components/owner-tabs'
+import { useLayout } from '@/components/layout'
+import { SideNav } from '@/components/side-nav'
 import { useSoon } from '@/components/soon'
-import { type MenuItem, YouMenu } from '@/components/tab-bar'
+import type { MenuItem } from '@/components/tab-bar'
+import { TabScreens } from '@/components/tab-screens'
 import { usePalette } from '@/components/theme'
 import { useTourTarget } from '@/components/tour'
 import { ACID, INK, Text, text } from '@/components/ui'
@@ -22,22 +23,60 @@ import { useOwnerBar } from '@/lib/owner'
 import { trpc } from '@/lib/trpc'
 
 /*
- * A barra do dono do bar (rodada 10, tela 1): a mesma cápsula de vidro do
- * torcedor, com Hoje, Jogos e Bar; o círculo da direita, que no torcedor é
+ * A barra do dono do bar (rodada 10, tela 1): a mesma do torcedor
+ * (`SideNav`), com Hoje, Jogos, Desempenho e Bar; o círculo da direita, que no torcedor é
  * a IA, é Validar código, a ação do turno, a um toque de qualquer tela.
- * "Bar" abre o menu de vidro (30m/30n), como o "Você" do torcedor.
+ * "Bar" abre o menu (30m/30n) por cima da tela, como o "Você" do torcedor, e
+ * as telas dele abrem nessa aba, com a barra à vista e o ícone da tela no
+ * lugar do copo.
  */
+
+/** A tela da pilha "Bar": o item do menu e o ícone da aba. */
+const MENU_SCREENS = {
+  '/casa': { item: 'casa', icon: 'bar' },
+  '/jogos': { item: 'jogos', icon: 'bar' },
+  '/desempenho': { item: 'desempenho', icon: 'bar' },
+  '/quem-vai': { item: 'quem-vai', icon: 'people' },
+  '/meu-espaco': { item: 'espaco', icon: 'bar' },
+  '/fotos-do-bar': { item: 'fotos', icon: 'camera' },
+  '/plano': { item: 'plano', icon: 'star' },
+  '/configuracoes-bar': { item: 'config', icon: 'gear' }
+} as const
+/** As abas com tela própria; as outras rotas são da pilha "Bar". */
+const TABS = ['/casa', '/jogos', '/desempenho'] as const
+type Tab = (typeof TABS)[number]
+const isTab = (path: string): path is Tab => TABS.includes(path as Tab)
+const screenOf = (path: string) =>
+  MENU_SCREENS[path as keyof typeof MENU_SCREENS]
 
 export default function OwnerTabs() {
   const router = useRouter()
   const palette = usePalette()
+  const layout = useLayout()
   const soon = useSoon()
   const pathname = usePathname()
   const owner = useOwnerBar()
-  const [menu, setMenu] = useState(false)
-  // Trocar de tela fecha o menu.
+  // Tocar em "Bar" abre o menu por cima de qualquer tela (`over`); trocar de
+  // tela o fecha. `/menu`, sem tela própria, é o mesmo menu para quem chega
+  // por link.
+  const [over, setOver] = useState(false)
   // biome-ignore lint/correctness/useExhaustiveDependencies: reage à rota
-  useEffect(() => setMenu(false), [pathname])
+  useEffect(() => setOver(false), [pathname])
+  const menuOpen = pathname === '/menu' || over
+  // A última aba fora do "Bar": é ela que está sob o menu, e fechar volta
+  // para ela.
+  const from = useRef<Tab>('/casa')
+  useEffect(() => {
+    if (isTab(pathname)) from.current = pathname
+  }, [pathname])
+  // A última rota das abas: com Validar ou Novo jogo por cima, o ícone fica.
+  const inTabs = pathname === '/menu' || Boolean(screenOf(pathname))
+  const [tabPath, setTabPath] = useState(pathname)
+  useEffect(() => {
+    if (inTabs) setTabPath(pathname)
+  }, [inTabs, pathname])
+  const closeMenu = () =>
+    over ? setOver(false) : router.navigate(from.current)
   // O passeio do bar (rodada 11): `?passeio=1` do começo, `continuar` das
   // telas não vistas (Perfil completo, Primeiros passos, Configurações).
   const { passeio } = useGlobalSearchParams<{ passeio?: string }>()
@@ -66,7 +105,7 @@ export default function OwnerTabs() {
   const tourQuemVai = useTourTarget('menu-quem-vai')
   const tourEspaco = useTourTarget('menu-espaco')
   const tourDesempenho = useTourTarget('menu-desempenho')
-  const icons = OWNER_TAB_ICONS[palette.dark ? 'dark' : 'light']
+  const here = screenOf(inTabs ? pathname : tabPath)
   // Conta de bar sem bar (cadastro não feito ou interrompido): o cadastro.
   // É o servidor quem diz, não a sessão em cache, que pode ser da conta de
   // antes logo depois de entrar.
@@ -80,17 +119,20 @@ export default function OwnerTabs() {
   const growth = delta(month.data?.uniqueVisitorsChange)
   const bar = owner.bar
 
-  const go = (path: '/casa' | '/jogos') => {
-    setMenu(false)
-    router.navigate(path)
-  }
   const items: MenuItem[] = [
     {
       key: 'casa',
       icon: 'calendar',
       label: 'Hoje na casa',
       soon: '',
-      open: () => go('/casa')
+      open: () => router.navigate('/casa')
+    },
+    {
+      key: 'jogos',
+      icon: 'ticket',
+      label: 'Jogos',
+      soon: '',
+      open: () => router.navigate('/jogos')
     },
     {
       key: 'desempenho',
@@ -98,10 +140,7 @@ export default function OwnerTabs() {
       label: 'Desempenho',
       soon: '',
       ref: tourDesempenho,
-      open: () => {
-        setMenu(false)
-        router.push('/desempenho')
-      },
+      open: () => router.navigate('/desempenho'),
       meta: growth
         ? `${growth.startsWith('−') ? '▼' : '▲'} ${growth.replace(/[+−]/, '')}`
         : undefined,
@@ -113,10 +152,7 @@ export default function OwnerTabs() {
       label: 'Quem vai',
       soon: '',
       ref: tourQuemVai,
-      open: () => {
-        setMenu(false)
-        router.push('/quem-vai')
-      }
+      open: () => router.navigate('/quem-vai')
     },
     {
       key: 'espaco',
@@ -124,20 +160,14 @@ export default function OwnerTabs() {
       label: 'Meu espaço',
       soon: '',
       ref: tourEspaco,
-      open: () => {
-        setMenu(false)
-        router.push('/meu-espaco')
-      }
+      open: () => router.navigate('/meu-espaco')
     },
     {
       key: 'fotos',
       icon: 'camera',
       label: 'Fotos',
       soon: '',
-      open: () => {
-        setMenu(false)
-        router.push('/fotos-do-bar')
-      },
+      open: () => router.navigate('/fotos-do-bar'),
       badge: inReview ? `${inReview} em revisão` : undefined
     },
     {
@@ -145,10 +175,7 @@ export default function OwnerTabs() {
       icon: 'star',
       label: 'Plano',
       soon: '',
-      open: () => {
-        setMenu(false)
-        router.push('/plano')
-      },
+      open: () => router.navigate('/plano'),
       meta: owner.planName ?? undefined
     },
     {
@@ -156,74 +183,66 @@ export default function OwnerTabs() {
       icon: 'gear',
       label: 'Configurações',
       soon: '',
-      open: () => {
-        setMenu(false)
-        router.push('/configuracoes-bar')
-      }
+      open: () => router.navigate('/configuracoes-bar')
     }
   ]
   // "BZ" de "Bar do Zé": a primeira e a última palavra.
   const words = (bar?.name ?? '').trim().split(/\s+/)
   const mark = `${words[0]?.charAt(0) ?? ''}${words.length > 1 ? (words.at(-1)?.charAt(0) ?? '') : ''}`
 
+  // A aba marcada: a da tela, a do menu nas telas dele, ou a última vista.
+  const place = inTabs ? pathname : tabPath
+  const under = isTab(place) ? place : screenOf(place) ? '/menu' : from.current
+
   if (owner.noBar) return <Redirect href="/cadastro-bar" />
 
   return (
     <View style={{ flex: 1 }}>
-      <NativeTabs
-        minimizeBehavior="never"
-        tintColor={palette.ink}
-        unstable_nativeProps={{ rejectStaleNavStateUpdates: true }}
-      >
-        <NativeTabs.Trigger name="casa">
-          <NativeTabs.Trigger.Icon src={icons.hoje} renderingMode="original" />
-          <NativeTabs.Trigger.Label hidden>Hoje</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger name="jogos">
-          <NativeTabs.Trigger.Icon src={icons.jogos} renderingMode="original" />
-          <NativeTabs.Trigger.Label hidden>Jogos</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name="bar"
-          disabled
-          accessibilityLabel="Bar, abre o menu"
-          listeners={{ tabPress: () => setMenu((open) => !open) }}
-        >
-          <NativeTabs.Trigger.Icon
-            src={menu ? icons.bar.selected : icons.bar.default}
-            renderingMode="original"
-          />
-          <NativeTabs.Trigger.Label hidden>Bar</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-        <NativeTabs.Trigger
-          name="validar"
-          role="search"
-          disabled
-          accessibilityLabel="Validar código"
-          listeners={{
-            tabPress: () => {
-              setMenu(false)
-              router.push('/validar-codigo')
-            }
-          }}
-        >
-          <NativeTabs.Trigger.Icon src={icons.qr} renderingMode="original" />
-          <NativeTabs.Trigger.Label>Validar</NativeTabs.Trigger.Label>
-        </NativeTabs.Trigger>
-      </NativeTabs>
-      {menu ? (
-        <YouMenu
-          wide
-          name={bar?.name ?? ''}
-          initials={initials(bar?.name ?? '')}
-          items={items}
-          current={pathname === '/casa' ? 'casa' : undefined}
-          onClose={() => setMenu(false)}
-          onItem={(item) => (item.open ? item.open() : soon.show(item.soon))}
-          onSettings={() =>
-            soon.show('As configurações do bar chegam em breve.')
+      <TabScreens names={['casa', 'jogos', 'desempenho', '(menu)']} />
+      <SideNav
+        // ponytail: na tela de fora do Flip a barra cobre o pé da tela; ela
+        // ganha a dela quando o app sair no Android.
+        kind={layout.nav === 'none' ? 'tabs' : layout.nav}
+        tabs={[
+          { key: '/casa', label: 'Hoje na casa', icon: 'hoje' },
+          { key: '/jogos', label: 'Jogos', icon: 'agenda' },
+          { key: '/desempenho', label: 'Desempenho', icon: 'desempenho' },
+          {
+            key: '/menu',
+            label: 'Bar, abre o menu',
+            icon: here?.icon ?? 'bar',
+            menu: true
           }
-          head={
+        ]}
+        current={under}
+        onTab={(tab) => {
+          if (tab !== '/menu') router.navigate(tab)
+          else if (menuOpen) closeMenu()
+          else setOver(true)
+        }}
+        circle={{
+          icon: 'qr',
+          label: 'Validar código',
+          onPress: () => {
+            setOver(false)
+            router.push('/validar-codigo')
+          }
+        }}
+        menu={{
+          open: menuOpen,
+          name: bar?.name ?? '',
+          initials: initials(bar?.name ?? ''),
+          items,
+          // Em `/menu`, a tela de baixo é a última aba vista.
+          current: screenOf(pathname === '/menu' ? from.current : pathname)
+            ?.item,
+          onClose: closeMenu,
+          onItem: (item) => {
+            setOver(false)
+            item.open?.()
+          },
+          onSettings: () => router.navigate('/configuracoes-bar'),
+          head: (
             <>
               <View style={styles.mark}>
                 <Text style={styles.markText}>{mark}</Text>
@@ -242,18 +261,29 @@ export default function OwnerTabs() {
                         {owner.planName.charAt(0)}
                       </Text>
                     </View>
-                    <Text style={styles.planText}>
-                      {`Plano ${owner.planName}${owner.trial ? ' · teste' : ''} · ${bar?.isActive ? 'no ar' : 'fora do ar'}`}
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={styles.planText}
+                    >
+                      {`${owner.planName}${owner.trial ? ' · teste' : ''} · ${bar?.isActive ? 'no ar' : 'fora do ar'}`}
                     </Text>
                   </View>
                 ) : null}
               </View>
             </>
-          }
-        />
-      ) : null}
+          )
+        }}
+      />
       {tour ? (
-        <BarTour steps={tour} onMenu={setMenu} onClose={() => setTour(null)} />
+        <BarTour
+          steps={tour}
+          onMenu={(open) => {
+            if (open) setOver(true)
+            else if (menuOpen) closeMenu()
+          }}
+          onClose={() => setTour(null)}
+        />
       ) : null}
       {soon.toast}
     </View>
@@ -269,8 +299,8 @@ function last30() {
 
 const styles = StyleSheet.create({
   mark: {
-    width: 52,
-    height: 52,
+    width: 44,
+    height: 44,
     borderRadius: 14,
     backgroundColor: INK,
     alignItems: 'center',
@@ -278,12 +308,13 @@ const styles = StyleSheet.create({
   },
   markText: {
     fontFamily: 'Anton',
-    fontSize: 24,
+    fontSize: 22,
     color: ACID,
     textTransform: 'uppercase'
   },
   plan: {
     alignSelf: 'flex-start',
+    maxWidth: '100%',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
@@ -302,5 +333,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   planLetter: { fontFamily: 'GeistMono-SemiBold', fontSize: 11, color: ACID },
-  planText: { fontFamily: 'GeistMono-SemiBold', fontSize: 11.5, color: INK }
+  planText: {
+    flexShrink: 1,
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 11.5,
+    color: INK
+  }
 })
