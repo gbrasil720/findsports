@@ -33,7 +33,10 @@ if echo "$LOG" | grep -E "Unhandled JS Exception|RCTFatal|Terminating app due to
   echo "o app registrou erro fatal na abertura" >&2
   exit 1
 fi
-if ! xcrun simctl spawn "$DEVICE" launchctl list | grep -q "UIKitApplication:$BUNDLE"; then
+# Numa variável: com `pipefail`, o `grep -q` fecha o pipe ao achar e o
+# `launchctl` morre com SIGPIPE, o que parecia queda do app.
+RUNNING=$(xcrun simctl spawn "$DEVICE" launchctl list)
+if ! grep -q "UIKitApplication:$BUNDLE" <<<"$RUNNING"; then
   echo "o app caiu nos primeiros ${WAIT}s" >&2
   echo "$LOG" | tail -40 >&2
   exit 1
