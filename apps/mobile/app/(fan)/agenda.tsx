@@ -41,6 +41,7 @@ import {
   usePullRefresh,
   useStatusBar
 } from '@/components/ui'
+import { useFan } from '@/lib/account'
 import { authClient } from '@/lib/auth-client'
 import { formatTime, searchCenter } from '@/lib/explore'
 import { dayKey, NO_FILTERS, searchInput } from '@/lib/filters'
@@ -77,8 +78,16 @@ export default function MyGames() {
   const palette = usePalette()
   const soon = useSoon()
   useStatusBar('auto')
-  const mine = useQuery(trpc.attendance.mine.queryOptions())
-  const postGame = useQuery(trpc.postGame.pending.queryOptions())
+  // A aba fica montada também para o visitante, que não tem o que ler aqui.
+  const fan = useFan()
+  const mine = useQuery({
+    ...trpc.attendance.mine.queryOptions(),
+    enabled: fan
+  })
+  const postGame = useQuery({
+    ...trpc.postGame.pending.queryOptions(),
+    enabled: fan
+  })
   const now = Date.now()
   const games = mine.data ?? []
   // O servidor manda do mais recente ao mais antigo; os próximos vão do mais
