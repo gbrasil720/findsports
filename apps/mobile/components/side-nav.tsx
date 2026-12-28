@@ -1,18 +1,36 @@
 import { useRouter } from 'expo-router'
-import { useEffect } from 'react'
-import { Image, Platform, StyleSheet, View } from 'react-native'
-import { Gesture, GestureDetector } from 'react-native-gesture-handler'
+import { useEffect, useRef } from 'react'
+import {
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle
+} from 'react-native'
+import { Gesture, GestureDetector, State } from 'react-native-gesture-handler'
 import Animated, {
+  interpolate,
+  ReduceMotion,
+  type SharedValue,
   useAnimatedStyle,
   useSharedValue,
-  withSpring
+  withTiming
 } from 'react-native-reanimated'
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { initials } from '@/components/explore'
 import { Glass } from '@/components/glass'
-import { NAV, useLayout } from '@/components/layout'
-import { haptic, ScalePress } from '@/components/motion'
+import { NAV, phoneBarBottom, useLayout } from '@/components/layout'
+import { EASE, haptic, ScalePress } from '@/components/motion'
+import {
+  MenuContent,
+  useLetter,
+  useMenuGrow,
+  YouMenu,
+  type YouMenuProps
+} from '@/components/tab-bar'
+import { TAB_ICONS, TAB_RATIO, type YouIcon } from '@/components/tab-icons'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, Text, text } from '@/components/ui'
 import { useWithAccount } from '@/lib/account'
@@ -21,87 +39,60 @@ import { useSafeAreaInsets } from '@/lib/insets'
 import type { NavKind } from '@/lib/layout'
 
 /*
- * A navegação fora do celular (regras 01, 03, 04 e 04b da T1). É a mesma barra
- * do celular (a `NativeTabs` do iOS 26: cápsula de vidro, lente que desliza
- * com mola entre as abas e acompanha o dedo, os mesmos ícones e o círculo da
- * IA ao lado), posta onde cada aparelho pede: deitada e flutuando embaixo
- * (iPad, dobrável aberto), em pé na faixa da direita (iPhone Duo) e no rail
- * à esquerda (Galaxy Tab). O design desenhou a barra antiga; vale a do
- * celular. As abas continuam as da `NativeTabs`, com a barra nativa
- * escondida: trocar de aparelho não remonta nada.
+ * A navegação do app, do torcedor e do dono do bar, no desenho do Visor (dono,
+ * 28/12/2026): cápsula de vidro só com ícones, a pílula do tamanho exato da
+ * aba e o círculo da IA (ou de Validar) ao lado. Tocar numa aba acende a
+ * cápsula e a pílula esmaece de uma para a outra; segurar e arrastar troca de
+ * aba. A última aba abre o menu: a cápsula cresce e vira ele.
+ *
+ * Não é a barra do sistema: no iOS 27 a pílula dela é mais larga que a aba
+ * (82 pt a cada 62, num iPhone de 390) e nenhuma API muda isso, então ela
+ * invade o ícone do lado. As telas ficam em `TabScreens`, fora daqui: girar ou
+ * abrir o dobrável não remonta nada.
+ *
+ * Deitada no pé (celular, iPad, dobrável aberto), em pé na faixa da direita
+ * (iPhone Duo) e no rail à esquerda (Galaxy Tab).
  */
 
-// Fora da aba, só o ícone; selecionada, o ícone com o nome ao lado (e as
-// setinhas no Você), como no design. A barra do sistema só põe o nome
-// embaixo, então o nome vai dentro da imagem e o rótulo nativo fica oculto.
-// O nome sai em 12,5 (o design usa 14): a lente de vidro da seleção desenha
-// por dentro a versão selecionada de todas as abas, e uma imagem mais larga
-// que a aba aparece na lente da vizinha: cada imagem cabe em ~72 pt ("Seus
-// bares" não coube; a aba de Seus bares se chama "Bares").
-export const TAB_ICONS = {
-  light: {
-    map: {
-      default: require('../assets/images/tabs/map-light.png'),
-      selected: require('../assets/images/tabs/map-light-on.png')
-    },
-    fan: {
-      default: require('../assets/images/tabs/fan-light.png'),
-      selected: require('../assets/images/tabs/fan-light-on.png')
-    },
-    you: {
-      default: require('../assets/images/tabs/you-light.png'),
-      selected: require('../assets/images/tabs/you-light-on.png')
-    },
-    // A taça do Jules parada (WEB-543), a mesma de `components/ai/mascot-still.ts`.
-    jules: require('../assets/images/tabs/jules-light.png')
-  },
-  dark: {
-    map: {
-      default: require('../assets/images/tabs/map-dark.png'),
-      selected: require('../assets/images/tabs/map-dark-on.png')
-    },
-    fan: {
-      default: require('../assets/images/tabs/fan-dark.png'),
-      selected: require('../assets/images/tabs/fan-dark-on.png')
-    },
-    you: {
-      default: require('../assets/images/tabs/you-dark.png'),
-      selected: require('../assets/images/tabs/you-dark-on.png')
-    },
-    // A taça do Jules parada (WEB-543), a mesma de `components/ai/mascot-still.ts`.
-    jules: require('../assets/images/tabs/jules-dark.png')
-  }
+type IconName = Exclude<keyof typeof TAB_ICONS.light, 'qr' | 'jules'>
+export type BarTab<K extends string = string> = {
+  key: K
+  label: string
+  icon: IconName
+  /** A aba do menu: ícone com setinhas, abre o menu em vez de uma tela. */
+  menu?: boolean
 }
+export type NavTab = 'explore' | 'favoritos' | 'agenda' | 'voce'
 
-export type NavTab = 'explore' | 'favoritos' | 'voce'
-
-const TABS: { key: NavTab; icon: 'map' | 'fan' | 'you'; label: string }[] = [
-  { key: 'explore', icon: 'map', label: 'Explorar' },
-  { key: 'favoritos', icon: 'fan', label: 'Bares' },
-  { key: 'voce', icon: 'you', label: 'Você' }
+export const fanTabs = (you: YouIcon = 'you'): BarTab<NavTab>[] => [
+  { key: 'explore', label: 'Explorar', icon: 'map' },
+  { key: 'favoritos', label: 'Bares', icon: 'fan' },
+  { key: 'agenda', label: 'Minha agenda', icon: 'agenda' },
+  { key: 'voce', label: 'Você, abre o menu', icon: you, menu: true }
 ]
 
 /**
- * Medidas da barra do celular (iPhone 17 Pro, a 3x): cápsula de 290 x 62, a
- * lente de 100 x 54 a 4 da borda, as abas a cada 91,5 a partir de 54, e o
- * círculo da IA de 62 a 9 da cápsula. Em pé (Duo, rail), a mesma cápsula de
- * 62 de largura com as abas a cada 62.
+ * As medidas do Visor num iPhone de 402 pt: a barra a 20 das bordas, cápsula
+ * de 292 x 62, círculo de 62 a 8 dela, e a pílula a 4 da borda, com 54 de
+ * altura e a largura da aba (71). No celular a cápsula acompanha a tela.
  */
-export const BAR = { long: 290, thick: 62, lens: 54, lensLong: 100, inset: 4 }
-export const H_FIRST = 54
-export const H_STEP = 91.5
+const BAR = { long: 280, thick: 62, lens: 54, inset: 4, gap: 8, side: 20 }
+const TABS = 4
 const V_STEP = 62
-export const AI_GAP = 9
-const SPRING = { damping: 20, stiffness: 260, mass: 0.9 }
+/** Quanto o dedo pode sair da cápsula antes de o toque não valer mais. */
+const SLOP = 48
 
-type Props = {
-  kind: Exclude<NavKind, 'tabs' | 'none'>
-  current: NavTab
-  onTab: (tab: NavTab) => void
-  onAi: () => void
-  /** Atalhos do rail (Galaxy Tab): Minha agenda, Conquistas, Avisos, Perfil. */
-  onShortcut: (to: 'jogos' | 'conquistas' | 'avisos' | 'perfil') => void
-  initials: string
+type Props<K extends string> = {
+  kind: Exclude<NavKind, 'none'>
+  tabs: BarTab<K>[]
+  current: K
+  onTab: (tab: K) => void
+  /** O círculo ao lado: a IA do torcedor, Validar do dono. */
+  circle: { icon: 'jules' | 'qr'; label: string; onPress: () => void }
+  menu?: YouMenuProps
+  /** Atalhos do rail do torcedor (Galaxy Tab): Conquistas, Avisos, Perfil. */
+  onShortcut?: (to: 'conquistas' | 'avisos' | 'perfil') => void
+  initials?: string
   /** No dobrável aberto, a barra fica na metade do mapa. */
   left?: number
   /** Com um bar aberto ao lado da lista (a02), a barra fica sob a lista. */
@@ -121,6 +112,7 @@ export function StackRail({ current }: { current: NavTab }) {
   return (
     <TabRail
       kind="rail"
+      tabs={fanTabs()}
       current={current}
       onTab={(tab) =>
         tab === 'explore'
@@ -129,21 +121,18 @@ export function StackRail({ current }: { current: NavTab }) {
               router.navigate(tab === 'voce' ? '/voce/perfil' : `/${tab}`)
             )
       }
-      onAi={() =>
-        withAccount(() => router.push('/busca-ia'), {
-          kind: 'conta',
-          what: 'buscar com a IA'
-        })
-      }
+      circle={{
+        icon: 'jules',
+        label: 'Jules, a IA da Onside',
+        onPress: () =>
+          withAccount(() => router.push('/busca-ia'), {
+            kind: 'conta',
+            what: 'buscar com a IA'
+          })
+      }}
       onShortcut={(to) =>
         withAccount(() =>
-          router.navigate(
-            to === 'avisos'
-              ? '/avisos'
-              : to === 'jogos'
-                ? '/voce/meus-jogos'
-                : `/voce/${to}`
-          )
+          router.navigate(to === 'avisos' ? '/avisos' : `/voce/${to}`)
         )
       }
       initials={initials(session.data?.user.name ?? '')}
@@ -151,280 +140,393 @@ export function StackRail({ current }: { current: NavTab }) {
   )
 }
 
-export function SideNav(props: Props) {
-  if (props.kind === 'duoRail') return <DuoRail {...props} />
-  if (props.kind === 'rail') return <TabRail {...props} />
-  return <FloatNav {...props} />
+export function SideNav<K extends string>(props: Props<K>) {
+  if (props.kind === 'tabs' || props.kind === 'float')
+    return <FloatNav {...props} />
+  return (
+    <>
+      {props.kind === 'rail' ? <TabRail {...props} /> : <DuoRail {...props} />}
+      {props.menu ? <YouMenu {...props.menu} /> : null}
+    </>
+  )
 }
 
-/** A cápsula deitada inteira (abas e IA), para centralizar e achar a IA. */
-const FLOAT_WIDTH = BAR.long + AI_GAP + BAR.thick
+/** Onde a barra deitada fica: a ponta esquerda, o pé e a largura da cápsula. */
+function useBarFrame(left = 0, right = 0) {
+  const { width } = useSafeAreaFrame()
+  const insets = useSafeAreaInsets()
+  const { nav } = useLayout()
+  if (nav === 'tabs')
+    return {
+      left: BAR.side,
+      bottom: phoneBarBottom(insets.bottom),
+      long: width - 2 * BAR.side - BAR.gap - BAR.thick,
+      scale: 1
+    }
+  // Na metade do mapa do Fold 8 aberto (352 dp) a barra não cabe: encolhe,
+  // como no design (86%), com 12 de folga de cada lado.
+  const full = BAR.long + BAR.gap + BAR.thick
+  const room = width - left - right
+  const scale = Math.min(1, (room - 24) / full)
+  return {
+    left: left + (room - full * scale) / 2,
+    bottom: insets.bottom + NAV.float.gap,
+    long: BAR.long,
+    scale
+  }
+}
 
-/**
- * O centro do botão da IA na tela, para o passeio guiado (3b) cercá-lo. Na
- * barra nativa do iOS 26, medido no iPhone 16e (52 pt dos cantos).
- */
-export function useAiButtonCenter(owner = false) {
+/** O centro do círculo (IA ou Validar), para o passeio guiado cercá-lo. */
+export function useAiButtonCenter() {
   const { width, height } = useSafeAreaFrame()
   const insets = useSafeAreaInsets()
   const layout = useLayout()
+  // Só o Explorar põe a barra sobre o mapa; o passeio só aparece nele.
+  const bar = useBarFrame(
+    layout.kind === 'split' ? layout.split + layout.gap : 0
+  )
+  const half = BAR.thick / 2
   if (layout.nav === 'duoRail')
     return {
-      x: width - 10 - BAR.thick / 2,
-      y: height - insets.bottom - 24 - BAR.thick / 2,
+      x: width - 10 - half,
+      y: height - insets.bottom - 24 - half,
       scale: 1
     }
   if (layout.nav === 'rail')
-    return { x: 10 + 42, y: insets.top + 8 + 14 + BAR.thick / 2, scale: 1 }
-  // O dono do bar segue na barra nativa no celular (layout de (bar)).
-  if (layout.nav === 'float' && !(owner && layout.kind === 'phone')) {
-    // Só o Explorar põe a barra sobre o mapa; o primeiro acesso só aparece nele.
-    const left = layout.kind === 'split' ? layout.split + layout.gap : 0
-    const mid = (left + width) / 2
-    // A mesma conta do FloatNav: encolhe por baixo, a partir do centro.
-    const scale = Math.min(1, (width - left - 24) / FLOAT_WIDTH)
-    return {
-      x: mid + (FLOAT_WIDTH / 2 - BAR.thick / 2) * scale,
-      y: height - insets.bottom - NAV.float.gap - (BAR.thick / 2) * scale,
-      scale
-    }
+    return { x: 10 + 42, y: insets.top + 8 + 14 + half, scale: 1 }
+  return {
+    x: bar.left + (bar.long + BAR.gap + half) * bar.scale,
+    y: height - bar.bottom - half * bar.scale,
+    scale: bar.scale
   }
-  return { x: width - 52, y: height - 52, scale: 1 }
 }
 
-const centerOf = (index: number, vertical: boolean) =>
-  vertical
-    ? BAR.inset + V_STEP / 2 - 4 + index * V_STEP
-    : H_FIRST + index * H_STEP
+/** O centro de uma aba da cápsula deitada, para o passeio cercá-la. */
+export function useTabCenter(index: number) {
+  const { height } = useSafeAreaFrame()
+  const layout = useLayout()
+  const bar = useBarFrame(
+    layout.kind === 'split' ? layout.split + layout.gap : 0
+  )
+  const step = (bar.long - 2 * BAR.inset) / TABS
+  return {
+    x: bar.left + (BAR.inset + (index + 0.5) * step) * bar.scale,
+    y: height - bar.bottom - (BAR.thick / 2) * bar.scale
+  }
+}
 
 /**
- * As três abas numa cápsula de vidro, com a lente da aba escolhida. Como na
- * barra do sistema: tocar leva a lente até a aba numa mola; segurar e
- * arrastar faz a lente seguir o dedo, crescer um pouco e cair na aba mais
- * perto ao soltar.
+ * Um ícone da barra: apagado e aceso um sobre o outro, com a pílula atrás. A
+ * troca sai no toque, sem esperar a tela nova.
  */
-function GlassTabs({
+function Slot({
+  tab,
+  k,
+  lit,
+  style
+}: {
+  tab: BarTab
+  k: number
+  lit: SharedValue<number>
+  style: ViewStyle
+}) {
+  const palette = usePalette()
+  const source = TAB_ICONS[palette.dark ? 'dark' : 'light'][tab.icon]
+  const size = {
+    height: 30,
+    width: 30 * (tab.menu ? TAB_RATIO.menu : TAB_RATIO.icon)
+  }
+  const on = useAnimatedStyle(() => ({
+    opacity: withTiming(lit.get() === k ? 1 : 0, SWITCH)
+  }))
+  const off = useAnimatedStyle(() => ({
+    opacity: withTiming(lit.get() === k ? 0 : 1, SWITCH)
+  }))
+  return (
+    <View style={[styles.slot, style]}>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          styles.pill,
+          {
+            backgroundColor: palette.dark
+              ? 'rgba(255,255,255,.12)'
+              : 'rgba(18,18,15,.08)'
+          },
+          on
+        ]}
+      />
+      <Animated.Image source={source.default} style={[size, off]} />
+      <Animated.Image
+        source={source.selected}
+        style={[styles.over, size, on]}
+      />
+    </View>
+  )
+}
+
+/** A troca de aba: a pílula apaga numa e acende na outra (Visor: 200 ms). */
+const SWITCH = {
+  duration: 200,
+  easing: EASE,
+  reduceMotion: ReduceMotion.Never
+}
+const PRESS = { duration: 120, easing: EASE }
+
+/** A cápsula com as quatro abas; deitada, é ela que cresce e vira o menu. */
+function GlassTabs<K extends string>({
+  tabs,
   current,
   onTab,
-  vertical
-}: {
-  current: NavTab
-  onTab: (tab: NavTab) => void
-  vertical: boolean
+  vertical = false,
+  long: along = BAR.long,
+  menu
+}: Pick<Props<K>, 'tabs' | 'current' | 'onTab' | 'menu'> & {
+  vertical?: boolean
+  long?: number
 }) {
   const palette = usePalette()
   const tone = palette.dark ? 'dark' : 'light'
-  const icons = TAB_ICONS[tone]
-  const index = TABS.findIndex((tab) => tab.key === current)
-  const lensLong = vertical ? BAR.lens : BAR.lensLong
-  const long = vertical ? BAR.inset * 2 + V_STEP * TABS.length - 8 : BAR.long
-  const first = centerOf(0, vertical)
-  const last = centerOf(TABS.length - 1, vertical)
-  const step = vertical ? V_STEP : H_STEP
+  const index = tabs.findIndex((tab) => tab.key === current)
+  const step = vertical ? V_STEP : (along - 2 * BAR.inset) / tabs.length
+  const long = vertical ? 2 * BAR.inset + V_STEP * tabs.length - 8 : along
+  const open = menu?.open ?? false
+  const { at, grown, mounted, tall, setTall } = useMenuGrow(open)
+  // Com a letra do sistema grande, o menu passa por cima do círculo.
+  const wide = useLetter() > 1.1 ? along + BAR.gap + BAR.thick : along
 
-  const at = useSharedValue(centerOf(index, vertical))
+  const lit = useSharedValue(index)
   const pressed = useSharedValue(0)
-  // A aba mudou por fora (rota, outro toque): a lente vai até ela.
-  useEffect(() => {
-    at.set(withSpring(centerOf(index, vertical), SPRING))
-  }, [at, index, vertical])
+  useEffect(() => lit.set(index), [lit, index])
 
+  // A aba que não abriu (sem conta, vem o "Entrar"): a pílula volta para a de
+  // agora, em vez de ficar na tocada.
+  const shown = useRef(index)
+  shown.current = index
   const choose = (next: number) => {
-    const tab = TABS[next]
+    const tab = tabs[next]
     if (tab) onTab(tab.key)
+    setTimeout(() => lit.set(shown.current), 400)
   }
   const tick = () => haptic.select()
+  const menuAt = tabs.findIndex((tab) => tab.menu)
 
   const nearest = (pos: number) => {
     'worklet'
     return Math.max(
       0,
-      Math.min(TABS.length - 1, Math.round((pos - first) / step))
+      Math.min(tabs.length - 1, Math.floor((pos - BAR.inset) / step))
     )
   }
   const drag = Gesture.Pan()
+    .enabled(!open)
     .minDistance(0)
-    .onBegin((e) => {
-      const pos = vertical ? e.y : e.x
-      pressed.set(withSpring(1, SPRING))
-      at.set(withSpring(Math.max(first, Math.min(last, pos)), SPRING))
-    })
+    .onBegin(() => pressed.set(withTiming(1, PRESS)))
     .onUpdate((e) => {
-      const pos = Math.max(first, Math.min(last, vertical ? e.y : e.x))
-      const before = nearest(at.get())
-      at.set(pos)
-      if (nearest(pos) !== before) scheduleOnRN(tick)
+      const next = nearest(vertical ? e.y : e.x)
+      const moved = Math.abs(vertical ? e.translationY : e.translationX) > 10
+      if (!moved || next === lit.get()) return
+      lit.set(next)
+      scheduleOnRN(tick)
     })
     .onFinalize((e) => {
+      pressed.set(withTiming(0, SWITCH))
+      const away = vertical ? e.x : e.y
+      // Toque parado termina como FAILED; só o que o sistema tomou não vale.
+      if (
+        e.state === State.CANCELLED ||
+        away < -SLOP ||
+        away > BAR.thick + SLOP
+      ) {
+        lit.set(index)
+        return
+      }
       const next = nearest(vertical ? e.y : e.x)
-      pressed.set(withSpring(0, SPRING))
-      at.set(withSpring(first + next * step, SPRING))
+      // A do menu não acende: a cápsula cresce, e a tela é a mesma.
+      lit.set(next === menuAt ? index : next)
       scheduleOnRN(choose, next)
     })
 
-  const lens = useAnimatedStyle(() => {
-    const grow = 1 + 0.12 * pressed.get()
-    return {
-      transform: [
-        vertical
-          ? { translateY: at.get() - lensLong / 2 }
-          : { translateX: at.get() - lensLong / 2 },
-        { scaleX: grow },
-        { scaleY: grow }
-      ]
-    }
-  })
+  const box = useAnimatedStyle(() => ({
+    width: vertical ? BAR.thick : long + (wide - long) * grown.get(),
+    height: vertical
+      ? long
+      : BAR.thick + Math.max(0, tall - BAR.thick) * grown.get(),
+    transform: [
+      { scale: interpolate(pressed.get(), [0, 1], [1, 1.02], 'clamp') }
+    ]
+  }))
+  const glow = useAnimatedStyle(() => ({ opacity: pressed.get() }))
+  const closed = useAnimatedStyle(() => ({
+    opacity: interpolate(at.get(), [0.2, 0.8], [1, 0], 'clamp')
+  }))
+  const veil = useAnimatedStyle(() => ({ opacity: 0.25 * at.get() }))
 
   return (
-    // O gesto fica numa View comum por fora: o vidro interativo engolia os
-    // toques antes do Gesture Handler.
     <GestureDetector gesture={drag}>
-      <View>
-        <Glass
-          tone={tone}
-          // "tabbar" só existe no iOS: no Android derruba o app.
-          accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : undefined}
-          style={[
-            styles.capsule,
-            vertical
-              ? { width: BAR.thick, height: long }
-              : { width: long, height: BAR.thick }
-          ]}
-        >
+      <Animated.View style={[styles.shadow, box]}>
+        <Glass bar tone={tone} style={[StyleSheet.absoluteFill, styles.clip]} />
+        <View style={[StyleSheet.absoluteFill, styles.clip]}>
+          {/* O menu é lido por cima de mapa e lista: o vidro fecha com ele. */}
           <Animated.View
             pointerEvents="none"
             style={[
-              styles.lens,
-              {
-                backgroundColor: palette.dark
-                  ? 'rgba(255,255,255,.12)'
-                  : 'rgba(18,18,15,.07)'
-              },
-              vertical
-                ? { left: BAR.inset, top: 0, width: BAR.lens, height: BAR.lens }
-                : {
-                    top: BAR.inset,
-                    left: 0,
-                    width: BAR.lensLong,
-                    height: BAR.lens
-                  },
-              lens
+              StyleSheet.absoluteFill,
+              { backgroundColor: palette.bg },
+              veil
             ]}
           />
-          {TABS.map((tab, k) => {
-            const selected = k === index
-            const source = icons[tab.icon]
-            const center = centerOf(k, vertical)
-            return (
+          <Animated.View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, styles.glow, glow]}
+          />
+          <Animated.View
+            pointerEvents="none"
+            // "tabbar" só existe no iOS: no Android derruba o app.
+            accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : undefined}
+            accessibilityElementsHidden={open}
+            importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
+            style={[
+              styles.row,
+              vertical
+                ? { width: BAR.thick, height: long }
+                : { width: long, height: BAR.thick },
+              closed
+            ]}
+          >
+            {tabs.map((tab, k) => (
               <View
                 key={tab.key}
                 accessible
                 accessibilityRole="tab"
                 accessibilityLabel={tab.label}
-                accessibilityState={{ selected }}
+                accessibilityState={{ selected: k === index }}
                 onAccessibilityTap={() => onTab(tab.key)}
-                pointerEvents="none"
-                style={[
-                  styles.slot,
-                  vertical
-                    ? {
-                        left: 0,
-                        width: BAR.thick,
-                        top: center - BAR.lens / 2,
-                        height: BAR.lens
-                      }
-                    : {
-                        top: 0,
-                        height: BAR.thick,
-                        left: center - BAR.lensLong / 2,
-                        width: BAR.lensLong
-                      }
-                ]}
               >
-                {/* Em pé não cabe o nome: só o ícone, como na lente fechada. */}
-                <Image
-                  source={
-                    selected && !vertical ? source.selected : source.default
+                <Slot
+                  tab={tab}
+                  k={k}
+                  lit={lit}
+                  style={
+                    vertical
+                      ? {
+                          position: 'absolute',
+                          left: BAR.inset,
+                          top: BAR.inset + k * step,
+                          width: BAR.lens,
+                          height: BAR.lens
+                        }
+                      : {
+                          position: 'absolute',
+                          left: BAR.inset + k * step,
+                          top: BAR.inset,
+                          width: step,
+                          height: BAR.lens
+                        }
                   }
-                  style={{
-                    height: 24,
-                    width: undefined,
-                    aspectRatio: imageRatio(tab.icon, selected && !vertical)
-                  }}
                 />
               </View>
-            )
-          })}
-        </Glass>
-      </View>
+            ))}
+          </Animated.View>
+          {menu && mounted ? (
+            <View
+              pointerEvents={open ? 'box-none' : 'none'}
+              style={StyleSheet.absoluteFill}
+            >
+              <MenuContent {...menu} at={at} width={wide} onTall={setTall} />
+            </View>
+          ) : null}
+        </View>
+      </Animated.View>
     </GestureDetector>
   )
 }
 
-/** Proporção dos PNG das abas (a 3x): o selecionado traz o nome ao lado. */
-function imageRatio(icon: 'map' | 'fan' | 'you', selected: boolean) {
-  if (selected) return { map: 207, fan: 168, you: 195 }[icon] / 72
-  return { map: 72, fan: 72, you: 111 }[icon] / 72
-}
-
-/** O círculo de vidro da IA, o mesmo da barra do celular. */
-function AiButton({ onPress }: { onPress: () => void }) {
+/** O círculo de vidro ao lado da cápsula: a IA ou Validar. */
+function Circle({ icon, label, onPress }: Props<string>['circle']) {
   const palette = usePalette()
   const tone = palette.dark ? 'dark' : 'light'
   return (
     <ScalePress
       accessibilityRole="button"
-      accessibilityLabel="Jules, a IA da Onside"
+      accessibilityLabel={label}
       onPress={onPress}
       to={0.94}
     >
       <Glass
+        bar
         tone={tone}
         interactive
         style={[
-          styles.capsule,
+          styles.clip,
           styles.center,
           { width: BAR.thick, height: BAR.thick }
         ]}
       >
-        <Image source={TAB_ICONS[tone].jules} style={styles.jules} />
+        <Image source={TAB_ICONS[tone][icon]} style={styles.mark} />
       </Glass>
     </ScalePress>
   )
 }
 
-/** iPad e dobrável aberto: a barra do celular no rodapé, centralizada (03, 04b). */
-function FloatNav({ current, onTab, onAi, left = 0, right = 0 }: Props) {
-  const insets = useSafeAreaInsets()
-  // Na metade do mapa do Fold 8 aberto (352 dp) a barra não cabe: encolhe,
-  // como no design (86%), com 12 de folga de cada lado.
-  const room = useLayout().width - left - right - 24
-  const scale = Math.min(1, room / FLOAT_WIDTH)
+/** Celular, iPad e dobrável aberto: a barra deitada no pé. */
+function FloatNav<K extends string>({
+  tabs,
+  current,
+  onTab,
+  circle,
+  menu,
+  left,
+  right
+}: Props<K>) {
+  const bar = useBarFrame(left, right)
   return (
-    <View
-      pointerEvents="box-none"
-      style={[
-        styles.floatWrap,
-        { left, right, bottom: insets.bottom + NAV.float.gap },
-        scale < 1 && { transform: [{ scale }], transformOrigin: 'bottom' }
-      ]}
-    >
-      <GlassTabs current={current} onTab={onTab} vertical={false} />
-      <AiButton onPress={onAi} />
-    </View>
+    <>
+      {menu?.open ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Fechar menu"
+          onPress={menu.onClose}
+          style={StyleSheet.absoluteFill}
+        />
+      ) : null}
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.floatWrap,
+          {
+            left: bar.left,
+            bottom: bar.bottom,
+            width: bar.long + BAR.gap + BAR.thick,
+            transform: [{ scale: bar.scale }]
+          }
+        ]}
+      >
+        <View style={styles.floatCircle}>
+          <Circle {...circle} />
+        </View>
+        <GlassTabs
+          tabs={tabs}
+          current={current}
+          onTab={onTab}
+          long={bar.long}
+          menu={menu}
+        />
+      </View>
+    </>
   )
 }
 
-/** iPhone Duo: a mesma barra em pé, na faixa da direita, e a IA embaixo (01). */
-function DuoRail({ current, onTab, onAi }: Props) {
+/** iPhone Duo: a mesma barra em pé, na faixa da direita, e o círculo embaixo (01). */
+function DuoRail<K extends string>({ tabs, current, onTab, circle }: Props<K>) {
   const insets = useSafeAreaInsets()
   return (
     <View
       pointerEvents="box-none"
       style={[styles.duoWrap, { bottom: insets.bottom + 24 }]}
     >
-      <GlassTabs current={current} onTab={onTab} vertical />
-      <AiButton onPress={onAi} />
+      <GlassTabs tabs={tabs} current={current} onTab={onTab} vertical />
+      <Circle {...circle} />
     </View>
   )
 }
@@ -433,19 +535,26 @@ function DuoRail({ current, onTab, onAi }: Props) {
  * Galaxy Tab: o rail à esquerda (04), com a IA no topo, a barra do celular em
  * pé no meio e os atalhos, avisos e perfil embaixo.
  */
-function TabRail({ current, onTab, onAi, onShortcut, initials }: Props) {
+function TabRail<K extends string>({
+  tabs,
+  current,
+  onTab,
+  circle,
+  onShortcut,
+  initials
+}: Props<K>) {
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   const small = (
-    to: 'jogos' | 'conquistas' | 'avisos',
-    icon: 'ticket' | 'medal' | 'bell',
+    to: 'conquistas' | 'avisos',
+    icon: 'medal' | 'bell',
     label: string
   ) => (
     <ScalePress
       key={to}
       accessibilityRole="button"
       accessibilityLabel={label}
-      onPress={() => onShortcut(to)}
+      onPress={() => onShortcut?.(to)}
       to={0.94}
       style={styles.railSmall}
     >
@@ -463,53 +572,60 @@ function TabRail({ current, onTab, onAi, onShortcut, initials }: Props) {
         { top: insets.top + 8, bottom: Math.max(insets.bottom, 16) }
       ]}
     >
-      <AiButton onPress={onAi} />
-      <GlassTabs current={current} onTab={onTab} vertical />
-      <View style={[styles.railLine, { backgroundColor: palette.line }]} />
-      {small('jogos', 'ticket', 'Minha agenda')}
-      {small('conquistas', 'medal', 'Conquistas')}
-      <View style={{ flex: 1 }} />
-      {small('avisos', 'bell', 'Avisos')}
-      <ScalePress
-        accessibilityRole="button"
-        accessibilityLabel="Perfil"
-        onPress={() => onShortcut('perfil')}
-        to={0.94}
-        style={[
-          styles.avatar,
-          { borderColor: palette.dark ? 'rgba(241,238,230,.2)' : PAPER }
-        ]}
-      >
-        <Text style={[text(15, 'Bold', 1), { color: INK }]}>{initials}</Text>
-      </ScalePress>
+      <Circle {...circle} />
+      <GlassTabs tabs={tabs} current={current} onTab={onTab} vertical />
+      {onShortcut ? (
+        <>
+          <View style={[styles.railLine, { backgroundColor: palette.line }]} />
+          {small('conquistas', 'medal', 'Conquistas')}
+          <View style={{ flex: 1 }} />
+          {small('avisos', 'bell', 'Avisos')}
+          <ScalePress
+            accessibilityRole="button"
+            accessibilityLabel="Perfil"
+            onPress={() => onShortcut?.('perfil')}
+            to={0.94}
+            style={[
+              styles.avatar,
+              { borderColor: palette.dark ? 'rgba(241,238,230,.2)' : PAPER }
+            ]}
+          >
+            <Text style={[text(15, 'Bold', 1), { color: INK }]}>
+              {initials}
+            </Text>
+          </ScalePress>
+        </>
+      ) : null}
     </View>
   )
 }
 
 const styles = StyleSheet.create({
-  capsule: { borderRadius: BAR.thick / 2, overflow: 'hidden' },
-  center: { alignItems: 'center', justifyContent: 'center' },
-  lens: { position: 'absolute', borderRadius: BAR.lens / 2 },
-  slot: {
-    position: 'absolute',
-    alignItems: 'center',
-    justifyContent: 'center'
+  clip: { borderRadius: BAR.thick / 2, overflow: 'hidden' },
+  // Sobre o papel, só a borda do vidro não separava a barra da tela.
+  shadow: {
+    borderRadius: BAR.thick / 2,
+    boxShadow: '0 8px 28px rgba(18,18,15,.16)'
   },
-  jules: { width: 28, height: 28 },
+  glow: { backgroundColor: 'rgba(255,255,255,.1)' },
+  row: { position: 'absolute', left: 0, bottom: 0 },
+  center: { alignItems: 'center', justifyContent: 'center' },
+  slot: { alignItems: 'center', justifyContent: 'center' },
+  pill: { borderRadius: BAR.lens / 2 },
+  over: { position: 'absolute' },
+  mark: { width: 28, height: 28 },
   floatWrap: {
     position: 'absolute',
-    right: 0,
-    flexDirection: 'row',
-    justifyContent: 'center',
-    alignItems: 'center',
-    gap: AI_GAP
+    alignItems: 'flex-start',
+    transformOrigin: 'left bottom'
   },
+  floatCircle: { position: 'absolute', right: 0, bottom: 0 },
   duoWrap: {
     position: 'absolute',
     right: 10,
     width: BAR.thick,
     alignItems: 'center',
-    gap: AI_GAP
+    gap: BAR.gap
   },
   rail: {
     position: 'absolute',
