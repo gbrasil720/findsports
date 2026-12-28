@@ -1,6 +1,7 @@
+import { useQueryClient } from '@tanstack/react-query'
 import { withLayoutContext } from 'expo-router'
 import { TabRouter, useNavigationBuilder } from 'expo-router/react-navigation'
-import type { ReactNode } from 'react'
+import { type ReactNode, useEffect } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { usePalette } from '@/components/theme'
 
@@ -20,10 +21,20 @@ import { usePalette } from '@/components/theme'
  */
 function Screens({ children }: { children?: ReactNode }) {
   const palette = usePalette()
+  const queryClient = useQueryClient()
   const { state, descriptors, NavigationContent } = useNavigationBuilder(
     TabRouter,
     { children, backBehavior: 'initialRoute' }
   )
+  // Montada o tempo todo, a tela não relê ao aparecer como a que abre: trocar
+  // de aba busca o que venceu (ou o que uma mutation venceu em outra tela).
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reage à aba
+  useEffect(() => {
+    queryClient.refetchQueries(
+      { type: 'active', stale: true },
+      { cancelRefetch: false }
+    )
+  }, [state.index, queryClient])
   return (
     <NavigationContent>
       {state.routes.map((route, index) => {
