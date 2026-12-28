@@ -21,7 +21,7 @@ import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { initials } from '@/components/explore'
 import { Glass } from '@/components/glass'
-import { NAV, phoneBarBottom, useLayout } from '@/components/layout'
+import { NAV, phoneBarBottom, useLayout, useNavKind } from '@/components/layout'
 import { EASE, haptic, ScalePress } from '@/components/motion'
 import {
   MenuContent,
@@ -79,6 +79,11 @@ export const fanTabs = (you: YouIcon = 'you'): BarTab<NavTab>[] => [
 const BAR = { long: 280, thick: 62, lens: 54, inset: 4, gap: 8, side: 20 }
 const TABS = 4
 const V_STEP = 62
+/** A cápsula em pé: 8 entre uma pílula e a outra. */
+const V_LONG = 2 * BAR.inset + V_STEP * TABS - 8
+/** Entre as peças do rail do Galaxy Tab. */
+const RAIL_GAP = 12
+const ACTIVATE = [{ name: 'activate' }]
 /** Quanto o dedo pode sair da cápsula antes de o toque não valer mais. */
 const SLOP = 48
 
@@ -155,7 +160,7 @@ export function SideNav<K extends string>(props: Props<K>) {
 function useBarFrame(left = 0, right = 0) {
   const { width } = useSafeAreaFrame()
   const insets = useSafeAreaInsets()
-  const { nav } = useLayout()
+  const nav = useNavKind()
   if (nav === 'tabs')
     return {
       left: BAR.side,
@@ -176,24 +181,26 @@ function useBarFrame(left = 0, right = 0) {
   }
 }
 
+/** Só o Explorar põe a barra sobre o mapa; o painel do bar a deixa no meio. */
+function useMapLeft(overMap: boolean) {
+  const { kind, split, gap } = useLayout()
+  return overMap && kind === 'split' ? split + gap : 0
+}
+
 /** O centro do círculo (IA ou Validar), para o passeio guiado cercá-lo. */
-export function useAiButtonCenter() {
+export function useAiButtonCenter(overMap = true) {
   const { width, height } = useSafeAreaFrame()
   const insets = useSafeAreaInsets()
-  const layout = useLayout()
-  // Só o Explorar põe a barra sobre o mapa; o passeio só aparece nele.
-  const bar = useBarFrame(
-    layout.kind === 'split' ? layout.split + layout.gap : 0
-  )
+  const nav = useNavKind()
+  const bar = useBarFrame(useMapLeft(overMap))
   const half = BAR.thick / 2
-  if (layout.nav === 'duoRail')
+  if (nav === 'duoRail')
     return {
       x: width - 10 - half,
       y: height - insets.bottom - 24 - half,
       scale: 1
     }
-  if (layout.nav === 'rail')
-    return { x: 10 + 42, y: insets.top + 8 + 14 + half, scale: 1 }
+  if (nav === 'rail') return { x: 10 + 42, y: insets.top + 8 + half, scale: 1 }
   return {
     x: bar.left + (bar.long + BAR.gap + half) * bar.scale,
     y: height - bar.bottom - half * bar.scale,
@@ -201,13 +208,20 @@ export function useAiButtonCenter() {
   }
 }
 
-/** O centro de uma aba da cápsula deitada, para o passeio cercá-la. */
-export function useTabCenter(index: number) {
+/** O centro de uma aba da cápsula, para o passeio cercá-la. */
+export function useTabCenter(index: number, overMap = true) {
   const { height } = useSafeAreaFrame()
-  const layout = useLayout()
-  const bar = useBarFrame(
-    layout.kind === 'split' ? layout.split + layout.gap : 0
-  )
+  const nav = useNavKind()
+  const ai = useAiButtonCenter(overMap)
+  const bar = useBarFrame(useMapLeft(overMap))
+  // Em pé: no Duo a cápsula fica acima do círculo; no rail, abaixo dele.
+  if (nav === 'duoRail' || nav === 'rail') {
+    const top =
+      nav === 'rail'
+        ? ai.y + BAR.thick / 2 + RAIL_GAP
+        : ai.y - BAR.thick / 2 - BAR.gap - V_LONG
+    return { x: ai.x, y: top + BAR.inset + index * V_STEP + BAR.lens / 2 }
+  }
   const step = (bar.long - 2 * BAR.inset) / TABS
   return {
     x: bar.left + (BAR.inset + (index + 0.5) * step) * bar.scale,
@@ -289,7 +303,7 @@ function GlassTabs<K extends string>({
   const tone = palette.dark ? 'dark' : 'light'
   const index = tabs.findIndex((tab) => tab.key === current)
   const step = vertical ? V_STEP : (along - 2 * BAR.inset) / tabs.length
-  const long = vertical ? 2 * BAR.inset + V_STEP * tabs.length - 8 : along
+  const long = vertical ? V_LONG : along
   const open = menu?.open ?? false
   const { at, grown, mounted, tall, setTall } = useMenuGrow(open)
   // Com a letra do sistema grande, o menu passa por cima do círculo.
@@ -401,29 +415,34 @@ function GlassTabs<K extends string>({
                 accessibilityRole="tab"
                 accessibilityLabel={tab.label}
                 accessibilityState={{ selected: k === index }}
+                // O gesto é da cápsula: o toque duplo do VoiceOver vem pelo
+                // `onAccessibilityTap`, e o do TalkBack, pela ação.
                 onAccessibilityTap={() => onTab(tab.key)}
+                accessibilityActions={ACTIVATE}
+                onAccessibilityAction={() => onTab(tab.key)}
+                style={
+                  vertical
+                    ? {
+                        position: 'absolute',
+                        left: BAR.inset,
+                        top: BAR.inset + k * step,
+                        width: BAR.lens,
+                        height: BAR.lens
+                      }
+                    : {
+                        position: 'absolute',
+                        left: BAR.inset + k * step,
+                        top: BAR.inset,
+                        width: step,
+                        height: BAR.lens
+                      }
+                }
               >
                 <Slot
                   tab={tab}
                   k={k}
                   lit={lit}
-                  style={
-                    vertical
-                      ? {
-                          position: 'absolute',
-                          left: BAR.inset,
-                          top: BAR.inset + k * step,
-                          width: BAR.lens,
-                          height: BAR.lens
-                        }
-                      : {
-                          position: 'absolute',
-                          left: BAR.inset + k * step,
-                          top: BAR.inset,
-                          width: step,
-                          height: BAR.lens
-                        }
-                  }
+                  style={StyleSheet.absoluteFill}
                 />
               </View>
             ))}
@@ -632,7 +651,7 @@ const styles = StyleSheet.create({
     left: 10 + (84 - BAR.thick) / 2,
     width: BAR.thick,
     alignItems: 'center',
-    gap: 12
+    gap: RAIL_GAP
   },
   railLine: { width: 40, height: 1, marginVertical: 4 },
   railSmall: { alignItems: 'center', gap: 3, width: 84 },
