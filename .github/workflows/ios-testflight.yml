@@ -1,10 +1,14 @@
 name: iOS TestFlight
 
-# Build de loja do app a cada merge em `master` que mexe nele, entregue ao
-# TestFlight pelo `altool` (o mesmo serviço do Transporter). Antes de subir:
-# checagem nossa do .ipa (`check-ipa.ts`), a validação da própria Apple e o
-# app aberto no simulador. Depois: espera a Apple processar e falha se ela
-# recusar, em vez do e-mail de ITMS. A versão sai dos commits
+# Build de loja do app, só por pedido (dono, 28/12/2026): merge em `master` não
+# dispara, porque falta Mac no GitHub e cada merge cancelava o build do
+# anterior. Para lançar: `gh workflow run ios-testflight.yml --ref master`, de
+# preferência de manhã, quando há mais máquina.
+#
+# Entregue ao TestFlight pelo `altool` (o mesmo serviço do Transporter). Antes
+# de subir: checagem nossa do .ipa (`check-ipa.ts`), a validação da própria
+# Apple e o app aberto no simulador. Depois: espera a Apple processar e falha
+# se ela recusar, em vez do e-mail de ITMS. A versão sai dos commits
 # (`next-version.ts`) e vira a tag `ios/v<versão>` quando a build fica VALID.
 #
 # Um job só no Mac: o GitHub às vezes não entrega a máquina `xcode-27`, e cada
@@ -15,17 +19,6 @@ name: iOS TestFlight
 # EXPO_TOKEN, ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 (conteúdo da .p8) e
 # SENTRY_AUTH_TOKEN (opcional, source maps).
 on:
-  push:
-    branches: [master]
-    # ponytail: só o que o app empacota de fora dele com frequência
-    # (`packages/db/src/*.ts` sem o schema, as telas legais). O que ele importa
-    # de `packages/api/src/lib` não dispara: entra no próximo build do app ou
-    # rodando à mão. Mantenha igual a `APP_PATHS` de next-version.ts.
-    paths:
-      - apps/mobile/**
-      - packages/legal/**
-      - packages/db/src/*.ts
-      - .github/workflows/ios-testflight.yml
   workflow_dispatch:
     inputs:
       bump:
@@ -34,10 +27,10 @@ on:
         options: [auto, patch, minor, major]
         default: auto
 
-# Rajada de merges vira um build só, o do último.
+# Um por vez: o pedido novo espera o que já tem máquina.
 concurrency:
   group: ios-testflight
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
