@@ -487,7 +487,8 @@ const styles = StyleSheet.create({
     marginBottom: -4
   },
   when: {
-    width: 46,
+    // Com a letra do sistema grande, 46 cortava a hora ao meio.
+    minWidth: 46,
     fontFamily: 'GeistMono-SemiBold',
     fontSize: 12,
     lineHeight: 14.4
