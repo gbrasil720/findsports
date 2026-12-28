@@ -335,7 +335,10 @@ function GlassTabs<K extends string>({
   const choose = (next: number) => {
     const tab = tabs[next]
     if (tab) onTab(tab.key)
-    setTimeout(() => lit.set(shown.current), 400)
+    setTimeout(() => {
+      // Pegaram a pílula de novo antes disso: quem manda é o dedo.
+      if (!dragging.get()) lit.set(shown.current)
+    }, 400)
   }
   const tick = () => haptic.select()
   const menuAt = tabs.findIndex((tab) => tab.menu)
@@ -572,7 +575,8 @@ function Circle({ icon, label, onPress }: Props<string>['circle']) {
       accessibilityRole="button"
       accessibilityLabel={label}
       onPress={onPress}
-      to={0.94}
+      // O vidro do sistema cresce no toque; encolher junto brigava com ele.
+      to={LIQUID ? 1 : 0.94}
     >
       <Glass
         bar
