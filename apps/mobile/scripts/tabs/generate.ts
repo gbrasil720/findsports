@@ -10,11 +10,15 @@
  * Playwright do E2E (`cd apps/e2e && bunx playwright install chromium`).
  */
 import { mkdir, readFile } from 'node:fs/promises'
+import { createRequire } from 'node:module'
 import { join } from 'node:path'
-import { chromium } from '../../../e2e/node_modules/@playwright/test'
 
 const app = join(import.meta.dir, '../..')
 const out = join(app, 'assets/images/tabs')
+// O app não depende do Playwright: ele vem do pacote do E2E.
+const { chromium } = createRequire(join(app, '../e2e/package.json'))(
+  '@playwright/test'
+) as typeof import('@playwright/test')
 
 /** O arquivo de cada ícone. `menu`: é da aba do menu, com as setinhas. */
 const TABS: { file: string; icon: string; menu?: boolean }[] = [
