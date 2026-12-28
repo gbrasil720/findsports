@@ -151,7 +151,7 @@ export const TEAM_COLORS: Record<string, Colors> = {
   Q22707: ['HOF', '#1961b5', WHITE],
   Q106394: ['FRE', '#d5001c', DARK],
   Q702455: ['RBL', WHITE, '#d5001c'],
-  Q141971: ['UNI', '#d4011d', '#ffd400'],
+  Q141971: ['UNI', '#d4011d', WHITE],
   Q105254: ['MAI', '#c3141e', WHITE],
   Q97905916: ['AUG', WHITE, '#ba3733'],
   Q160532: ['PAD', '#005ca8', DARK],
