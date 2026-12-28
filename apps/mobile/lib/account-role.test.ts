@@ -83,7 +83,7 @@ test('bar sem dados em tela do torcedor volta à abertura', () => {
 })
 
 test('torcedor sem dados em tela do bar volta à abertura', () => {
-  for (const segment of ['(bar)', 'quem-vai', 'novo-jogo', 'plano'])
+  for (const segment of ['(bar)', 'comanda', 'novo-jogo'])
     expect(leavesRoute('fan', true, segment)).toBe(true)
 })
 
@@ -103,7 +103,7 @@ test('papel desconhecido só fica na abertura e nas telas dos dois', () => {
 
 test('com a sessão, cada papel também volta das telas do outro', () => {
   expect(leavesRoute('pub', false, '(fan)')).toBe(true)
-  expect(leavesRoute('fan', false, 'quem-vai')).toBe(true)
+  expect(leavesRoute('fan', false, 'comanda')).toBe(true)
   expect(leavesRoute('fan', false, '(fan)')).toBe(false)
   expect(leavesRoute('pub', false, 'bar')).toBe(false)
 })
@@ -131,7 +131,6 @@ test('só com conta: a pilha do Você, a medalha e o perfil de amigo', () => {
     'perfil',
     'conquistas',
     'amigos',
-    'meus-jogos',
     'ranking',
     'ranking-cidade'
   ])
@@ -152,6 +151,7 @@ test('só com conta: Avisos, o nível, o pós-jogo e o código de convite', () =
 
 test('só com conta: Seus bares, as sugestões, amigos, a IA e a conta', () => {
   expect(needsAccount(['(fan)', 'favoritos'])).toBe(true)
+  expect(needsAccount(['(fan)', 'agenda'])).toBe(true)
   for (const root of [
     'bares-pra-voce',
     'por-que',

@@ -29,12 +29,13 @@ import {
   useMinuteNow
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
+import { useShotSource } from '@/components/explore-state'
+import { useNavInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
-  BackButton,
   ErrorState,
   Icon,
   INK,
@@ -65,6 +66,8 @@ const BAR = LinearTransition.duration(300).easing(EASE)
 export default function Desempenho() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const nav = useNavInsets()
+  const shot = useShotSource('desempenho')
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const profileAlert = useProfileAlert()
@@ -125,16 +128,19 @@ export default function Desempenho() {
   const newGame = () => router.push('/novo-jogo')
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+    <View
+      ref={shot.ref}
+      collapsable={false}
+      style={{ flex: 1, backgroundColor: palette.bg }}
+    >
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 10,
-          paddingBottom: insets.bottom + 32,
+          paddingBottom: nav.bottom + 32,
           paddingHorizontal: 16,
           gap: 14
         }}
       >
-        <BackButton />
         {profileAlert.view}
         <View style={styles.head}>
           <View style={{ flex: 1, minWidth: 0 }}>

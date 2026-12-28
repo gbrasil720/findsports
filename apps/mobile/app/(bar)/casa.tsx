@@ -24,6 +24,7 @@ import {
 } from '@/components/bar-owner'
 import { askBarTour, FirstSteps } from '@/components/bar-tour'
 import { HardShadow, initials } from '@/components/explore'
+import { useShotSource } from '@/components/explore-state'
 import { useNavInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
@@ -75,6 +76,8 @@ export default function Casa() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   const nav = useNavInsets()
+  // A foto que vai sob o menu do Bar (`(menu)/menu.tsx`).
+  const shot = useShotSource('casa')
   const reduced = useReducedMotion()
   const soon = useSoon()
   useStatusBar(palette.dark ? 'light' : 'dark')
@@ -160,8 +163,14 @@ export default function Casa() {
     )
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+    <View
+      ref={shot.ref}
+      collapsable={false}
+      style={{ flex: 1, backgroundColor: palette.bg }}
+    >
       <ScrollView
+        onScrollEndDrag={shot.again}
+        onMomentumScrollEnd={shot.again}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: insets.top + 18,

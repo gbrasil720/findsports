@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { useRouter } from 'expo-router'
+import { useRouter, useSegments } from 'expo-router'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Alert, Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
@@ -555,6 +555,7 @@ export function PlanNudge({
 }) {
   const palette = usePalette()
   const router = useRouter()
+  const inTabs = useSegments()[0] === '(bar)'
   const owner = useOwnerBar()
   const [done, setDone] = useState(false)
   const change = useMutation(
@@ -596,9 +597,13 @@ export function PlanNudge({
           accessibilityRole="button"
           accessibilityState={{ disabled: change.isPending }}
           disabled={change.isPending}
-          onPress={() =>
-            owner.trial ? change.mutate({ plan: to }) : router.push('/plano')
-          }
+          onPress={() => {
+            if (owner.trial) change.mutate({ plan: to })
+            else if (inTabs) router.push('/plano')
+            // De fora das abas (Validar, Novo jogo): fecha a tela e abre a
+            // aba Bar que já existe, em vez de empilhar outra barra.
+            else router.dismissTo('/plano')
+          }}
           style={[nudgeStyles.button, { backgroundColor: palette.ink }]}
         >
           <Text style={[text(15, 'Bold', 1.2), { color: palette.bg }]}>

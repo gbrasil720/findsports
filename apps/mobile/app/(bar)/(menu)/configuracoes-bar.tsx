@@ -16,6 +16,7 @@ import {
   PlanNudge
 } from '@/components/bar-owner'
 import { askBarTour } from '@/components/bar-tour'
+import { useNavInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
 import { usePalette } from '@/components/theme'
@@ -51,6 +52,8 @@ export default function ConfiguracoesBar() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  // A barra de abas fica à vista (aba Bar).
+  const nav = useNavInsets()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const profileAlert = useProfileAlert()
   const params = useLocalSearchParams<{ aba?: Tab }>()
@@ -88,7 +91,7 @@ export default function ConfiguracoesBar() {
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 10,
-          paddingBottom: insets.bottom + 32,
+          paddingBottom: nav.bottom + 32,
           paddingHorizontal: 16,
           gap: 14
         }}

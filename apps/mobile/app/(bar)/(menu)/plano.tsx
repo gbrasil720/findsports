@@ -14,6 +14,7 @@ import {
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
 import { DotField } from '@/components/fan-card'
+import { useNavInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { useSoon } from '@/components/soon'
@@ -58,6 +59,8 @@ const DAY = 86_400_000
 export default function Plano() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  // A barra de abas fica à vista (aba Bar).
+  const nav = useNavInsets()
   const soon = useSoon()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
@@ -115,7 +118,7 @@ export default function Plano() {
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 10,
-          paddingBottom: insets.bottom + (trial || ended ? 150 : 40),
+          paddingBottom: nav.bottom + (trial || ended ? 150 : 40),
           paddingHorizontal: 16,
           gap: 14
         }}
@@ -469,7 +472,7 @@ export default function Plano() {
         <View
           style={[
             styles.foot,
-            { paddingBottom: insets.bottom + 10, backgroundColor: palette.bg }
+            { paddingBottom: nav.bottom + 10, backgroundColor: palette.bg }
           ]}
         >
           <Pressable
