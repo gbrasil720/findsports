@@ -401,9 +401,11 @@ function GlassTabs<K extends string>({
     .onFinalize((e) => {
       pressed.set(withTiming(0, SWITCH))
       const away = vertical ? e.x : e.y
-      // Toque parado termina como FAILED; só o que o sistema tomou não vale.
+      // Toque parado termina como FAILED; não valem o que o sistema tomou e,
+      // no Android, o segundo dedo antes do arraste (também FAILED).
       if (
         e.state === State.CANCELLED ||
+        e.numberOfPointers > 1 ||
         away < -SLOP ||
         away > BAR.thick + SLOP
       ) {
