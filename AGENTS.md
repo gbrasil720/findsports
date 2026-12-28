@@ -1273,8 +1273,8 @@ invente layout que o projeto não tem.
 - **Patch do expo-router** (`patches/expo-router@57.0.26.patch`, WEB-496): o
   `NavigationContainer` do 57 cria a promessa do link inicial na renderização e chamava o
   `setState` mesmo com a renderização descartada ("state update on a component that hasn't
-  mounted yet"); o patch guarda o link até a montagem. Ele também põe a aba `role="search"`
-  como `prominentScreenKey` da barra (ver "Abas do torcedor"). Vale só para essa versão exata:
+  mounted yet"); o patch guarda o link até a montagem. (O `prominentScreenKey` que ele também
+  põe na `NativeTabs` ficou sem uso: a barra é nossa.) Vale só para essa versão exata:
   ao subir o expo-router, refaça com `bunx bun@1.3.1 patch expo-router` ou apague (o 58
   já lê o estado inicial sem promessa).
 - **React próprio:** o app usa o React que o Expo exige (19.2.3), separado do web. Não suba a
@@ -1434,8 +1434,8 @@ invente layout que o projeto não tem.
   `react-native-screens` o mede pelo caminho antigo e o conteúdo sai do lugar ou some), que marca a presença; no bar Elite (`pubs.getById` → `issuesCode`) ela dá lugar
   ao código no balcão, `app/codigo/[eventId].tsx` (tela cheia no escuro, brilho no máximo
   pelo `expo-brightness`, QR do `react-qr-code`). O QR leva a
-  `/admin/validate?code=`, que no web já abre buscando o código. `app/(fan)/voce/meus-jogos.tsx`
-  (menu "Você"; fica na pilha da aba, com a barra; tocar "Você" numa tela da pilha abre o menu
+  `/admin/validate?code=`, que no web já abre buscando o código. `app/(fan)/agenda.tsx`
+  (a aba Minha agenda e o item do menu "Você"; na aba "Você", tocar "Você" numa tela da pilha abre o menu
   por cima dela, com `disablePopToTop` na aba, e fechar deixa a pessoa onde estava) lista os próximos e os anteriores, e o botão de calendário põe o jogo na agenda
   do celular pelo formulário de evento do iOS (`expo-calendar/legacy`, sem pedir permissão); "Avaliar" abre o pós-jogo
   `app/pos-jogo/[eventId].tsx`: "Você foi?" e "Voltaria?" são um item da fila
@@ -1488,7 +1488,8 @@ invente layout que o projeto não tem.
   "Suas comunidades" do design não entrou (comunidades não existem), "Tenho um bar"
   saiu a pedido do dono; a engrenagem, "Raio de busca" e "Esportes" abrem as
   Configurações.
-- **Configurações (11f–11i, escolhidas pelo dono em 20/10/2026):** `app/configuracoes.tsx`
+- **Configurações (11f–11i, escolhidas pelo dono em 20/10/2026):** `app/configuracoes.tsx`, aberta
+  na aba "Você" por `app/(fan)/voce/configuracoes.tsx`, com a barra (na raiz, para os links)
   (`?aba=preferencias|avisos|conta|privacidade`), pela engrenagem do menu "Você" e do
   Perfil, por "Preferências" no menu e pelo sino de Avisos. Contas puras em
   `lib/settings.ts`. Preferências: a frase do perfil, "Recomeçar sugestões"
@@ -1699,37 +1700,42 @@ invente layout que o projeto não tem.
   `edgePadding` no iOS abriam três vezes mais longe. A folha abre mais baixa (título e
   um card, com o seguinte sumindo num degradê antes da barra de abas, para dizer que a
   lista continua; com um bar só, sem degradê) e o botão de alfinete acima dela volta ao raio.
-- **Abas do torcedor:** no celular a barra é a nativa do iOS 26 (`NativeTabs` em
-  `app/(fan)/_layout.tsx`, UITabBar com liquid glass, distorção e arraste do sistema). A
-  IA fica no círculo à parte pelo `UISearchTab` do `react-native-screens` 4.29+ (o app
-  está no 4.30). No iOS 27 isso só não basta: o `UISearchTab` só sai da cápsula sendo a
-  aba proeminente da barra (`prominentTabIdentifier`), e o patch do expo-router a marca
-  (`prominentScreenKey`); sem ele, o 27.2 a punha junto das outras. O simulador do 27.0
-  às vezes a mostrava à parte sem isso: confira no 27.2. O Expo Go traz o 4.26
-  embutido, então ali a IA pode cair na cápsula; confira a barra num build de
-  desenvolvimento ou no TestFlight. A barra flutuante nossa (`FloatNav` em
-  `components/side-nav.tsx`) fica para iPad e dobrável. Ícones em PNG gerados dos nossos
-  (`assets/images/tabs/`, claro e escuro, `renderingMode="original"`; a aba selecionada
-  troca para `*-on`, o ícone com o nome ao lado, e o rótulo nativo fica oculto), IA na aba de papel
-  `search` (o círculo à direita) e desabilitada com `tabPress`. Bares (a antiga Favoritos) é "Seus bares"
+- **Abas do torcedor:** a barra é nossa, no desenho do Visor (dono, 28/12/2026):
+  `SideNav` (`components/side-nav.tsx`), a mesma do celular, do iPad e do dobrável, sem a
+  `NativeTabs`. Cápsula de vidro (`expo-glass-effect`) de 62 pt e o círculo da IA ao lado; a
+  pílula tem a largura exata da aba e esmaece de uma aba para a outra (não desliza). Tocar
+  acende a cápsula; segurar e arrastar troca de aba. A barra do sistema não serviu: no iOS 27
+  a pílula dela é mais larga que a aba e invade o ícone do lado, e nenhuma API muda isso.
+  Tocar de novo na aba aberta não volta ao topo da lista (a nativa fazia).
+  **As telas ficam em `TabScreens`** (`components/tab-screens.tsx`), um navegador pequeno que
+  mantém as quatro montadas na mesma ordem e tira da janela as que não estão à vista. Não
+  troque por `NativeTabs` escondida nem por `Tabs`: em trocas rápidas uma perde a seleção e a
+  outra abre a pilha em branco ou derruba o app (o porquê está no arquivo).
+  Ícones em PNG gerados dos nossos (`assets/images/tabs/`, tabela em
+  `components/tab-icons.ts`, claro e escuro), por `bun apps/mobile/scripts/tabs/generate.ts`
+  (o Jules não). **Só ícone, sem nome** (dono, 28/12/2026): o nome vai no
+  `accessibilityLabel`; a escolhida troca para `*-on`, do mesmo tamanho, com o acento.
+  **São quatro abas**: Explorar, Bares, Minha agenda e Você (dono do bar: Hoje, Jogos,
+  Desempenho e Bar). A aba do menu tem setinhas ▲▼ e mostra o ícone da tela aberta nela
+  (`MENU_SCREENS`). Bares (a antiga Favoritos) é "Seus bares"
   (17b, 17d e 17e da Rodada 17), `app/(fan)/favoritos.tsx`: "Já fui" (calendário e visitas
   por mês, `attendance.visits`, os códigos validados), "Salvos" (a semana dos jogos dos
-  salvos) e "Bares" (só os salvos, por bairro, perto ou A–Z, com quantas vezes foi a cada um). Seus bares leva `disableAutomaticContentInsets` na aba: sem ele o
-  iOS somava o topo seguro ao `paddingTop` e o título descia 48 pt. As imagens selecionadas das abas
-  (`*-on`) têm no máximo ~72 pt: mais largas, a ponta aparece na lente da aba vizinha. A barra tem Bares onde o design tem Ranking (o dono trocou em 16/10/2026); o Ranking fica no menu "Você". "Você" é aba
-  de verdade (a barra a mantém marcada): mostra a aba de onde se veio (Explorar ou
-  Seus bares) com o menu de vidro por cima (`components/tab-bar.tsx`), e fechar volta
-  para ela, e o estado que as duas dividem (filtros, folha,
-  localização) fica em `components/explore-state.tsx`. Por baixo do menu vai uma foto
-  dessa aba (`react-native-view-shot`, `useShotSource`), tirada meio segundo depois
-  de cada mudança na tela em foco: a aba troca no nativo, sem esperar o JS (com a
-  aba desabilitada e o JS fotografando no toque, a lente da barra ia, voltava e ia
-  de novo no aparelho), e uma segunda cópia viva montava outro mapa, que recarregava.
-  Ao sair da aba "Você", a pilha dela volta ao menu (`voce/_layout.tsx`). A barra leva
-  `rejectStaleNavStateUpdates` (via `unstable_nativeProps`): sem ele, no aparelho, um
-  pedido de seleção antigo do JS chegava depois do toque e a lente ia, voltava e ia
-  de novo. O simulador não mostra esse pulo; confira no celular. O menu só destaca o item da tela aberta
-  (`MENU_SCREENS`). Borda tracejada de um
+  salvos) e "Bares" (só os salvos, por bairro, perto ou A–Z, com quantas vezes foi a cada um).
+  A barra tem Bares onde o design tem Ranking (o dono trocou em 16/10/2026); o Ranking fica
+  no menu "Você". "Você" é aba de verdade (a barra a mantém marcada): mostra a aba de onde se
+  veio (Explorar, Seus bares ou Minha agenda) com o menu por cima, e fechar volta para ela. O
+  menu não é outra peça: a cápsula cresce para cima e vira ele (`useMenuGrow` em
+  `components/tab-bar.tsx`, mola interrompível; com movimento reduzido só esmaece). Anima a
+  folha de vidro vazia, e o conteúdo aparece por cima, porque o `GlassView` não desenha com
+  opacidade a meio caminho. O item de agora é acid com texto em tinta. O estado que as abas
+  dividem (filtros, folha, localização) fica em `components/explore-state.tsx`. Por baixo do
+  menu vai uma foto dessa aba (`MenuBackdrop`, `react-native-view-shot`, `useShotSource`),
+  tirada meio segundo depois de cada mudança na tela em foco: uma segunda cópia viva montava
+  outro mapa, que recarregava. Ao sair da aba "Você", a pilha dela volta ao menu
+  (`voce/_layout.tsx`). **Dono do bar:** o mesmo em `app/(bar)/_layout.tsx`, com Validar no
+  círculo; a aba "Bar" é a pilha `app/(bar)/(menu)/` (Quem vai, Meu espaço, Fotos, Plano e
+  Configurações, com a barra à vista). Validar, Novo jogo e o cadastro cobrem a barra, e
+  saem para uma tela da pilha por `dismissTo`. Borda tracejada de um
   lado só não aparece no iOS: o picote do card é `react-native-svg`. O banco local nasce sem jogos: crie
   eventos para hoje nos bares de teste para ver os pinos, ou rode
   `apps/mobile/scripts/jogos-hoje.sql` (oito jogos de hoje nos bares de teste; o simulador
@@ -1792,13 +1798,12 @@ invente layout que o projeto não tem.
   pelo sistema, nunca pelo modelo: `phone`, `duoClosed` (iPhone com mais de 460 pt),
   `split` (lista e detalhe lado a lado: tablet deitado e dobrável aberto; `split` é a largura
   da lista, ou a metade no dobrável) e `stack` (tablet em pé); `wide` marca a terceira coluna
-  (13″ e Tab S11 Ultra deitados). A navegação também: `tabs` (a `NativeTabs`, só no
+  (13″ e Tab S11 Ultra deitados). A navegação também: `tabs` (a barra no pé do
   celular), `float` (barra flutuante embaixo: iPad e dobrável aberto, sobre a metade do mapa),
   `duoRail` (faixa da direita do Duo) e `rail` (Galaxy Tab, com a IA no topo e os atalhos),
   em `components/side-nav.tsx`. Em todos, a barra é a do celular (o dono pediu, o design tinha a
-  antiga): cápsula de vidro de 290 x 62, lente que desliza com mola e segue o dedo, os mesmos
-  PNG de `TAB_ICONS` e o círculo da IA; em pé (Duo, rail) a cápsula fica de pé, só com os ícones. Fora do celular a `NativeTabs` só se esconde (`hidden`),
-  para abrir o dobrável não remontar as abas. Telas das abas descontam a navegação por
+  antiga); em pé (Duo, rail) a cápsula fica de pé. As telas moram em `TabScreens`, fora da
+  barra, para abrir o dobrável não as remontar. Telas das abas descontam a navegação por
   `useNavInsets()` (`useTabBarSpace` é o `bottom` dele); o primeiro acesso (4o) cerca o botão
   da IA por `useAiButtonCenter`. Há ainda `table` (meio dobrado na mesa: Duo em laptop, Flex
   Mode; `split` é a altura da metade de cima) e `cover` (tela de fora do Z Flip 8, 360 x 400 dp,
@@ -1899,8 +1904,8 @@ invente layout que o projeto não tem.
   Configurações › Preferências › "Rever o passeio" (fora do menu Você, dono) e no convite do topo do Explorar a partir da segunda abertura
   (`TourInvite`, até tocar ou dispensar; visto ou dispensado fica em `onside.passeio`).
   Cinco passos sobre as peças de verdade: o Explorar registra a fileira de jogos, a folha e
-  os filtros com `useTourTarget` (mede na janela); a barra de abas é nativa, então a IA vem
-  de `useAiButtonCenter` e a aba Você da posição do desenho. Recorte em máscara SVG que anda
+  os filtros com `useTourTarget` (mede na janela); a IA vem de `useAiButtonCenter` e a aba
+  Você de `useTabCenter`. Recorte em máscara SVG que anda
   numa mola de 300 ms sem balanço (com menos movimento, pula); só "Pular" fecha. Sem conta,
   o último passo termina em "Criar conta grátis".
 - **Fontes:** `apps/mobile/assets/fonts/*.ttf`, convertidas dos `.woff2` do web (React Native
