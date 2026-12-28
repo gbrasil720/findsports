@@ -1942,6 +1942,10 @@ invente layout que o projeto não tem.
   A 1.0.0 é o lançamento na loja: só rodando à mão com `major`. O build number segue com o EAS.
   Segredos (`EXPO_TOKEN`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`) no environment
   `testflight`, que só aceita `master`. Classe nova que peça permissão entra em `PURPOSE_KEYS`.
+  Tudo que precisa de Mac fica num job só (`ipa`), porque o GitHub às vezes não entrega a
+  máquina `xcode-27` e cancela o job em 15 min; a espera da Apple e a tag rodam no Ubuntu.
+  Quando falta máquina, `ios-testflight-retry.yml` relança sozinho
+  (`rerun-without-runner.ts`, até 12 tentativas); erro de build não é relançado.
 - **Ver a tela no simulador** (Xcode 27, `xcode-select` já apontando para ele): o iPhone 16e
   tem 390 x 844, a medida do design. `bunx expo start --ios --port 8082` instala o Expo Go e
   abre o app; `xcrun simctl openurl booted "exp://<ip>:8082/--/intro?page=3"` leva a uma tela
