@@ -1,32 +1,43 @@
-import type { ReactNode, RefObject } from 'react'
+import { type ReactNode, type RefObject, useEffect, useState } from 'react'
 import {
   Image,
   Pressable,
+  ScrollView,
   StyleSheet,
   useWindowDimensions,
   View
 } from 'react-native'
 import Animated, {
-  type EntryExitAnimationFunction,
-  FadeIn,
-  FadeOut,
+  interpolate,
+  ReduceMotion,
+  type SharedValue,
+  useAnimatedStyle,
+  useDerivedValue,
+  useReducedMotion,
+  useSharedValue,
+  withSpring,
   withTiming
 } from 'react-native-reanimated'
+import { useSafeAreaFrame } from 'react-native-safe-area-context'
+import { scheduleOnRN } from 'react-native-worklets'
+import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
-import { EASE } from '@/components/motion'
 import { MAX_FONT_SCALE } from '@/components/text'
 import { usePalette } from '@/components/theme'
-import { ACID, Icon, INK, Text, text } from '@/components/ui'
+import { ACID, Icon, INK, LIVE, Text, text } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
- * O menu "Você" (2c do design): vidro acima da barra de abas, com o
- * torcedor no topo e os atalhos da conta. A barra em si é a nativa do iOS
- * (`NativeTabs`, em `app/(fan)/_layout.tsx`).
+ * O menu das abas "Você" e "Bar" (2c do design): vidro com a pessoa (ou o
+ * bar) no topo e as telas da aba. Na barra deitada (celular, iPad), é a
+ * própria cápsula que cresce e vira o menu, como no Visor (dono, 28/12/2026):
+ * mesma largura, mesmo pé, os ícones somem e as linhas aparecem de cima para
+ * baixo (`components/side-nav.tsx`). Nas barras em pé (Duo, Galaxy Tab), o
+ * vidro nasce do canto de baixo, ao lado dela (`YouMenu`).
  */
 
 /**
- * Espaço que a barra de abas ocupa no rodapé: a nativa (iOS 26) ou a
- * flutuante do iPad; nas faixas laterais (Duo, Galaxy Tab), só a área segura.
+ * Espaço que a barra de abas ocupa no rodapé; nas faixas laterais (Duo, Galaxy Tab), só a área segura.
  */
 export const useTabBarSpace = () => useNavInsets().bottom
 
@@ -69,45 +80,48 @@ export type MenuItem = {
   open?: () => void
 }
 
-// Constantes de módulo: o Reanimated recomeça a entrada se o objeto muda.
-const DIM_IN = FadeIn.duration(180).easing(EASE)
-const DIM_OUT = FadeOut.duration(140)
-// O menu é vidro, e vidro some com opacidade animada (o GlassView não
-// desenha a meio caminho): ele entra só subindo e crescendo, nunca
-// aparecendo; e sai de uma vez, com o fundo escurecido saindo por ele.
-const MENU_IN: EntryExitAnimationFunction = () => {
-  'worklet'
-  return {
-    initialValues: { transform: [{ translateY: 18 }, { scale: 0.97 }] },
-    animations: {
-      transform: [
-        { translateY: withTiming(0, { duration: 220, easing: EASE }) },
-        { scale: withTiming(1, { duration: 220, easing: EASE }) }
-      ]
+/** A mola do Visor, medida quadro a quadro: crítica, assenta em uns 370 ms. */
+const GROW = { mass: 1, stiffness: 256, damping: 32 }
+const FADE = { duration: 150, reduceMotion: ReduceMotion.Never }
+/** A folga entre o menu e a área segura, nas barras em pé. */
+const GAP = 10
+
+/**
+ * O menu entre fechado (0) e aberto (1). `mounted` segura o conteúdo até o
+ * vidro fechar. Com menos movimento, o tamanho pula e o conteúdo só esmaece.
+ */
+export function useMenuGrow(open: boolean) {
+  const reduced = useReducedMotion()
+  const [mounted, setMounted] = useState(open)
+  if (open && !mounted) setMounted(true)
+  const at = useSharedValue(0)
+  // A altura do conteúdo; até medir, o vidro espera fechado.
+  const [tall, setTall] = useState(0)
+  const ready = mounted && tall > 0
+  useEffect(() => {
+    if (!ready) return
+    const to = open ? 1 : 0
+    const done = (finished?: boolean) => {
+      'worklet'
+      if (finished && !to) scheduleOnRN(setMounted, false)
     }
-  }
+    at.set(reduced ? withTiming(to, FADE, done) : withSpring(to, GROW, done))
+  }, [at, open, ready, reduced])
+  const grown = useDerivedValue(() =>
+    reduced ? (at.get() > 0 ? 1 : 0) : at.get()
+  )
+  return { at, grown, mounted, tall, setTall }
 }
 
-export function YouMenu({
-  name,
-  initials,
-  image,
-  items,
-  current,
-  onClose,
-  onItem,
-  onSettings,
-  visitor,
-  level,
-  head,
-  wide
-}: {
+export type YouMenuProps = {
+  /** Fechar anima: o menu fica montado até o vidro voltar à aba. */
+  open: boolean
   name: string
   initials: string
   /** A foto do perfil (WEB-419), no lugar das iniciais. */
   image?: string | null
   items: MenuItem[]
-  /** O item da tela aberta sob o menu (Perfil, Conquistas...); nenhum no Explorar. */
+  /** O item da tela aberta sob o menu. */
   current?: string
   onClose: () => void
   onItem: (item: MenuItem) => void
@@ -118,225 +132,258 @@ export function YouMenu({
   level?: { level: number; name: string }
   /** O topo do menu no lugar do da pessoa (o do bar, rodada 10). */
   head?: ReactNode
-  /** Mais largo (o menu do Bar, 340). */
-  wide?: boolean
-}) {
+}
+
+/** O menu solto das barras em pé (Duo, Galaxy Tab). */
+export function YouMenu(props: YouMenuProps) {
   const palette = usePalette()
   const nav = useNavInsets()
-  const bar = nav.bottom
-  const bottom = bar + 10
-  // No celular, de borda a borda (14 de cada lado); no tablet em pé e na
-  // mesa, 420 de largura sobre a barra, fora das faixas laterais (WEB-491).
-  const { width } = useLayout()
+  const { nav: kind, width } = useLayout()
+  const { at, grown, mounted, tall, setTall } = useMenuGrow(props.open)
   const free = width - nav.left - nav.right
-  const letter = Math.min(
-    Math.max(useWindowDimensions().fontScale, 1),
-    MAX_FONT_SCALE
-  )
-  // Com conta, o menu da rodada 6 (272, com 16 a mais para "Minha agenda"
-  // caber inteira ao lado de "4 para avaliar"; cresce com a letra do sistema), encostado à direita,
-  // saindo da aba Você. Sem conta, largo, por causa do cartão da conta.
-  const menuWidth = visitor
-    ? Math.min(free - 28, 420)
-    : Math.min((wide ? 340 : 288) * letter, free - 24)
+  const menuWidth = Math.min(340 * useLetter(), free - 24)
+  const side = kind === 'rail' ? { left: nav.left } : { right: nav.right }
+  const pane = useAnimatedStyle(() => ({
+    width: 75 + (menuWidth - 75) * grown.get(),
+    height: 54 + (tall - 54) * grown.get()
+  }))
+  if (!mounted) return null
   return (
     <>
-      {/* O escurecido para acima da barra: tocar numa aba com o menu aberto
-          vai para a aba, não só fecha o menu. */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Fechar menu"
+        onPress={props.onClose}
+        pointerEvents={props.open ? 'auto' : 'none'}
+        style={[StyleSheet.absoluteFill, { left: nav.left, right: nav.right }]}
+      />
       <Animated.View
-        entering={DIM_IN}
-        exiting={DIM_OUT}
-        style={[StyleSheet.absoluteFill, { bottom: bar }]}
-      >
-        <Pressable
-          accessibilityLabel="Fechar menu"
-          onPress={onClose}
-          style={[
-            StyleSheet.absoluteFill,
-            {
-              backgroundColor: palette.dark
-                ? 'rgba(10,10,8,.45)'
-                : 'rgba(241,238,230,.35)'
-            }
-          ]}
-        />
-      </Animated.View>
-      <Animated.View
-        entering={MENU_IN}
+        pointerEvents={props.open ? 'auto' : 'none'}
         style={[
-          styles.menuWrap,
-          {
-            bottom,
-            width: menuWidth,
-            left: visitor
-              ? nav.left + (free - menuWidth) / 2
-              : nav.left + free - menuWidth - 12
-          }
+          styles.pane,
+          side,
+          { bottom: nav.bottom + GAP, opacity: tall ? 1 : 0 },
+          pane
         ]}
       >
-        {/* Peça sólida, não vidro (decisão do vidro, rodada 2): o vidro é
-            só do sistema, a barra de abas. */}
-        <View
-          style={[
-            styles.menu,
-            {
-              backgroundColor: palette.card,
-              borderColor: palette.line,
-              shadowColor: '#000'
-            }
-          ]}
-        >
-          {visitor ? (
-            <View style={styles.guard}>
-              <Text style={styles.guardTitle}>SUA CONTA GUARDA TUDO</Text>
-              <Text style={[text(14.5, 'Regular', 1.45), { color: '#c9c7c0' }]}>
-                Bares salvos, o que você vai assistir, o código do balcão e as
-                conquistas de cada visita.
-              </Text>
-              <View style={styles.guardActions}>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={visitor.onCreate}
-                  style={[
-                    styles.guardButton,
-                    styles.guardAcid,
-                    { backgroundColor: ACID }
-                  ]}
-                >
-                  <Text style={[text(14, 'Bold', 1.2), { color: INK }]}>
-                    Criar conta grátis
-                  </Text>
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  onPress={visitor.onEnter}
-                  style={[styles.guardButton, styles.guardOutline]}
-                >
-                  <Text style={[text(14, 'Bold', 1.2), { color: '#f1eee6' }]}>
-                    Já tenho conta
-                  </Text>
-                </Pressable>
-              </View>
-            </View>
-          ) : head ? (
-            <View
-              style={[styles.menuHead, { borderBottomColor: palette.line }]}
-            >
-              {head}
-            </View>
-          ) : (
-            <View
-              style={[styles.menuHead, { borderBottomColor: palette.line }]}
-            >
-              <View style={styles.menuAvatar}>
-                {/* A foto cobre as iniciais quando carrega. */}
-                <Text style={[text(16.5, 'Bold', 1.1), { color: INK }]}>
-                  {initials}
-                </Text>
-                {image ? (
-                  <Image
-                    accessibilityIgnoresInvertColors
-                    source={{ uri: image }}
-                    style={StyleSheet.absoluteFill}
-                  />
-                ) : null}
-              </View>
-              <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                <Text
-                  style={[text(15, 'Bold', 1.2), { color: palette.ink }]}
-                  numberOfLines={1}
-                >
-                  {name}
-                </Text>
-                {level ? (
-                  <LevelChip level={level.level} name={level.name} />
-                ) : null}
-              </View>
+        <Glass
+          menu
+          tone={palette.dark ? 'dark' : 'light'}
+          style={[StyleSheet.absoluteFill, styles.glass]}
+        />
+        <View style={[StyleSheet.absoluteFill, styles.glass]}>
+          <MenuContent {...props} at={at} width={menuWidth} onTall={setTall} />
+        </View>
+      </Animated.View>
+    </>
+  )
+}
+
+/** Quanto a letra do sistema aumenta o menu, até o teto do `Text`. */
+export const useLetter = () =>
+  Math.min(Math.max(useWindowDimensions().fontScale, 1), MAX_FONT_SCALE)
+
+/** Uma linha do menu: as de cima aparecem primeiro, e somem ao fechar. */
+function Reveal({
+  at,
+  order,
+  children
+}: {
+  at: SharedValue<number>
+  order: number
+  children: ReactNode
+}) {
+  const n = Math.min(order, 10)
+  const style = useAnimatedStyle(() => ({
+    opacity: interpolate(
+      at.get(),
+      [0.3 + n * 0.045, 0.6 + n * 0.04],
+      [0, 1],
+      'clamp'
+    )
+  }))
+  return <Animated.View style={style}>{children}</Animated.View>
+}
+
+/** O que vai dentro do vidro, preso ao pé dele: o vidro cresce e o descobre. */
+export function MenuContent({
+  at,
+  width,
+  onTall,
+  name,
+  initials,
+  image,
+  items,
+  current,
+  onItem,
+  onSettings,
+  visitor,
+  level,
+  head
+}: YouMenuProps & {
+  at: SharedValue<number>
+  width: number
+  onTall: (height: number) => void
+}) {
+  const palette = usePalette()
+  const insets = useSafeAreaInsets()
+  const { height } = useSafeAreaFrame()
+  return (
+    <ScrollView
+      bounces={false}
+      showsVerticalScrollIndicator={false}
+      onLayout={(e) => onTall(e.nativeEvent.layout.height)}
+      style={[
+        styles.content,
+        { width, maxHeight: height - insets.top - insets.bottom - 8 }
+      ]}
+      contentContainerStyle={styles.menu}
+    >
+      <Reveal at={at} order={0}>
+        {visitor ? (
+          <View style={styles.guard}>
+            <Text style={styles.guardTitle}>SUA CONTA GUARDA TUDO</Text>
+            <Text style={[text(14.5, 'Regular', 1.45), { color: '#c9c7c0' }]}>
+              Bares salvos, o que você vai assistir, o código do balcão e as
+              conquistas de cada visita.
+            </Text>
+            <View style={styles.guardActions}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel="Configurações"
-                hitSlop={6}
-                onPress={onSettings}
-                style={[styles.gear, { backgroundColor: palette.line }]}
-              >
-                <Icon name="gear" size={20} color={palette.ink} />
-              </Pressable>
-            </View>
-          )}
-          {items.map((item) => {
-            const on = item.key === current
-            return (
-              <Pressable
-                key={item.key}
-                ref={item.ref}
-                accessibilityRole="button"
-                accessibilityLabel={item.label}
-                onPress={() => onItem(item)}
-                style={({ pressed }) => [
-                  styles.menuItem,
-                  // O toque acende o mesmo fundo do item em destaque.
-                  (on || pressed) &&
-                    (palette.dark
-                      ? styles.menuItemOnDark
-                      : styles.menuItemOnLight)
+                onPress={visitor.onCreate}
+                style={[
+                  styles.guardButton,
+                  styles.guardAcid,
+                  { backgroundColor: ACID }
                 ]}
               >
-                <Icon
-                  name={item.icon}
-                  size={22}
-                  color={palette.ink}
-                  accent={palette.dark ? ACID : palette.accent}
-                />
-                <Text
-                  numberOfLines={1}
-                  style={[
-                    text(14.5, on ? 'Bold' : 'SemiBold', 1.2),
-                    { color: palette.ink, flex: 1 }
-                  ]}
-                >
-                  {item.label}
+                <Text style={[text(14, 'Bold', 1.2), { color: INK }]}>
+                  Criar conta grátis
                 </Text>
-                {item.account ? (
-                  <View
-                    style={[
-                      styles.accountTag,
-                      { backgroundColor: palette.mark }
-                    ]}
-                  >
-                    <Text
-                      style={[styles.accountText, { color: palette.muted }]}
-                    >
-                      COM CONTA
-                    </Text>
-                  </View>
-                ) : item.badge ? (
-                  <View style={styles.badge}>
-                    <Text style={[styles.mono, { color: INK }]}>
-                      {item.badge}
-                    </Text>
-                  </View>
-                ) : item.meta ? (
-                  <Text
-                    style={[
-                      styles.mono,
-                      {
-                        color: item.metaHot
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                onPress={visitor.onEnter}
+                style={[styles.guardButton, styles.guardOutline]}
+              >
+                <Text style={[text(14, 'Bold', 1.2), { color: '#f1eee6' }]}>
+                  Já tenho conta
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        ) : head ? (
+          <View style={[styles.menuHead, { borderBottomColor: palette.line }]}>
+            {head}
+          </View>
+        ) : (
+          <View style={[styles.menuHead, { borderBottomColor: palette.line }]}>
+            <View style={styles.menuAvatar}>
+              {/* A foto cobre as iniciais quando carrega. */}
+              <Text style={[text(16.5, 'Bold', 1.1), { color: INK }]}>
+                {initials}
+              </Text>
+              {image ? (
+                <Image
+                  accessibilityIgnoresInvertColors
+                  source={{ uri: image }}
+                  style={StyleSheet.absoluteFill}
+                />
+              ) : null}
+            </View>
+            <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+              <Text
+                style={[text(15, 'Bold', 1.2), { color: palette.ink }]}
+                numberOfLines={1}
+              >
+                {name}
+              </Text>
+              {level ? (
+                <LevelChip level={level.level} name={level.name} />
+              ) : null}
+            </View>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel="Configurações"
+              hitSlop={6}
+              onPress={onSettings}
+              style={[styles.gear, { backgroundColor: palette.line }]}
+            >
+              <Icon name="gear" size={20} color={palette.ink} />
+            </Pressable>
+          </View>
+        )}
+      </Reveal>
+      {items.map((item, k) => {
+        const on = item.key === current
+        return (
+          <Reveal key={item.key} at={at} order={k + 1}>
+            <Pressable
+              ref={item.ref}
+              accessibilityRole="button"
+              accessibilityLabel={item.label}
+              accessibilityState={{ selected: on }}
+              onPress={() => onItem(item)}
+              style={({ pressed }) => [
+                styles.menuItem,
+                // A tela de agora em acid; o toque só clareia a linha.
+                on
+                  ? styles.menuItemOn
+                  : pressed && { backgroundColor: palette.line }
+              ]}
+            >
+              <Icon
+                name={item.icon}
+                size={22}
+                color={on ? INK : palette.ink}
+                accent={on ? LIVE : palette.accent}
+              />
+              <Text
+                numberOfLines={1}
+                style={[
+                  text(14.5, on ? 'Bold' : 'SemiBold', 1.2),
+                  { color: on ? INK : palette.ink, flex: 1 }
+                ]}
+              >
+                {item.label}
+              </Text>
+              {item.account ? (
+                <View
+                  style={[styles.accountTag, { backgroundColor: palette.mark }]}
+                >
+                  <Text style={[styles.accountText, { color: palette.muted }]}>
+                    COM CONTA
+                  </Text>
+                </View>
+              ) : item.badge ? (
+                <View style={[styles.badge, on && { backgroundColor: INK }]}>
+                  <Text style={[styles.mono, { color: on ? ACID : INK }]}>
+                    {item.badge}
+                  </Text>
+                </View>
+              ) : item.meta ? (
+                <Text
+                  style={[
+                    styles.mono,
+                    {
+                      color: on
+                        ? INK
+                        : item.metaHot
                           ? palette.dark
                             ? ACID
                             : '#5b6d0c'
                           : palette.muted
-                      }
-                    ]}
-                  >
-                    {item.meta}
-                  </Text>
-                ) : null}
-              </Pressable>
-            )
-          })}
-        </View>
-      </Animated.View>
-    </>
+                    }
+                  ]}
+                >
+                  {item.meta}
+                </Text>
+              ) : null}
+            </Pressable>
+          </Reveal>
+        )
+      })}
+    </ScrollView>
   )
 }
 
@@ -356,21 +403,15 @@ export function LevelChip({ level, name }: { level: number; name: string }) {
 }
 
 const styles = StyleSheet.create({
-  // Cresce da aba "Você" (terceira da barra), não do próprio centro.
-  menuWrap: {
+  content: { position: 'absolute', left: 0, bottom: 0, flexGrow: 0 },
+  // Sobre o papel, só a borda do vidro não separava o menu da tela.
+  pane: {
     position: 'absolute',
-    zIndex: 30,
-    transformOrigin: '62% 100%'
-  },
-  menu: {
     borderRadius: 28,
-    padding: 10,
-    borderWidth: StyleSheet.hairlineWidth,
-    shadowOpacity: 0.18,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 8 },
-    elevation: 12
+    boxShadow: '0 8px 28px rgba(18,18,15,.16)'
   },
+  glass: { borderRadius: 28, overflow: 'hidden' },
+  menu: { padding: 10 },
   // `.acc` do redesign: 26 de raio, 20 de respiro, 12 entre as linhas.
   guard: {
     backgroundColor: INK,
@@ -385,11 +426,11 @@ const styles = StyleSheet.create({
     color: '#f1eee6',
     marginVertical: -6.8
   },
-  guardActions: { flexDirection: 'row', gap: 8 },
+  // Um embaixo do outro: o menu tem a largura da barra.
+  guardActions: { gap: 10 },
   guardButton: {
-    flex: 1,
-    height: 40,
-    borderRadius: 20,
+    height: 44,
+    borderRadius: 22,
     alignItems: 'center',
     justifyContent: 'center'
   },
@@ -470,14 +511,5 @@ const styles = StyleSheet.create({
     borderRadius: 999,
     backgroundColor: ACID
   },
-  menuItemOnLight: {
-    backgroundColor: 'rgba(255,255,255,.6)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,.9)'
-  },
-  menuItemOnDark: {
-    backgroundColor: 'rgba(255,255,255,.1)',
-    borderWidth: StyleSheet.hairlineWidth,
-    borderColor: 'rgba(255,255,255,.22)'
-  }
+  menuItemOn: { backgroundColor: ACID }
 })
