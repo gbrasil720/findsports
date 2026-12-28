@@ -120,7 +120,14 @@ jobs:
           path: ${{ runner.temp }}/abertura.png
           retention-days: 14
       - name: Envio
-        run: xcrun altool --upload-app -f "$RUNNER_TEMP/onside.ipa" -t ios --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
+        # O altool já ficou preso por mais de 25 min sem enviar nada (0.6.0); o
+        # normal são 2. Passou de 8, morre e tenta de novo. Repetir é seguro: a
+        # Apple recusa o mesmo build number duas vezes.
+        run: |
+          send() {
+            perl -e 'alarm 480; exec @ARGV' xcrun altool --upload-app -f "$RUNNER_TEMP/onside.ipa" -t ios --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
+          }
+          send || send
 
   testflight:
     name: processamento da Apple
