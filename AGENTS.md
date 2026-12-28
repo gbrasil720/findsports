@@ -1703,8 +1703,11 @@ invente layout que o projeto não tem.
 - **Abas do torcedor:** a barra é nossa, no desenho do Visor (dono, 28/12/2026):
   `SideNav` (`components/side-nav.tsx`), a mesma do celular, do iPad e do dobrável, sem a
   `NativeTabs`. Cápsula de vidro (`expo-glass-effect`) de 62 pt e o círculo da IA ao lado; a
-  pílula tem a largura exata da aba e esmaece de uma aba para a outra (não desliza). Tocar
-  acende a cápsula; segurar e arrastar troca de aba. A barra do sistema não serviu: no iOS 27
+  pílula tem a largura exata da aba e esmaece de uma aba para a outra (não desliza). O vidro
+  é `interactive` com o conteúdo dentro dele (irmão por cima não recebe a luz do toque).
+  Arrastar solta a pílula, que vira uma lente do sistema (`Lens`, em `components/glass.tsx`),
+  segue o dedo e assenta na aba com a velocidade dele; o efeito liga e desliga pela UI thread
+  (`useAnimatedProps`), porque estado do React esperava a tela nova montar. A barra do sistema não serviu: no iOS 27
   a pílula dela é mais larga que a aba e invade o ícone do lado, e nenhuma API muda isso.
   Tocar de novo na aba aberta não volta ao topo da lista (a nativa fazia).
   **As telas ficam em `TabScreens`** (`components/tab-screens.tsx`), um navegador pequeno que
@@ -1730,7 +1733,8 @@ invente layout que o projeto não tem.
   no menu "Você". "Você" é aba de verdade (a barra a mantém marcada): mostra a aba de onde se
   veio (Explorar, Seus bares ou Minha agenda) com o menu por cima, e fechar volta para ela. O
   menu não é outra peça: a cápsula cresce para cima e vira ele (`useMenuGrow` em
-  `components/tab-bar.tsx`, mola interrompível; com movimento reduzido só esmaece). Anima a
+  `components/tab-bar.tsx`, mola interrompível, fechar mais rápido que abrir; com movimento reduzido só esmaece).
+  O conteúdo é preso ao topo do vidro e sobe com ele. Anima a
   folha de vidro vazia, e o conteúdo aparece por cima, porque o `GlassView` não desenha com
   opacidade a meio caminho. O item de agora é acid com texto em tinta. O estado que as abas
   dividem (filtros, folha, localização) fica em `components/explore-state.tsx`. Por baixo do
