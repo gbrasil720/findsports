@@ -22,6 +22,7 @@ import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
+import { ScalePress } from '@/components/motion'
 import { MAX_FONT_SCALE } from '@/components/text'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, LIVE, Text, text } from '@/components/ui'
@@ -255,7 +256,7 @@ export function MenuContent({
               conquistas de cada visita.
             </Text>
             <View style={styles.guardActions}>
-              <Pressable
+              <ScalePress
                 accessibilityRole="button"
                 onPress={visitor.onCreate}
                 style={[
@@ -267,8 +268,8 @@ export function MenuContent({
                 <Text style={[text(14, 'Bold', 1.2), { color: INK }]}>
                   Criar conta grátis
                 </Text>
-              </Pressable>
-              <Pressable
+              </ScalePress>
+              <ScalePress
                 accessibilityRole="button"
                 onPress={visitor.onEnter}
                 style={[styles.guardButton, styles.guardOutline]}
@@ -276,7 +277,7 @@ export function MenuContent({
                 <Text style={[text(14, 'Bold', 1.2), { color: '#f1eee6' }]}>
                   Já tenho conta
                 </Text>
-              </Pressable>
+              </ScalePress>
             </View>
           </View>
         ) : head ? (
@@ -309,15 +310,16 @@ export function MenuContent({
                 <LevelChip level={level.level} name={level.name} />
               ) : null}
             </View>
-            <Pressable
+            <ScalePress
               accessibilityRole="button"
               accessibilityLabel="Configurações"
               hitSlop={6}
+              to={0.94}
               onPress={onSettings}
               style={[styles.gear, { backgroundColor: palette.line }]}
             >
               <Icon name="gear" size={20} color={palette.ink} />
-            </Pressable>
+            </ScalePress>
           </View>
         )}
       </Reveal>
