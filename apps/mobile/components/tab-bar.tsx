@@ -82,6 +82,8 @@ export type MenuItem = {
 
 /** A mola do Visor, medida quadro a quadro: crítica, assenta em uns 370 ms. */
 const GROW = { mass: 1, stiffness: 256, damping: 32 }
+/** Fechar é resposta, não apresentação: mais rápido que abrir (uns 270 ms). */
+const SHRINK = { mass: 1, stiffness: 484, damping: 44 }
 const FADE = { duration: 150, reduceMotion: ReduceMotion.Never }
 /** A folga entre o menu e a área segura, nas barras em pé. */
 const GAP = 10
@@ -105,7 +107,11 @@ export function useMenuGrow(open: boolean) {
       'worklet'
       if (finished && !to) scheduleOnRN(setMounted, false)
     }
-    at.set(reduced ? withTiming(to, FADE, done) : withSpring(to, GROW, done))
+    at.set(
+      reduced
+        ? withTiming(to, FADE, done)
+        : withSpring(to, to ? GROW : SHRINK, done)
+    )
   }, [at, open, ready, reduced])
   const grown = useDerivedValue(() =>
     reduced ? (at.get() > 0 ? 1 : 0) : at.get()
@@ -183,29 +189,30 @@ export function YouMenu(props: YouMenuProps) {
 export const useLetter = () =>
   Math.min(Math.max(useWindowDimensions().fontScale, 1), MAX_FONT_SCALE)
 
-/** Uma linha do menu: as de cima aparecem primeiro, e somem ao fechar. */
+/**
+ * Uma linha do menu: aparece quando o vidro a descobre, de cima para baixo, e
+ * some na ordem contrária ao fechar. `part` é a altura dela no menu (0 a 1).
+ */
 function Reveal({
   at,
-  order,
+  part,
   children
 }: {
   at: SharedValue<number>
-  order: number
+  part: number
   children: ReactNode
 }) {
-  const n = Math.min(order, 10)
+  const from = 0.1 + part * 0.75
   const style = useAnimatedStyle(() => ({
-    opacity: interpolate(
-      at.get(),
-      [0.3 + n * 0.045, 0.6 + n * 0.04],
-      [0, 1],
-      'clamp'
-    )
+    opacity: interpolate(at.get(), [from, from + 0.15], [0, 1], 'clamp')
   }))
   return <Animated.View style={style}>{children}</Animated.View>
 }
 
-/** O que vai dentro do vidro, preso ao pé dele: o vidro cresce e o descobre. */
+/**
+ * O que vai dentro do vidro, preso ao topo dele: sobe com a borda. Preso ao pé,
+ * a borda passava por cima e cortava ao meio a linha acesa e o nome.
+ */
 export function MenuContent({
   at,
   width,
@@ -239,7 +246,7 @@ export function MenuContent({
       ]}
       contentContainerStyle={styles.menu}
     >
-      <Reveal at={at} order={0}>
+      <Reveal at={at} part={0}>
         {visitor ? (
           <View style={styles.guard}>
             <Text style={styles.guardTitle}>SUA CONTA GUARDA TUDO</Text>
@@ -317,7 +324,7 @@ export function MenuContent({
       {items.map((item, k) => {
         const on = item.key === current
         return (
-          <Reveal key={item.key} at={at} order={k + 1}>
+          <Reveal key={item.key} at={at} part={(k + 1) / items.length}>
             <Pressable
               ref={item.ref}
               accessibilityRole="button"
@@ -403,7 +410,7 @@ export function LevelChip({ level, name }: { level: number; name: string }) {
 }
 
 const styles = StyleSheet.create({
-  content: { position: 'absolute', left: 0, bottom: 0, flexGrow: 0 },
+  content: { position: 'absolute', left: 0, top: 0, flexGrow: 0 },
   // Sobre o papel, só a borda do vidro não separava o menu da tela.
   pane: {
     position: 'absolute',
