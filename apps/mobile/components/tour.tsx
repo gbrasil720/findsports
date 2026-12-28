@@ -15,7 +15,6 @@ import Animated, {
 } from 'react-native-reanimated'
 import Svg, { Defs, Mask, Rect } from 'react-native-svg'
 import { MascotStill } from '@/components/ai/mascot'
-import { useLayout } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { useAiButtonCenter, useTabCenter } from '@/components/side-nav'
 import { usePalette } from '@/components/theme'
@@ -48,17 +47,21 @@ export const targetOf = (key: Target) =>
   [...(targets.get(key) ?? [])].reverse().find((ref) => ref.current)?.current ??
   null
 
-/** A peça que o passeio pode cercar; devolve a `ref` para pôr nela. */
-export function useTourTarget(key: Target) {
+/**
+ * A peça que o passeio pode cercar; devolve a `ref` para pôr nela. `active`
+ * falso é a cópia sob o menu "Você": montada por último, mas fora da vista.
+ */
+export function useTourTarget(key: Target, active = true) {
   const ref = useRef<View>(null)
   useEffect(() => {
+    if (!active) return
     const set = targets.get(key) ?? new Set()
     set.add(ref)
     targets.set(key, set)
     return () => {
       set.delete(ref)
     }
-  }, [key])
+  }, [key, active])
   return ref
 }
 
@@ -249,12 +252,10 @@ export function Tour({
   const last = index === STEPS.length - 1
 
   // A IA é o círculo da barra; "Você", a última aba da cápsula ao lado.
-  const layout = useLayout()
   const ai = useAiButtonCenter()
   const you = useTabCenter(3)
   const tabBox = (target: 'ia' | 'voce'): Box => {
-    if (target === 'ia' || (layout.nav !== 'float' && layout.nav !== 'tabs'))
-      return { x: ai.x - 39, y: ai.y - 39, w: 78, h: 78 }
+    if (target === 'ia') return { x: ai.x - 39, y: ai.y - 39, w: 78, h: 78 }
     return { x: you.x - 42, y: you.y - 35, w: 84, h: 70 }
   }
 

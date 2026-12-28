@@ -158,10 +158,10 @@ const HEAD_FONT_SCALE = 1.1
 export default function Explore({ capture = true }: { capture?: boolean }) {
   const router = useRouter()
   // As peças que o passeio guiado cerca (rodada 5, 3b).
-  const tourGames = useTourTarget('jogos')
-  const tourSheet = useTourTarget('folha')
-  const tourFilters = useTourTarget('filtros')
-  const tourDays = useTourTarget('dias')
+  const tourGames = useTourTarget('jogos', capture)
+  const tourSheet = useTourTarget('folha', capture)
+  const tourFilters = useTourTarget('filtros', capture)
+  const tourDays = useTourTarget('dias', capture)
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   const session = authClient.useSession()
