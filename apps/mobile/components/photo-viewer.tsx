@@ -146,15 +146,19 @@ export function PhotoViewer({
   const pan = Gesture.Pan()
     .activeOffsetY([-12, 12])
     .failOffsetX([-16, 16])
+    .maxPointers(1)
     .onUpdate((e) => {
       if (shut.get()) return
       // Para baixo, 1:1; para cima, borda elástica (cada vez mais dura).
       const dy = e.translationY
       drag.set(dy < 0 ? -40 * (1 - 1 / (1 - dy / 120)) : dy)
     })
-    .onEnd((e) => {
+    .onEnd((e, ok) => {
       if (shut.get()) return
-      if (e.translationY > height * 0.25 || e.velocityY > 800) {
+      // Peteleco de volta para cima desiste, mesmo depois do ponto de fechar.
+      const far = e.translationY > height * 0.25 && e.velocityY > -200
+      const flick = e.translationY > 0 && e.velocityY > 800
+      if (ok && (far || flick)) {
         scheduleOnRN(close, e.velocityY)
       } else {
         drag.set(withSpring(0, { ...SPRING, velocity: e.velocityY }))
