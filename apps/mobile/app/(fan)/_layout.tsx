@@ -71,10 +71,9 @@ export default function FanTabs() {
   // Você, e fechar o menu voltaria para ela em laço.
   const from = useRef<'/explore' | '/favoritos' | '/agenda'>('/explore')
   useEffect(() => {
-    if (
-      pathname === '/explore' ||
-      ((pathname === '/favoritos' || pathname === '/agenda') && fan)
-    )
+    // Saiu da conta com o menu aberto: a última aba também não vale mais.
+    if (!fan || pathname === '/explore') from.current = '/explore'
+    else if (pathname === '/favoritos' || pathname === '/agenda')
       from.current = pathname
   }, [pathname, fan])
   // Trocar de tela ou de aba fecha o menu aberto por cima.
