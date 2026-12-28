@@ -147,22 +147,17 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
   const palette = usePalette()
   useStatusBar('auto')
   const { aba } = useLocalSearchParams<{ aba?: Tab }>()
-  const pick = (value?: string) =>
-    TABS.some(([key]) => key === value) ? (value as Tab) : 'preferencias'
-  const [tab, setTab] = useState<Tab>(pick(aba))
-  // Aberta de novo com outra aba (a engrenagem com a tela já na pilha).
-  const [seen, setSeen] = useState(aba)
-  if (aba !== seen) {
-    setSeen(aba)
-    setTab(pick(aba))
-  }
+  // A seção mora só no endereço: o menu "Você" e a engrenagem a trocam com a
+  // tela já aberta, mesmo depois de a pessoa mudar de seção aqui.
+  const tab: Tab = TABS.some(([key]) => key === aba)
+    ? (aba as Tab)
+    : 'preferencias'
   // Fora do celular, uma coluna centrada; no tablet deitado e no dobrável
   // aberto, as seções ficam à direita do menu "Você" (regra 02 da T5).
   const { kind, width } = useLayout()
-  const column = Math.min(
-    width - (kind === 'duoClosed' ? NAV.duoRail.width : inTabs ? nav.left : 0),
-    COLUMN
-  )
+  const room =
+    width - (kind === 'duoClosed' ? NAV.duoRail.width : inTabs ? nav.left : 0)
+  const column = Math.min(room, COLUMN)
   if (kind === 'split')
     return <Redirect href={{ pathname: '/voce', params: { aba: tab } }} />
 
@@ -184,7 +179,7 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
           },
           // A faixa da direita do Duo fechado (status e Dynamic Island).
           kind === 'duoClosed' && { paddingRight: 16 + NAV.duoRail.width },
-          width > COLUMN && { width: COLUMN, alignSelf: 'center' }
+          room > COLUMN && { width: COLUMN, alignSelf: 'center' }
         ]}
       >
         <Pressable
@@ -210,7 +205,7 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
           small
           items={TABS.map(([key, label]) => ({ key, label }))}
           value={tab}
-          onChange={setTab}
+          onChange={(key) => router.setParams({ aba: key })}
         />
         <SettingsSection tab={tab} width={column - 32} />
       </ScrollView>
