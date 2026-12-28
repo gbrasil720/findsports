@@ -9,7 +9,7 @@ import Animated, { FadeIn, FadeInDown, FadeOut } from 'react-native-reanimated'
 import { OwnerCard } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
 import { haptic } from '@/components/motion'
-import { useAiButtonCenter } from '@/components/side-nav'
+import { useAiButtonCenter, useTabCenter } from '@/components/side-nav'
 import { usePalette } from '@/components/theme'
 import { type Box, Spotlight, targetOf, tourStyles } from '@/components/tour'
 import { ACID, Icon, INK, PillButton, Text, text } from '@/components/ui'
@@ -93,7 +93,7 @@ export function useLocalSteps(barId: string | undefined) {
 
 /* ─── Pedir o passeio ao layout do bar ─── */
 
-// `setParams` de uma tela das abas nativas não chega ao layout: quem já está
+// `setParams` de uma tela das abas não chega ao layout: quem já está
 // dentro (o card, Configurações do bar) pede por aqui. De fora (o Perfil
 // completo, antes de as abas existirem), `?passeio=1` em /casa.
 const asks = new Set<(resume: boolean) => void>()
@@ -197,7 +197,8 @@ export function BarTour({
   const palette = usePalette()
   const { width, height } = useWindowDimensions()
   const g = useBarGuide()
-  const ai = useAiButtonCenter(true)
+  const ai = useAiButtonCenter()
+  const gamesTab = useTabCenter(1)
   const [index, setIndex] = useState(0)
   const [box, setBox] = useState<Box | null>(null)
   const step = steps[index]
@@ -225,12 +226,15 @@ export function BarTour({
   // biome-ignore lint/correctness/useExhaustiveDependencies: mede a cada passo e quando a tela muda
   useEffect(() => {
     if (!step) return setBox(null)
-    // A barra é nativa e não se mede: o círculo vem de onde a navegação o
-    // põe, e a aba Jogos fica 178 pt à esquerda dele (medido no 390 x 844).
     if (step === 'validar')
       return setBox({ x: ai.x - 39, y: ai.y - 39, w: 78, h: 78 })
     if (step === 'jogos')
-      return setBox({ x: ai.x - 178 - 45, y: ai.y - 35, w: 90, h: 70 })
+      return setBox({
+        x: gamesTab.x - 40,
+        y: gamesTab.y - 35,
+        w: 80,
+        h: 70
+      })
     const key =
       step === 'hoje'
         ? 'bar-board'
