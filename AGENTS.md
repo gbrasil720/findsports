@@ -1711,6 +1711,11 @@ invente layout que o projeto não tem.
   mantém as quatro montadas na mesma ordem e tira da janela as que não estão à vista. Não
   troque por `NativeTabs` escondida nem por `Tabs`: em trocas rápidas uma perde a seleção e a
   outra abre a pilha em branco ou derruba o app (o porquê está no arquivo).
+  Como as telas não remontam, trocar de aba relê o que venceu (`refetchQueries` com `stale`
+  em `TabScreens`): sem isso, a mutation feita em outra tela não chegava à Minha agenda. Aba
+  só da conta usa `enabled: fan`, porque o visitante também a tem montada. A folga das telas
+  sai de `useNavInsets` (`left` e `right` no Duo e no Galaxy Tab), pela mesma barra que está
+  na tela (`useNavKind`).
   Ícones em PNG gerados dos nossos (`assets/images/tabs/`, tabela em
   `components/tab-icons.ts`, claro e escuro), por `bun apps/mobile/scripts/tabs/generate.ts`
   (o Jules não). **Só ícone, sem nome** (dono, 28/12/2026): o nome vai no
