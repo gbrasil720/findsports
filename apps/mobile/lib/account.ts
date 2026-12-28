@@ -88,8 +88,10 @@ export function useOfflineRouteGuard() {
       : ''
   useEffect(() => {
     if (!toMenu) return
-    // Seus bares é aba irmã do Você: troca de aba, não volta na pilha.
-    if (toMenu === '(fan)/favoritos') router.navigate('/voce')
+    // Seus bares e a agenda são abas irmãs do Você: troca de aba, não volta
+    // na pilha.
+    if (toMenu === '(fan)/favoritos' || toMenu === '(fan)/agenda')
+      router.navigate('/voce')
     else router.dismissTo('/voce')
   }, [toMenu, router])
 }
