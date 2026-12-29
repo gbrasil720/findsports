@@ -1281,6 +1281,12 @@ invente layout que o projeto não tem.
   versão à mão: `bunx expo install --check` diz o que o SDK aceita.
 - `EXPO_PUBLIC_*` vai embutida no bundle: nunca é lugar de segredo.
 - Tokens da Onside em `apps/mobile/global.css` (`bg-ink`, `text-paper`, `bg-acid`...).
+- **Ícone do app** (dono, 28/12/2026): anel de tinta e bola vermelha sobre o limão; no
+  escuro do iOS, tinta com o anel limão. No iPhone é o documento do Icon Composer
+  `assets/images/onside.icon` (`ios.icon`, vidro do iOS 26; o Xcode tira dele os ícones dos
+  iOS anteriores). No Android, camadas com a luz pintada (`android-icon-*`, sem ícone
+  escuro) e `icon.png` para o legado. Tudo, inclusive favicons, `apple-touch-icon` e PWA do
+  site, sai de `bun apps/mobile/scripts/icon/generate.ts`: não edite os PNG à mão.
 - **Splash:** `apps/mobile/components/splash.tsx`, a splash B do redesign ("marca primeiro"):
   a torcida em pontos de LED atrás da marca, com quantos jogos há hoje e quantos ao vivo.
   A marca é a mesma imagem da splash nativa (`app.json`, tinta nos dois temas), no mesmo
