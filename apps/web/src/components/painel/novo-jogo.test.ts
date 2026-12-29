@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { avisoForaDoHorario } from './novo-jogo'
+import { avisoDeConflito, avisoForaDoHorario } from './novo-jogo'
 
 const brt = (iso: string) => new Date(`${iso}-03:00`)
 const f = (opens: string, closes: string) => ({ opens, closes })
@@ -25,4 +25,22 @@ test('aviso do Novo jogo: fora da faixa ou em dia fechado (WEB-463)', () => {
   // Sábado 01:30 ainda é a sexta que virou: dentro.
   expect(avisoForaDoHorario(ZE, brt('2026-10-24T01:30:00'))).toBeNull()
   expect(avisoForaDoHorario(null, brt('2026-10-26T21:00:00'))).toBeNull()
+})
+
+test('aviso do jogo que não bate com a lista ou outro bar (WEB-582)', () => {
+  const psg = {
+    source: 'list',
+    conflict: 'time',
+    title: 'PSG × Mamelodi Sundowns',
+    startsAt: '2026-12-16T16:00:00.000Z'
+  } as const
+  expect(avisoDeConflito(psg, '2026-12-16')).toBe(
+    'A lista da semana tem PSG × Mamelodi Sundowns às 13:00.'
+  )
+  expect(avisoDeConflito({ ...psg, source: 'bar' }, '2026-12-17')).toBe(
+    'Outro bar publicou PSG × Mamelodi Sundowns em 16/12 às 13:00.'
+  )
+  expect(avisoDeConflito({ ...psg, conflict: 'opponent' }, '2026-12-16')).toBe(
+    'A lista da semana tem PSG × Mamelodi Sundowns nesse mesmo horário.'
+  )
 })

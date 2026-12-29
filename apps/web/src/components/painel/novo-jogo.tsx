@@ -1,4 +1,5 @@
 import { gameHouseOfferFromForm } from '@findsports_oficial/api/lib/house-offer'
+import type { GameConflict } from '@findsports_oficial/api/lib/known-games'
 import {
   isOpenNow,
   type OpeningHours
@@ -74,6 +75,52 @@ export function avisoForaDoHorario(
 
 import { Interruptor, PainelContext } from './painel-shell'
 
+/** O jogo que não bate, em uma frase (WEB-582). */
+export function avisoDeConflito(
+  game: {
+    source: 'list' | 'bar'
+    conflict: 'time' | 'opponent'
+    title: string
+    startsAt: string
+  },
+  day: string
+): string {
+  const start = new Date(game.startsAt)
+  const { date, time } = splitLocal(toBrasiliaLocal(start))
+  const quem =
+    game.source === 'list' ? 'A lista da semana tem' : 'Outro bar publicou'
+  const quando =
+    game.conflict === 'opponent'
+      ? `nesse mesmo horário`
+      : `${brasiliaDay(start) === day ? '' : `em ${date.slice(0, 5)} `}às ${time}`
+  return `${quem} ${game.title} ${quando}.`
+}
+
+/** A conferência não segura o publicar: sem resposta nisto, publica. */
+const CONFLICT_TIMEOUT_MS = 4000
+
+/** Pergunta ao servidor o que não bate com o jogo (WEB-582); falhou, nada. */
+export function useGameConflicts() {
+  const trpc = useTRPC()
+  const queryClient = useQueryClient()
+  return (
+    game: Parameters<typeof trpc.pub.gameConflicts.queryOptions>[0]
+  ): Promise<GameConflict[]> =>
+    Promise.race([
+      queryClient
+        .fetchQuery({
+          ...trpc.pub.gameConflicts.queryOptions(game),
+          staleTime: 0,
+          retry: false,
+          meta: { errorToast: false }
+        })
+        .catch(() => []),
+      new Promise<GameConflict[]>((resolve) =>
+        setTimeout(resolve, CONFLICT_TIMEOUT_MS, [])
+      )
+    ])
+}
+
 /*
  * "Novo jogo" (WEB-501, fase 2; protótipo `openSheet`, `drawPick`): a folha
  * da direita no computador e de baixo no celular. A lógica é a do formulário
@@ -103,7 +150,8 @@ const MAX_DURATION_MS = 12 * 3_600_000
 
 export type NovoJogoMode =
   | { kind: 'new'; day?: string }
-  | { kind: 'edit'; event: AdminEvent }
+  /** `conflicts`: o aviso já aberto, de quem conferiu antes de abrir. */
+  | { kind: 'edit'; event: AdminEvent; conflicts?: GameConflict[] }
   | { kind: 'duplicate'; event: AdminEvent }
 
 const maskDate = (raw: string, atEnd: boolean) =>
@@ -293,7 +341,8 @@ function Formulario({
       }
     })
   )
-  const saving = create.isPending || update.isPending
+  const [checking, setChecking] = useState(false)
+  const saving = checking || create.isPending || update.isPending
   const mutationError = create.error ?? update.error
 
   const sportList = sports.data ?? []
@@ -488,6 +537,59 @@ function Formulario({
             : undefined
       }
     )
+  }
+
+  // O que decide se é o mesmo jogo: mudou, a conferência vale de novo.
+  const gameKey = JSON.stringify([
+    sportId,
+    dateText,
+    timeText,
+    participantIds,
+    freeText
+  ])
+  const [initialKey] = useState(gameKey)
+  const [checked, setChecked] = useState<{
+    key: string
+    games: GameConflict[]
+  } | null>(
+    mode.kind === 'edit' && mode.conflicts
+      ? { key: gameKey, games: mode.conflicts }
+      : null
+  )
+  const readConflicts = useGameConflicts()
+  const conflicts = checked?.key === gameKey ? checked.games : []
+  const conflictTimes = [
+    ...new Map(
+      conflicts
+        .filter((game) => game.conflict === 'time')
+        .map((game) => [
+          game.startsAt,
+          splitLocal(toBrasiliaLocal(new Date(game.startsAt)))
+        ])
+    ).values()
+  ]
+
+  /**
+   * Publicar confere antes a lista da semana e os outros bares (WEB-582). Com
+   * divergência, mostra e a pessoa escolhe; o segundo clique publica assim
+   * mesmo. Editar sem mexer em times nem horário não pergunta.
+   */
+  const publish = async () => {
+    if (!canSave || !start.value) return
+    const same = !comRascunho && gameKey === initialKey
+    if (same || conflicts.length) return save(true)
+    setPublicando(true)
+    setChecking(true)
+    const games = await readConflicts({
+      sportId,
+      championship: championship.trim(),
+      startsAt: brasilia(start.value).toISOString(),
+      participantIds,
+      participantFreeText: freeText
+    })
+    setChecking(false)
+    if (games.length) setChecked({ key: gameKey, games })
+    else save(true)
   }
 
   const padrao = normalizeHouseOffer(bar?.houseOffer ?? null)
@@ -875,6 +977,40 @@ function Formulario({
               Para salvar, falta preencher: {missing.join(', ')}.
             </p>
           ) : null}
+          <div role="status" className="contents">
+            {conflicts.length && start.value ? (
+              <div className="pn-aviso is-warn">
+                <div className="pn-aviso-t">
+                  <b>Confira o jogo antes de publicar</b>
+                  {conflicts.map((game) => (
+                    <p key={`${game.startsAt}|${game.title}`}>
+                      {avisoDeConflito(
+                        game,
+                        brasiliaDay(brasilia(start.value))
+                      )}
+                    </p>
+                  ))}
+                  <p>
+                    Se o seu está certo, siga assim mesmo. Senão, corrija{' '}
+                    {conflictTimes.length ? 'o horário' : 'os times'} acima.
+                  </p>
+                </div>
+                {conflictTimes.map((time) => (
+                  <button
+                    key={`${time.date} ${time.time}`}
+                    type="button"
+                    className="pn-btn pn-acid pn-sm"
+                    onClick={() => {
+                      setDateText(time.date)
+                      setTimeText(time.time)
+                    }}
+                  >
+                    Usar {time.time}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+          </div>
         </div>
         {/* Com os dois botões, o X do topo é o cancelar. */}
         {comRascunho ? null : (
@@ -899,8 +1035,8 @@ function Formulario({
         ) : null}
         <button
           type="button"
-          className="pn-btn pn-acid pn-sm"
-          onClick={() => save(true)}
+          className={`pn-btn pn-sm ${conflicts.length ? 'pn-ink' : 'pn-acid'}`}
+          onClick={() => void publish()}
           disabled={!canSave || saving}
           aria-describedby={missing.length ? missingId : undefined}
         >
@@ -908,9 +1044,13 @@ function Formulario({
             ? 'Salvando…'
             : mutationError && isRetryableError(mutationError)
               ? 'Tentar de novo'
-              : comRascunho
-                ? 'Publicar jogo'
-                : 'Salvar alterações'}
+              : conflicts.length
+                ? comRascunho
+                  ? 'Publicar assim mesmo'
+                  : 'Salvar assim mesmo'
+                : comRascunho
+                  ? 'Publicar jogo'
+                  : 'Salvar alterações'}
         </button>
       </footer>
     </>
