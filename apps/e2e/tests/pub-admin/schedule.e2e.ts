@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto'
-import type { Page } from '@playwright/test'
+import type { Page, TestInfo } from '@playwright/test'
 import { signIn } from '../../fixtures/auth'
 import { insert, query } from '../../fixtures/db'
 import { createEvent, createTicket, soccerSportId } from '../../fixtures/going'
@@ -33,9 +33,9 @@ async function gotoSchedule(page: Page) {
   ).toBeVisible()
 }
 
-/** Amanhã no campo "Dia" (`dd/mm/aaaa`), no fuso do navegador (São Paulo). */
-function tomorrow(): string {
-  return new Date(Date.now() + 86_400_000).toLocaleDateString('pt-BR', {
+/** Daqui a `days` dias no campo "Dia" (`dd/mm/aaaa`), em São Paulo. */
+function dayAhead(days = 1): string {
+  return new Date(Date.now() + days * 86_400_000).toLocaleDateString('pt-BR', {
     timeZone: 'America/Sao_Paulo'
   })
 }
@@ -44,13 +44,18 @@ function tomorrow(): string {
 const newGame = (page: Page) =>
   page.getByRole('button', { name: 'Novo jogo', exact: true }).first()
 
-/** A folha "Novo jogo" com esporte, campeonato e amanhã às `hour`h. */
-async function fillNewGame(page: Page, championship: string, hour = 21) {
+/** A folha "Novo jogo" com esporte, campeonato e daqui a `days` dias às `hour`h. */
+async function fillNewGame(
+  page: Page,
+  championship: string,
+  hour = 21,
+  days = 1
+) {
   await newGame(page).click()
   const dialog = page.getByRole('dialog', { name: 'Novo jogo' })
   await dialog.getByRole('radio', { name: 'Futebol', exact: true }).check()
   await dialog.getByLabel('Campeonato').fill(championship)
-  await dialog.getByLabel('Dia', { exact: true }).fill(tomorrow())
+  await dialog.getByLabel('Dia', { exact: true }).fill(dayAhead(days))
   await dialog
     .getByLabel('Horário', { exact: true })
     .fill(`${String(hour).padStart(2, '0')}:00`)
@@ -70,6 +75,22 @@ async function press(page: Page, button: ReturnType<Page['getByRole']>) {
 async function openGame(page: Page, text: string) {
   await page.getByRole('listitem').filter({ hasText: text }).click()
   return page.getByLabel('Jogo aberto')
+}
+
+/**
+ * Dia só deste teste, projeto e tentativa, sem o que a rodada anterior deixou
+ * no banco. O bar de outro teste com os mesmos times no mesmo dia faria o
+ * "Confira o jogo" (WEB-582) aparecer.
+ */
+async function ownDay(base: number, { project, retry }: TestInfo) {
+  const days = base + retry * 2 + (project.name.startsWith('mobile') ? 1 : 0)
+  const [d, m, y] = dayAhead(days).split('/')
+  await query(
+    `DELETE FROM event WHERE starts_at >= $1::timestamp
+     AND starts_at < $1::timestamp + interval '1 day'`,
+    [`${y}-${m}-${d} 03:00`]
+  )
+  return days
 }
 
 /** Três times de futebol semeados, em ordem alfabética. */
@@ -93,12 +114,13 @@ async function participantsOf(barId: string): Promise<string[]> {
 
 test('cria, edita e exclui um jogo da grade com o seletor de times', async ({
   page
-}) => {
+}, testInfo) => {
   const { barId } = await openSchedule(page)
   const [home = '', away = '', other = ''] = await soccerTeams()
   await gotoSchedule(page)
 
-  const dialog = await fillNewGame(page, 'Brasileirão E2E')
+  const day = await ownDay(20, testInfo)
+  const dialog = await fillNewGame(page, 'Brasileirão E2E', 21, day)
   await dialog.getByRole('button', { name: home, exact: true }).click()
   await dialog.getByRole('button', { name: away, exact: true }).click()
   // Futebol é confronto direto: o terceiro time fica travado.
@@ -153,13 +175,14 @@ test('cria, edita e exclui um jogo da grade com o seletor de times', async ({
 // e não a alfabética: o banco guarda `event_participants.position`.
 test('a ordem em que os times são marcados é a do confronto, e dá para inverter', async ({
   page
-}) => {
+}, testInfo) => {
   const { barId } = await openSchedule(page)
   const [first = '', second = ''] = await soccerTeams()
   await gotoSchedule(page)
 
   // Marcados fora da ordem alfabética: `second` joga em casa.
-  const dialog = await fillNewGame(page, 'Ordem E2E')
+  const day = await ownDay(40, testInfo)
+  const dialog = await fillNewGame(page, 'Ordem E2E', 21, day)
   await dialog.getByRole('button', { name: second, exact: true }).click()
   await dialog.getByRole('button', { name: first, exact: true }).click()
   await expect(dialog).toContainText(`Confronto: ${second} × ${first}`)
@@ -500,6 +523,66 @@ test('rascunho fica fora do perfil público e vai ao ar pelo Publicar', async ({
 
   await page.goto(`/pub/${barId}`)
   await expect(page.getByText('Rascunho E2E').first()).toBeVisible()
+})
+
+// O horário de outro bar ou da lista não bate (WEB-582): a folha avisa, e quem
+// publica escolhe.
+test('jogo com horário diferente do de outro bar avisa antes de publicar', async ({
+  page
+}, testInfo) => {
+  const [home = '', away = ''] = await soccerTeams()
+  const days = await ownDay(60, testInfo)
+  const other = await createPub()
+  const [d, m, y] = dayAhead(days).split('/')
+  const { eventId } = await createEvent(other.barId, {
+    startsAt: new Date(`${y}-${m}-${d}T13:00:00-03:00`)
+  })
+  for (const [position, name] of [home, away].entries())
+    await query(
+      `INSERT INTO event_participants (event_id, team_id, position)
+       SELECT $1, t.id, $2 FROM team t JOIN sport s ON s.id = t.sport_id
+       WHERE s.slug = 'futebol' AND t.featured AND t.name = $3 LIMIT 1`,
+      [eventId, position, name]
+    )
+
+  const { barId } = await openSchedule(page)
+  await gotoSchedule(page)
+  const games = async () =>
+    (
+      await query<{ hhmm: string }>(
+        `SELECT to_char(starts_at, 'HH24:MI') AS hhmm FROM event
+         WHERE bar_id = $1 AND published_at IS NOT NULL ORDER BY starts_at`,
+        [barId]
+      )
+    ).map((row) => row.hhmm)
+  const notice = `Outro bar publicou ${home} × ${away} às 13:00.`
+  const pick = async (dialog: ReturnType<Page['getByRole']>) => {
+    await dialog.getByRole('button', { name: home, exact: true }).click()
+    await dialog.getByRole('button', { name: away, exact: true }).click()
+  }
+
+  // Aceita a sugestão: troca o horário, o aviso some e publica.
+  let dialog = await fillNewGame(page, 'Aviso E2E', 15, days)
+  await pick(dialog)
+  await press(page, dialog.getByRole('button', { name: 'Publicar jogo' }))
+  await expect(dialog.getByText(notice)).toBeVisible()
+  expect(await games()).toEqual([])
+  await press(page, dialog.getByRole('button', { name: 'Usar 13:00' }))
+  await expect(dialog.getByText(notice)).toBeHidden()
+  await press(page, dialog.getByRole('button', { name: 'Publicar jogo' }))
+  await expect(dialog).toBeHidden()
+  expect(await games()).toEqual(['16:00'])
+
+  // Mantém o próprio horário: publica assim mesmo.
+  dialog = await fillNewGame(page, 'Aviso E2E 2', 15, days)
+  await pick(dialog)
+  await press(page, dialog.getByRole('button', { name: 'Publicar jogo' }))
+  await press(
+    page,
+    dialog.getByRole('button', { name: 'Publicar assim mesmo' })
+  )
+  await expect(dialog).toBeHidden()
+  expect(await games()).toEqual(['16:00', '18:00'])
 })
 
 // Oferta, telão, som e lista por jogo (WEB-422, WEB-399, WEB-437): a folha
