@@ -87,23 +87,23 @@ const ONSIDE_DESCRIPTION =
   'Onside conecta torcedores brasileiros aos bares e pubs que estão transmitindo o que você quer assistir. Encontre o lugar certo para torcer.'
 
 // O Google só usa favicon quadrado com lado múltiplo de 48 px (48, 96, 192);
-// 16 e 32 ficam para a aba do navegador. Arte em `public/onside-app-icon.png`.
+// 16 e 32 ficam para a aba do navegador. Saem de `apps/mobile/scripts/icon/generate.ts`.
 const ONSIDE_ICONS = [
   {
     rel: 'icon',
-    href: '/favicon.ico?v=4',
+    href: '/favicon.ico?v=5',
     type: 'image/x-icon',
     sizes: '16x16 32x32 48x48 64x64'
   },
   ...[48, 96, 192, 32, 16].map((lado) => ({
     rel: 'icon',
-    href: `/favicon-${lado}x${lado}.png?v=4`,
+    href: `/favicon-${lado}x${lado}.png?v=5`,
     type: 'image/png',
     sizes: `${lado}x${lado}`
   })),
   {
     rel: 'apple-touch-icon',
-    href: '/apple-touch-icon.png?v=3',
+    href: '/apple-touch-icon.png?v=4',
     sizes: '180x180'
   }
 ]

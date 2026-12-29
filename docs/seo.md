@@ -169,16 +169,9 @@ Regras:
 ## Favicon
 
 O Google só usa favicon quadrado com lado múltiplo de 48 px. `favicon-48x48`,
-`-96x96`, `-192x192` e o `favicon.ico` (16, 32, 48 e 64) saem de
-`apps/web/public/onside-app-icon.png`:
-
-```python
-from PIL import Image
-src = Image.open("apps/web/public/onside-app-icon.png").convert("RGBA")
-for size in (48, 96, 192):
-    src.resize((size, size), Image.LANCZOS).save(f"apps/web/public/favicon-{size}x{size}.png", optimize=True)
-src.resize((256, 256), Image.LANCZOS).save("apps/web/public/favicon.ico", sizes=[(16, 16), (32, 32), (48, 48), (64, 64)])
-```
+`-96x96`, `-192x192`, os de 16 e 32, o `favicon.ico` (16, 32, 48 e 64), o
+`apple-touch-icon.png` e os do PWA (`icons/`) saem do gerador do ícone do app,
+com a mesma arte: `bun apps/mobile/scripts/icon/generate.ts`. Não edite à mão.
 
 Trocou a arte, suba o `?v=` em `ONSIDE_ICONS` (`__root.tsx`).
 
