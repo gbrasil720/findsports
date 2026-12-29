@@ -14,6 +14,7 @@ import { costUsd } from '../ai/models'
 import { readUsage, runAi } from '../ai/run'
 import { getAppConfig } from '../app-config'
 import { ALWAYS_CHAMPIONSHIPS } from './always'
+import { matchTeams } from './match-teams'
 import {
   BudgetStop,
   brasiliaStart,
@@ -152,34 +153,6 @@ export async function weeklyGamesMonthUsd(now: Date) {
       AND created_at >= ${w.monthStart} AND created_at < ${w.nextMonth}
   `)
   return Number(rows[0]?.usd ?? 0)
-}
-
-/**
- * O time do catálogo (`team`) de cada nome, pelo nome ou por um apelido
- * exato, sem acento; no empate, o mais relevante. Nome sem par fica de fora.
- */
-async function matchTeams(sportId: string, names: string[]) {
-  const folded = [...new Set(names.map((n) => fold(n)))]
-  if (!folded.length) return new Map<string, { id: string; name: string }>()
-  const { rows } = await db.execute<{
-    q: string
-    id: string
-    name: string
-  }>(sql`
-    SELECT q.q, t.id, t.name
-    FROM unnest(ARRAY[${sql.join(
-      folded.map((n) => sql`${n}`),
-      sql`, `
-    )}]::text[]) AS q(q)
-    JOIN LATERAL (
-      SELECT t.id, t.name FROM team t
-      WHERE t.sport_id = ${sportId}
-        AND (' | ' || t.search_text || ' | ') LIKE '% | ' || q.q || ' | %'
-      ORDER BY (search_normalize(t.name) = q.q) DESC, t.relevance DESC
-      LIMIT 1
-    ) t ON true
-  `)
-  return new Map(rows.map((r) => [r.q, { id: r.id, name: r.name }]))
 }
 
 /** O jogo tem a fonte `houdini`: canal conferido à mão, que a rotina não regrava. */
