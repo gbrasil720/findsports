@@ -5,6 +5,8 @@ import {
 } from '@findsports_oficial/db/event-window'
 import type { WeeklyGameSource } from '@findsports_oficial/db/schema/weekly-games'
 
+import { championshipKey, hasStage } from './championship'
+
 /*
  * Contas puras dos jogos da semana (WEB-433): semana de Brasília, chave do
  * mesmo jogo em fontes diferentes, canais com nome único, junção e o teto de
@@ -56,6 +58,46 @@ export function capScope<T extends { always: boolean }>(
 ): T[] {
   let room = max - scope.filter((s) => s.always).length
   return scope.filter((s) => s.always || room-- > 0)
+}
+
+/** Um campeonato como os bares o escreveram, e quem o passou. */
+export type ChampionshipRow = {
+  sportId: string
+  sport: string
+  championship: string
+  barIds: readonly string[]
+}
+
+/**
+ * Junta as variações do mesmo campeonato (WEB-581), do que mais bares passam
+ * para o que menos: cada bar conta uma vez, e o nome é o da variação com mais
+ * bares, de preferência uma sem a fase ("Final - Copa do Brasil").
+ */
+export function mergeChampionships(rows: readonly ChampionshipRow[]) {
+  const groups = new Map<string, ChampionshipRow[]>()
+  for (const row of rows) {
+    const key = `${row.sportId}|${championshipKey(row.championship)}`
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+  return [...groups]
+    .map(([key, variants]) => {
+      const [named] = [...variants].sort(
+        (a, b) =>
+          Number(hasStage(a.championship)) - Number(hasStage(b.championship)) ||
+          b.barIds.length - a.barIds.length ||
+          a.championship.localeCompare(b.championship)
+      ) as [ChampionshipRow]
+      return {
+        key,
+        sportId: named.sportId,
+        sport: named.sport,
+        championship: named.championship,
+        bars: new Set(variants.flatMap((v) => v.barIds)).size
+      }
+    })
+    .sort(
+      (a, b) => b.bars - a.bars || a.championship.localeCompare(b.championship)
+    )
 }
 
 /** O instante de "HH:MM" no dia `day` de Brasília. */

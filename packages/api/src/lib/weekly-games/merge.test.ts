@@ -8,6 +8,7 @@ import {
   type FoundGame,
   gameKey,
   hourInPage,
+  mergeChampionships,
   mergeGames,
   normalizeChannels,
   splitSides,
@@ -111,6 +112,28 @@ describe('jogos da semana: contas puras', () => {
       'NFL'
     ])
     expect(capScope(scope, 15)).toEqual(scope)
+  })
+
+  test('variações do mesmo campeonato contam como um só, cada bar uma vez', () => {
+    const row = (championship: string, barIds: string[], sportId = 'f') => ({
+      sportId,
+      sport: 'Futebol',
+      championship,
+      barIds
+    })
+    expect(
+      mergeChampionships([
+        row('Final - Copa do Brasil', ['a', 'b', 'c']),
+        row('NBA', ['a', 'b', 'c'], 'b'),
+        row('Copa do Brasil', ['a', 'd']),
+        row('Mundial de Clubes', ['a']),
+        row('FIFA Intercontinental cup', ['a', 'b'])
+      ]).map((c) => [c.championship, c.bars])
+    ).toEqual([
+      ['Copa do Brasil', 4],
+      ['NBA', 3],
+      ['FIFA Intercontinental cup', 2]
+    ])
   })
 
   test('canais: nome único, junta e tira o que não é canal', () => {
