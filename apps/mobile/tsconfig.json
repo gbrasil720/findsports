@@ -7,8 +7,13 @@
     }
   },
   "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"],
-  // Geradores das medalhas, da splash e dos ícones das abas: rodam com bun e o Playwright de
-  // apps/e2e, que o CI não instala para o app (mobile#check-types quebrava
-  // sem o módulo).
-  "exclude": ["scripts/medals/**", "scripts/splash/**", "scripts/tabs/**"]
+  // Geradores das medalhas, da splash, dos ícones das abas e do ícone do app: rodam com
+  // bun e o Playwright de apps/e2e, que o CI não instala para o app (mobile#check-types
+  // quebrava sem o módulo).
+  "exclude": [
+    "scripts/medals/**",
+    "scripts/splash/**",
+    "scripts/tabs/**",
+    "scripts/icon/**"
+  ]
 }
