@@ -12,7 +12,8 @@ import { $ } from 'bun'
 
 export type Bump = 'major' | 'minor' | 'patch'
 
-// Os mesmos caminhos do `paths` do workflow ios-testflight.yml.
+// ponytail: só o que o app empacota de fora dele com frequência. Commit só em
+// `packages/api/src/lib`, que ele também importa, não conta para a versão.
 export const APP_PATHS = [
   'apps/mobile',
   'packages/legal',

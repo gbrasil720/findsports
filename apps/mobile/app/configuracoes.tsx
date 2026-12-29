@@ -29,7 +29,7 @@ import { Card } from '@/components/card'
 import { initials, MeDot, RadiusCircle } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
 import { LineList } from '@/components/game-line'
-import { NAV, useLayout } from '@/components/layout'
+import { NAV, useLayout, useNavInsets } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
 import { MyFanCard } from '@/components/my-fan-card'
 import { Segmented } from '@/components/segmented'
@@ -136,44 +136,55 @@ export function SettingsSection({
 }
 
 export default function Settings() {
+  return <SettingsScreen />
+}
+
+/** Por cima de tudo (`/configuracoes`) ou na aba "Você" (`inTabs`). */
+export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
   const router = useRouter()
+  const nav = useNavInsets()
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   useStatusBar('auto')
   const { aba } = useLocalSearchParams<{ aba?: Tab }>()
-  const pick = (value?: string) =>
-    TABS.some(([key]) => key === value) ? (value as Tab) : 'preferencias'
-  const [tab, setTab] = useState<Tab>(pick(aba))
-  // Aberta de novo com outra aba (a engrenagem com a tela já na pilha).
-  const [seen, setSeen] = useState(aba)
-  if (aba !== seen) {
-    setSeen(aba)
-    setTab(pick(aba))
-  }
+  // A seção mora só no endereço: o menu "Você" e a engrenagem a trocam com a
+  // tela já aberta, mesmo depois de a pessoa mudar de seção aqui.
+  const tab: Tab = TABS.some(([key]) => key === aba)
+    ? (aba as Tab)
+    : 'preferencias'
   // Fora do celular, uma coluna centrada; no tablet deitado e no dobrável
   // aberto, as seções ficam à direita do menu "Você" (regra 02 da T5).
   const { kind, width } = useLayout()
-  const column = Math.min(
-    width - (kind === 'duoClosed' ? NAV.duoRail.width : 0),
-    COLUMN
-  )
+  const room =
+    width - (kind === 'duoClosed' ? NAV.duoRail.width : inTabs ? nav.left : 0)
+  const column = Math.min(room, COLUMN)
   if (kind === 'split')
     return <Redirect href={{ pathname: '/voce', params: { aba: tab } }} />
 
   return (
-    <View style={[styles.screen, { backgroundColor: palette.bg }]}>
+    <View
+      style={[
+        styles.screen,
+        { backgroundColor: palette.bg },
+        // O rail do Galaxy Tab, à esquerda.
+        inTabs && { paddingLeft: nav.left }
+      ]}
+    >
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingTop: insets.top + 12, paddingBottom: insets.bottom + 32 },
+          {
+            paddingTop: insets.top + 12,
+            paddingBottom: (inTabs ? nav.bottom : insets.bottom) + 32
+          },
           // A faixa da direita do Duo fechado (status e Dynamic Island).
           kind === 'duoClosed' && { paddingRight: 16 + NAV.duoRail.width },
-          width > COLUMN && { width: COLUMN, alignSelf: 'center' }
+          room > COLUMN && { width: COLUMN, alignSelf: 'center' }
         ]}
       >
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Fechar"
+          accessibilityLabel={inTabs ? 'Voltar' : 'Fechar'}
           hitSlop={8}
           onPress={() => router.back()}
           style={[
@@ -181,7 +192,11 @@ export default function Settings() {
             { backgroundColor: palette.card, shadowColor: palette.drop }
           ]}
         >
-          <Icon name="close" size={20} color={palette.ink} />
+          <Icon
+            name={inTabs ? 'back' : 'close'}
+            size={20}
+            color={palette.ink}
+          />
         </Pressable>
         <Text style={[styles.title, { color: palette.ink }]}>
           Configurações
@@ -190,7 +205,7 @@ export default function Settings() {
           small
           items={TABS.map(([key, label]) => ({ key, label }))}
           value={tab}
-          onChange={setTab}
+          onChange={(key) => router.setParams({ aba: key })}
         />
         <SettingsSection tab={tab} width={column - 32} />
       </ScrollView>

@@ -1,9 +1,10 @@
 import { Stack } from 'expo-router'
+import { usePalette } from '@/components/theme'
 
 // O menu fica sempre no fundo da pilha: um link ou `navigate` direto para
-// `/voce/meus-jogos` com a aba ainda fechada montava a pilha só com Meus
-// jogos, o `popToTop` do blur não tinha para onde voltar e tocar em "Você"
-// caía na Minha agenda de novo.
+// `/voce/amigos` com a aba ainda fechada montava a pilha só com Amigos, o
+// `popToTop` do blur não tinha para onde voltar e tocar em "Você" caía em
+// Amigos de novo.
 export const unstable_settings = { initialRouteName: 'index' }
 
 /*
@@ -14,9 +15,14 @@ export const unstable_settings = { initialRouteName: 'index' }
  * aba encontra o menu, não a última tela aberta.
  */
 export default function YouStack() {
+  const palette = usePalette()
   return (
     <Stack
-      screenOptions={{ headerShown: false }}
+      // Sem o fundo, os cantos da tela que desliza saíam claros no escuro.
+      screenOptions={{
+        headerShown: false,
+        contentStyle: { backgroundColor: palette.bg }
+      }}
       screenListeners={({ navigation }) => ({
         blur: () => {
           // Só quando outra aba ficou na frente. Uma tela da pilha de cima

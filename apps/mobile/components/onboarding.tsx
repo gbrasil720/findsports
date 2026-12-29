@@ -5,6 +5,7 @@ import {
   Stack,
   useGlobalSearchParams,
   useLocalSearchParams,
+  useNavigation,
   usePathname,
   useRouter
 } from 'expo-router'
@@ -188,6 +189,12 @@ export function useEditing() {
         teams: teams.data ?? []
       })
   }, [editing, ready, filled])
+  // Fecha o onboarding inteiro e volta a quem abriu a edição: as
+  // Configurações da aba "Você", as avulsas ou o painel do tablet.
+  const screen = useNavigation()
+  const root = screen.getParent()
+  const exit = () =>
+    root?.canGoBack() ? root.goBack() : router.dismissTo('/configuracoes')
   const savePrefs = useMutation(trpc.pubs.updateMyPreferences.mutationOptions())
   const saveTeams = useMutation(trpc.pubs.updateMyTeams.mutationOptions())
   const save = async () => {
@@ -200,13 +207,13 @@ export function useEditing() {
       trpc.recommendations.get.queryKey()
     ])
       queryClient.invalidateQueries({ queryKey: key })
-    router.dismissTo('/configuracoes')
+    // Quem saiu enquanto salvava já está em outra tela: não a feche.
+    if (screen.isFocused()) exit()
   }
   // Por baixo da primeira tela da edição o expo-router põe as boas-vindas:
   // voltar (botão ou gesto) sai da edição, menos dos times para os esportes.
   const { from } = useLocalSearchParams<{ from?: string }>()
-  const leave = () =>
-    from === 'sports' ? router.back() : router.dismissTo('/configuracoes')
+  const leave = () => (from === 'sports' ? router.back() : exit())
   const back = editing ? (
     <>
       <Stack.Screen options={{ gestureEnabled: from === 'sports' }} />

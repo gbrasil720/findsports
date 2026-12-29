@@ -49,13 +49,34 @@ export const NAV = {
 }
 
 /**
- * O que a navegação tira da tela: embaixo (a barra nativa ou a flutuante) e
+ * O pé da barra do celular: 21 nos iPhone com a barra de início, onde o
+ * sistema põe a dele. No Android, acima dos gestos ou dos três botões.
+ */
+export const phoneBarBottom = (safe: number) =>
+  Platform.OS === 'ios' ? Math.max(safe - 13, 12) : safe + 8
+
+/**
+ * A barra também na tela de fora do Flip, que no torcedor não tem navegação.
+ * ponytail: o painel do bar usa a do celular ali; ganha a dela quando o app
+ * sair no Android.
+ */
+export const BarOnCover = createContext(false)
+
+/** A navegação que está na tela: a barra e a folga das telas saem daqui. */
+export function useNavKind() {
+  const { nav } = useLayout()
+  const onCover = useContext(BarOnCover)
+  return nav === 'none' && onCover ? 'tabs' : nav
+}
+
+/**
+ * O que a navegação tira da tela: embaixo (a barra) e
  * dos lados (as faixas do Duo e do Galaxy Tab). As telas das abas somam isso
  * ao próprio respiro.
  */
 export function useNavInsets() {
   const insets = useSafeAreaInsets()
-  const { nav } = useLayout()
+  const nav = useNavKind()
   if (nav === 'duoRail')
     return { bottom: insets.bottom, left: 0, right: NAV.duoRail.width }
   if (nav === 'rail')
@@ -68,8 +89,12 @@ export function useNavInsets() {
       left: 0,
       right: 0
     }
-  // A barra nativa do iOS 26.
-  return { bottom: insets.bottom + 62, left: 0, right: 0 }
+  // A barra do celular, com 13 de respiro até o conteúdo.
+  return {
+    bottom: phoneBarBottom(insets.bottom) + NAV.float.height + 13,
+    left: 0,
+    right: 0
+  }
 }
 
 /**

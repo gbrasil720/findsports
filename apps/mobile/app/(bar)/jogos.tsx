@@ -19,6 +19,7 @@ import {
   useMinuteNow
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
+import { useShotSource } from '@/components/explore-state'
 import { useNavInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
@@ -71,6 +72,8 @@ export default function Jogos() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   const nav = useNavInsets()
+  // A foto que vai sob o menu do Bar (`(menu)/menu.tsx`).
+  const shot = useShotSource('jogos')
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const profileAlert = useProfileAlert()
@@ -135,8 +138,14 @@ export default function Jogos() {
     router.push({ pathname: '/novo-jogo', params: { id } })
 
   return (
-    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+    <View
+      ref={shot.ref}
+      collapsable={false}
+      style={{ flex: 1, backgroundColor: palette.bg }}
+    >
       <ScrollView
+        onScrollEndDrag={shot.again}
+        onMomentumScrollEnd={shot.again}
         contentContainerStyle={{
           paddingTop: insets.top + 18,
           paddingBottom: nav.bottom + 110,

@@ -3,12 +3,7 @@ import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { SEARCH_RADIUS_MAX_KM } from '@findsports_oficial/db/search-radius'
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
-import {
-  useIsFocused,
-  useLocalSearchParams,
-  useNavigation,
-  useRouter
-} from 'expo-router'
+import { useIsFocused, useLocalSearchParams, useRouter } from 'expo-router'
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import {
   BackHandler,
@@ -138,7 +133,7 @@ import { trpc } from '@/lib/trpc'
 /*
  * "Explorar" (2d e 2e do design): o mapa dos bares com jogo por perto, o
  * cabeçalho com a saudação, os filtros em chips de vidro, a lista numa folha
- * que arrasta; a barra de abas nativa e o menu "Você" ficam em `_layout`. O mapa
+ * que arrasta; a barra de abas e o menu "Você" ficam em `_layout`. O mapa
  * é o nativo: Apple Maps apagado no iOS, Google Maps com as cores da Onside
  * no Android (`lib/map-style.ts`).
  */
@@ -163,10 +158,10 @@ const HEAD_FONT_SCALE = 1.1
 export default function Explore({ capture = true }: { capture?: boolean }) {
   const router = useRouter()
   // As peças que o passeio guiado cerca (rodada 5, 3b).
-  const tourGames = useTourTarget('jogos')
-  const tourSheet = useTourTarget('folha')
-  const tourFilters = useTourTarget('filtros')
-  const tourDays = useTourTarget('dias')
+  const tourGames = useTourTarget('jogos', capture)
+  const tourSheet = useTourTarget('folha', capture)
+  const tourFilters = useTourTarget('filtros', capture)
+  const tourDays = useTourTarget('dias', capture)
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   const session = authClient.useSession()
@@ -432,18 +427,10 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // Em pé, onde acaba a busca por cima do mapa (a faixa livre começa ali).
   const [headBottom, setHeadBottom] = useState(220)
   // O jogo tocado em "O jogo de hoje" chega pela URL (`?jogo=`).
-  const { jogo, de, passeio } = useLocalSearchParams<{
+  const { jogo, de } = useLocalSearchParams<{
     jogo?: string
     de?: string
-    passeio?: string
   }>()
-  // O layout abre o passeio com `?passeio=1`; quem apaga o parâmetro é a
-  // própria tela (o `router.setParams` do layout não chegava nela, e o
-  // passeio recomeçava a cada volta ao Explorar).
-  const navigation = useNavigation()
-  useEffect(() => {
-    if (passeio === '1') navigation.setParams({ passeio: undefined } as never)
-  }, [passeio, navigation])
   const { setGame } = state
   useEffect(() => {
     if (!jogo) return
@@ -489,13 +476,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // O título, a linha e os chips (~136 pt em 1×, medidos: crescem com a
   // fonte grande e com o porquê do vazio em duas linhas), as peças de baixo,
   // cada uma a 12 da anterior (e a primeira a mais 4, o pé da fileira de
-  // chips), e a última a 16 pt da barra de abas (nas abas nativas,
-  // `insets.bottom` já é o topo da barra, mas só depois da primeira medida:
-  // antes é o da borda).
+  // chips), e a última acima da barra de abas.
   const emptyRest =
     height -
     top -
-    insets.bottom -
+    tabSpace -
     (headHeight && chipsHeight ? headHeight + chipsHeight + 14 : 152) -
     below.reduce((sum, piece) => sum + piece + 12, below.length ? 4 : 0)
   // Com o vazio, a folha não sobe além dele: aberta inteira, sobrava a
@@ -847,12 +832,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   }
   // O cabeçalho da folha arrasta sempre. Tocar sem arrastar a reassenta.
   const pan = Gesture.Pan()
+    .maxPointers(1)
     .onBegin(() => {
       cancelAnimation(y)
       start.set(y.get())
     })
     .onUpdate((event) => follow(event.translationY))
-    .onEnd((event) => release(event.velocityY))
+    .onEnd((event, ok) => release(ok ? event.velocityY : 0))
     .onFinalize((_, success) => {
       if (!success) settle(nearest(y.get()))
     })
@@ -862,6 +848,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const dragging = useSharedValue(false)
   const listPan = Gesture.Pan()
     .simultaneousWithExternalGesture(scroll)
+    .maxPointers(1)
     .onBegin(() => {
       cancelAnimation(y)
       start.set(y.get())
@@ -874,8 +861,14 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         follow(event.translationY)
       }
     })
-    .onEnd((event) => {
-      if (dragging.get()) release(event.velocityY)
+    .onEnd((event, ok) => {
+      if (dragging.get()) release(ok ? event.velocityY : 0)
+    })
+    .onFinalize((_, success) => {
+      // O dedo parou a mola e o gesto não vingou: a folha não fica no meio do
+      // caminho. Toque com ela já parada não mexe em nada.
+      const to = nearest(y.get())
+      if (!success && y.get() !== to) settle(to)
     })
   const onScroll = useAnimatedScrollHandler((event) => {
     scrollY.set(event.contentOffset.y)
@@ -930,9 +923,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     if (!changed && !nothing) return
     if ((!expanded || floor) && !showsFloat)
       settle(nothing ? emptyRest : snaps[1])
-    // `insets.bottom` muda quando as abas nativas assentam: a folha vai junto,
-    // senão o "Mudar filtros" ficava atrás da barra (TestFlight 13). O
-    // convite de conta mede depois do vazio e sobe a folha do mesmo jeito.
+    // A folha acompanha, senão o "Mudar filtros" ficava atrás da barra
+    // (TestFlight 13). O convite de conta mede depois do vazio e sobe a folha do mesmo jeito.
   }, [nothing, emptyRest, focused])
 
   const place = district ?? cityData?.name ?? 'São Paulo'
@@ -1785,10 +1777,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                     // último card sobe acima da barra, e no meio também acima
                     // do que a folha tem fora da tela. Aberta, nada sobra depois
                     // do fim da lista (TestFlight 14).
-                    paddingBottom:
-                      (layout.nav === 'tabs' ? insets.bottom : tabSpace) +
-                      16 +
-                      resting,
+                    paddingBottom: tabSpace + 16 + resting,
                     gap: 12
                   }}
                   showsVerticalScrollIndicator={false}
@@ -1863,18 +1852,15 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               </GestureDetector>
             </GestureDetector>
           </Animated.View>
-          {/* A barra nativa (Android) é de vidro: sem fundo atrás dela, a
-              lista que rola por baixo aparece distorcida. A faixa da cor da
-              folha fica fixa no pé. A flutuante do iPhone fica sem ela: o
-              liquid glass precisa do que está atrás para refratar. */}
+          {/* Sem fundo atrás da barra de vidro, a lista que rola por baixo
+              aparece borrada nela: a faixa da cor da folha fica fixa no pé. */}
           {/* Sem nada na lista a folha desce até a barra: a faixa cobriria
               os chips. */}
           {layout.nav === 'tabs' && !chosen && !nothing ? (
             <View
               pointerEvents="none"
-              // O `insets.bottom` das abas nativas já conta a barra: a faixa
-              // começa onde ela começa, não `tabSpace` acima (TestFlight 14).
-              style={[styles.veil, { top: height - insets.bottom - BAR_VEIL }]}
+              // Começa no topo da barra, que fica 13 abaixo do `tabSpace`.
+              style={[styles.veil, { top: height - tabSpace + 13 - BAR_VEIL }]}
             >
               <LinearGradient
                 colors={[
@@ -1892,8 +1878,6 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
                 styles.floatSpot,
                 {
                   // No celular, 104 do pé (`.qbt9`): 20 acima da barra de abas.
-                  // O `insets.bottom` aqui já conta a barra nativa, então vai
-                  // a medida do desenho.
                   bottom: phone ? 104 : tabSpace + 12,
                   right: 12 + navInsets.right
                 }

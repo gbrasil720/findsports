@@ -15,18 +15,10 @@ import Animated, {
 } from 'react-native-reanimated'
 import Svg, { Defs, Mask, Rect } from 'react-native-svg'
 import { MascotStill } from '@/components/ai/mascot'
-import { useLayout } from '@/components/layout'
 import { haptic } from '@/components/motion'
-import {
-  AI_GAP,
-  BAR,
-  H_FIRST,
-  H_STEP,
-  useAiButtonCenter
-} from '@/components/side-nav'
+import { useAiButtonCenter, useTabCenter } from '@/components/side-nav'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, PillButton, Text, text } from '@/components/ui'
-import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
  * Passeio guiado (rodada 5, tela 3b), no lugar do aviso só da IA (4o): o
@@ -38,8 +30,8 @@ import { useSafeAreaInsets } from '@/lib/insets'
  * balanço); com menos movimento, pula. O escuro entra uma vez (240 ms) e o
  * cartão troca o texto em 150 ms.
  *
- * As peças da tela se registram com `useTourTarget`; a barra de abas é
- * nativa e não se mede: os dois últimos passos usam a posição dela.
+ * As peças da tela se registram com `useTourTarget`; as da barra saem da conta
+ * dela (`useAiButtonCenter`, `useTabCenter`).
  */
 
 const SEEN_KEY = 'onside.passeio'
@@ -55,17 +47,21 @@ export const targetOf = (key: Target) =>
   [...(targets.get(key) ?? [])].reverse().find((ref) => ref.current)?.current ??
   null
 
-/** A peça que o passeio pode cercar; devolve a `ref` para pôr nela. */
-export function useTourTarget(key: Target) {
+/**
+ * A peça que o passeio pode cercar; devolve a `ref` para pôr nela. `active`
+ * falso é a cópia sob o menu "Você": montada por último, mas fora da vista.
+ */
+export function useTourTarget(key: Target, active = true) {
   const ref = useRef<View>(null)
   useEffect(() => {
+    if (!active) return
     const set = targets.get(key) ?? new Set()
     set.add(ref)
     targets.set(key, set)
     return () => {
       set.delete(ref)
     }
-  }, [key])
+  }, [key, active])
   return ref
 }
 
@@ -255,22 +251,12 @@ export function Tour({
   const step = STEPS[index] as Step
   const last = index === STEPS.length - 1
 
-  // A IA é o círculo da barra; "Você" fica na cápsula ao lado dele. Na
-  // barra nativa (Android), que não se mede, o recorte cerca a barra inteira.
-  const insets = useSafeAreaInsets()
-  const layout = useLayout()
+  // A IA é o círculo da barra; "Você", a última aba da cápsula ao lado.
   const ai = useAiButtonCenter()
+  const you = useTabCenter(3)
   const tabBox = (target: 'ia' | 'voce'): Box => {
-    if (layout.nav === 'tabs') {
-      const bottom = height - Math.max(insets.bottom - 12, 8)
-      return { x: 12, y: bottom - 66, w: width - 24, h: 66 }
-    }
-    if (target === 'ia' || layout.nav !== 'float')
-      return { x: ai.x - 39, y: ai.y - 39, w: 78, h: 78 }
-    // A aba Você é a terceira da cápsula, à esquerda do círculo da IA.
-    const left = ai.x - (BAR.thick / 2 + AI_GAP + BAR.long) * ai.scale
-    const center = left + (H_FIRST + 2 * H_STEP) * ai.scale
-    return { x: center - 46, y: ai.y - 35, w: 92, h: 70 }
+    if (target === 'ia') return { x: ai.x - 39, y: ai.y - 39, w: 78, h: 78 }
+    return { x: you.x - 42, y: you.y - 35, w: 84, h: 70 }
   }
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: mede a cada passo e quando a tela muda de tamanho

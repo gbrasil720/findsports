@@ -227,7 +227,13 @@ export function useExploreState() {
  * estar pronta: a tela em foco se fotografa meio segundo depois de cada
  * mudança. Fica fora do contexto para a foto nova não renderizar as telas.
  */
-type ShotSource = 'explore' | 'bars'
+type ShotSource =
+  | 'explore'
+  | 'bars'
+  | 'agenda'
+  | 'casa'
+  | 'jogos'
+  | 'desempenho'
 // Com o tema em que foi tirada: a barra de status do menu Você segue a foto,
 // não o tema de agora (o sistema pode trocar com o menu aberto).
 type Shot = { uri: string; dark: boolean }
@@ -279,6 +285,8 @@ export function useShotSource(source: ShotSource, enabled = true) {
     }
     // ~70 ms no simulador: parado há meio segundo, não pesa num gesto.
     const timer = setTimeout(() => {
+      // Carregando ou com erro, a tela não tem o que fotografar.
+      if (!ref.current) return
       const generation = shotGeneration
       const dark = Appearance.getColorScheme() === 'dark'
       captureRef(ref, { format: 'jpg', quality: 0.9, result: 'tmpfile' })

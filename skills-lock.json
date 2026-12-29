@@ -67,6 +67,12 @@
       "skillPath": "skills/frontend-design/SKILL.md",
       "computedHash": "a7c81a25c7ea1972f7049cd0282545c72ae92237c1b45ba7b1370fab498f5f9b"
     },
+    "gestures": {
+      "source": "emilkowalski/skills",
+      "sourceType": "github",
+      "skillPath": "skills/gestures/SKILL.md",
+      "computedHash": "4183654d8e9c974c0c830052f8fb96e1cc9b179a648f6e27749419a592d2016f"
+    },
     "grill-me": {
       "source": "mattpocock/skills",
       "sourceType": "github",

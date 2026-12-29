@@ -456,7 +456,7 @@ export default function ValidarCodigo() {
             <Outline
               icon="people"
               label="Quem vai"
-              onPress={() => router.replace('/quem-vai')}
+              onPress={() => router.dismissTo('/quem-vai')}
             />
           )}
         </View>
