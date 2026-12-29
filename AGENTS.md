@@ -982,8 +982,18 @@ monta a semana que começa na segunda (`weeklyGamesWeek`; montada só na segunda
 chegava ao domingo sem próximo dia com jogo), **quinta** procura de novo o canal só dos
 jogos que ficaram sem; nos outros dias não faz nada, a não ser montar a semana que ainda
 não tem catálogo. Método e números do protótipo em `docs/web-433-prototipo.md`:
-- Escopo: campeonatos que algum bar no ar publicou nas últimas 8 semanas, mais Série A,
-  Copa do Brasil e Libertadores (até 15).
+- Escopo: campeonatos que algum bar no ar publicou nas últimas 8 semanas, mais os de
+  sempre (`always.ts`: NFL, Paulistão, Série A, Copa do Brasil e Libertadores), até 17
+  (`MAX_CHAMPIONSHIPS`). O campeonato é texto livre: `championshipKey` (`championship.ts`,
+  WEB-581) junta as variações do mesmo ("Final - Copa do Brasil", "Brasileirão" e
+  "Brasileirão Série A", "Mundial de Clubes" e "FIFA Intercontinental cup") **antes** do
+  corte, cada bar contando uma vez, e o `rank.ts` lê o histórico do bar pela mesma chave.
+  Nome novo do mesmo campeonato entra em `SAME_CHAMPIONSHIP`.
+- **Champions League, Premier League e La Liga entram em toda montagem** pelo
+  football-data (`CALENDAR_ALWAYS`), mesmo sem bar que as passe. Fora do escopo elas não
+  ocupam vaga nem gastam busca, nem a de "onde assistir" (saem sem canal, e no Houdini
+  aparecem como "toda semana, sem busca"); quando um bar passa a liga, ela entra no escopo
+  e ganha as buscas.
 - Calendário do **football-data.org** (plano grátis, `FOOTBALL_DATA_API_KEY`, cabeçalho
   `X-Auth-Token`) para as ligas que ele cobre: data e hora certas, sem canal. Opcional:
   sem a chave o catálogo sai só da busca. Atribuição não exigida (confirmado pelo
