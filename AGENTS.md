@@ -1287,15 +1287,24 @@ invente layout que o projeto não tem.
   iOS anteriores). No Android, camadas com a luz pintada (`android-icon-*`, sem ícone
   escuro) e `icon.png` para o legado. Tudo, inclusive favicons, `apple-touch-icon` e PWA do
   site, sai de `bun apps/mobile/scripts/icon/generate.ts`: não edite os PNG à mão.
-- **Splash:** `apps/mobile/components/splash.tsx`, a splash B do redesign ("marca primeiro"):
-  a torcida em pontos de LED atrás da marca, com quantos jogos há hoje e quantos ao vivo.
-  A marca é a mesma imagem da splash nativa (`app.json`, tinta nos dois temas), no mesmo
-  centro, e não se mexe; o telão acende em 320 ms e 18% dos pontos piscam devagar. Telão,
-  pisca e marca são imagens geradas por `bun apps/mobile/scripts/splash/generate.ts` (grade
-  `hero` da landing, `apps/web/public/landing/v3/led.json`).
-- **Jogos de hoje da splash:** `pubs.todayGames` (pública: bares no ar, dia de Brasília, o
-  mesmo jogo em vários bares conta uma vez; `live` pelo relógio do jogo). A abertura espera
-  a resposta por até 600 ms; sem jogo hoje, ou sem resposta, diz "O jogo é aqui".
+- **Splash:** `apps/mobile/components/splash.tsx`, "bola em jogo" (dono, 29/12/2026). Começa
+  igual ao ícone: a splash nativa (`app.json`) é o anel e a bola numa caixa de 120 pt, sobre o
+  acid no claro e a tinta no escuro (`icon.png`, `icon-dark.png`), e a animada assume no mesmo
+  quadro e a tira (`hideAsync` no `onLayout`). Na primeira abertura do dia (de Brasília,
+  `onside.splash-dia` no aparelho), a completa (2,3 s): a bola quica duas vezes para fora do
+  anel, o anel sobe e vira a assinatura (ONSIDE letra por letra e o quadrado vermelho), e a
+  bola mergulha no centro do anel, que abre como janela para a primeira tela. Nas outras, a
+  curta (0,9 s): só o mergulho e a janela. Com menos movimento, o ícone só esmaece. A janela
+  espera a abertura (`app/index.tsx`) levar a pessoa para a primeira tela (o caminho sair de
+  `/`), até 2,5 s: a completa espera na assinatura, a curta no ícone. A coreografia são trilhas
+  de quadros no tempo, lidas no thread de UI (`lib/splash-timeline.ts`, com teste), e a
+  primeira tela assenta de 1,04 para 1 enquanto a janela abre (`appScale` no `_layout`). As
+  imagens saem de `bun apps/mobile/scripts/splash/generate.ts` (o ícone e o telão de LED do 404
+  e da manutenção); a splash nativa só muda com `prebuild`. No navegador DEV, "B1" e "B2"
+  recarregam o app com a completa e a curta.
+- **Jogos de hoje:** `pubs.todayGames` (pública: bares no ar, dia de Brasília, o mesmo jogo em
+  vários bares conta uma vez; `live` pelo relógio do jogo), na manutenção e na marca das telas
+  de conta fora do celular. A splash das versões até a 0.7 também a lê.
 - **Abertura sem conta (rodada 1 do redesign):** ver sem conta, agir com conta, como no web
   do torcedor. Sem sessão, `app/index.tsx` manda à "O jogo de hoje" (`app/hoje.tsx`) na
   primeira abertura e ao Explorar depois (`lib/first-open.ts`, guardado no aparelho). A tela
@@ -1795,7 +1804,7 @@ invente layout que o projeto não tem.
 - **Navegador de telas (só em desenvolvimento):** a aba "DEV" na borda direita
   (`components/dev-tab.tsx`) abre `app/dev.tsx` (a tela fica em `dev/navegador.tsx`, que a
   rota só carrega com `__DEV__`, para ficar fora do bundle de produção), a lista das telas pelo código do design
-  (4b…4n, 2p, 11p…11x, 2d/2e; 8a/8b recarrega o app para ver a splash). Tocar num item abre a
+  (4b…4n, 2p, 11p…11x, 2d/2e; B1 e B2 recarregam o app para ver a splash). Tocar num item abre a
   tela montada de novo; "Recarregar esta tela", ou segurar a aba, monta a atual outra vez
   (a entrada toca de novo). Tela nova entra na lista de `SECTIONS`
   (`dev/navegador.tsx`). O dublê da IA (`lib/ai-dubla.ts`) também só entra por `require`
