@@ -11,7 +11,7 @@ import { trpc } from '@/lib/trpc'
 /*
  * A marca das telas de entrar e de conta fora do celular (a08 do design,
  * WEB-491): a foto do bar, "O jogo começa aqui." e os jogos de hoje
- * (`pubs.todayGames`, pública, a mesma da splash). Ao lado do formulário no
+ * (`pubs.todayGames`, pública, a mesma da manutenção). Ao lado do formulário no
  * tablet deitado e no dobrável aberto (`column`); em cima dele, no tablet em pé.
  * Sem jogo hoje, só a frase. O jogo vai em siglas ("COR × PAL"), como no
  * design, com quantos bares no ar o passam.

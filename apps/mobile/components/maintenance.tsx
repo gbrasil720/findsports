@@ -51,7 +51,7 @@ import { trpc } from '@/lib/trpc'
 /*
  * "Intervalo técnico" (rodada 7, 26d; WEB-466): a manutenção que o Houdini
  * liga. Cobre o app inteiro, por cima das telas. Ao fundo, o telão de LED da
- * splash, parado e apagado (a tela pode ficar aberta muito tempo); no topo, a
+ * landing, parado e apagado (a tela pode ficar aberta muito tempo); no topo, a
  * faixa de placar com os jogos de hoje correndo, como no estádio. O relógio
  * da previsão em dígitos de placar, o quadro do que segue funcionando e o
  * ingresso guardado no aparelho, com "Abrir meu código": quem está no balcão
@@ -64,7 +64,7 @@ const LINE = '#34342d'
 /** A faixa de placar anda a 40 pt/s (os quatro jogos do desenho: ~18 s). */
 const SPEED = 40
 
-/** O telão de LED da splash, parado, com o degradê que o apaga. */
+/** O telão de LED da landing, parado, com o degradê que o apaga. */
 function LedBackdrop() {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
