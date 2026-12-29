@@ -60,7 +60,9 @@ for (const kind of ['completa', 'curta'] as const) {
   test(`${kind}: a bola cai no centro do anel e a janela cobre a tela`, () => {
     for (const [w, h] of [
       [402, 874],
-      [1032, 1376]
+      [1032, 1376],
+      // O iPad deitado: girar no meio da splash refaz o desenho nessa medida.
+      [1376, 1032]
     ] as const) {
       const plan = splashPlan(kind, w, h)
       const ringY = plan.center.y + sample(plan.group, 'y', plan.end)

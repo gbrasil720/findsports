@@ -2,7 +2,7 @@ import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { usePathname } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import * as SplashScreen from 'expo-splash-screen'
-import { createContext, useEffect, useRef, useState } from 'react'
+import { createContext, useEffect, useMemo, useRef, useState } from 'react'
 import { StyleSheet, useWindowDimensions, View } from 'react-native'
 import Animated, {
   Easing,
@@ -102,9 +102,12 @@ export function Splash({
   const window = useWindowDimensions()
   const palette = usePalette()
   const reduced = useReducedMotion()
-  // A medida da tela na abertura: girar no meio não refaz a coreografia.
-  const [plan] = useState(() =>
-    splashPlan(reduced ? 'calma' : todayKind(), window.width, window.height)
+  // Qual splash sai é escolhido uma vez, na abertura. O desenho acompanha a
+  // tela: girar o iPad no meio refaz o centro e a janela, não o relógio.
+  const [kind] = useState(() => (reduced ? 'calma' : todayKind()))
+  const plan = useMemo(
+    () => splashPlan(kind, window.width, window.height),
+    [kind, window.width, window.height]
   )
   const clock = useSharedValue(0)
   const pathname = usePathname()
