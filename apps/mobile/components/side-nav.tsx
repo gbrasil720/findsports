@@ -89,6 +89,8 @@ const RAIL_GAP = 12
 const ACTIVATE = [{ name: 'activate' }]
 /** Quanto o dedo pode sair da cápsula antes de o toque não valer mais. */
 const SLOP = 48
+/** Quanto o dedo anda até o toque virar arrasto. */
+const DRAG = 4
 
 type Props<K extends string> = {
   kind: Exclude<NavKind, 'none'>
@@ -326,6 +328,8 @@ function GlassTabs<K extends string>({
   const pos = useSharedValue(0)
   const behind = useSharedValue(0)
   const lift = useSharedValue(0)
+  /** Onde o dedo pegou a pílula, contado do meio dela. */
+  const grab = useSharedValue(0)
   useEffect(() => lit.set(index), [lit, index])
 
   // A aba que não abriu (sem conta, vem o "Entrar"): a pílula volta para a de
@@ -350,7 +354,7 @@ function GlassTabs<K extends string>({
       Math.min(tabs.length - 1, Math.floor((pos - BAR.inset) / step))
     )
   }
-  /** A ponta da pílula com o dedo no meio dela; além das abas, resiste. */
+  /** A ponta da pílula com o meio dela em `finger`; além das abas, resiste. */
   const follow = (finger: number) => {
     'worklet'
     const at = finger - BAR.inset - step / 2
@@ -378,22 +382,33 @@ function GlassTabs<K extends string>({
     .minDistance(0)
     // O segundo dedo puxava a pílula para o meio dos dois.
     .maxPointers(1)
-    .onBegin(() => pressed.set(withTiming(1, PRESS)))
+    .onBegin(() => {
+      grab.set(0)
+      pressed.set(withTiming(1, PRESS))
+    })
     .onUpdate((e) => {
       const finger = vertical ? e.y : e.x
-      const next = nearest(finger)
-      const to = follow(finger)
       if (!dragging.get()) {
-        if (Math.abs(vertical ? e.translationY : e.translationX) <= 10) return
+        const moved = vertical ? e.translationY : e.translationX
+        if (Math.abs(moved) <= DRAG) return
         // Sai de onde a pílula está, sem pular para o dedo.
         const from = loose.get() ? pos.get() + behind.get() : lit.get() * step
+        const off = finger - moved - (from + BAR.inset + step / 2)
         dragging.set(true)
-        behind.set(from - to)
-        behind.set(withSpring(0, CATCH))
+        if (Math.abs(off) <= step / 2) {
+          // Pegou a própria pílula: ela anda junto desde já, presa no ponto em
+          // que o dedo a pegou. Centrar no dedo dava um tranco na saída.
+          grab.set(off + Math.sign(moved) * DRAG)
+          behind.set(0)
+        } else {
+          behind.set(from - follow(finger))
+          behind.set(withSpring(0, CATCH))
+        }
         loose.set(1)
         lift.set(withTiming(1, PRESS))
       }
-      pos.set(to)
+      const next = nearest(finger - grab.get())
+      pos.set(follow(finger - grab.get()))
       if (next === lit.get()) return
       lit.set(next)
       scheduleOnRN(tick)
@@ -413,13 +428,14 @@ function GlassTabs<K extends string>({
         land(index, 0)
         return
       }
-      const next = nearest(vertical ? e.y : e.x)
+      const middle = (vertical ? e.y : e.x) - grab.get()
+      const next = nearest(middle)
       // Tocada, a do menu não acende: a cápsula cresce, e a tela é a mesma.
       // Arrastada, a pílula fica onde o dedo a largou, e o menu a cobre.
       const target = next === menuAt && !dragging.get() ? index : next
       lit.set(target)
       // Além das pontas a pílula mal anda: a velocidade é a dela, não a do dedo.
-      const finger = (vertical ? e.y : e.x) - BAR.inset - step / 2
+      const finger = middle - BAR.inset - step / 2
       const inside = finger >= 0 && finger <= step * (tabs.length - 1)
       land(target, inside ? (vertical ? e.velocityY : e.velocityX) : 0)
       scheduleOnRN(choose, next)
