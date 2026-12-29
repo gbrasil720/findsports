@@ -17,8 +17,10 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#12120f",
-        "foregroundImage": "./assets/images/icon.png"
+        "backgroundColor": "#c9f135",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "sh.onside.app"
