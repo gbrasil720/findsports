@@ -271,23 +271,28 @@ export async function applyStripeSubscription(
         ? ('year' as const)
         : ('month' as const)
   }
-  const written = await db
-    .insert(subscription)
-    .values({
-      barId: foundBar.id,
-      ...values,
-      paidSince: paidSinceOf(stripeSubscription)
-    })
-    .onConflictDoUpdate({
-      target: subscription.barId,
-      // Gravada uma vez: o primeiro pagamento não muda com evento repetido,
-      // atrasado nem com uma assinatura nova do mesmo bar.
-      set: { ...values, paidSince: firstPaidSince },
-      setWhere: notOnAppStore
-    })
-    .returning({ barId: subscription.barId })
-  if (written.length === 0) throw new Error(BOUGHT_MEANWHILE)
-  await db.update(bar).set({ isActive: !offAir }).where(eq(bar.id, foundBar.id))
+  await withBarLocked(foundBar.id, async (tx) => {
+    const written = await tx
+      .insert(subscription)
+      .values({
+        barId: foundBar.id,
+        ...values,
+        paidSince: paidSinceOf(stripeSubscription)
+      })
+      .onConflictDoUpdate({
+        target: subscription.barId,
+        // Gravada uma vez: o primeiro pagamento não muda com evento repetido,
+        // atrasado nem com uma assinatura nova do mesmo bar.
+        set: { ...values, paidSince: firstPaidSince },
+        setWhere: notOnAppStore
+      })
+      .returning({ barId: subscription.barId })
+    if (written.length === 0) throw new Error(BOUGHT_MEANWHILE)
+    await tx
+      .update(bar)
+      .set({ isActive: !offAir })
+      .where(eq(bar.id, foundBar.id))
+  })
   return foundBar.id
 }
 
@@ -300,6 +305,27 @@ export async function applyStripeSubscription(
 export const notOnAppStore = sql`(${subscription.provider} is distinct from 'app_store' or ${subscription.externalSubscriptionId} is null or ${subscription.status} = 'cancelled')`
 export const BOUGHT_MEANWHILE =
   'O bar assinou pela App Store enquanto este aviso era aplicado.'
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/**
+ * Assinatura e bar gravados juntos, com a linha do bar travada antes, como no
+ * aviso da App Store: os dois entram em fila, e um fim atrasado não tira do ar
+ * o bar que acabou de comprar.
+ */
+export function withBarLocked<T>(
+  barId: string,
+  write: (tx: Tx) => Promise<T>
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx
+      .select({ id: bar.id })
+      .from(bar)
+      .where(eq(bar.id, barId))
+      .for('update')
+    return write(tx)
+  })
+}
 
 type StripeBilling = Pick<Stripe, 'subscriptions'>
 
