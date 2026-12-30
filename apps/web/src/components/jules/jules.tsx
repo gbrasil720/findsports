@@ -11,6 +11,14 @@ export type JulesEstado =
   | 'offline'
   | 'done'
   | 'pleased'
+  | 'live'
+  | 'going'
+  // O assunto do recado, no painel do bar: vira a forma e fica nela.
+  | 'megafone'
+  | 'apito'
+  | 'chopp'
+  | 'gota'
+  | 'sino'
 
 type Palco = Window & {
   setMascot?: (c: { state?: JulesEstado }) => void
@@ -35,11 +43,14 @@ const REAGE_EM_MS = 700
 export function Jules({
   estado,
   tinta = false,
+  papel = false,
   className
 }: {
   estado: JulesEstado
   /** Em tinta com olhos acid, para fundo acid. Sem isso, acid (fundo escuro). */
   tinta?: boolean
+  /** Com `tinta`, olhos de papel: fundo claro. */
+  papel?: boolean
   className?: string
 }) {
   const [montar, setMontar] = useState(false)
@@ -115,14 +126,19 @@ export function Jules({
   }, [pronto])
 
   const config = encodeURIComponent(
-    JSON.stringify({ state: 'idle', dark: !tinta, reduced: false })
+    JSON.stringify({
+      state: 'idle',
+      dark: !tinta,
+      reduced: false,
+      paperEyes: papel
+    })
   )
 
   return (
     <div className={className} aria-hidden="true">
       <img
         className="jules-parado"
-        src={tinta ? '/jules/taca-tinta.svg' : '/jules/taca.svg'}
+        src={`/jules/taca${tinta ? '-tinta' : ''}${tinta && papel ? '-papel' : ''}.svg`}
         alt=""
         draggable={false}
         style={pronto ? { visibility: 'hidden' } : undefined}

@@ -122,6 +122,11 @@ await writeFile(
 const webPublic = join(app, '../web/public/jules')
 await writeFile(join(webPublic, 'taca.svg'), `${decorative}\n`)
 await writeFile(join(webPublic, 'taca-tinta.svg'), `${ink}\n`)
+// E a de tinta com olhos de papel, no painel do bar claro.
+await writeFile(
+  join(webPublic, 'taca-tinta-papel.svg'),
+  `${ink.replaceAll('#c9f135', '#f1eee6')}\n`
+)
 // No formato do Biome, para o arquivo gerado não mudar a cada `bun run check`.
 Bun.spawnSync([
   'bunx',
