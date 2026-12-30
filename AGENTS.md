@@ -532,6 +532,57 @@ svix com `SUPERWALL_WEBHOOK_SECRET`, `whsec_…`; sem ela responde 503).
   cria um `+qa`.
 - O "realizado" do Houdini não soma a App Store, e a projeção a mostra antes da comissão.
 
+### Painel do bar no web (`/admin`)
+
+Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
+`DESIGN.md`, "Painel do bar". Tudo em `apps/web/src/components/painel/`:
+
+- **Casca** (`painel-shell.tsx`, `casca.css`): o nome do bar abre o que não é do dia a
+  dia (Quem vai, Validar código, Plano e cobrança, Configurações, tema, sair); quatro
+  abas (Hoje, Jogos, Desempenho, Meu espaço), que no celular descem para o pé; e "Novo
+  jogo", que vale em toda tela (`novoJogo` em `routes/admin.tsx`): sem vaga ou sem plano
+  ele não abre a folha, avisa o motivo com o caminho. `/admin/mais` só redireciona.
+- **CSS:** classe `pm-` é peça do desenho novo (`mesa.css`, `casca.css`, `hoje.css`,
+  `oferta.css`), `pn-` é a das telas de antes, já na mesma pele (`painel*.css`). Tudo sob
+  `.pn3`. O `Dialogo` e o aviso do sonner moram no `<body>`: a pele deles no painel é
+  `body:has(.pn3:not(.tc-pn))`, em `painel.css`.
+- **Hoje** (`hoje.tsx`; contas em `hoje-semana.ts`): os próximos 7 dias numa lista só, os
+  jogos do bar e as sugestões. Sem nada no ar, a semana vem marcada e um botão põe tudo no
+  ar; com jogo no ar, tocar na bolacha põe ou tira na hora (`hoje-lista.tsx`). O que o
+  dono decidiu e ainda não é dado do servidor (tirou uma sugestão, corrigiu a hora, "Vai
+  passar") fica no navegador, por bar e por semana (`semana-local.ts`). De 3 h antes do
+  jogo até a janela do código fechar, o Elite vê o balcão em cima (`porta.tsx`). Sem jogo
+  e sem sugestão, a cena com o Jules.
+- **O recado** (`recado.tsx`): um por tela, com o Jules na forma do assunto. A ordem em
+  Hoje está em `hoje.tsx`: espalhar o cartaz, confirmar o jogo de hoje que tem gente, o
+  alerta de perfil, "Tudo pronto por hoje". Zero não aparece para o dono: sem número, a
+  tela diz o que fazer.
+- **Avisos do plano** (`avisos.tsx`): bar fora do ar, limite de jogos, plano parado e, só
+  nos últimos 14 dias, o fim do teste do cadastro.
+- **Tirar do ar:** `pub.updateEvent({ publish: false })` devolve o jogo a rascunho. Quem
+  tinha marcado recebe e-mail e push, uma vez por jogo (`lib/event-called-off.ts`), e vê
+  o aviso em Minha agenda; a presença e o código ficam, para o caso de o jogo voltar.
+- **Canal do jogo:** `event.channel` (até 40 caracteres, opcional), corrigido em Hoje.
+
+### Divulgar: cartaz, link curto e prévia
+
+- **O cartaz** é uma árvore de nós só (`packages/api/src/lib/share-card/card.ts`, de um
+  jogo, e `week.ts`, da semana). A página a desenha (`painel/cartaz.tsx`, medidas em
+  `cqw`) e o servidor a transforma em PNG (`render.ts`, satori e resvg em WebAssembly):
+  `/api/share/card.png` e `/api/share/week.png`, abertos, dez minutos de cache na borda.
+  As escolhas são listas fechadas (`packages/db/src/share-card.ts`): nada de texto livre,
+  porque promoção no cartaz só sai da oferta da casa do Elite.
+- **O link** é `/j/<código>` (tabela `share_link`, com as escolhas do cartaz e `opens`):
+  conta quem abriu, menos robô de prévia, e leva a `/bar/<slug>?jogo=…&ref=…`, cuja prévia
+  no WhatsApp é o mesmo cartaz. O da semana é a página do bar com `?ref=semana`.
+  `share.sheet` é aberta (visitante divulga como torcedor); `share.eventOpens` e
+  `share.barStats` são do dono.
+- **O gerador é pesado e só entra por `import()`**: a página do bar o carrega apenas com
+  `?jogo=` ou `?ref=semana` (`functions/public-bar.ts`). Import estático ali quebrou
+  `/bar/<slug>` no build (ciclo de chunks com o `qr.js`), sem aparecer no `vite dev`. Os
+  `.wasm` do Worker são importados em `wasm.worker.ts`, pelo `worker.ts`; no Node,
+  `wasm-slot.ts` os lê do disco.
+
 ### Alerta de perfil do bar
 
 Um aviso por vez no painel (web e app) sobre o que falta no perfil, numa fila fixa:
@@ -545,15 +596,14 @@ Brasília): se o assunto mostrado hoje saiu da fila (resolvido, dispensado ou fo
 plano), nada aparece até amanhã, sem mexer nas mutations de cada campo. Bar fora do ar
 não tem alerta.
 
-No web, `AlertaDePerfil` (`components/painel/alerta-perfil.tsx`, montado no layout
-`routes/admin.tsx` acima do `<Outlet />`): caixa amarela (tokens `--warn-*` do `.pn3`, a
-única cor amarela do painel), título, porquê e o link sublinhado para Meu espaço no campo
+No web ele é o recado do Jules em Hoje, e só lá (`components/painel/alerta-perfil.tsx`,
+`useAlertaDePerfil`): título, porquê e o botão que leva a Meu espaço no campo
 (`/admin/meu-espaco#esp-hor`, `#esp-wpp`, `#esp-oferta`, `#esp-menu`, `#esp-desc`,
-`#esp-tdc`; `irParaCampo` rola e foca). O X é otimista, com o aviso "Lembramos de novo em
-<dia>"; falha devolve o alerta. Fica fora de Meu espaço e durante o passeio, e cede em Hoje
-ao card "Primeiros passos" (`usePrimeirosPassosVisivel`) e aos avisos do plano (fora do ar,
-teste, limite, plano parado; `usePlanAvisosVisiveis`) e em Jogos ao do limite. Só lê quando
-pode mostrar (a leitura grava `shown_on`); erro não mostra nada. Meu espaço e Times da casa
+`#esp-tdc`; `irParaCampo` rola e foca). O da oferta já traz as ofertas prontas para
+escolher ali. O X é otimista, com o aviso "Lembramos de novo em <dia>"; falha devolve o
+alerta. Aparece com a semana no ar e cede ao "Primeiros passos", ao passeio, ao balcão em
+dia de jogo e aos recados de espalhar e de confirmar o jogo de hoje. Só lê quando pode
+mostrar (a leitura grava `shown_on`); erro não mostra nada. Meu espaço e Times da casa
 invalidam `getProfileAlert` ao salvar.
 
 No app (`apps/mobile/components/profile-alert.tsx`, `useProfileAlert`): `view` no topo do
@@ -596,10 +646,10 @@ em `packages/api/src/lib/bar-notices.ts`, pelo `sendEmail` de sempre:
 
 ### Números do painel para todos os planos (WEB-449)
 
-A série diária do Desempenho e do "Seu bar nos últimos 30 dias" de Hoje é de todos os
-planos: `dailyProfileViews` e `dailyHighIntentActions` (WhatsApp, rota e telefone já
-somados por dia, então o plano sem os canais não vê a divisão). O card "Interesse de
-hoje" de Hoje é `commercialAnalytics.getMyWeekdayInterest`
+A série diária do Desempenho é de todos os planos: `dailyProfileViews` e
+`dailyHighIntentActions` (WhatsApp, rota e telefone já somados por dia, então o plano sem
+os canais não vê a divisão). O card "Interesse de hoje" do app (`app/(bar)/casa.tsx`; o
+web não o tem mais) é `commercialAnalytics.getMyWeekdayInterest`
 (`lib/commercial-analytics/weekday-interest.ts`): pessoas interessadas no dia da casa,
 da meia-noite até agora, contra a média da mesma janela nas quatro semanas antes (cabem
 nos 30 dias do Starter; semana de antes de o bar existir não entra; com menos de duas,
@@ -679,9 +729,8 @@ exige na tela), e o card do web não as pergunta.
   de quem quis. O dono (`pub.getMyRatings`) vê todas desde a primeira, com a nota das
   verificadas, a média das estrelas, quantas não verificadas ficam fora (`unverified`),
   o comentário aprovado e `commentPending` (há comentário esperando, sem o texto). No
-  painel são "Avaliações recentes" (Hoje) e "Voltariam pra ver jogo aqui?" (Meu espaço),
-  a mesma linha `ListaDeAvaliacoes` (`components/painel/avaliacao.tsx`), com o selo
-  "Não verificada".
+  painel é "Voltariam pra assistir aqui?", em Meu espaço (`ListaDeAvaliacoes`,
+  `components/painel/avaliacao.tsx`), com o selo "Não verificada".
 
 ### Oferta da casa por jogo (WEB-422, WEB-464)
 
@@ -692,14 +741,17 @@ padrão. A regra é `effectiveHouseOffer` (`packages/api/src/lib/house-offer.ts`
 em tudo: `pubs.getById` devolve `events[].houseOffer` já resolvida (a `houseOffer` do
 topo é a padrão, para o app anterior), o código do balcão copia a deste jogo em
 `offer_snapshot` e o filtro "Oferta da casa" da busca olha o jogo que casa
-(`jogoComOferta`, em `pub-search/shared.ts`). O painel troca no "Novo jogo"/"Editar
-jogo" e no interruptor do jogo aberto (`pub.createEvent`/`updateEvent`, campos
-`houseOffer` e `noHouseOffer`, recusados fora do Elite).
+(`jogoComOferta`, em `pub-search/shared.ts`). O painel troca pela folha da oferta
+(`FolhaDaOferta`, `components/painel/oferta-folha.tsx`: ofertas prontas em desenho,
+"Outra" para escrever, e onde vale), aberta de Hoje, de Meu espaço (grava na hora, fora da
+barra de salvar) e do jogo aberto em Jogos; também no "Novo jogo"/"Editar jogo" e no
+interruptor do jogo aberto (`pub.createEvent`/`updateEvent`, campos `houseOffer` e
+`noHouseOffer`, recusados fora do Elite).
 
 ### Código do balcão pela comanda (WEB-412)
 
 Opção do bar Elite, **desligada por padrão** (`bar.confirms_codes_later`), escolhida
-no card "Oferta da casa" do `/admin` (Na hora / Depois do jogo, pela comanda), por
+junto da oferta em Meu espaço (Na hora / Depois do jogo, pela comanda), por
 `pub.updateCodeConfirmation`. Ligada, a tela do código do torcedor fala com o garçom
 ("anote na comanda"), o card traz o recado pronto para a equipe, e o dono lança os
 códigos anotados em `/admin/quem-vai` por `reservationValidation.logLate`, até 48 h
@@ -988,15 +1040,16 @@ navegável). Duas partes:
   dias, um por jogo (início + título), os mais marcados primeiro, sem os que o bar já
   tem. Até 6 (a entrada `limit` pede até 10). Um toque é um `createEvent`
   com campeonato, times, texto livre e horário; telão e som herdam das
-  características. Mesma peça em "Seu primeiro jogo" e em Jogos (`SugestoesDeJogo`).
+  características. Em Hoje elas são a semana pronta; "Seu primeiro jogo" usa a lista
+  (`SugestoesDeJogo`).
 - **Passeio e Primeiros passos** (`components/painel/passeio.tsx`): só para o bar do
   cadastro novo (`bar.routine`); o de antes não vê nada sozinho. A volta do plano do
   teste abre `/admin?passeio=1`, que começa o passeio: troca de rota de verdade (Hoje,
   Jogos, Meu espaço, Quem vai só no Elite, Desempenho, fim em Hoje), destaque com furo
   no elemento (`data-passeio="…"` nas telas), "N de M", Voltar/Próximo e "Pular o
   passeio". Starter e Pro têm 5 telas, Elite 6, sem as do que já está feito. **Nenhum
-  passo anda sozinho**: a ação do passo (publicar a sugestão, validar o código de
-  exemplo) só troca o texto e o botão; Esc e "Pular" pausam, e "Continuar o passeio"
+  passo anda sozinho**: a ação do passo (validar o código de exemplo) só troca o texto
+  e o botão; Esc e "Pular" pausam, e "Continuar o passeio"
   no card segue das telas não vistas. O card "Primeiros passos" em Hoje marca pelo dado
   real (jogos publicados, capa ou capa pedida e horário, plano escolhido) e, o que não
   tem dado (passeio, link mandado, código de exemplo, card escondido), por conta no
@@ -1056,19 +1109,20 @@ não tem catálogo. Método e números do protótipo em `docs/web-433-prototipo.
   casa). Par novo é versão nova de `classic_rule`, por migration (v2: 0093, decisão do
   dono em 12/11/2026; a busca lê sempre a maior versão).
 - **Telas** (canvas "Jogos da semana pra você"): `SemanaPraVoce`
-  (`components/painel/semana-pra-voce.tsx`, CSS `semana.css`) em Jogos, Hoje e "Seu
-  primeiro jogo"; no app, `components/week-games.tsx` (carrossel em Hoje e Jogos, card e
+  (`components/painel/semana-pra-voce.tsx`, CSS `semana.css`) em "Seu primeiro jogo"; no
+  painel do web elas são a semana de Hoje; no app, `components/week-games.tsx` (carrossel em Hoje e Jogos, card e
   linhas no Novo jogo). Só com o catálogo (`featured`); sem ele, a lista dos bares perto de
   sempre. A linha "Dados de jogos: football-data.org" fica perto da lista. O jogo publicado
   pelo card fica nele como "No ar" (Editar, Desfazer = `deleteEvent`; `createEvent` devolve
-  `eventId`). `/admin/jogos?publicar=<id do catálogo>` põe esse jogo no card.
+  `eventId`). `/admin/jogos?publicar=<id do catálogo>` leva a Hoje, com esse jogo aberto.
 - **E-mail da segunda**: o resumo leva o card e até 3 outros, cada um com o link
   `?publicar=` (`weekSuggestionBlocks` em `bar-notices.ts`); por isso `weekly_games` roda
   antes de `bar_notices` no cron.
 - **Faixa do jogo publicado** em Jogos (`pub.getMyEventNumbers`, `lib/event-numbers.ts`;
-  conta em `components/painel/faixa-do-jogo.ts`): antes, se interessaram (WhatsApp, rota
-  ou telefone pelo jogo, como no resto do painel) com os das últimas 24 h, outros bares
-  do bairro com o jogo e horas até ele; ao vivo, no Elite, vão e chegaram com código;
+  frases em `numerosDoJogo`, `components/painel/faixa-do-jogo.ts`; zero não aparece):
+  antes, se interessaram (WhatsApp, rota
+  ou telefone pelo jogo, como no resto do painel) com os das últimas 24 h e outros bares
+  do bairro com o jogo; ao vivo, no Elite, vão e chegaram com código;
   depois, viram o bar por ele, se interessaram e a % contra a média dos encerrados (com 5).
 - **Fila das rotinas longas:** o "Rodar agora" de rotina em `QUEUED_JOBS`
   (`lib/job-queue.ts`) não espera na requisição (o `waitUntil` só segura 30 s): vai para a
