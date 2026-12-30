@@ -17,6 +17,8 @@ import {
 import { runJob, runScheduledJobs } from '@findsports_oficial/api/lib/jobs'
 import { PUSH_CRON, pushDueReminders } from '@findsports_oficial/api/lib/push'
 import { limparEventoSentry } from '@findsports_oficial/api/lib/sentry-scrub'
+import { SHARE_CARD_WASM } from '@findsports_oficial/api/lib/share-card/wasm.worker'
+import { setShareCardWasm } from '@findsports_oficial/api/lib/share-card/wasm-slot'
 import { setBackgroundTaskHandler } from '@findsports_oficial/auth/background'
 import { runWithDb } from '@findsports_oficial/db'
 import * as Sentry from '@sentry/cloudflare'
@@ -25,6 +27,9 @@ import handler from '@tanstack/react-start/server-entry'
 import { withSecurityHeaders } from './lib/security-headers'
 
 setBackgroundTaskHandler(waitUntil)
+// O cartão de compartilhar: o Worker não compila WebAssembly de bytes, então
+// os módulos do satori e do resvg chegam prontos pelo bundle.
+setShareCardWasm(SHARE_CARD_WASM)
 
 /**
  * Sentry: exceção sem tratamento, os defeitos do tRPC (`packages/api/src/index.ts`),

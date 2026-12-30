@@ -104,7 +104,7 @@ export type Neighbor = {
 /** O que a `?acao=` pode fazer na página do bar. */
 type AcaoDaPagina = { tipo: 'vou' | 'fav'; id: string } | { tipo: 'app' }
 
-export type BarPageSearch = { jogo?: string; acao?: string }
+export type BarPageSearch = { jogo?: string; acao?: string; ref?: string }
 
 type Props = {
   bar: LiveBar

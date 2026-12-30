@@ -28,10 +28,15 @@ export const Route = createFileRoute('/bar/$slug')({
   validateSearch: (search: Record<string, unknown>): BarPageSearch => ({
     ...(typeof search.jogo === 'string' ? { jogo: search.jogo } : {}),
     // Lida pela página (`lerAcao`), que aceita também o formato antigo.
-    ...(typeof search.acao === 'string' ? { acao: search.acao } : {})
+    ...(typeof search.acao === 'string' ? { acao: search.acao } : {}),
+    // O código do link curto (`/j/<código>`): só a prévia do link o lê.
+    ...(typeof search.ref === 'string' ? { ref: search.ref } : {})
   }),
-  loader: async ({ params, location }) => {
-    const page = await getPublicBar({ data: params.slug })
+  loaderDeps: ({ search }) => ({ jogo: search.jogo, ref: search.ref }),
+  loader: async ({ params, location, deps }) => {
+    const page = await getPublicBar({
+      data: { slug: params.slug, jogo: deps.jogo, ref: deps.ref }
+    })
     if (!page) throw notFound()
     if (page.path !== `/bar/${params.slug}`) {
       throw redirect({
@@ -58,9 +63,9 @@ export const Route = createFileRoute('/bar/$slug')({
       title: barPageTitle(bar, page.now),
       description: barPageDescription(bar, page.now),
       indexable: !page.ownerPreview,
-      social: barSocial(bar, page.now)
+      social: page.share ?? barSocial(bar, page.now)
     })
-    const image = bar.photoUrl
+    const image = page.share?.image ?? bar.photoUrl
     return {
       ...head,
       meta: [
