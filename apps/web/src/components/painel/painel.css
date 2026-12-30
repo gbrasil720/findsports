@@ -53,8 +53,8 @@ html[data-theme="dark"] .pn3 {
   --card: #1f1f1b;
   --sub: #2e2e28;
   --line: #3a3a33;
-  --line2: #4a4a40;
-  --falta: #3d3d35;
+  --line2: #66665b;
+  --falta: #4c4c43;
   --esp: #12120f;
   --muted: #aaa9a4;
   --body: #d6d3cb;
@@ -127,7 +127,7 @@ html[data-theme="dark"] body:has(.pn3:not(.tc-pn)) .dlg3 {
   --bg: #1f1f1b;
   --sub: #2e2e28;
   --line: #3a3a33;
-  --line2: #4a4a40;
+  --line2: #66665b;
   --muted: #aaa9a4;
 }
 

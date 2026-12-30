@@ -1237,6 +1237,12 @@
   }
 }
 
+/* No escuro 20% some no fundo: o jogo fora do ar fica cinza, mas aparece. */
+html[data-theme="dark"] .pn3 .pm-jogo.is-fora .pm-bolacha {
+  opacity: 0.5;
+  filter: grayscale(1) brightness(1.5);
+}
+
 /* No escuro o cartão e o fundo suave quase se confundem: um tom acima. */
 html[data-theme="dark"] .pn3
   :is(.pm-codigo-c i, .pn-aviso .pm-neutro, .pm-recado .pm-neutro) {
