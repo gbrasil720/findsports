@@ -1,0 +1,1223 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: segue a ordem das peças (peça, estado, tela menor); tudo preso a .pn3. */
+/*
+ * A tela Hoje (design aprovado em 29/12/2026): a semana em bolachas, o recado
+ * do Jules, o balcão em dia de jogo, o cartaz do lado e a cena de quando não
+ * há jogo nem sugestão. Peças comuns em `mesa.css`.
+ */
+
+.pn3 {
+  /* ─── A grade ─── */
+  .pm-hoje {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 336px;
+    align-items: start;
+    gap: 0 72px;
+  }
+
+  .pm-esq {
+    min-width: 0;
+  }
+
+  .pm-dir {
+    position: sticky;
+    top: 20px;
+  }
+
+  .pm-hoje h1 {
+    font-weight: 650;
+    font-size: 46px;
+    line-height: 1.12;
+    letter-spacing: -0.035em;
+    text-wrap: balance;
+  }
+
+  .pm-hoje h1:focus {
+    outline: 0;
+  }
+
+  .pm-resultado {
+    max-width: 35em;
+    margin-bottom: 40px;
+    color: var(--muted);
+    font-size: 23px;
+    line-height: 1.45;
+    letter-spacing: -0.012em;
+    text-wrap: pretty;
+  }
+
+  .pm-resultado b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .pm-tit {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+  }
+
+  .pm-tit.is-jules {
+    position: relative;
+    min-height: 88px;
+    padding-left: 98px;
+  }
+
+  .pm-tit .pm-jules {
+    --k: 98px;
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 80px;
+    height: 88px;
+  }
+
+  .pm-sub {
+    max-width: 44em;
+    margin-top: 6px;
+    color: var(--muted);
+  }
+
+  .pm-tit.is-jules + .pm-sub {
+    margin-top: 0;
+    padding-left: 98px;
+  }
+
+  .pm-rascunho {
+    display: inline-block;
+    margin-right: 4px;
+    padding: 1px 11px;
+    border: 1.5px dashed var(--muted);
+    border-radius: 99px;
+    color: var(--fg);
+    font-weight: 500;
+  }
+
+  .pm-nada {
+    margin-top: 20px;
+  }
+
+  .pm-falhou {
+    margin-top: 20px;
+    color: var(--muted);
+    font-size: 15px;
+  }
+
+  .pm-falhou button {
+    min-height: 44px;
+    color: var(--fg);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .pm-esq > .sem-attr {
+    margin: 34px 0 0;
+    color: var(--muted);
+  }
+
+  /* A ação da tela no celular, acima das abas. */
+  .pm-pe {
+    display: none;
+  }
+
+  /* ─── Os jogos ─── */
+  .pm-jogos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px 36px;
+    margin: 28px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pm-jogo,
+  .pm-jogo.is-outro button {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    align-items: start;
+    gap: 0 18px;
+    min-width: 0;
+  }
+
+  .pm-jogo.is-outro {
+    display: block;
+  }
+
+  .pm-jogo.is-outro button {
+    width: 100%;
+    text-align: left;
+  }
+
+  .pm-jogo-b {
+    position: relative;
+    display: block;
+    width: 76px;
+    height: 76px;
+    transition: transform 0.28s var(--sai);
+  }
+
+  .pm-jogo-b input {
+    position: absolute;
+    z-index: 1;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    margin: 0;
+    appearance: none;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+
+  .pm-jogo-b input:disabled {
+    cursor: default;
+  }
+
+  .pm-jogo-b .pm-bolacha {
+    transition:
+      opacity 0.2s,
+      filter 0.2s;
+  }
+
+  .pm-jogo-b:active:not(:has(:disabled)) {
+    transform: scale(0.94);
+  }
+
+  .pm-jogo.is-fora .pm-bolacha {
+    opacity: 0.2;
+    filter: grayscale(1);
+  }
+
+  .pm-jogo.is-fora .pm-selo {
+    background: var(--bg);
+    box-shadow: inset 0 0 0 1.5px var(--line2);
+    color: var(--fg);
+  }
+
+  .pm-selo.is-vivo::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #e8320c;
+  }
+
+  .pm-jogo-t {
+    min-width: 0;
+    padding-top: 3px;
+  }
+
+  .pm-jogo-n {
+    display: block;
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  label.pm-jogo-n {
+    cursor: pointer;
+  }
+
+  .pm-jogo.is-fora .pm-jogo-n {
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .pm-jogo-q {
+    display: block;
+    min-height: 44px;
+    margin: -8px 0 -11px;
+    padding: 11px 0;
+    line-height: 22px;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
+  }
+
+  .pm-jogo-q.is-fixo {
+    text-decoration: none;
+  }
+
+  .pm-jogo-s {
+    display: block;
+    margin-top: 2px;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.4;
+  }
+
+  .pm-jogo-s .is-forte,
+  .pm-jogo-s button {
+    color: var(--fg);
+  }
+
+  .pm-jogo-s .is-forte {
+    font-weight: 500;
+  }
+
+  .pm-jogo-s a {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .pm-jogo-s button {
+    min-height: 44px;
+    margin: -12px 0;
+    padding: 12px 0;
+    text-align: left;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
+  }
+
+  .pm-classico {
+    color: var(--live-text);
+    font-weight: 500;
+  }
+
+  .is-fora .pm-classico {
+    color: inherit;
+    font-weight: 400;
+  }
+
+  .pm-jogo-a {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 18px;
+    font-size: 15px;
+  }
+
+  .pm-jogo-a :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    text-decoration: underline;
+    text-decoration-color: var(--line);
+    text-underline-offset: 4px;
+  }
+
+  .pm-corrigir {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 6px 0;
+  }
+
+  .pm-corrigir input {
+    flex: 1;
+    min-width: 0;
+    height: 44px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 22px;
+    background: var(--sub);
+    color: inherit;
+    font-size: 16px;
+  }
+
+  .pm-corrigir input[type="time"] {
+    flex: 0 0 104px;
+  }
+
+  .pm-corrigir .pm-neutro {
+    height: 44px;
+    padding: 0 16px;
+  }
+
+  .pm-corrigir p {
+    flex-basis: 100%;
+    color: var(--live-text);
+    font-size: 14px;
+  }
+
+  .is-outro .pm-jogo-b {
+    display: grid;
+    place-items: center;
+    border: 2px dashed var(--muted);
+    border-radius: 50%;
+  }
+
+  /* ─── O recado do Jules ─── */
+  .pm-recado {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 20px;
+    min-height: 96px;
+    margin-top: 22px;
+    padding: 18px 20px 18px 118px;
+    border-radius: 30px;
+    background: var(--sub);
+  }
+
+  .pm-recado > .pm-jules {
+    --y: 49%;
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 18px;
+    width: 84px;
+  }
+
+  .pm-recado h2 {
+    font-weight: 600;
+    font-size: 18px;
+    line-height: 1.35;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+
+  .pm-recado p {
+    color: var(--muted);
+    text-wrap: pretty;
+  }
+
+  .pm-recado-a {
+    display: flex;
+    gap: 8px;
+  }
+
+  .pm-recado .pm-neutro {
+    background: var(--card);
+  }
+
+  .pm-recado .pm-ofertas {
+    grid-column: 1 / -1;
+    margin-top: 18px;
+  }
+
+  /* Ninguém marcou ainda: o recado é o assunto da tela. */
+  .pm-recado.is-fala {
+    grid-template-columns: 1fr;
+    align-content: center;
+    min-height: 206px;
+    margin-top: 30px;
+    padding: 32px 30px 32px 262px;
+  }
+
+  .pm-recado.is-fala > .pm-jules {
+    --k: 234px;
+    --y: 46%;
+    left: 26px;
+    width: 210px;
+    max-height: 240px;
+  }
+
+  .is-fala h2 {
+    font-size: 25px;
+    line-height: 1.2;
+    letter-spacing: -0.02em;
+  }
+
+  .is-fala p {
+    margin-top: 4px;
+  }
+
+  .is-fala .pm-recado-a {
+    margin-top: 16px;
+  }
+
+  /* ─── Oferta da casa e times ─── */
+  .pm-daoferta {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0 18px;
+    margin-top: 34px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+  }
+
+  .pm-daoferta > span {
+    display: block;
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: var(--sub);
+  }
+
+  .pm-daoferta svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .pm-daoferta h2 {
+    font-weight: 600;
+    font-size: 17px;
+    line-height: 1.3;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .pm-daoferta p {
+    color: var(--muted);
+  }
+
+  .pm-casas {
+    margin-top: 44px;
+  }
+
+  .pm-esq > .pm-casas:first-child {
+    margin-top: 0;
+  }
+
+  .pm-casas h2 {
+    font-weight: 600;
+    font-size: 21px;
+    line-height: 1.3;
+    letter-spacing: -0.015em;
+  }
+
+  .pm-casas p {
+    max-width: 44em;
+    margin: 2px 0 14px;
+    color: var(--muted);
+  }
+
+  /* ─── O cartaz da semana ─── */
+  .pm-env {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 20px;
+  }
+
+  .pm-env .pm-vai,
+  .pm-env .pm-neutro.is-alto {
+    width: 100%;
+  }
+
+  .pm-env > p {
+    color: var(--muted);
+    font-size: 14px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .pm-env-b {
+    display: flex;
+    gap: 8px;
+  }
+
+  .pm-env-b .pm-neutro {
+    flex: 1;
+    padding: 0 8px;
+  }
+
+  /* ─── O balcão ─── */
+  .pm-porta {
+    --chao: var(--card);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 0 40px;
+    margin-bottom: 40px;
+    padding: 28px 0 0;
+    overflow: hidden;
+    border-radius: 36px;
+    background: var(--card);
+  }
+
+  /* Pouca gente, sem torcida embaixo. */
+  .pm-porta:not(:has(.pm-porta-p)) {
+    padding-bottom: 26px;
+  }
+
+  .pm-porta-q {
+    min-width: 0;
+    padding-left: 36px;
+  }
+
+  .pm-porta-q p {
+    color: var(--muted);
+  }
+
+  .pm-porta-q b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .pm-porta-q .pm-vivo {
+    color: var(--live-text);
+  }
+
+  .pm-vivo::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin: 0 7px 1px 0;
+    border-radius: 50%;
+    background: #e8320c;
+  }
+
+  .pm-porta-q h1 {
+    margin-top: 2px;
+  }
+
+  .pm-porta-q h1 + p {
+    margin-top: 6px;
+  }
+
+  .pm-porta-p {
+    grid-column: 1 / -1;
+    margin-top: 26px;
+  }
+
+  .pm-porta-p > div:first-child {
+    margin: 0 auto;
+  }
+
+  .pm-porta .pm-balcao {
+    height: 22px;
+    margin-top: -20px;
+  }
+
+  .pm-codigo {
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    gap: 8px 12px;
+    padding-right: 36px;
+  }
+
+  .pm-codigo label {
+    grid-column: 1 / -1;
+    font-weight: 500;
+  }
+
+  .pm-codigo-c {
+    position: relative;
+    display: flex;
+    gap: 6px;
+  }
+
+  .pm-codigo-c input {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    font-size: 16px;
+    cursor: text;
+  }
+
+  .pm-codigo-c i {
+    width: 44px;
+    height: 56px;
+    border-radius: 16px;
+    background: var(--sub);
+    font-weight: 600;
+    font-size: 24px;
+    line-height: 56px;
+    font-style: normal;
+    text-align: center;
+    transition: box-shadow 0.15s;
+  }
+
+  .pm-codigo-c input:focus ~ .is-vez {
+    box-shadow: inset 0 0 0 2px var(--fg);
+  }
+
+  .pm-codigo-s {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    gap: 6px;
+    min-height: 44px;
+    max-width: 440px;
+    color: var(--muted);
+  }
+
+  .pm-codigo-s b {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  .pm-codigo-s .is-aviso {
+    color: var(--live-text);
+  }
+
+  .pm-codigo-s button {
+    min-height: 44px;
+    margin: -10px 0;
+    color: var(--fg);
+    font-variant-numeric: tabular-nums;
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  .pm-codigo-s .pm-jules {
+    --k: 74px;
+    --y: 46%;
+    flex: none;
+    width: 62px;
+    height: 62px;
+  }
+
+  .pm-porta.is-convite {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0 28px;
+    padding: 30px 36px;
+  }
+
+  .is-convite .pm-porta-q {
+    padding: 0;
+  }
+
+  .is-convite > .pm-jules {
+    --k: 146px;
+    --y: 47%;
+    width: 132px;
+    height: 116px;
+  }
+
+  /* O QR em tela cheia: claro para a câmera, nas cores da casa. */
+  .pm-qr {
+    width: 100vw;
+    max-width: none;
+    height: 100dvh;
+    max-height: none;
+    margin: 0;
+    border: 0;
+    background: #c9f135;
+    color: #12120f;
+    text-align: center;
+  }
+
+  .pm-qr[open] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 28px;
+    animation: pm-veu 0.2s ease-out;
+  }
+
+  .pm-qr p {
+    font-size: 19px;
+  }
+
+  .pm-qr h2 {
+    font: 400 clamp(34px, 7vw, 64px) / 1.12 var(--display);
+    text-transform: uppercase;
+    text-wrap: balance;
+  }
+
+  .pm-qr > div {
+    margin-top: 12px;
+    padding: 26px;
+    border-radius: 36px;
+    background: #fff;
+  }
+
+  .pm-qr svg {
+    display: block;
+  }
+
+  .pm-qr > div svg {
+    width: min(58vw, 38vh);
+    height: auto;
+  }
+
+  .pm-qr-x {
+    position: absolute;
+    top: max(18px, env(safe-area-inset-top, 0px));
+    right: max(22px, env(safe-area-inset-right, 0px));
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 44px;
+    padding: 0 18px;
+    border-radius: 22px;
+    background: #12120f;
+    color: #fff;
+    font-weight: 500;
+  }
+
+  /* ─── A cena: sem jogo e sem sugestão ─── */
+  .pm-hoje.is-vazia {
+    grid-template-columns: minmax(0, 1fr) 392px;
+    gap: 0 64px;
+  }
+
+  .pm-cena {
+    --bg: var(--card);
+    --chao: var(--card);
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 400px;
+    grid-column: 1 / -1;
+    min-height: 404px;
+    margin-bottom: 38px;
+    overflow: hidden;
+    border-radius: 40px;
+    background: var(--card);
+    isolation: isolate;
+  }
+
+  .pm-cena-q {
+    z-index: 3;
+    padding: 44px 0 150px 48px;
+  }
+
+  .pm-cena h1 {
+    font-size: 54px;
+  }
+
+  .pm-cena-q p {
+    max-width: 27em;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 17px;
+  }
+
+  .pm-cena-q > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 22px;
+  }
+
+  .pm-cena > .pm-jules {
+    --k: 300px;
+    --y: 54%;
+  }
+
+  .pm-cena-p {
+    position: absolute;
+    z-index: 2;
+    inset: auto 0 0;
+  }
+
+  .pm-perm {
+    display: grid;
+    grid-template-columns: 142px minmax(0, 1fr);
+    align-items: center;
+    gap: 0 24px;
+  }
+
+  .pm-perm .pm-cartaz {
+    border-radius: 18px;
+    rotate: -3deg;
+  }
+
+  .pm-perm h2 {
+    font-weight: 600;
+    font-size: 19px;
+    line-height: 1.25;
+    text-wrap: balance;
+  }
+
+  .pm-perm p {
+    margin: 4px 0 14px;
+    color: var(--muted);
+  }
+
+  .pm-perm .pm-env-b {
+    flex-wrap: wrap;
+  }
+
+  .pm-perm .pm-neutro {
+    flex: 1 0 auto;
+    padding: 0 16px;
+  }
+
+  /* ─── Carregando: a forma da tela, parada ─── */
+  .pm-hoje.is-carregando i {
+    display: block;
+    border-radius: 30px;
+    background: var(--sub);
+    animation: pm-espera 1.6s ease-in-out infinite alternate;
+  }
+
+  .is-carregando > div i {
+    height: 96px;
+    margin-bottom: 26px;
+  }
+
+  .is-carregando > div i:first-child {
+    width: 62%;
+    height: 56px;
+  }
+
+  .is-carregando > i {
+    aspect-ratio: 9 / 15;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pm-jogo:has(input:not(:disabled)):has(:is(.pm-jogo-b, .pm-jogo-n):hover)
+      .pm-jogo-b,
+    .is-outro button:hover .pm-jogo-b {
+      transform: rotate(-7deg);
+    }
+
+    :is(.pm-jogo-q, .pm-jogo-s button, .pm-jogo-a > *):hover {
+      text-decoration-color: currentColor;
+    }
+
+    .pm-recado .pm-neutro:hover:not(:disabled) {
+      background: var(--line);
+    }
+  }
+
+  @media (max-width: 1120px) {
+    .pm-hoje {
+      grid-template-columns: minmax(0, 1fr) 270px;
+      gap: 0 36px;
+    }
+
+    .pm-hoje h1 {
+      font-size: 38px;
+    }
+
+    .pm-resultado {
+      font-size: 20px;
+    }
+
+    .pm-tit {
+      flex-wrap: wrap;
+    }
+
+    .pm-jogos {
+      grid-template-columns: 1fr;
+      gap: 22px;
+    }
+
+    .pm-recado {
+      grid-template-columns: 1fr;
+    }
+
+    .pm-recado-a {
+      margin-top: 12px;
+    }
+
+    .pm-recado.is-fala {
+      padding: 28px 22px 28px 196px;
+    }
+
+    .pm-recado.is-fala > .pm-jules {
+      --k: 190px;
+      left: 18px;
+      width: 166px;
+    }
+
+    .is-fala h2 {
+      font-size: 21px;
+    }
+
+    .pm-codigo-c i {
+      width: 38px;
+    }
+
+    .pm-codigo .pm-vai {
+      padding: 0 22px;
+    }
+
+    .pm-env-b {
+      flex-wrap: wrap;
+    }
+
+    .pm-hoje.is-vazia {
+      grid-template-columns: 1fr;
+      gap: 38px;
+    }
+
+    .pm-cena {
+      grid-template-columns: minmax(0, 1fr) 300px;
+      min-height: 360px;
+      margin: 0;
+    }
+
+    .pm-cena-q {
+      padding: 36px 0 130px 36px;
+    }
+
+    .pm-cena h1 {
+      font-size: 42px;
+    }
+
+    .pm-cena > .pm-jules {
+      --k: 250px;
+    }
+
+    .pm-perm {
+      max-width: 420px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    .pm-hoje,
+    .pm-hoje.is-vazia {
+      display: block;
+    }
+
+    .pm-hoje h1 {
+      font-size: 32px;
+    }
+
+    .pm-resultado {
+      margin-bottom: 24px;
+      font-size: 18px;
+    }
+
+    .pm-tit {
+      display: block;
+    }
+
+    .pm-tit.is-jules {
+      display: flex;
+      min-height: 76px;
+      padding-left: 82px;
+    }
+
+    .pm-tit .pm-jules {
+      --k: 86px;
+      width: 70px;
+      height: 78px;
+    }
+
+    .pm-sub {
+      margin-top: 4px;
+    }
+
+    .pm-tit.is-jules + .pm-sub {
+      margin-top: 8px;
+      padding-left: 0;
+    }
+
+    /* O que o pé fixo já traz não se repete no meio da tela. */
+    .pm-largo {
+      display: none;
+    }
+
+    .pm-pe {
+      position: sticky;
+      z-index: 5;
+      bottom: var(--abas);
+      display: block;
+      margin: 28px calc(var(--gr) * -1) 0 calc(var(--gl) * -1);
+      padding: 6px var(--gr) 8px var(--gl);
+      background: var(--bg);
+      box-shadow: 0 -14px 18px -4px var(--bg);
+    }
+
+    .pm-pe .pm-vai {
+      width: 100%;
+    }
+
+    /* A ação fixa já faz o degradê; o das abas cairia em cima do botão. */
+    &:has(.pm-pe) .pm-abas {
+      box-shadow: none;
+    }
+
+    .pm-jogos {
+      gap: 20px;
+      margin-top: 20px;
+    }
+
+    .pm-jogo,
+    .pm-jogo.is-outro button {
+      grid-template-columns: 64px minmax(0, 1fr);
+      gap: 0 16px;
+    }
+
+    .pm-jogo-b {
+      width: 64px;
+      height: 64px;
+    }
+
+    .pm-jogo-n {
+      font-size: 16.5px;
+    }
+
+    .pm-recado {
+      min-height: 0;
+      padding: 18px 20px 20px;
+    }
+
+    .pm-recado:not(.is-fala) > div:not(.pm-jules, .pm-recado-a, .pm-ofertas) {
+      min-height: 70px;
+      padding-left: 88px;
+    }
+
+    .pm-recado > .pm-jules {
+      --k: 88px;
+      top: 14px;
+      bottom: auto;
+      left: 12px;
+      width: 80px;
+      height: 76px;
+    }
+
+    .pm-recado-a > .pm-neutro:not(.is-so) {
+      flex: 1;
+    }
+
+    .pm-recado .pm-ofertas {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .pm-recado .pm-ofertas button {
+      width: calc(33.3% - 4px);
+    }
+
+    .pm-recado.is-fala {
+      margin-top: 22px;
+      padding: 132px 20px 20px;
+    }
+
+    .pm-recado.is-fala > .pm-jules {
+      --k: 128px;
+      --y: 58px;
+      top: 0;
+      right: 0;
+      left: 0;
+      width: auto;
+      height: 128px;
+    }
+
+    .pm-daoferta {
+      grid-template-columns: 64px minmax(0, 1fr) auto;
+      gap: 0 14px;
+      margin-top: 26px;
+      padding-top: 22px;
+    }
+
+    .pm-daoferta > span {
+      width: 64px;
+      height: 64px;
+    }
+
+    .pm-daoferta .pm-neutro {
+      padding: 0 16px;
+    }
+
+    .pm-dir {
+      position: static;
+      margin-top: 40px;
+    }
+
+    .pm-dir .pm-cartaz {
+      max-width: 336px;
+      margin: 0 auto;
+    }
+
+    .pm-porta {
+      display: block;
+      margin: 0 -8px 28px;
+      padding-top: 20px;
+      border-radius: 30px;
+    }
+
+    .pm-porta-q {
+      padding: 0 20px;
+    }
+
+    .pm-porta-p {
+      margin-top: 18px;
+    }
+
+    .pm-codigo {
+      grid-template-columns: 1fr;
+      padding: 18px 20px 0;
+    }
+
+    .pm-codigo-c i {
+      flex: 1;
+      width: auto;
+    }
+
+    .pm-porta.is-convite {
+      display: block;
+      padding: 22px 20px 24px;
+    }
+
+    .is-convite > .pm-jules {
+      --k: 128px;
+      width: 120px;
+      height: 112px;
+      margin: -6px 0 4px -6px;
+    }
+
+    .is-convite .pm-vai {
+      width: 100%;
+      margin-top: 16px;
+    }
+
+    .pm-cena {
+      display: block;
+      min-height: 0;
+      margin: 0 -8px 34px;
+      border-radius: 32px;
+    }
+
+    .pm-cena-q {
+      padding: 24px 22px 0;
+    }
+
+    .pm-cena h1 {
+      font-size: 33px;
+    }
+
+    .pm-cena-q p {
+      margin-top: 6px;
+      font-size: 16px;
+    }
+
+    .pm-cena-q > div {
+      margin-top: 14px;
+    }
+
+    .pm-cena-q .pm-neutro {
+      flex: 1;
+    }
+
+    .pm-cena > .pm-jules {
+      --k: 166px;
+      --y: 122px;
+      height: 236px;
+    }
+
+    .pm-cena .pm-balcao {
+      height: 20px;
+      margin-top: -18px;
+    }
+
+    .is-vazia .pm-esq {
+      margin-bottom: 40px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pm-hoje.is-carregando i,
+    .pm-qr[open] {
+      animation: none;
+    }
+
+    :is(.pm-jogo-b, .pm-jogo-b .pm-bolacha, .pm-codigo-c i) {
+      transition: none;
+    }
+  }
+}
+
+@keyframes pm-espera {
+  to {
+    opacity: 0.5;
+  }
+}
+
+/* No escuro o cartão e o fundo suave quase se confundem: um tom acima. */
+html[data-theme="dark"] .pn3
+  :is(.pm-codigo-c i, .pn-aviso .pm-neutro, .pm-recado .pm-neutro) {
+  background: var(--line);
+}

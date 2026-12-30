@@ -226,28 +226,17 @@ function dicaDo(
   if (passo === 'hoje') {
     return {
       alvo: ['[data-passeio="hoje"]'],
-      titulo: jogo ? 'Seu jogo já está no ar' : 'O jogo da casa aparece aqui',
+      titulo: jogo ? 'Seu jogo já está no ar' : 'Sua semana aparece aqui',
       texto: jogo ? (
         <>
-          {nm}, {quando}, é o próximo jogo do {nome}
-          {g.elite ? (
-            <>
-              . Ninguém marcou ainda: cada “Vou assistir aqui” soma em{' '}
-              <b>vão assistir</b>, e quem mostrar o código no balcão entra em{' '}
-              <b>já chegaram</b>.
-            </>
-          ) : (
-            <>
-              . Ninguém abriu a página do bar ainda: cada visita soma em{' '}
-              <b>viram o bar</b>, e cada toque em WhatsApp, rota ou telefone, em{' '}
-              <b>se interessaram</b>.
-            </>
-          )}
+          {nm}, {quando}, já aparece para quem procura onde assistir. Toque na
+          bolacha para tirar ou pôr um jogo, e em <b>Divulgar</b> para mandar o
+          cartaz dele aos clientes.
         </>
       ) : (
         <>
-          Bar sem jogo na grade não aparece nas buscas do dia. Com o primeiro
-          jogo, ele aparece aqui, com quem viu o {nome} e quem se interessou.
+          Bar sem jogo no ar não aparece nas buscas do dia. Deixe marcados os
+          jogos que o {nome} vai passar, e ponha todos no ar com um toque.
         </>
       )
     } satisfies Dica

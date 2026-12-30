@@ -21,7 +21,7 @@ import {
   houseOfferLength,
   normalizeHouseOffer
 } from '@findsports_oficial/db/house-offer'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useContext, useId, useState } from 'react'
 import type { AdminEvent } from '@/components/admin/admin-model'
 import { useMyBar } from '@/components/admin/admin-queries'
@@ -45,7 +45,7 @@ import { analytics } from '@/lib/analytics'
 import { CATALOG_QUERY } from '@/lib/query-cache'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
-import { gameOffer, gameScreen, isDraft } from './dados'
+import { gameOffer, gameScreen, isDraft, useReler } from './dados'
 import { FolhaNativa } from './folha-nativa'
 
 const DIAS = [
@@ -197,7 +197,6 @@ function Formulario({
   elite?: boolean
 }) {
   const trpc = useTRPC()
-  const queryClient = useQueryClient()
   const ids = useId()
   const { data: bar } = useMyBar()
   const painel = useContext(PainelContext)
@@ -258,28 +257,11 @@ function Formulario({
   })
   const search = useTeamSearch(sportId ? [sportId] : [])
 
-  // A prévia do perfil em "Meu espaço" lê a agenda por `pubs.getById`.
-  const invalidate = (policy: boolean) =>
-    Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: trpc.pub.getMyEvents.queryKey()
-      }),
-      queryClient.invalidateQueries({ queryKey: trpc.pub.getMe.queryKey() }),
-      queryClient.invalidateQueries({ queryKey: trpc.pubs.getById.pathKey() }),
-      // A lista de quem vai do jogo muda o que Quem vai mostra (WEB-437).
-      queryClient.invalidateQueries({
-        queryKey: trpc.barReservations.going.queryKey()
-      }),
-      policy
-        ? queryClient.invalidateQueries({
-            queryKey: trpc.pub.getMyEventCreationPolicy.queryKey()
-          })
-        : null
-    ])
+  const reler = useReler()
   const create = useMutation(
     trpc.pub.createEvent.mutationOptions({
       onSuccess: () => {
-        void invalidate(true)
+        void reler()
         onDone()
       }
     })
@@ -288,7 +270,7 @@ function Formulario({
     trpc.pub.updateEvent.mutationOptions({
       onSuccess: () => {
         // Publicar o rascunho passa a contar no limite (WEB-436).
-        void invalidate(true)
+        void reler()
         onDone()
       }
     })

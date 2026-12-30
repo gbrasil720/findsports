@@ -74,11 +74,12 @@ export function semanaDoBar(
   let versao = 0
   for (const letra of JSON.stringify(dados))
     versao = (versao * 31 + letra.charCodeAt(0)) | 0
+  const v = (versao >>> 0).toString(36)
   const envio = (formato: Formato): Envio => ({
     imagem: `/api/share/week.png?${new URLSearchParams({
       b: bar.id,
       fmt: formato,
-      v: (versao >>> 0).toString(36)
+      v
     })}`,
     arquivo: 'onside-semana.png',
     // ponytail: página do bar, sem contar quem abriu; vira link curto quando
@@ -89,7 +90,7 @@ export function semanaDoBar(
         ? `Os jogos da semana no ${bar.name}. Veja o que vai passar e marque que vai: ${url}`
         : `Veja o que vai passar no ${bar.name}: ${url}`
   })
-  return { dados, envio }
+  return { dados, envio, versao: v }
 }
 
 const FUNDOS: { id: ShareCardPalette; nome: string; cor?: string }[] = [

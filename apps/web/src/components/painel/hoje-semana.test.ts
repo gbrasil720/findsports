@@ -1,0 +1,132 @@
+import { describe, expect, test } from 'bun:test'
+import type { AdminEvent } from '@/components/admin/admin-model'
+import {
+  comOutraHora,
+  diaDoJogo,
+  marcados,
+  montarSemana,
+  motivo,
+  quemMarcou
+} from './hoje-semana'
+import type { SugestaoDeJogo } from './sugestoes-de-jogo'
+
+// Terça, 3/11/2026, 12:00 em Brasília.
+const NOW = Date.parse('2026-11-03T15:00:00Z')
+
+const evento = (id: string, startsAt: string, noAr = true) =>
+  ({
+    id,
+    startsAt,
+    championship: 'Brasileirão',
+    participantFreeText: null,
+    participants: [
+      { team: { name: 'Cruzeiro' } },
+      { team: { name: 'Flamengo' } }
+    ],
+    publishedAt: noAr ? '2026-11-01T00:00:00Z' : null,
+    channel: 'Premiere'
+  }) as unknown as AdminEvent
+
+const sugestao = (
+  title: string,
+  startsAt: string,
+  resto: Partial<SugestaoDeJogo> = {}
+): SugestaoDeJogo => ({
+  key: `${new Date(startsAt).toISOString()}|${title}`,
+  title,
+  sportId: 's',
+  championship: 'Champions',
+  startsAt,
+  participantIds: [],
+  participantFreeText: null,
+  ...resto
+})
+
+describe('a semana de Hoje', () => {
+  test('junta os jogos do bar e as sugestões, na ordem do horário', () => {
+    const lista = montarSemana(
+      [
+        evento('a', '2026-11-03T22:30:00.000Z'),
+        evento('ontem', '2026-11-02T22:30:00.000Z'),
+        evento('longe', '2026-11-10T03:00:00.000Z'),
+        evento('ultimo', '2026-11-10T02:59:00.000Z')
+      ],
+      [
+        // O mesmo jogo que já está no ar não volta como sugestão.
+        sugestao('Cruzeiro × Flamengo', '2026-11-03T22:30:00Z'),
+        sugestao('Real Madrid × Barcelona', '2026-11-04T20:00:00Z', {
+          channels: ['Space', 'Max', 'TNT']
+        }),
+        sugestao('Milan × Inter', '2026-11-05T20:00:00Z', {
+          channels: ['ESPN'],
+          channelConfirmed: false
+        })
+      ],
+      {},
+      NOW
+    )
+    expect(lista.map((j) => [j.titulo, j.noAr, j.canal])).toEqual([
+      ['Cruzeiro × Flamengo', true, 'Premiere'],
+      ['Real Madrid × Barcelona', false, 'Space e Max'],
+      ['Milan × Inter', false, ''],
+      ['Cruzeiro × Flamengo', true, 'Premiere']
+    ])
+    // A sugestão que vai ao ar fica na mesma linha.
+    expect(lista[0]?.chave).toBe('2026-11-03T22:30:00.000Z|Cruzeiro × Flamengo')
+  })
+
+  test('completa até seis e guarda a correção da sugestão', () => {
+    const muitas = Array.from({ length: 10 }, (_, i) =>
+      sugestao(`Jogo ${i}`, `2026-11-05T${10 + i}:00:00Z`)
+    )
+    const chave = muitas[0]?.key ?? ''
+    const lista = montarSemana(
+      [evento('a', '2026-11-03T22:30:00Z', false)],
+      muitas,
+      { [chave]: { startsAt: '2026-11-05T23:00:00.000Z', canal: 'Globo' } },
+      NOW
+    )
+    expect(lista).toHaveLength(6)
+    expect(lista.at(-1)).toMatchObject({ chave, canal: 'Globo' })
+  })
+
+  test('marca os que mais combinam, até o limite do plano', () => {
+    const lista = montarSemana(
+      [],
+      [
+        sugestao('Melhor', '2026-11-08T20:00:00Z'),
+        sugestao('Segundo', '2026-11-04T20:00:00Z'),
+        sugestao('Terceiro', '2026-11-05T20:00:00Z')
+      ],
+      {},
+      NOW
+    )
+    const nomes = (on: Set<string>) =>
+      lista.filter((j) => on.has(j.chave)).map((j) => j.titulo)
+    expect(nomes(marcados(lista, {}, null))).toHaveLength(3)
+    expect(nomes(marcados(lista, {}, 2))).toEqual(['Segundo', 'Melhor'])
+    // Tirar um não põe outro no lugar.
+    const melhor = lista.find((j) => j.titulo === 'Melhor')?.chave ?? ''
+    expect(nomes(marcados(lista, { [melhor]: false }, 2))).toEqual(['Segundo'])
+  })
+
+  test('dia, hora e frases', () => {
+    expect(diaDoJogo('2026-11-04T02:30:00Z', NOW)).toBe('Hoje')
+    expect(diaDoJogo('2026-11-04T20:00:00Z', NOW)).toBe('Amanhã')
+    expect(diaDoJogo('2026-11-07T21:30:00Z', NOW)).toBe('Sábado')
+    expect(comOutraHora('2026-11-07T21:30:00Z', '16:00')?.toISOString()).toBe(
+      '2026-11-07T19:00:00.000Z'
+    )
+    expect(quemMarcou(['Mariana Lopes', 'Rafael Lima', 'Bia'])).toBe(
+      'Mariana, Rafael e Bia marcaram que vão'
+    )
+    expect(
+      motivo(
+        sugestao('x', '2026-11-04T20:00:00Z', {
+          fansInCity: 1240,
+          barsInNeighborhood: 1
+        })
+      )
+    ).toBe('1.240 torcedores na cidade. 1 bar do bairro já anunciou.')
+  })
+})

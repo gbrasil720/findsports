@@ -1,7 +1,9 @@
-import { getEventEnd } from '@findsports_oficial/db/event-window'
+import { hasEventEnded, isEventLive } from '@findsports_oficial/db/event-window'
 import { useQuery } from '@tanstack/react-query'
-import { Link, useNavigate } from '@tanstack/react-router'
-import { type CSSProperties, useEffect, useRef, useState } from 'react'
+import { Link } from '@tanstack/react-router'
+import { type ReactNode, useId, useRef, useState } from 'react'
+import Loader from 'reicon-react/icons/Loader'
+import { toast } from 'sonner'
 import type { AdminEvent } from '@/components/admin/admin-model'
 import {
   useMyBar,
@@ -10,161 +12,100 @@ import {
 } from '@/components/admin/admin-queries'
 import { getAnalyticsRange } from '@/components/admin/analytics-period'
 import { useMinuteNow } from '@/components/app/minute-tick'
-import {
-  Add,
-  Arrow,
-  Beer,
-  Check,
-  People,
-  Qr,
-  Share,
-  Sound,
-  Tv
-} from '@/components/landing/v3/icons'
+import { Dialogo } from '@/components/dialogo/dialogo'
+import { countLabel, plural } from '@/lib/plural'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
-import { ListaDeAvaliacoes } from './avaliacao'
-import { Avisos, PlanoCard } from './avisos'
-import { smooth } from './curva'
+import { ALERTA_TEXTO, useAlertaDePerfil } from './alerta-perfil'
+import { Avisos } from './avisos'
+import { CartazDaSemana, type Formato } from './cartaz'
+import { useEventNumbers, useGoing } from './dados'
 import {
-  barScreen,
-  type GoingGame,
-  gameOffer,
-  gameScreen,
-  goingCount,
-  interestLabel,
-  isDraft,
-  useGoing,
-  useInterest
-} from './dados'
+  Divulgar,
+  EscolheFormato,
+  type JogoParaDivulgar,
+  semanaDoBar
+} from './divulgar'
+import { type Destino, useEnviarCartaz } from './enviar-cartaz'
+import { LinhaDoJogo, useJogosNoAr } from './hoje-lista'
 import {
-  brasiliaTime,
-  countdown,
-  dayLabel,
-  eventState,
-  eventTitle,
-  houseDay,
-  longDayLabel,
-  nightRule
-} from './noite'
-import { NovoJogo, type NovoJogoMode } from './novo-jogo'
-import { initials, usePainel } from './painel-shell'
-import { PrimeirosPassos } from './passeio'
-import { SemanaPraVoce } from './semana-pra-voce'
+  diaCurto,
+  diaDoJogo,
+  type JogoDaSemana,
+  marcados,
+  montarSemana,
+  motivo,
+  quemMarcou
+} from './hoje-semana'
+import { DesenhoDaOferta, desenhoDaOferta } from './oferta-desenho'
+import {
+  FolhaDaOferta,
+  type JogoDaOferta,
+  OpcoesDeOferta,
+  temOfertaPropria,
+  useSalvarOferta
+} from './oferta-folha'
+import { usePainel } from './painel-shell'
+import {
+  PrimeirosPassos,
+  usePasseio,
+  usePrimeirosPassosVisivel
+} from './passeio'
+import {
+  Balcao,
+  Fechar,
+  Icone,
+  JulesDoPainel,
+  Mais,
+  Torcida,
+  useTelaEstreita
+} from './pecas'
+import { balcaoAberto, Convite, Porta } from './porta'
+import { Recado } from './recado'
+import { useSemanaLocal } from './semana-local'
+import {
+  AtribuicaoFootballData,
+  temCatalogo,
+  useSugestoesDaSemana
+} from './semana-pra-voce'
 
 /*
- * Hoje (WEB-501, fase 2; protótipo `hoje`, `chart`, `smooth`): o jogo de
- * agora em destaque, a régua da noite, quem chegou, os 30 dias do bar, as
- * avaliações e o plano. O herói mostra telão, som e lista deste jogo
- * (WEB-399, WEB-437) e a oferta que vale nele (WEB-422). Rascunho (WEB-436)
- * fica fora: Hoje é o que o torcedor vê.
+ * Hoje (design aprovado em 29/12/2026, artifact "Painel do bar: a semana
+ * pronta"): a semana já montada, um recado do Jules por vez, o cartaz da
+ * semana do lado e, em dia de jogo, o balcão. Quem decide o que aparece é o
+ * dado: sem jogo no ar a semana vem pronta para pôr; com jogo no ar cada
+ * bolacha põe e tira na hora.
  */
 
-const AVATAR_COLORS = [
-  '#c9f135',
-  '#f6b8a6',
-  '#b8d2f0',
-  '#e7d3a8',
-  '#cfe3b0',
-  '#e3c0e8'
-]
+type Bar = NonNullable<ReturnType<typeof useMyBar>['data']>
+type Sugestoes = ReturnType<typeof useSugestoesDaSemana>
+
+/** Até quatro é gente com nome; daí em diante, número. */
+const COM_NOME = 4
 
 export function HojePage() {
-  const now = useMinuteNow()
   const { data: bar } = useMyBar()
   const events = useMyEvents()
-  const policy = useMyEventCreationPolicy()
-  const going = useGoing()
-  const interest = useInterest()
-  const { showsGoing, elite, openValidation } = usePainel()
-  const [sheet, setSheet] = useState<NovoJogoMode | null>(null)
-  const navigate = useNavigate()
-
+  const sugestoes = useSugestoesDaSemana()
   if (!bar) return null
-  const today = houseDay(now)
-  const all = (events.data ?? []).filter((event) => !isDraft(event))
-  const todays = all
-    .filter(
-      (event) =>
-        houseDay(event.startsAt) === today || eventState(event, now) === 'live'
+  if (events.isLoading || sugestoes.isLoading)
+    return (
+      <div className="pm-hoje is-carregando" aria-busy="true">
+        <span className="sr-only" role="status">
+          Carregando a semana…
+        </span>
+        <div aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
+        <i aria-hidden="true" />
+      </div>
     )
-    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
-  const hero =
-    todays.find((event) => eventState(event, now) === 'live') ??
-    all
-      .filter((event) => eventState(event, now) === 'upcoming')
-      .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))[0]
-
-  const goingById = new Map((going.data ?? []).map((g) => [g.id, g]))
-  const todayTotals = todays.reduce(
-    (sum, event) => {
-      const c = goingCount(goingById.get(event.id))
-      return { going: sum.going + c.going, arrived: sum.arrived + c.arrived }
-    },
-    { going: 0, arrived: 0 }
-  )
-  const canCreate = policy.data?.canCreate === true
-
-  return (
-    <>
-      <header className="pn-head">
-        <div>
-          <p className="pn-k">
-            {longDayLabel(today)} · {bar.neighborhood} · agora{' '}
-            {brasiliaTime(new Date(now))}
-          </p>
-          <h1 className="pn-disp">Hoje na casa</h1>
-          <p className="pn-sub">
-            {events.isLoading
-              ? 'Carregando a grade…'
-              : [
-                  todays.length
-                    ? `${todays.length} ${todays.length === 1 ? 'jogo' : 'jogos'} hoje`
-                    : 'Nenhum jogo hoje',
-                  showsGoing && going.data
-                    ? `${todayTotals.going} vão assistir`
-                    : null,
-                  showsGoing && going.data
-                    ? `${todayTotals.arrived} já chegaram`
-                    : null
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-          </p>
-        </div>
-        <div className="pn-acts">
-          <Link
-            to="/pub/$pubId"
-            params={{ pubId: bar.id }}
-            className="pn-btn pn-ghost pn-sm pn-gh"
-          >
-            <Share size={18} />
-            Ver no app
-          </Link>
-          {/* Sem poder criar (limite, fora do ar), vira "Ver grade" (WEB-353). */}
-          {policy.data && !canCreate ? (
-            <Link to="/admin/jogos" className="pn-btn pn-ghost pn-sm">
-              Ver grade
-            </Link>
-          ) : (
-            <button
-              type="button"
-              className="pn-btn pn-ink pn-sm"
-              disabled={!policy.data}
-              onClick={() => setSheet({ kind: 'new' })}
-            >
-              <Add size={18} />
-              Novo jogo
-            </button>
-          )}
-        </div>
-      </header>
-
-      <Avisos />
-
-      <PrimeirosPassos />
-
-      {events.isError ? (
+  if (events.isError)
+    return (
+      <>
+        <Avisos />
         <div className="pn-aviso is-error" role="alert">
           <div className="pn-aviso-t">
             <b>
@@ -177,764 +118,869 @@ export function HojePage() {
           {isRetryableError(events.error) ? (
             <button
               type="button"
-              className="pn-btn pn-ghost pn-sm"
+              className="pm-neutro"
               onClick={() => void events.refetch()}
             >
               Tentar novamente
             </button>
           ) : null}
         </div>
-      ) : null}
+      </>
+    )
+  return (
+    <Semana
+      key={bar.id}
+      bar={bar}
+      eventos={events.data ?? []}
+      sugestoes={sugestoes}
+    />
+  )
+}
 
-      {events.isLoading ? (
-        <div className="pn-skel pn-now-skel" aria-hidden="true">
-          <i />
-        </div>
-      ) : (
-        <Agora
-          hero={hero}
-          now={now}
-          today={today}
-          bar={bar}
-          elite={elite}
-          showsGoing={showsGoing}
-          game={hero ? goingById.get(hero.id) : undefined}
-          interest={hero ? interest.ratio.get(hero.id) : undefined}
-          canCreate={canCreate}
-          onNew={() => setSheet({ kind: 'new' })}
-          onValidate={openValidation}
-        />
-      )}
+function Semana({
+  bar,
+  eventos,
+  sugestoes
+}: {
+  bar: Bar
+  eventos: readonly AdminEvent[]
+  sugestoes: Sugestoes
+}) {
+  const trpc = useTRPC()
+  const now = useMinuteNow()
+  const { elite, novoJogo } = usePainel()
+  const policy = useMyEventCreationPolicy()
+  const going = useGoing()
+  const numeros = useEventNumbers()
+  const abertos = useQuery({
+    ...trpc.share.eventOpens.queryOptions(),
+    meta: { errorToast: false }
+  })
+  const [local, mudarLocal] = useSemanaLocal(bar.id, now)
+  const { pendentes, alternar, porTodos, corrigir } = useJogosNoAr()
+  const passos = usePrimeirosPassosVisivel()
+  const { ativo: passeando } = usePasseio()
 
-      <Noite
-        games={todays}
-        now={now}
-        goingById={goingById}
-        showsGoing={showsGoing}
-        heroId={hero?.id}
+  const [formato, setFormato] = useState<Formato>('story')
+  const [divulgando, setDivulgando] = useState<{ id: string | null } | null>(
+    null
+  )
+  const [ofertando, setOfertando] = useState<{
+    id: string | null
+    escrever?: boolean
+  } | null>(null)
+  const [tirando, setTirando] = useState<JogoDaSemana | null>(null)
+  const [semVaga, setSemVaga] = useState<string | null>(null)
+  const [mandados, setMandados] = useState<readonly string[]>([])
+  const titulo = useRef<HTMLHeadingElement>(null)
+
+  /* ─── Os jogos ─── */
+  const jogos = montarSemana(eventos, sugestoes.data ?? [], local.ajustes, now)
+  const ar = jogos.some((jogo) => jogo.noAr)
+  const limite =
+    policy.data?.status === 'limited' ? policy.data.remaining : null
+  const naMesa = ar
+    ? new Set(
+        jogos
+          .filter((jogo) => pendentes[jogo.chave] ?? jogo.noAr)
+          .map((jogo) => jogo.chave)
+      )
+    : marcados(jogos, local.escolhas, local.nada ? 0 : limite)
+  const escolhidos = jogos.filter((jogo) => naMesa.has(jogo.chave))
+  const n = escolhidos.length
+  const publicando = !ar && Object.keys(pendentes).length > 0
+  const vazio = jogos.length === 0
+  const comecou = (jogo: JogoDaSemana) => Date.parse(jogo.startsAt) <= now
+  const aoVivo = (jogo: JogoDaSemana) =>
+    jogo.noAr && jogo.evento !== null && isEventLive(jogo.evento, now)
+
+  /* ─── Quem vai ─── */
+  const pessoas = new Map(
+    (going.data ?? []).map((g) => [g.id, g.people.map((p) => p.name)])
+  )
+  const quem = (jogo: JogoDaSemana) =>
+    (jogo.evento && pessoas.get(jogo.evento.id)) || []
+  const temGente = (jogo: JogoDaSemana) =>
+    quem(jogo).length > 0 || Boolean(jogo.evento?.deletion?.hasAttendance)
+  const vao = escolhidos.reduce((soma, jogo) => soma + quem(jogo).length, 0)
+  const frio = ar && !escolhidos.some(temGente)
+  const abertura = new Map(
+    (abertos.data ?? []).map((item) => [item.eventId, item.opens])
+  )
+
+  /* ─── O balcão ─── */
+  const naPorta = (going.data ?? []).filter((g) => balcaoAberto(g, now))
+  const vivo = escolhidos.find(aoVivo)
+  const proximo = escolhidos.find(
+    (jogo) =>
+      !comecou(jogo) && jogo.evento && diaDoJogo(jogo.startsAt, now) !== 'Hoje'
+  )
+  const convidar = !naPorta.length && vivo && !temGente(vivo) && proximo
+  const porta = naPorta.length ? (
+    <Porta jogos={naPorta} eventos={eventos} now={now} />
+  ) : convidar ? (
+    <Convite
+      bar={bar}
+      aoVivo={vivo}
+      proximo={proximo}
+      dia={diaDoJogo(proximo.startsAt, now)}
+    />
+  ) : null
+
+  /* ─── Divulgar ─── */
+  const paraDivulgar = escolhidos.map(
+    (jogo): JogoParaDivulgar => ({
+      id: jogo.evento?.id ?? jogo.chave,
+      titulo: jogo.titulo,
+      campeonato: jogo.campeonato,
+      bolacha: jogo.bolacha,
+      startsAt: jogo.startsAt,
+      dia: diaCurto(jogo.startsAt, now)
+    })
+  )
+  const semana = semanaDoBar(bar, paraDivulgar)
+  const mandou = (id: string | null) => {
+    if (id) setMandados((atual) => [...atual, id])
+    else mudarLocal(() => ({ cartaz: semana.versao }))
+  }
+  const { mandar, ocupado } = useEnviarCartaz(() => mandou(null))
+  const mandarSemana = (destino: Destino) =>
+    void mandar(destino, semana.envio(formato))
+
+  /* ─── Oferta ─── */
+  const comOferta = escolhidos.flatMap((jogo): JogoDaOferta[] =>
+    jogo.evento
+      ? [
+          {
+            id: jogo.evento.id,
+            titulo: jogo.titulo,
+            campeonato: jogo.campeonato,
+            bolacha: jogo.bolacha,
+            dia: diaCurto(jogo.startsAt, now),
+            houseOffer: jogo.evento.houseOffer,
+            noHouseOffer: jogo.evento.noHouseOffer
+          }
+        ]
+      : []
+  )
+  const ofertaDaCasa = useSalvarOferta(bar.houseOffer, comOferta)
+
+  /* ─── Pôr e tirar ─── */
+  const trocar = async (jogo: JogoDaSemana) => {
+    const liga = !naMesa.has(jogo.chave)
+    setSemVaga(null)
+    if (liga && limite !== null && (ar ? limite < 1 : n >= limite)) {
+      setSemVaga(jogo.chave)
+      return
+    }
+    // Tirou o último do ar: a semana volta a ficar pronta sem ele marcado.
+    mudarLocal(({ escolhas }) => ({
+      escolhas: { ...escolhas, [jogo.chave]: liga }
+    }))
+    if (!ar) return
+    const avisa = !liga && temGente(jogo)
+    if ((await alternar(jogo, liga)) && avisa)
+      toast.success('Tirado do ar. Quem ia já está sendo avisado.')
+  }
+  const porNoAr = async () => {
+    const entraram = await porTodos(escolhidos)
+    if (entraram) titulo.current?.focus()
+  }
+
+  /* ─── O recado ─── */
+  const primeiro = escolhidos.find((jogo) => !comecou(jogo))
+  const deHoje = escolhidos.find(
+    (jogo) =>
+      !comecou(jogo) &&
+      temGente(jogo) &&
+      diaDoJogo(jogo.startsAt, now) === 'Hoje' &&
+      !local.passa.includes(jogo.evento?.id ?? '')
+  )
+  const calado = !ar || Boolean(porta) || passos || Boolean(passeando)
+  const espalhar =
+    !calado &&
+    frio &&
+    n > 1 &&
+    primeiro?.evento &&
+    !abertura.get(primeiro.evento.id) &&
+    !mandados.includes(primeiro.evento.id)
+      ? primeiro
+      : null
+  const conferir = !calado && !espalhar ? (deHoje ?? null) : null
+  const { alerta, agoraNao } = useAlertaDePerfil(
+    !calado && !espalhar && !conferir
+  )
+  const dispensar = (
+    <button
+      type="button"
+      className="pm-neutro is-so"
+      aria-label="Agora não"
+      onClick={() => void agoraNao()}
+    >
+      <Fechar size={20} />
+    </button>
+  )
+  const recado = calado ? null : espalhar ? (
+    <Recado
+      fala
+      estado="megafone"
+      titulo={
+        diaDoJogo(espalhar.startsAt, now) === 'Hoje'
+          ? 'Comece pelo jogo de hoje'
+          : `Comece por ${espalhar.titulo}`
+      }
+      texto={`O cartaz de ${espalhar.titulo} está pronto. É só mandar no grupo dos clientes.`}
+      acoes={
+        <button
+          type="button"
+          className="pm-neutro"
+          onClick={() => setDivulgando({ id: espalhar.evento?.id ?? null })}
+        >
+          Ver o cartaz
+        </button>
+      }
+    />
+  ) : conferir ? (
+    <Recado
+      estado="apito"
+      titulo={`${
+        !quem(conferir).length
+          ? 'Tem gente marcada para hoje'
+          : quem(conferir).length <= COM_NOME
+            ? `${quemMarcou(quem(conferir))} hoje`
+            : `${quem(conferir).length} pessoas vão hoje`
+      }. Vai passar mesmo?`}
+      texto={`${conferir.titulo}. Se não for, tiramos do ar e avisamos quem ia.`}
+      acoes={
+        <>
+          <button
+            type="button"
+            className="pm-neutro"
+            onClick={() =>
+              mudarLocal(({ passa }) => ({
+                passa: [...passa, conferir.evento?.id ?? '']
+              }))
+            }
+          >
+            Vai passar
+          </button>
+          <button
+            type="button"
+            className="pm-neutro"
+            disabled={conferir.chave in pendentes}
+            onClick={() => void trocar(conferir)}
+          >
+            Não vai
+          </button>
+        </>
+      }
+    />
+  ) : alerta === 'oferta' ? (
+    <Recado
+      fala={frio}
+      estado="chopp"
+      titulo="Dê um motivo para o torcedor vir"
+      texto="Escolha a oferta da casa uma vez. Vale em todos os jogos, para quem mostra o código no balcão."
+      acoes={dispensar}
+    >
+      <OpcoesDeOferta
+        texto=""
+        disabled={ofertaDaCasa.salvando}
+        onEscolher={(texto) => void ofertaDaCasa.salvar(null, texto)}
+        onOutra={() => setOfertando({ id: null, escrever: true })}
       />
+    </Recado>
+  ) : alerta ? (
+    <Recado
+      fala={frio}
+      estado={
+        alerta === 'horario'
+          ? 'gota'
+          : alerta === 'whatsapp'
+            ? 'sino'
+            : 'pleased'
+      }
+      titulo={
+        alerta === 'horario'
+          ? 'Que horas você abre?'
+          : ALERTA_TEXTO[alerta].titulo
+      }
+      texto={
+        alerta === 'horario'
+          ? 'É o que o torcedor confere antes de sair de casa.'
+          : ALERTA_TEXTO[alerta].texto
+      }
+      acoes={
+        <>
+          <Link
+            to="/admin/meu-espaco"
+            hash={ALERTA_TEXTO[alerta].campo}
+            className="pm-neutro"
+          >
+            {ALERTA_TEXTO[alerta].acao}
+          </Link>
+          {dispensar}
+        </>
+      }
+    />
+  ) : (
+    <Recado
+      fala={frio}
+      estado="pleased"
+      titulo="Tudo pronto por hoje"
+      texto={
+        elite
+          ? 'Três horas antes do jogo, o código do balcão aparece aqui em cima.'
+          : 'Mande o cartaz para os seus clientes.'
+      }
+    />
+  )
 
-      {/* Jogos da semana pra você (WEB-433): só com o catálogo. */}
-      <SemanaPraVoce
-        variant="hoje"
-        bar={bar}
-        disabled={policy.data ? !canCreate : true}
-        onEditar={(jogo) =>
-          void navigate({ to: '/admin/jogos', search: { jogo } })
-        }
-      />
-
-      <div className="pn-duo">
-        {showsGoing ? (
-          <Chegaram
-            games={going.data}
-            today={today}
-            offer={elite && Boolean(bar.houseOffer)}
-          />
+  /* ─── Ações que mudam de lugar no celular ─── */
+  const botaoPor =
+    !ar && n && bar.isActive ? (
+      <button
+        type="button"
+        className="pm-vai"
+        disabled={publicando || !policy.data}
+        aria-busy={publicando}
+        onClick={() => void porNoAr()}
+      >
+        {publicando ? (
+          <Loader size={22} className="animate-spin" aria-hidden="true" />
         ) : null}
-        <TrintaDias />
-        <Avaliacoes />
-        <InteresseHoje day={today} />
-        <PlanoCard />
-      </div>
+        Pôr {countLabel(n, 'jogo', 'jogos')} no ar
+      </button>
+    ) : null
+  const botaoMandar = (
+    <button
+      type="button"
+      className={porta ? 'pm-neutro is-alto' : 'pm-vai'}
+      disabled={ocupado !== null}
+      aria-busy={ocupado === 'whatsapp'}
+      onClick={() => mandarSemana('whatsapp')}
+    >
+      {ocupado === 'whatsapp' ? (
+        <Loader size={22} className="animate-spin" aria-hidden="true" />
+      ) : null}
+      {!local.cartaz
+        ? 'Mandar o cartaz no WhatsApp'
+        : local.cartaz === semana.versao
+          ? 'Mandar de novo'
+          : 'Mandar o cartaz novo'}
+    </button>
+  )
+  const botoesDoCartaz = (
+    <div className="pm-env-b">
+      {(
+        [
+          ['link', 'Copiar link'],
+          ['baixar', 'Baixar'],
+          ['imprimir', 'Imprimir']
+        ] as const
+      ).map(([destino, nome]) => (
+        <button
+          key={destino}
+          type="button"
+          className="pm-neutro"
+          disabled={ocupado !== null}
+          aria-busy={ocupado === destino}
+          onClick={() => mandarSemana(destino)}
+        >
+          {ocupado === destino ? (
+            <Loader size={18} className="animate-spin" aria-hidden="true" />
+          ) : null}
+          {nome}
+        </button>
+      ))}
+    </div>
+  )
 
-      {sheet ? <NovoJogo mode={sheet} onClose={() => setSheet(null)} /> : null}
+  const folhas = (
+    <>
+      {divulgando ? (
+        <Divulgar
+          bar={bar}
+          jogos={paraDivulgar}
+          inicial={divulgando.id}
+          onClose={() => setDivulgando(null)}
+          onMandou={mandou}
+        />
+      ) : null}
+      {ofertando ? (
+        <FolhaDaOferta
+          casa={bar.houseOffer}
+          jogos={comOferta}
+          inicial={ofertando.id}
+          escrever={ofertando.escrever}
+          onClose={() => setOfertando(null)}
+        />
+      ) : null}
+      <TirarDoAr
+        jogo={tirando}
+        gente={tirando ? quem(tirando).length : 0}
+        onFechar={() => setTirando(null)}
+        onTirar={(jogo) => {
+          setTirando(null)
+          void trocar(jogo)
+        }}
+      />
+    </>
+  )
+
+  if (vazio)
+    return (
+      <>
+        <Avisos />
+        <SemJogo
+          falhou={sugestoes.isError}
+          tentando={sugestoes.isFetching}
+          onTentar={() => void sugestoes.refetch()}
+          onNovo={novoJogo}
+          cartaz={<CartazDaSemana dados={semana.dados} formato="story" />}
+          botoes={botoesDoCartaz}
+        />
+        {folhas}
+      </>
+    )
+
+  const h1 = ar
+    ? frio && !porta
+      ? 'No ar. Agora espalhe'
+      : `${countLabel(n, 'jogo', 'jogos')} no ar`
+    : n
+      ? 'Sua semana está pronta'
+      : limite === 0
+        ? 'Os jogos do seu plano acabaram'
+        : 'Semana sem jogo'
+  const sub = ar
+    ? frio
+      ? `${porta ? plural(n, 'Já aparece', 'Já aparecem') : countLabel(n, 'jogo já aparece', 'jogos já aparecem')} para quem procura onde assistir. Ninguém marcou ainda.`
+      : vao > COM_NOME
+        ? `${vao} pessoas já marcaram que vão. Tire o que não for passar, e avisamos quem ia.`
+        : 'Tire o que não for passar, e avisamos quem ia.'
+    : n
+      ? bar.isActive
+        ? 'Só você vê. Tire o que não vai passar e ponha o resto no ar.'
+        : 'Só você vê. Com um plano ativo, um toque põe tudo no ar.'
+      : limite === 0
+        ? 'No Pro, todos estes vão ao ar com um toque.'
+        : local.nada
+          ? 'Combinado, nada vai ao ar. Mudou de ideia? Ponha um jogo de volta.'
+          : 'Ponha um jogo, ou pule esta semana.'
+  const proprias = comOferta.filter((jogo) =>
+    temOfertaPropria(jogo, bar.houseOffer)
+  )
+
+  return (
+    <>
+      <Avisos />
+      <div className={`pm-hoje${porta ? ' is-aberta' : ''}`}>
+        {porta}
+        <div className="pm-esq">
+          <Resultado />
+          <div className={`pm-tit${ar ? '' : ' is-jules'}`}>
+            {ar ? null : <JulesDoPainel estado={n ? 'pleased' : 'limit'} />}
+            <h1 ref={titulo} tabIndex={-1}>
+              {h1}
+            </h1>
+            {ar ? (
+              <Link
+                to="/pub/$pubId"
+                params={{ pubId: bar.id }}
+                className="pm-lk pm-largo"
+              >
+                Ver como o torcedor vê
+              </Link>
+            ) : (
+              <span className="pm-largo">{botaoPor}</span>
+            )}
+          </div>
+          <p className="pm-sub">
+            {!ar && n ? <span className="pm-rascunho">Rascunho</span> : null}{' '}
+            {sub}
+          </p>
+
+          <PrimeirosPassos />
+          {recado}
+
+          <ul className="pm-jogos" data-passeio="hoje">
+            {jogos.map((jogo) => {
+              const ligado = naMesa.has(jogo.chave)
+              const { evento, sugestao } = jogo
+              const marcaram = quem(jogo)
+              const numero = evento ? numeros.get(evento.id) : undefined
+              const abriram = evento ? (abertura.get(evento.id) ?? 0) : 0
+              const porque = sugestao ? (
+                <>
+                  {sugestao.classic ? (
+                    <b className="pm-classico">Clássico.</b>
+                  ) : null}{' '}
+                  {motivo(sugestao)}
+                </>
+              ) : null
+              const nota =
+                semVaga === jogo.chave ? (
+                  <span className="is-forte" role="status">
+                    O seu plano põe{' '}
+                    {policy.data?.status === 'limited' ? policy.data.limit : ''}{' '}
+                    por mês. Tire um, ou{' '}
+                    <Link to="/plan" search={{ origin: 'admin' }}>
+                      passe para o Pro
+                    </Link>{' '}
+                    e ponha todos.
+                  </span>
+                ) : !ar ? (
+                  (porque ?? 'Você deixou em rascunho.')
+                ) : !ligado ? (
+                  <>Fora do ar. {porque}</>
+                ) : elite &&
+                  evento &&
+                  temOfertaPropria(evento, bar.houseOffer) ? (
+                  <button
+                    type="button"
+                    onClick={() => setOfertando({ id: evento.id })}
+                  >
+                    {evento.houseOffer && !evento.noHouseOffer
+                      ? `Só aqui: ${evento.houseOffer}`
+                      : 'Sem oferta neste jogo'}
+                  </button>
+                ) : marcaram.length && marcaram.length <= COM_NOME ? (
+                  <span className="is-forte">{quemMarcou(marcaram)}.</span>
+                ) : !marcaram.length && temGente(jogo) ? (
+                  <span className="is-forte">Tem gente marcada.</span>
+                ) : !marcaram.length && numero?.interested ? (
+                  <span className="is-forte">
+                    Já pediram rota ou chamaram por este jogo.
+                  </span>
+                ) : !marcaram.length && numero?.views ? (
+                  <span className="is-forte">
+                    Já abriram sua página por este jogo.
+                  </span>
+                ) : null
+              return (
+                <LinhaDoJogo
+                  key={jogo.chave}
+                  jogo={jogo}
+                  now={now}
+                  ligado={ligado}
+                  travado={ar && jogo.noAr && comecou(jogo)}
+                  ocupado={jogo.chave in pendentes}
+                  selo={
+                    aoVivo(jogo) ? (
+                      <span className="pm-selo is-vivo">Ao vivo</span>
+                    ) : ar && marcaram.length > COM_NOME ? (
+                      <span className="pm-selo">{marcaram.length} vão</span>
+                    ) : undefined
+                  }
+                  nota={nota}
+                  onAlternar={() =>
+                    ar && ligado && temGente(jogo)
+                      ? setTirando(jogo)
+                      : void trocar(jogo)
+                  }
+                  onCorrigir={async (ajuste) => {
+                    if (evento) return corrigir(jogo, ajuste)
+                    mudarLocal(({ ajustes }) => ({
+                      ajustes: { ...ajustes, [jogo.chave]: ajuste }
+                    }))
+                    return true
+                  }}
+                >
+                  {ar && ligado && evento && !hasEventEnded(evento, now) ? (
+                    <div className="pm-jogo-a">
+                      <button
+                        type="button"
+                        aria-label={`Divulgar ${jogo.titulo}${abriram ? `. ${countLabel(abriram, 'pessoa abriu', 'pessoas abriram')} seu link` : ''}`}
+                        onClick={() => setDivulgando({ id: evento.id })}
+                      >
+                        <Icone nome="megafone" size={18} />
+                        {abriram
+                          ? `${abriram} ${plural(abriram, 'abriu', 'abriram')} seu link`
+                          : mandados.includes(evento.id)
+                            ? 'Divulgado agora'
+                            : 'Divulgar'}
+                      </button>
+                      {marcaram.length ? (
+                        <Link to="/admin/quem-vai">Quem vai</Link>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </LinhaDoJogo>
+              )
+            })}
+            {ar && jogos.length < 4 ? (
+              <li className="pm-jogo is-outro">
+                <button type="button" onClick={novoJogo}>
+                  <span className="pm-jogo-b">
+                    <Mais size={26} peso={2} />
+                  </span>
+                  <span className="pm-jogo-t">
+                    <span className="pm-jogo-n">Pôr outro jogo</span>
+                    <span className="pm-jogo-s">
+                      Cada jogo é mais uma busca em que você aparece.
+                    </span>
+                  </span>
+                </button>
+              </li>
+            ) : null}
+          </ul>
+
+          {!ar && n ? (
+            <button
+              type="button"
+              className="pm-lk pm-nada"
+              disabled={publicando}
+              onClick={() => mudarLocal(() => ({ nada: true, escolhas: {} }))}
+            >
+              Não vou passar nada esta semana
+            </button>
+          ) : null}
+          {sugestoes.isError ? (
+            <p className="pm-falhou">
+              As sugestões não carregaram.{' '}
+              <button type="button" onClick={() => void sugestoes.refetch()}>
+                Tentar de novo
+              </button>
+            </p>
+          ) : null}
+
+          {elite && ar && n && alerta !== 'oferta' ? (
+            <section className="pm-daoferta" aria-label="Oferta da casa">
+              <span>
+                <DesenhoDaOferta desenho={desenhoDaOferta(bar.houseOffer)} />
+              </span>
+              <div>
+                <h2>{bar.houseOffer || 'Sem oferta da casa'}</h2>
+                <p>
+                  {!bar.houseOffer
+                    ? 'O torcedor não vê oferta.'
+                    : proprias.length
+                      ? `Oferta da casa em ${n - proprias.length} dos ${n} jogos.`
+                      : `Oferta da casa em ${n > 1 ? 'todos os jogos' : 'todo jogo'}.`}
+                </p>
+              </div>
+              <button
+                type="button"
+                className="pm-neutro"
+                onClick={() => setOfertando({ id: null })}
+              >
+                {bar.houseOffer ? 'Trocar' : 'Pôr uma'}
+              </button>
+            </section>
+          ) : null}
+          {jogos.length < 3 ? <TimesDaCasaEmHoje /> : null}
+          {temCatalogo(sugestoes.data) ? <AtribuicaoFootballData /> : null}
+        </div>
+
+        <aside className="pm-dir" aria-label="Cartaz da semana">
+          <EscolheFormato formato={formato} onChange={setFormato} />
+          <CartazDaSemana dados={semana.dados} formato={formato} />
+          <div className="pm-env">
+            {ar ? (
+              <div className={porta ? undefined : 'pm-largo'}>
+                {botaoMandar}
+              </div>
+            ) : (
+              <p>
+                {n
+                  ? 'Prévia. Sai daqui para o WhatsApp, o Instagram e a parede quando os jogos forem ao ar.'
+                  : 'Este serve o ano todo: o QR abre a sua página, com o que estiver no ar.'}
+              </p>
+            )}
+            {ar || !n ? botoesDoCartaz : null}
+          </div>
+        </aside>
+        {ar ? (
+          porta ? null : (
+            <div className="pm-pe">{botaoMandar}</div>
+          )
+        ) : botaoPor ? (
+          <div className="pm-pe">{botaoPor}</div>
+        ) : null}
+      </div>
+      {folhas}
     </>
   )
 }
 
-function Agora({
-  hero,
-  now,
-  today,
-  bar,
-  elite,
-  showsGoing,
-  game,
-  interest,
-  canCreate,
-  onNew,
-  onValidate
-}: {
-  hero: AdminEvent | undefined
-  now: number
-  today: string
-  bar: NonNullable<ReturnType<typeof useMyBar>['data']>
-  elite: boolean
-  showsGoing: boolean
-  game: GoingGame | undefined
-  interest: number | undefined
-  canCreate: boolean
-  onNew: () => void
-  onValidate: () => void
-}) {
-  if (!hero) {
-    return (
-      <section
-        className="pn-now is-empty"
-        aria-label="Próximo jogo"
-        data-passeio="hoje"
-      >
-        <div className="pn-now-l">
-          <span className="pn-tag">SEM JOGO MARCADO</span>
-          <h2 className="pn-disp">
-            Nenhum jogo <span>na grade</span>
-          </h2>
-          <p className="pn-now-p">
-            Quem procura onde ver o jogo só acha o seu bar com o jogo
-            cadastrado. Leva um minuto.
-          </p>
-          <div className="pn-acts">
-            {canCreate ? (
-              <button type="button" className="pn-btn pn-acid" onClick={onNew}>
-                <Add size={20} />
-                Cadastrar o primeiro jogo
-              </button>
-            ) : (
-              <Link to="/admin/jogos" className="pn-btn pn-acid">
-                Ver grade
-              </Link>
-            )}
-          </div>
-        </div>
-      </section>
-    )
-  }
-
-  const live = eventState(hero, now) === 'live'
-  const isToday = houseDay(hero.startsAt) === today
-  const title = eventTitle(hero)
-  const [home, away] = title.split(' × ')
-  const screens = barScreen(bar).screens
-  const screen = gameScreen(hero, bar)
-  const offer = gameOffer(hero, bar, elite)
-  const counts = goingCount(game)
-  const startsIn = Date.parse(hero.startsAt) - now
-
-  return (
-    <section
-      className={`pn-now${live ? ' is-live' : ''}`}
-      aria-label={live ? 'Jogo ao vivo' : 'Próximo jogo'}
-      data-passeio="hoje"
-    >
-      <div className="pn-now-l">
-        <span className="pn-tag">
-          <i />
-          {live ? 'AO VIVO' : 'PRÓXIMO JOGO'} ·{' '}
-          {isToday
-            ? ''
-            : `${dayLabel(houseDay(hero.startsAt)).toUpperCase()} · `}
-          {brasiliaTime(hero.startsAt)} · {hero.championship.toUpperCase()}
-        </span>
-        <h2 className="pn-disp">
-          {away ? (
-            <>
-              {home} <span>×</span> {away}
-            </>
-          ) : (
-            title
-          )}
-        </h2>
-        <ul className="pn-meta">
-          {screen.onBigScreen ? (
-            <li>
-              <Tv size={16} />
-              {screens && screens > 1 ? `${screens} telões` : 'Telão'}
-            </li>
-          ) : null}
-          {screen.withSound ? (
-            <li>
-              <Sound size={16} />
-              Som ligado
-            </li>
-          ) : null}
-          {elite ? (
-            <li>
-              <People size={16} />
-              {hero.attendanceEnabled ? 'Lista aberta' : 'Lista fechada'}
-            </li>
-          ) : null}
-        </ul>
-        {offer ? (
-          <div className="pn-offer">
-            <span className="pn-ib">
-              <Beer size={20} />
-            </span>
-            <span>
-              <b>Oferta da casa</b>
-              <span>{offer}</span>
-            </span>
-            <Link
-              to="/admin/jogos"
-              search={{ jogo: hero.id }}
-              className="pn-offer-ed"
-            >
-              Editar
-            </Link>
-          </div>
-        ) : null}
-        <div className="pn-acts">
-          {showsGoing ? (
-            <button
-              type="button"
-              className="pn-btn pn-acid"
-              onClick={onValidate}
-            >
-              <Qr size={20} />
-              Validar código
-            </button>
-          ) : null}
-          <Link
-            to="/admin/jogos"
-            search={{ jogo: hero.id }}
-            className="pn-btn pn-ghost pn-sm pn-tall"
-          >
-            Abrir o jogo
-          </Link>
-          {showsGoing ? (
-            <Link
-              to="/admin/quem-vai"
-              className="pn-btn pn-ghost pn-sm pn-tall"
-            >
-              Ver quem vai
-            </Link>
-          ) : null}
-        </div>
-      </div>
-      <div className="pn-now-r">
-        <div className="pn-cd">
-          {live ? 'TERMINA EM' : 'A BOLA ROLA EM'}
-          <b>
-            {live
-              ? countdown(getEventEnd(hero).getTime() - now)
-              : startsIn < 24 * 3_600_000
-                ? countdown(startsIn)
-                : dayLabel(houseDay(hero.startsAt))}
-          </b>
-        </div>
-        {showsGoing ? (
-          <>
-            <div className="pn-trio">
-              <div>
-                <b>{counts.going}</b>
-                <span>vão assistir</span>
-              </div>
-              <div>
-                <b>{counts.arrived}</b>
-                <span>já chegaram</span>
-              </div>
-              <div>
-                <b>{counts.going - counts.arrived}</b>
-                <span>ainda a caminho</span>
-              </div>
-            </div>
-            <div>
-              <div className="pn-cd pn-cd-row">
-                <span>CHEGADAS</span>
-                <span>
-                  {counts.arrived} DE {counts.going}
-                </span>
-              </div>
-              <div className="pn-bar">
-                <i
-                  style={{
-                    transform: `translateX(${(counts.going ? Math.round((counts.arrived / counts.going) * 100) : 0) - 100}%)`
-                  }}
-                />
-              </div>
-            </div>
-          </>
-        ) : (
-          <p className="pn-now-p">
-            {interest !== undefined
-              ? `${interestLabel(interest)}.`
-              : 'Quem vai e quem chegou, com o código no balcão, são do plano Elite.'}{' '}
-            {interest === undefined ? (
-              <Link to="/plan" search={{ origin: 'admin' }} className="pn-lnk">
-                Conhecer o Elite
-              </Link>
-            ) : null}
-          </p>
-        )}
-      </div>
-    </section>
-  )
-}
-
-function Noite({
-  games,
-  now,
-  goingById,
-  showsGoing,
-  heroId
-}: {
-  games: AdminEvent[]
-  now: number
-  goingById: Map<string, GoingGame>
-  showsGoing: boolean
-  heroId: string | undefined
-}) {
-  const rule = nightRule(games, now)
-  const step = 100 / (rule.hours.length - 1)
-  const wrap = useRef<HTMLDivElement>(null)
-  // No celular a régua rola: abre no "agora", como no protótipo.
-  const nowAt = rule.nowAt
-  useEffect(() => {
-    const el = wrap.current
-    if (el && nowAt !== null) {
-      el.scrollLeft = Math.max(0, (nowAt / 100) * el.scrollWidth - 80)
-    }
-  }, [nowAt])
-  return (
-    <section className="pn-card pn-night" aria-labelledby="pn-night-t">
-      <div className="pn-chd">
-        <h3 id="pn-night-t">A noite</h3>
-        <small>
-          {String(rule.hours[0]?.hour).padStart(2, '0')}h →{' '}
-          {String(rule.hours.at(-1)?.hour).padStart(2, '0')}h
-          {games.length ? ' · toque num jogo para abrir' : ''}
-        </small>
-      </div>
-      <div className="pn-rule-wrap" ref={wrap}>
-        <div
-          className="pn-rule"
-          style={{
-            height: 46 + rule.lanes * 72,
-            minWidth: Math.max(720, (rule.hours.length - 1) * 100)
-          }}
-        >
-          <div className="pn-hours" aria-hidden="true">
-            {rule.hours.map(({ hour, at }) => (
-              <span key={at} style={{ left: `${at}%` }}>
-                {String(hour).padStart(2, '0')}h
-              </span>
-            ))}
-          </div>
-          <div
-            className="pn-grid"
-            style={{ backgroundSize: `${step}% 100%` }}
-            aria-hidden="true"
-          />
-          {rule.nowAt !== null ? (
-            <div
-              className="pn-nowline"
-              style={
-                { left: `${rule.nowAt}%`, '--at': rule.nowAt } as CSSProperties
-              }
-              aria-hidden="true"
-            />
-          ) : null}
-          {rule.tracks.map(({ event, left, width, lane }) => {
-            const c = goingCount(goingById.get(event.id))
-            const state = eventState(event, now)
-            return (
-              <Link
-                key={event.id}
-                to="/admin/jogos"
-                search={{ jogo: event.id }}
-                className={`pn-trk${event.id === heroId ? ' is-hot' : ''}${state === 'past' ? ' is-past' : ''}`}
-                style={{
-                  left: `calc(${left}% + 3px)`,
-                  width: `max(calc(${width}% - 6px), 190px)`,
-                  top: 40 + lane * 72
-                }}
-              >
-                <span className="pn-t1">
-                  <span>
-                    {brasiliaTime(event.startsAt)} · {event.championship}
-                  </span>
-                  {showsGoing ? (
-                    <span>
-                      {c.going ? `${c.going} vão` : 'ninguém marcou ainda'}
-                    </span>
-                  ) : null}
-                </span>
-                <b>{eventTitle(event)}</b>
-                {showsGoing && c.going ? (
-                  <span
-                    className="pn-pg"
-                    style={{
-                      width: `${Math.round((c.arrived / c.going) * 100)}%`
-                    }}
-                  />
-                ) : null}
-              </Link>
-            )
-          })}
-          {games.length === 0 ? (
-            <p className="pn-rule-empty">Nenhum jogo na noite de hoje.</p>
-          ) : null}
-        </div>
-      </div>
-    </section>
-  )
-}
-
-function Chegaram({
-  games,
-  today,
-  offer
-}: {
-  games: ReturnType<typeof useGoing>['data']
-  today: string
-  offer: boolean
-}) {
-  const arrivals = (games ?? [])
-    .flatMap((game) =>
-      game.people
-        .filter(
-          (person) =>
-            person.validatedAt && houseDay(person.validatedAt) === today
-        )
-        .map((person) => ({ ...person, game }))
-    )
-    .sort(
-      (a, b) =>
-        new Date(b.validatedAt ?? 0).getTime() -
-        new Date(a.validatedAt ?? 0).getTime()
-    )
-  const total = (games ?? []).reduce((sum, g) => sum + g.people.length, 0)
-  return (
-    <section className="pn-card" aria-labelledby="pn-arr-t">
-      <div className="pn-chd">
-        <h3 id="pn-arr-t">Chegaram agora</h3>
-        <small>
-          {arrivals.length}{' '}
-          {arrivals.length === 1 ? 'validado hoje' : 'validados hoje'}
-        </small>
-      </div>
-      {arrivals.length ? (
-        <ul className="pn-arr">
-          {arrivals.slice(0, 5).map((person, i) => (
-            <li key={`${person.game.id}-${person.name}-${person.validatedAt}`}>
-              <span
-                className="pn-pa"
-                style={{ background: AVATAR_COLORS[i % AVATAR_COLORS.length] }}
-              >
-                {initials(person.name)}
-              </span>
-              <span>
-                <b>{person.name}</b>
-                <span>
-                  {person.validatedAt ? brasiliaTime(person.validatedAt) : ''} ·{' '}
-                  {[...person.game.participants].join(' × ') ||
-                    person.game.participantFreeText ||
-                    person.game.championship}
-                </span>
-              </span>
-              <span className="pn-ok">
-                <Check size={14} />
-                {offer ? 'Oferta liberada' : 'Validou'}
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="pn-note">
-          Ninguém validou o código hoje ainda. Quem chegar e mostrar o código
-          aparece aqui.
-        </p>
-      )}
-      {total ? (
-        <Link to="/admin/quem-vai" className="pn-go">
-          Ver os {total} <Arrow size={16} />
-        </Link>
-      ) : null}
-    </section>
-  )
-}
-
-/** Variação em badge: "+13%", "−4 p.p.", ou nada sem base. */
-function Delta({ value, unit }: { value: number | null; unit: '%' | 'p.p.' }) {
-  if (value === null || !Number.isFinite(value)) return null
-  const text = `${value > 0 ? '+' : value < 0 ? '−' : ''}${Math.abs(value).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}${unit === '%' ? '%' : ' p.p.'}`
-  return <em className={value < 0 ? 'is-down' : undefined}>{text}</em>
-}
-
-function TrintaDias() {
+/** O que a Onside trouxe em 30 dias, numa frase. Com pouca gente, não diz. */
+function Resultado() {
   const trpc = useTRPC()
   const [range] = useState(() => getAnalyticsRange('30d'))
-  const q = useQuery({
+  const { data } = useQuery({
     ...trpc.commercialAnalytics.getMyAnalyticsOverview.queryOptions(range),
     meta: { errorToast: false }
   })
-  const d = q.data
-  const rate = d?.uniqueVisitors ? d.interestedPeople / d.uniqueVisitors : null
-  const prevRate =
-    d?.uniqueVisitorsPrev && d.interestedPeoplePrev !== null
-      ? d.interestedPeoplePrev / d.uniqueVisitorsPrev
-      : null
-  // Aberturas e contatos por dia, de todos os planos (WEB-449).
-  const daily = d
-    ? sumDaily([d.dailyProfileViews, d.dailyHighIntentActions])
-    : null
-
+  if (!data || data.uniqueVisitors < 10) return null
+  const { uniqueVisitors: viram, interestedPeople: pediram } = data
   return (
-    <section className="pn-card" aria-labelledby="pn-30-t">
-      <div className="pn-chd">
-        <h3 id="pn-30-t">Seu bar nos últimos 30 dias</h3>
-        <small>vs 30 dias antes</small>
-      </div>
-      {q.isLoading ? (
-        <div className="pn-skel pn-nums-skel" aria-busy="true">
-          <span className="sr-only">Carregando os números…</span>
-          <i />
-        </div>
-      ) : q.isError || !d ? (
-        <div className="pn-err" role="alert">
-          <p>
-            {getUserFacingMessage(
-              q.error,
-              'Não foi possível carregar as métricas. Tente novamente.'
-            )}
-          </p>
-          {isRetryableError(q.error) ? (
-            <button
-              type="button"
-              className="pn-btn pn-ghost pn-sm"
-              onClick={() => void q.refetch()}
-            >
-              Tentar novamente
-            </button>
-          ) : null}
-        </div>
-      ) : (
+    <p className="pm-resultado">
+      Em 30 dias, <b>{viram.toLocaleString('pt-BR')}</b> pessoas viram sua casa
+      pela Onside
+      {pediram ? (
         <>
-          <div className="pn-nums">
-            <div>
-              <b>{d.uniqueVisitors.toLocaleString('pt-BR')}</b>
-              <span>pessoas viram seu bar</span>
-              <Delta
-                value={d.uniqueVisitorsPrev ? d.uniqueVisitorsChange : null}
-                unit="%"
-              />
-            </div>
-            <div>
-              <b>{d.interestedPeople.toLocaleString('pt-BR')}</b>
-              <span>se interessaram por um jogo</span>
-              <Delta
-                value={d.interestedPeoplePrev ? d.interestedPeopleChange : null}
-                unit="%"
-              />
-            </div>
-            <div>
-              <b>
-                {rate === null
-                  ? '—'
-                  : `${(Math.min(1, rate) * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`}
-              </b>
-              <span>taxa de interesse</span>
-              <Delta
-                value={
-                  rate !== null && prevRate !== null
-                    ? Math.round(
-                        (Math.min(1, rate) - Math.min(1, prevRate)) * 1000
-                      ) / 10
-                    : null
-                }
-                unit="p.p."
-              />
-            </div>
-          </div>
-          {daily ? <Chart points={daily} /> : null}
+          {' '}
+          e <b>{pediram.toLocaleString('pt-BR')}</b>{' '}
+          {plural(pediram, 'pediu rota ou chamou', 'pediram rota ou chamaram')}
         </>
-      )}
-      <Link to="/admin/desempenho" className="pn-go">
-        Ver desempenho <Arrow size={16} />
+      ) : null}
+      .
+    </p>
+  )
+}
+
+/** Semana curta: os times da casa trazem os jogos deles primeiro. */
+function TimesDaCasaEmHoje() {
+  const trpc = useTRPC()
+  const { data } = useQuery({
+    ...trpc.pub.getMyHouseTeams.queryOptions(),
+    meta: { errorToast: false }
+  })
+  if (!data || data.length) return null
+  return (
+    <section className="pm-casas">
+      <h2>Que times a casa acompanha?</h2>
+      <p>Marque os seus, e a próxima semana já vem com eles na frente.</p>
+      <Link to="/admin/meu-espaco" hash="esp-tdc" className="pm-neutro">
+        Escolher os times
       </Link>
     </section>
   )
 }
 
-type Daily = { date: string; value: number }[]
-
-function sumDaily(series: Daily[]): number[] {
-  const byDate = new Map<string, number>()
-  for (const points of series) {
-    for (const point of points) {
-      byDate.set(point.date, (byDate.get(point.date) ?? 0) + point.value)
-    }
-  }
-  return [...byDate.entries()]
-    .sort(([a], [b]) => a.localeCompare(b))
-    .map(([, value]) => value)
-}
-
-function Chart({ points: raw }: { points: number[] }) {
-  if (raw.length < 2) return null
-  const W = 600
-  const H = 150
-  const values = raw.map((v, i) => {
-    const a = raw[i - 1] ?? v
-    const b = raw[i + 1] ?? v
-    return (a + 2 * v + b) / 4
-  })
-  const peak = Math.max(...raw)
-  const max = Math.max(4, ...values) * 1.1
-  const pts = values.map(
-    (v, i) =>
-      [i * (W / (values.length - 1)), H - 14 - (v / max) * (H - 34)] as [
-        number,
-        number
-      ]
-  )
-  const line = smooth(pts, H - 14)
-  const last = pts.at(-1) as [number, number]
-  return (
-    <svg
-      className="pn-chart"
-      viewBox={`0 0 ${W} ${H}`}
-      preserveAspectRatio="none"
-      role="img"
-      aria-label={`Atividade por dia nos últimos 30 dias (perfil, rota, telefone e WhatsApp), pico de ${peak}`}
+/** Sem jogo no ar e sem sugestão: a torcida espera, com o Jules no meio. */
+function SemJogo({
+  falhou,
+  tentando,
+  onTentar,
+  onNovo,
+  cartaz,
+  botoes
+}: {
+  falhou: boolean
+  tentando: boolean
+  onTentar: () => void
+  onNovo: () => void
+  cartaz: ReactNode
+  botoes: ReactNode
+}) {
+  const estreita = useTelaEstreita()
+  const lugares = estreita ? 14 : 27
+  const principal = (
+    <button
+      type="button"
+      className="pm-vai"
+      disabled={falhou && tentando}
+      aria-busy={falhou && tentando}
+      onClick={falhou ? onTentar : onNovo}
     >
-      <defs>
-        <linearGradient id="pn-gA" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#c9f135" stopOpacity=".75" />
-          <stop offset="1" stopColor="#c9f135" stopOpacity=".04" />
-        </linearGradient>
-      </defs>
-      {[0.25, 0.5, 0.75].map((f) => (
-        <line
-          key={f}
-          x1="0"
-          x2={W}
-          y1={H - 14 - f * (H - 34)}
-          y2={H - 14 - f * (H - 34)}
-          stroke="var(--line)"
-          strokeWidth="1"
-        />
-      ))}
-      <path d={`${line} L${W} ${H - 14} L0 ${H - 14} Z`} fill="url(#pn-gA)" />
-      <path
-        d={line}
-        fill="none"
-        stroke="var(--chart-line)"
-        strokeWidth="2.5"
-        strokeLinecap="round"
-        vectorEffect="non-scaling-stroke"
-      />
-      <circle
-        cx={last[0]}
-        cy={last[1]}
-        r="5"
-        fill="var(--chart-line)"
-        stroke="var(--card)"
-        strokeWidth="3"
-      />
-    </svg>
+      {falhou ? 'Tentar de novo' : 'Pôr um jogo'}
+    </button>
   )
-}
-
-function Avaliacoes() {
-  const trpc = useTRPC()
-  const q = useQuery({
-    ...trpc.pub.getMyRatings.queryOptions(),
-    meta: { errorToast: false }
-  })
-  const r = q.data
   return (
-    <section className="pn-card" aria-labelledby="pn-rev-t">
-      <div className="pn-chd">
-        <h3 id="pn-rev-t">Avaliações recentes</h3>
-        {r?.percentage != null && r.total > 0 ? (
-          <small>{r.percentage}% voltariam</small>
-        ) : null}
-      </div>
-      {q.isError ? (
-        <div className="pn-err" role="alert">
-          <p>Não foi possível carregar as avaliações.</p>
-          {isRetryableError(q.error) ? (
-            <button
-              type="button"
-              className="pn-btn pn-ghost pn-sm"
-              onClick={() => void q.refetch()}
-            >
-              Tentar novamente
-            </button>
-          ) : null}
-        </div>
-      ) : r?.recent.length ? (
-        <>
-          <ListaDeAvaliacoes items={r.recent.slice(0, 3)} />
-          {!r.isPublic ? (
-            <p className="pn-note">
-              A nota aparece para o torcedor a partir de {r.floor} avaliações
-              verificadas.
-            </p>
-          ) : null}
-        </>
-      ) : (
-        <p className="pn-note">
-          {q.isLoading
-            ? 'Carregando…'
-            : 'Nenhuma avaliação ainda. Depois do jogo, quem foi diz se voltaria.'}
-        </p>
-      )}
-    </section>
-  )
-}
-
-/**
- * Interesse de hoje (protótipo `ptit`; WEB-449): quem se interessou pelo bar
- * (WhatsApp, rota ou telefone) desde a meia-noite do dia da casa, contra a
- * média da mesma janela nas quatro semanas antes. Todos os planos.
- */
-function InteresseHoje({ day }: { day: string }) {
-  const trpc = useTRPC()
-  const q = useQuery({
-    ...trpc.commercialAnalytics.getMyWeekdayInterest.queryOptions({ day }),
-    refetchInterval: 60_000,
-    meta: { errorToast: false }
-  })
-  const weekday = longDayLabel(day).split(',')[0]
-  const d = q.data
-  const change = d?.changePercent ?? null
-  return (
-    <section className="pn-card" aria-labelledby="pn-int-t">
-      <div className="pn-chd">
-        <h3 id="pn-int-t">Interesse de hoje</h3>
-        <small>{weekday}, até agora</small>
-      </div>
-      {q.isError ? (
-        <div className="pn-err" role="alert">
+    <div className="pm-hoje is-vazia">
+      <section className="pm-cena" data-passeio="hoje">
+        <div className="pm-cena-q">
+          <h1>
+            {falhou
+              ? 'As sugestões não carregaram'
+              : 'O que passa aí esta semana?'}
+          </h1>
           <p>
-            {getUserFacingMessage(
-              q.error,
-              'Não foi possível carregar o interesse de hoje.'
-            )}
+            {falhou
+              ? 'O problema é nosso, não a sua semana. Tente de novo, ou ponha um jogo à mão.'
+              : 'Desta vez não temos sugestão nova. Ponha o que você vai passar, e ele vai para o ar e para o cartaz.'}
           </p>
-          {isRetryableError(q.error) ? (
-            <button
-              type="button"
-              className="pn-btn pn-ghost pn-sm"
-              onClick={() => void q.refetch()}
-            >
-              Tentar novamente
-            </button>
-          ) : null}
+          <div>
+            <span className="pm-largo">{principal}</span>
+            {falhou ? (
+              <button
+                type="button"
+                className="pm-neutro is-alto"
+                onClick={onNovo}
+              >
+                Pôr um jogo
+              </button>
+            ) : null}
+          </div>
         </div>
-      ) : !d ? (
-        <p className="pn-note">Carregando…</p>
-      ) : (
-        <>
-          <p className="pn-int-v">
-            {change === null
-              ? '—'
-              : `${change > 0 ? '+' : change < 0 ? '−' : ''}${Math.abs(change).toLocaleString('pt-BR')}%`}
-          </p>
-          <p className="pn-note">
-            {d.normal === null
-              ? `Seu bar tem menos de duas ${weekday}s de histórico. Na próxima semana, este número compara hoje com o seu normal de ${weekday}.`
-              : change === null
-                ? `${interestedText(d.interestedPeople)} hoje. Nas últimas ${weekday}s, ninguém até esta hora.`
-                : `Interesse ${change < 0 ? 'abaixo' : change > 0 ? 'acima' : 'igual ao'}${change === 0 ? '' : ' do'} seu normal de ${weekday}: ${interestedText(d.interestedPeople)} até agora, contra ${d.normal.toLocaleString('pt-BR')} em média.`}
-          </p>
-        </>
-      )}
-    </section>
+        <JulesDoPainel estado={falhou ? 'down' : 'empty'} />
+        <div className="pm-cena-p">
+          <Torcida
+            lugares={lugares}
+            presentes={lugares}
+            largura={estreita ? 300 : 640}
+            morro={estreita ? 5 : 9}
+            troca={7}
+          />
+          <Balcao />
+        </div>
+      </section>
+      <div className="pm-esq">
+        <PrimeirosPassos />
+        <TimesDaCasaEmHoje />
+      </div>
+      <aside className="pm-perm" aria-label="Cartaz permanente">
+        {cartaz}
+        <div>
+          <h2>Um cartaz que serve o ano todo</h2>
+          <p>O QR abre a sua página, com o que estiver no ar.</p>
+          {botoes}
+        </div>
+      </aside>
+      <div className="pm-pe">{principal}</div>
+    </div>
   )
 }
 
-const interestedText = (n: number) =>
-  `${n.toLocaleString('pt-BR')} ${n === 1 ? 'pessoa se interessou' : 'pessoas se interessaram'}`
+/** Jogo com gente marcada só sai do ar com um sim: quem ia é avisado. */
+function TirarDoAr({
+  jogo,
+  gente,
+  onFechar,
+  onTirar
+}: {
+  jogo: JogoDaSemana | null
+  gente: number
+  onFechar: () => void
+  onTirar: (jogo: JogoDaSemana) => void
+}) {
+  const id = useId()
+  const manter = useRef<HTMLButtonElement>(null)
+  return (
+    <Dialogo
+      open={jogo !== null}
+      onClose={onFechar}
+      labelledBy={`${id}-t`}
+      describedBy={`${id}-d`}
+      initialFocus={manter}
+    >
+      <h2 id={`${id}-t`} className="dlg3-t">
+        Tirar {jogo?.titulo} do ar?
+      </h2>
+      <p id={`${id}-d`} className="dlg3-p">
+        {gente
+          ? `${gente} ${plural(gente, 'pessoa marcou', 'pessoas marcaram')} que ${plural(gente, 'vai', 'vão')}. Avisamos por você.`
+          : 'Tem gente marcada. Avisamos quem ia.'}
+      </p>
+      <div className="dlg3-a">
+        <button
+          type="button"
+          className="pn-btn pn-sm pn-ink"
+          onClick={() => jogo && onTirar(jogo)}
+        >
+          Tirar do ar
+        </button>
+        <button
+          ref={manter}
+          type="button"
+          className="pn-btn pn-sm pn-ghost"
+          onClick={onFechar}
+        >
+          Deixar no ar
+        </button>
+      </div>
+    </Dialogo>
+  )
+}
