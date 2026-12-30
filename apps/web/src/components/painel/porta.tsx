@@ -285,7 +285,7 @@ function CodigoDoBalcao({
   }
 
   return (
-    <form className="pm-codigo" onSubmit={enviar}>
+    <form method="post" className="pm-codigo" onSubmit={enviar}>
       <label htmlFor={id}>Código do torcedor</label>
       <div className="pm-codigo-c">
         <input

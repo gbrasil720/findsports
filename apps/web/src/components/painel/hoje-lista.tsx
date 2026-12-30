@@ -154,6 +154,7 @@ function Corrigir({
   const [salvando, setSalvando] = useState(false)
   return (
     <form
+      method="post"
       className="pm-corrigir"
       onSubmit={async (event) => {
         event.preventDefault()

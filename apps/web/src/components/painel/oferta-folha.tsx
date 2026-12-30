@@ -313,6 +313,7 @@ export function FolhaDaOferta({
       onClose={onClose}
     >
       <form
+        method="post"
         className="pm-of-miolo"
         onSubmit={(event) => {
           event.preventDefault()
