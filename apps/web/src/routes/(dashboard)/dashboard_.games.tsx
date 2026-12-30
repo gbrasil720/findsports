@@ -294,7 +294,7 @@ function Ingresso({ game }: { game: MyGame }) {
         </h3>
         <span className="at">
           <Ic n="pin" s={16} />{' '}
-          {offAir ? (
+          {!game.barActive ? (
             game.barName
           ) : (
             <Link to="/pub/$pubId" params={{ pubId: game.barId }}>
@@ -326,7 +326,7 @@ function Ingresso({ game }: { game: MyGame }) {
             Pôr na agenda
           </button>
           {/* O servidor recusa desmarcar jogo começado ou código validado. */}
-          {!comecou && !game.validated ? (
+          {!comecou && !game.validated && !game.calledOff ? (
             <button
               className="btn b-ghost sm"
               type="button"
@@ -342,7 +342,7 @@ function Ingresso({ game }: { game: MyGame }) {
         </div>
       </div>
       <div className="side">
-        {game.code ? (
+        {game.calledOff && !game.validated ? null : game.code ? (
           <>
             <div className="code">
               <small>

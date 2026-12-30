@@ -566,6 +566,11 @@ function MiniTicket({
             : ''}
         </Text>
       ) : null}
+      {game.barActive && game.calledOff ? (
+        <Text style={[text(13, 'SemiBold', 1.4), { color: '#f3421d' }]}>
+          O bar avisou que não vai mais passar.
+        </Text>
+      ) : null}
       <View style={styles.miniActions}>
         <Pressable
           accessibilityRole="button"

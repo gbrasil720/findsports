@@ -13,12 +13,18 @@ import { trpc } from '@/lib/trpc'
 
 /** O servidor só desmarca antes do jogo e com o bar no ar (`attendance.ts`). */
 export function canUnmark(
-  game: { validated?: boolean | null; startsAt: string; barActive?: boolean },
+  game: {
+    validated?: boolean | null
+    startsAt: string
+    barActive?: boolean
+    calledOff?: boolean
+  },
   now: number
 ) {
   return (
     !game.validated &&
     game.barActive !== false &&
+    !game.calledOff &&
     Date.parse(game.startsAt) > now
   )
 }
