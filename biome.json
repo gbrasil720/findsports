@@ -21,6 +21,8 @@
       "!**/uniwind-types.d.ts",
       "!**/expo-env.d.ts",
       "!**/.wrangler",
+      "!**/.superwall",
+      "!**/superwall.d.ts",
       "!**/wrangler.jsonc",
       "!**/worker-configuration.d.ts",
       "!apps/web/public/map",

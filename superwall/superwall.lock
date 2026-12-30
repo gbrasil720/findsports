@@ -1,0 +1,19 @@
+{
+  "//": "Commit this file: it binds each paywall to its dashboard entry, per app, so every machine and CI push to the same place, and the source commit each app was last synced to. Managed by the Superwall CLI.",
+  "version": 1,
+  "apps": {
+    "ios": "62615"
+  },
+  "paywalls": {
+    "fim-do-teste": {
+      "ios": {
+        "paywallId": "307143",
+        "snapshot": "5d6c0ba5550631f0d2ef5286206d685f2275f7469da93941407cd5a3ed1c9328"
+      }
+    }
+  },
+  "funnels": {},
+  "sources": {
+    "org30182-app62615": "dc3ed354e6a4b2e059d8763d79f46acd4ecda692"
+  }
+}
