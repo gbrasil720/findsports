@@ -17,6 +17,8 @@ STRIPE_WEBHOOK_SECRET=
 # webhook no dashboard (`/api/abacatepay/webhook`), com 32+ caracteres.
 ABACATE_PAY_API_KEY=
 ABACATE_PAY_WEBHOOK_SECRET=
+# Assinatura pela App Store: segredo do webhook V2 do Superwall (whsec_...)
+SUPERWALL_WEBHOOK_SECRET=
 R2_MEDIA_ACCESS_KEY_ID=
 R2_MEDIA_SECRET_ACCESS_KEY=
 # Opcional: sem ela o Turnstile não é verificado no servidor.

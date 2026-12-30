@@ -29,11 +29,13 @@ import { APP_ATTEST_HEADERS, appAttest, attestedRequest } from './app-attest'
 import { appSessionHandoff } from './app-session-handoff'
 import { runInBackground } from './background'
 import {
+  APP_STORE_MANAGED,
   blocksCardOverPix,
   blocksNewCheckout,
   canAccessPubBilling,
   changesBillingInterval,
   isUnusedBillingRoute,
+  onAppStore,
   requiresPubBillingAccess
 } from './billing-access'
 import { extrairIp } from './client-ip'
@@ -337,6 +339,12 @@ export function createAuth() {
             where: eq(bar.userId, session.user.id),
             with: { subscription: true }
           })
+          if (onAppStore(ownerBar?.subscription)) {
+            throw new APIError('CONFLICT', {
+              message: APP_STORE_MANAGED,
+              code: 'APP_STORE_SUBSCRIPTION'
+            })
+          }
           if (blocksNewCheckout(ownerBar?.subscription ?? null)) {
             throw new APIError('CONFLICT', {
               message:

@@ -1,3 +1,4 @@
+import { onAppStore } from '@findsports_oficial/auth/billing-access'
 import type { SubscriptionPlan } from '@findsports_oficial/db'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
@@ -13,6 +14,7 @@ import { analytics } from '@/lib/analytics'
 import { openBillingPortal } from '@/lib/billing-client'
 import { isLapsed, LAPSED_COPY } from '@/lib/lapsed-plan'
 import {
+  APP_STORE_NOTE,
   billedPlan,
   CONTRACTED_TRIAL_LABEL,
   formatPlanPrice,
@@ -95,15 +97,18 @@ export function PlanoPage({
   // em cache de quem acabou de pagar.
   // Pix Automático (AbacatePay): sem portal; o banco debita e o painel cancela.
   const onPix = subscription?.provider === 'abacatepay'
+  const appStore = onAppStore(subscription)
   const pixAvailable = useQuery({
     ...trpc.pub.getPaymentMethods.queryOptions(),
     meta: { errorToast: false }
   }).data?.pix
-  const hasProviderCustomer = Boolean(
-    session?.user.stripeCustomerId ||
-      (subscription?.provider === 'stripe' &&
-        subscription.externalSubscriptionId)
-  )
+  const hasProviderCustomer =
+    !appStore &&
+    Boolean(
+      session?.user.stripeCustomerId ||
+        (subscription?.provider === 'stripe' &&
+          subscription.externalSubscriptionId)
+    )
   const subscriptionError = subscriptionQuery.error
     ? getUserFacingError(
         subscriptionQuery.error,
@@ -184,6 +189,17 @@ export function PlanoPage({
         {trialOver
           ? 'O teste grátis acabou e o bar saiu das buscas e do mapa. Autorize o Pix para voltar ao ar na hora.'
           : `Você escolheu pagar com Pix no fim do teste. Autorize até ${subscription.currentPeriodEnd ? formatDate(subscription.currentPeriodEnd) : 'o fim do teste'} para o bar seguir no ar: o primeiro débito sai quando você autorizar, e o teste acaba aí. A gente lembra por e-mail 3 dias antes e no último dia.`}
+      </p>
+    ) : appStore && subscription ? (
+      <p className={lapsed ? 'pn-ph-bad' : undefined}>
+        {lapsed
+          ? 'A Apple não conseguiu cobrar. Os recursos do plano ficam suspensos até o pagamento passar. '
+          : cancelNotice
+            ? `${cancelNotice}. `
+            : subscription.currentPeriodEnd
+              ? `Próxima cobrança em ${formatDate(subscription.currentPeriodEnd)}. `
+              : ''}
+        {APP_STORE_NOTE}
       </p>
     ) : lapsed ? (
       <p className="pn-ph-bad">
@@ -379,7 +395,7 @@ export function PlanoPage({
                     Contratar plano
                   </Link>
                 ) : null}
-                {plan && plan !== 'elite' && !pixWaiting ? (
+                {plan && plan !== 'elite' && !pixWaiting && !appStore ? (
                   <Link
                     to="/plan"
                     search={{ origin: 'billing' }}
@@ -424,19 +440,21 @@ export function PlanoPage({
                 </p>
               ) : null}
               <p className="pn-ph-foot">
-                {pixWaiting
-                  ? 'Prefere o cartão? Em “Ver todos os planos”, contrate no cartão: a primeira cobrança só sai quando o teste acabar.'
-                  : onPix && canCancel
-                    ? 'Para trocar de plano, autorize o Pix do novo plano em “Ver todos os planos”: o débito dele sai na hora e o Pix atual é cancelado sozinho. “Cancelar assinatura” encerra a autorização no banco, e o plano segue até o fim do período pago.'
-                    : ended && hasProviderCustomer
-                      ? 'As faturas e os recibos da assinatura encerrada continuam no portal de gerenciamento.'
-                      : canCancel
-                        ? 'Para trocar de plano ou atualizar o método de pagamento, use o portal de gerenciamento. “Cancelar assinatura” pergunta o motivo e abre o portal direto no cancelamento.'
-                        : hasProviderCustomer
-                          ? 'Para cancelar, trocar de plano ou atualizar o método de pagamento, use o portal de gerenciamento.'
-                          : onLocalTrial
-                            ? `${TRIAL_NO_CARD_NOTE} Contratando antes do fim, a primeira cobrança só sai quando o teste acabar.`
-                            : 'Cancelamento, troca de plano e método de pagamento ficam aqui depois da contratação.'}
+                {appStore
+                  ? 'Trocar de plano, pagamento e cancelamento ficam na App Store, com a Apple.'
+                  : pixWaiting
+                    ? 'Prefere o cartão? Em “Ver todos os planos”, contrate no cartão: a primeira cobrança só sai quando o teste acabar.'
+                    : onPix && canCancel
+                      ? 'Para trocar de plano, autorize o Pix do novo plano em “Ver todos os planos”: o débito dele sai na hora e o Pix atual é cancelado sozinho. “Cancelar assinatura” encerra a autorização no banco, e o plano segue até o fim do período pago.'
+                      : ended && hasProviderCustomer
+                        ? 'As faturas e os recibos da assinatura encerrada continuam no portal de gerenciamento.'
+                        : canCancel
+                          ? 'Para trocar de plano ou atualizar o método de pagamento, use o portal de gerenciamento. “Cancelar assinatura” pergunta o motivo e abre o portal direto no cancelamento.'
+                          : hasProviderCustomer
+                            ? 'Para cancelar, trocar de plano ou atualizar o método de pagamento, use o portal de gerenciamento.'
+                            : onLocalTrial
+                              ? `${TRIAL_NO_CARD_NOTE} Contratando antes do fim, a primeira cobrança só sai quando o teste acabar.`
+                              : 'Cancelamento, troca de plano e método de pagamento ficam aqui depois da contratação.'}
               </p>
             </div>
             <div className="pn-ph-r">
@@ -511,7 +529,7 @@ export function PlanoPage({
                     />
                   )}
                 </div>
-                {own ? null : (
+                {own || appStore ? null : (
                   <Link
                     to="/plan"
                     search={{ origin: 'billing' }}
@@ -544,9 +562,11 @@ export function PlanoPage({
                 <span>
                   {balance?.card
                     ? `Final ${balance.card.last4}, no portal do Stripe`
-                    : hasProviderCustomer
-                      ? 'O cartão da assinatura fica no portal do Stripe'
-                      : 'Pedido no checkout, quando você contratar'}
+                    : appStore
+                      ? 'O pagamento fica na sua conta da Apple'
+                      : hasProviderCustomer
+                        ? 'O cartão da assinatura fica no portal do Stripe'
+                        : 'Pedido no checkout, quando você contratar'}
                 </span>
               </span>
               {hasProviderCustomer ? (
@@ -593,7 +613,7 @@ export function PlanoPage({
                   </span>
                   <span />
                 </>
-              ) : pixAvailable ? (
+              ) : pixAvailable && !appStore ? (
                 <>
                   <span>
                     <b>Pix Automático</b>
@@ -613,7 +633,7 @@ export function PlanoPage({
                     Pagar com Pix
                   </Link>
                 </>
-              ) : (
+              ) : appStore ? null : (
                 <>
                   <span>
                     <b>
@@ -639,9 +659,11 @@ export function PlanoPage({
           <p className="pn-note">
             {onPix
               ? 'Cada débito do Pix Automático aparece no extrato do seu banco, e o comprovante chega por e-mail.'
-              : hasProviderCustomer
-                ? 'As faturas e os recibos de cada cobrança ficam no portal, em “Gerenciar assinatura”. O recibo também chega por e-mail a cada pagamento.'
-                : 'Nenhum pagamento registrado ainda.'}
+              : appStore
+                ? 'Os recibos chegam por e-mail da Apple e ficam no histórico de compras da sua conta.'
+                : hasProviderCustomer
+                  ? 'As faturas e os recibos de cada cobrança ficam no portal, em “Gerenciar assinatura”. O recibo também chega por e-mail a cada pagamento.'
+                  : 'Nenhum pagamento registrado ainda.'}
           </p>
           {hasProviderCustomer ? (
             <button
