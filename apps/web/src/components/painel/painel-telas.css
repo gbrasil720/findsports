@@ -322,6 +322,10 @@ html[data-theme="dark"] .pn3 {
   margin-bottom: 28px;
 }
 
+.pn3 .pn-head + .pn-avisos {
+  margin: 24px 0 0;
+}
+
 .pn3 .pn-aviso {
   display: flex;
   flex-wrap: wrap;

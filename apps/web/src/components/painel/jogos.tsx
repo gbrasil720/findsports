@@ -179,7 +179,9 @@ export function JogosPage({
     const weekText = inWeek
       ? `${countLabel(inWeek, 'jogo no ar', 'jogos no ar')} nesta semana.`
       : 'Nenhum jogo no ar nesta semana.'
-    return policy.data.status === 'limited'
+    // No limite, quem diz é o aviso.
+    return policy.data.status === 'limited' &&
+      policy.data.used < policy.data.limit
       ? `${weekText} Você usou ${policy.data.used} dos ${policy.data.limit} do plano.`
       : weekText
   })()
