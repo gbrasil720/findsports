@@ -1,7 +1,8 @@
 import { ARRIVAL_UNDO_WINDOW_MS } from '@findsports_oficial/db/reservation-code'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { useMyBar } from '@/components/admin/admin-queries'
+import type { AdminEvent } from '@/components/admin/admin-model'
+import { useMyBar, useMyEvents } from '@/components/admin/admin-queries'
 import { ArrivalConfirmDialog } from '@/components/admin/arrival-confirm-dialog'
 import { useUndoCountdown } from '@/components/admin/use-undo-countdown'
 import { useMinuteNow } from '@/components/app/minute-tick'
@@ -23,6 +24,7 @@ import {
 import { brasiliaDay, brasiliaTime, relativeDayLabel } from './noite'
 import { initials, usePainel } from './painel-shell'
 import { TreineOBalcao } from './passeio'
+import { Bolacha } from './pecas'
 
 /*
  * Quem vai (WEB-501, fase 3; protótipo `quemvai`): um cartão por jogo com a
@@ -35,6 +37,9 @@ import { TreineOBalcao } from './passeio'
 
 type Filtro = 'todos' | 'val' | 'cam'
 type Person = GoingGame['people'][number]
+
+/** Quantas pessoas um jogo mostra antes do "Ver os N". */
+const LISTA_CURTA = 12
 
 /** "marcou há 2 h", "marcou há 40 min", "marcou há 3 dias". */
 export function markedAgo(at: Date | string, now: number): string {
@@ -65,6 +70,7 @@ export function QuemVaiPage() {
   const today = brasiliaDay(now)
   const going = useGoing()
   const { data: bar } = useMyBar()
+  const { data: events } = useMyEvents()
   const confirmsLater = elite && bar?.confirmsCodesLater === true
   const notLogged = useQuery({
     ...trpc.reservationValidation.notLogged.queryOptions(),
@@ -150,6 +156,7 @@ export function QuemVaiPage() {
           <Jogo
             key={game.id}
             game={game}
+            bolacha={events?.find(({ id }) => id === game.id)?.bolacha}
             now={now}
             today={today}
             offer={elite ? game.houseOffer : null}
@@ -170,11 +177,13 @@ export function QuemVaiPage() {
 
 function Jogo({
   game,
+  bolacha,
   now,
   today,
   offer
 }: {
   game: GoingGame
+  bolacha: AdminEvent['bolacha'] | undefined
   now: number
   today: string
   offer: string | null
@@ -182,6 +191,7 @@ function Jogo({
   const [filtro, setFiltro] = useState<Filtro>('todos')
   const [query, setQuery] = useState('')
   const { going, arrived } = goingCount(game)
+  const [todos, setTodos] = useState(false)
   const title = getGameTitle(game)
   const started = new Date(game.startsAt).getTime() <= now
   const titleId = `qv-${game.id}`
@@ -192,10 +202,12 @@ function Jogo({
         (filtro === 'val' ? !!person.validatedAt : !person.validatedAt)) &&
       (!q || person.name.toLocaleLowerCase('pt-BR').includes(q))
   )
+  // Lista longa abre curta: quem procura alguém usa a busca ou o filtro.
+  const inteira =
+    todos || !!q || filtro !== 'todos' || people.length <= LISTA_CURTA + 2
   const meta = [
-    relativeDayLabel(brasiliaDay(game.startsAt), today),
-    title === game.championship ? null : game.championship,
-    offer ? `oferta: ${offer}` : null
+    `${relativeDayLabel(brasiliaDay(game.startsAt), today)}, ${brasiliaTime(game.startsAt)}`,
+    title === game.championship ? null : game.championship
   ]
     .filter(Boolean)
     .join(' · ')
@@ -207,48 +219,46 @@ function Jogo({
       aria-labelledby={titleId}
     >
       <div className="pn-qgh">
-        <span className="pn-qh">{brasiliaTime(game.startsAt)}</span>
+        <Bolacha bolacha={bolacha} campeonato={game.championship} />
         <span>
           <b id={titleId}>{title}</b>
           <span>{meta}</span>
+          {offer ? <span className="pn-qof">Oferta: {offer}</span> : null}
         </span>
-        <span className="pn-qcnt">
-          {going ? (
-            <>
-              <b>
-                {arrived} / {going}
-              </b>
-              <span>{arrived === 1 ? 'validou' : 'validaram'}</span>
-            </>
-          ) : (
-            <>
-              <b>0</b>
-              <span>marcaram</span>
-            </>
-          )}
-        </span>
+        {going ? (
+          <span className="pn-qcnt">
+            <b>{arrived ? `${arrived} de ${going}` : going}</b>
+            <span>
+              {arrived
+                ? arrived === 1
+                  ? 'chegou'
+                  : 'chegaram'
+                : going === 1
+                  ? 'marcou'
+                  : 'marcaram'}
+            </span>
+          </span>
+        ) : null}
       </div>
 
       {going ? (
         <>
-          <div className="pn-bar pn-qbar" aria-hidden="true">
-            <i
-              style={{
-                transform: `translateX(${Math.round((arrived / going) * 100) - 100}%)`
-              }}
-            />
-          </div>
+          {arrived ? (
+            <div className="pn-bar pn-qbar" aria-hidden="true">
+              <i
+                style={{
+                  transform: `translateX(${Math.round((arrived / going) * 100) - 100}%)`
+                }}
+              />
+            </div>
+          ) : null}
           <div className="pn-qtools">
             <fieldset className="pn-tabs" aria-label="Mostrar">
               {(
                 [
                   ['todos', 'Todos', going],
-                  ['val', 'Validaram', arrived],
-                  [
-                    'cam',
-                    started ? 'Não chegaram' : 'A caminho',
-                    going - arrived
-                  ]
+                  ['val', 'Chegaram', arrived],
+                  ['cam', started ? 'Faltam' : 'A caminho', going - arrived]
                 ] as const
               ).map(([id, label, count]) => (
                 <button
@@ -258,7 +268,7 @@ function Jogo({
                   onClick={() => setFiltro(id)}
                 >
                   {label}
-                  <span className="pn-n">{count}</span>
+                  {count ? <span className="pn-n">{count}</span> : null}
                 </button>
               ))}
             </fieldset>
@@ -277,25 +287,37 @@ function Jogo({
             </label>
           </div>
           {people.length ? (
-            <ul className="pn-people">
-              {people.map((person, index) => (
-                <Pessoa
-                  key={`${person.name}-${String(person.markedAt)}`}
-                  person={person}
-                  color={AVATAR_COLORS[(index % 5) + 1] ?? '#f6b8a6'}
-                  startsAt={game.startsAt}
-                  started={started}
-                  now={now}
-                />
-              ))}
-            </ul>
+            <>
+              <ul className="pn-people">
+                {(inteira ? people : people.slice(0, LISTA_CURTA)).map(
+                  (person, index) => (
+                    <Pessoa
+                      key={`${person.name}-${String(person.markedAt)}`}
+                      person={person}
+                      color={AVATAR_COLORS[(index % 5) + 1] ?? '#f6b8a6'}
+                      startsAt={game.startsAt}
+                      now={now}
+                    />
+                  )
+                )}
+              </ul>
+              {inteira ? null : (
+                <button
+                  type="button"
+                  className="pm-lk"
+                  onClick={() => setTodos(true)}
+                >
+                  Ver os {people.length}
+                </button>
+              )}
+            </>
           ) : (
             <p className="pn-empty2">
               {q
                 ? 'Ninguém com esse nome neste jogo.'
                 : filtro === 'val'
-                  ? 'Ninguém validou ainda.'
-                  : 'Todos já validaram.'}
+                  ? 'Ninguém chegou ainda.'
+                  : 'Todos já chegaram.'}
             </p>
           )}
         </>
@@ -313,13 +335,11 @@ function Pessoa({
   person,
   color,
   startsAt,
-  started,
   now
 }: {
   person: Person
   color: string
   startsAt: Date | string
-  started: boolean
   now: number
 }) {
   const validated = !!person.validatedAt
@@ -355,9 +375,7 @@ function Pessoa({
           <Check size={14} />
           Validou
         </span>
-      ) : (
-        <span className="pn-badge">{started ? 'NÃO CHEGOU' : 'A CAMINHO'}</span>
-      )}
+      ) : null}
     </li>
   )
 }
