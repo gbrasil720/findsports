@@ -370,7 +370,7 @@ export default function FotosDoBar() {
           <PlanNudge
             to="pro"
             title="Mostre o bar inteiro"
-            body="No Starter vale a capa. No Pro e no Elite entram até 12 fotos: telão, área externa, balcão, comida."
+            body="No Pro entram até 12 fotos: telão, área externa, comida."
           />
         ) : null}
       </ScrollView>

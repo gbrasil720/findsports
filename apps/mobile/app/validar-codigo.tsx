@@ -30,10 +30,12 @@ import Animated, {
   withSequence,
   withTiming
 } from 'react-native-reanimated'
-import { PlanNudge } from '@/components/bar-owner'
+import { PlanCta } from '@/components/bar-owner'
 import { useLocalSteps } from '@/components/bar-tour'
 import { Seal, useStamp } from '@/components/fan-card'
 import { EASE, haptic, SWAP_OUT, useShake } from '@/components/motion'
+import { PlanMedal } from '@/components/plan-medal'
+import { PALETTE, PaletteProvider } from '@/components/theme'
 import {
   ACID,
   DISPLAY_FONT_SCALE,
@@ -273,35 +275,69 @@ export default function ValidarCodigo() {
     </View>
   )
 
-  // Fora do Elite o servidor recusa o código: no lugar da câmera, o que o
-  // Elite daria aqui e o teste com um toque (decisão do dono, 11/11/2026).
+  // Fora do Elite o servidor recusa o código: no lugar da câmera, o visor com
+  // um código de exemplo e o teste com um toque (dono, 11/11 e 17/12/2026).
   if (owner.bar && !owner.elite)
     return (
-      <View
-        style={[
-          styles.dark,
-          { paddingTop: insets.top + 74, paddingHorizontal: 16, gap: 18 }
-        ]}
-      >
-        <View style={[styles.top, { top: insets.top + 10 }]}>
-          <Round label="Fechar" onPress={() => router.back()}>
-            <Icon name="close" size={20} color={PAPER} />
-          </Round>
-        </View>
-        <Text accessibilityRole="header" style={styles.typeTitle}>
-          {'CÓDIGO DO '}
-          <Text style={{ color: ACID }}>BALCÃO</Text>
-        </Text>
-        <Text style={[text(15.5, 'Regular', 1.45), { color: '#c9c7c0' }]}>
-          Quem marca “Vou assistir aqui” no seu bar recebe um código. Aqui você
-          valida na porta, libera a oferta da casa e vê quem veio pela Onside.
-        </Text>
-        <PlanNudge
-          to="elite"
-          title="Validar é do Elite"
-          body="Com o Elite, este círculo abre a câmera: aponte para o QR do torcedor ou digite as 6 letras."
-        />
-      </View>
+      <PaletteProvider value={PALETTE.dark}>
+        <ScrollView
+          style={styles.dark}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingTop: insets.top + 74,
+            paddingBottom: insets.bottom + 16,
+            paddingLeft: insets.left + 16,
+            paddingRight: insets.right + 16
+          }}
+        >
+          <View style={[styles.top, { top: insets.top + 10 }]}>
+            <Round label="Fechar" onPress={() => router.back()}>
+              <Icon name="close" size={20} color={PAPER} />
+            </Round>
+          </View>
+          <Text
+            accessibilityRole="header"
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={styles.typeTitle}
+          >
+            {'CÓDIGO DO '}
+            <Text style={{ color: ACID }}>BALCÃO</Text>
+          </Text>
+          <View
+            accessible
+            accessibilityLabel="Exemplo: o visor da câmera com o código K7M P2X"
+            style={styles.sample}
+          >
+            {(['tl', 'tr', 'bl', 'br'] as const).map((corner) => (
+              <View key={corner} style={[styles.corner, CORNERS[corner]]} />
+            ))}
+            <Text maxFontSizeMultiplier={1} style={styles.sampleCode}>
+              K7M P2X
+            </Text>
+            <View style={styles.sampleTag}>
+              <Text style={styles.sampleTagText}>EXEMPLO</Text>
+            </View>
+          </View>
+          <View style={styles.invite}>
+            <View style={styles.inviteRow}>
+              <PlanMedal plan="elite" size={54} />
+              <View style={{ flex: 1, gap: 2 }}>
+                <Text style={[text(18, 'Bold', 1.25), { color: PAPER }]}>
+                  Validar é do Elite
+                </Text>
+                <Text
+                  style={[text(14.5, 'Regular', 1.4), { color: '#aaa9a4' }]}
+                >
+                  Com ele, este quadro abre a câmera: aponte para o QR do
+                  torcedor ou digite as 6 letras.
+                </Text>
+              </View>
+            </View>
+            <PlanCta to="elite" />
+          </View>
+        </ScrollView>
+      </PaletteProvider>
     )
 
   if (mode === 'type')
@@ -981,6 +1017,41 @@ const CORNERS = {
 const styles = StyleSheet.create({
   dark: { flex: 1, backgroundColor: INK },
   veil: { backgroundColor: 'rgba(12,12,10,.45)' },
+  sample: {
+    width: 240,
+    height: 240,
+    alignSelf: 'center',
+    marginVertical: 28,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 10
+  },
+  sampleCode: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 34,
+    letterSpacing: 4,
+    color: 'rgba(241,238,230,.35)'
+  },
+  sampleTag: {
+    backgroundColor: '#2a2a25',
+    borderRadius: 5,
+    paddingHorizontal: 7,
+    paddingVertical: 3
+  },
+  sampleTagText: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 11,
+    letterSpacing: 0.8,
+    color: '#aaa9a4'
+  },
+  invite: {
+    marginTop: 'auto',
+    backgroundColor: '#1c1c18',
+    borderRadius: 20,
+    padding: 16,
+    gap: 16
+  },
+  inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   top: {
     position: 'absolute',
     left: 16,

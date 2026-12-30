@@ -4,18 +4,20 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import Svg, { Circle } from 'react-native-svg'
+import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import {
   DayBoard,
+  OkPill,
   OwnerCard,
   OwnerRow,
   ownerText,
   PillTabs,
-  PlanNudge
+  PlanCta
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
 import { useNavInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
+import { PlanMedal } from '@/components/plan-medal'
 import { useProfileAlert } from '@/components/profile-alert'
 import { usePalette } from '@/components/theme'
 import {
@@ -54,8 +56,9 @@ export default function QuemVai() {
   // A barra de abas fica à vista (aba Bar).
   const nav = useNavInsets()
   useStatusBar(palette.dark ? 'light' : 'dark')
-  const profileAlert = useProfileAlert()
   const owner = useOwnerBar()
+  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026).
+  const profileAlert = useProfileAlert({ enabled: owner.elite })
   const going = useQuery({
     ...trpc.barReservations.going.queryOptions(),
     enabled: owner.elite,
@@ -105,6 +108,8 @@ export default function QuemVai() {
       (gameState(g, now) === 'upcoming' || gameState(g, now) === 'live')
   )
 
+  if (owner.bar && !owner.elite) return <Preview />
+
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
@@ -143,13 +148,7 @@ export default function QuemVai() {
           </Text>
         </View>
 
-        {!owner.elite ? (
-          <PlanNudge
-            to="elite"
-            title="Saiba quem vem, jogo a jogo"
-            body="No Elite, cada “Vou assistir aqui” vira um nome nesta lista, com quem já chegou e quem é a primeira vez no bar."
-          />
-        ) : going.isError ? (
+        {going.isError ? (
           <ErrorState
             title="Não deu para carregar quem vai."
             error={going.error}
@@ -384,6 +383,139 @@ export default function QuemVai() {
   )
 }
 
+// A lista de exemplo, com quem já chegou primeiro.
+const SAMPLE = [
+  ['MS', 'Marina S.', 'chegou 19:12 · 1ª vez no bar', true],
+  ['RT', 'Rafael T.', 'chegou 19:20 · 4ª visita', true],
+  ['BK', 'Bruna K.', 'marcou que vai', false],
+  ['DM', 'Diego M.', 'marcou que vai', false],
+  ['LA', 'Lucas A.', 'marcou que vai', false]
+] as const
+
+/**
+ * Fora do Elite: a lista como ela fica nele, marcada como exemplo, e o convite
+ * preso embaixo (dono, 17/12/2026).
+ */
+function Preview() {
+  const palette = usePalette()
+  const insets = useSafeAreaInsets()
+  const nav = useNavInsets()
+  const [foot, setFoot] = useState(260)
+  return (
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
+      <ScrollView
+        contentContainerStyle={{
+          paddingTop: insets.top + 10,
+          paddingBottom: nav.bottom + foot + 24,
+          paddingLeft: 16 + nav.left,
+          paddingRight: 16 + nav.right,
+          gap: 14
+        }}
+      >
+        <BackButton />
+        <Text
+          accessibilityRole="header"
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.title, { color: palette.ink }]}
+        >
+          Quem vai
+        </Text>
+        <View style={styles.sampleHead}>
+          <Text
+            style={[text(17, 'Bold', 1.25), { color: palette.ink, flex: 1 }]}
+          >
+            5 vão, 2 chegaram
+          </Text>
+          <View style={[styles.sampleTag, { backgroundColor: palette.mark }]}>
+            <Text style={[styles.sampleTagText, { color: palette.muted }]}>
+              EXEMPLO
+            </Text>
+          </View>
+        </View>
+        <View
+          accessible
+          accessibilityLabel="Exemplo da lista no Elite: o nome de quem marcou que vai e de quem já chegou"
+        >
+          <OwnerCard>
+            {SAMPLE.map(([initials, name, line, ok], index) => (
+              <OwnerRow key={name} first={index === 0}>
+                <View
+                  style={[styles.avatar, { backgroundColor: palette.mark }]}
+                >
+                  <Text style={[text(14, 'Bold', 1.1), { color: palette.ink }]}>
+                    {initials}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text style={[ownerText.name, { color: palette.ink }]}>
+                    {name}
+                  </Text>
+                  <Text style={[ownerText.line, { color: palette.muted }]}>
+                    {line}
+                  </Text>
+                </View>
+                {ok ? <OkPill>Validou</OkPill> : null}
+              </OwnerRow>
+            ))}
+          </OwnerCard>
+          <Svg
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, { bottom: -6 }]}
+            width="100%"
+            height="100%"
+            preserveAspectRatio="none"
+          >
+            <Defs>
+              <LinearGradient id="some" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0.25" stopColor={palette.bg} stopOpacity="0" />
+                <Stop offset="0.95" stopColor={palette.bg} stopOpacity="1" />
+              </LinearGradient>
+            </Defs>
+            <Rect width="100%" height="100%" fill="url(#some)" />
+          </Svg>
+        </View>
+      </ScrollView>
+      <View
+        onLayout={(e) => setFoot(e.nativeEvent.layout.height)}
+        style={[
+          styles.invite,
+          {
+            bottom: nav.bottom + 12,
+            left: 16 + nav.left,
+            right: 16 + nav.right
+          }
+        ]}
+      >
+        <HardShadow color={palette.drop} offset={4} radius={24} />
+        <View style={[styles.inviteCard, { backgroundColor: palette.card }]}>
+          <View style={styles.inviteMedal}>
+            <PlanMedal plan="elite" size={64} />
+          </View>
+          <Text
+            style={[
+              text(19, 'Bold', 1.25),
+              { color: palette.ink, textAlign: 'center' }
+            ]}
+          >
+            Saiba quem vem, jogo a jogo
+          </Text>
+          <Text
+            style={[
+              text(15, 'Regular', 1.4),
+              { color: palette.muted, textAlign: 'center', marginBottom: 10 }
+            ]}
+          >
+            No Elite, cada “Vou assistir aqui” vira um nome nesta lista, com
+            quem já chegou.
+          </Text>
+          <PlanCta to="elite" />
+        </View>
+      </View>
+    </View>
+  )
+}
+
 /** O anel de quantos chegaram ("9 de 24"). */
 function Ring({ value, total }: { value: number; total: number }) {
   const size = 92
@@ -494,6 +626,16 @@ function shortTitle(title: string) {
 }
 
 const styles = StyleSheet.create({
+  sampleHead: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  sampleTag: { borderRadius: 5, paddingHorizontal: 7, paddingVertical: 3 },
+  sampleTagText: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 11,
+    letterSpacing: 0.8
+  },
+  invite: { position: 'absolute' },
+  inviteCard: { borderRadius: 24, padding: 16, gap: 4 },
+  inviteMedal: { alignItems: 'center', marginTop: -48 },
   kicker: {
     fontFamily: 'GeistMono-SemiBold',
     fontSize: 12,

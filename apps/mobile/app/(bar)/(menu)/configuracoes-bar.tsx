@@ -55,10 +55,11 @@ export default function ConfiguracoesBar() {
   // A barra de abas fica à vista (aba Bar).
   const nav = useNavInsets()
   useStatusBar(palette.dark ? 'light' : 'dark')
-  const profileAlert = useProfileAlert()
   const params = useLocalSearchParams<{ aba?: Tab }>()
   const [tab, setTab] = useState<Tab>(params.aba ?? 'bar')
   const owner = useOwnerBar()
+  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026).
+  const profileAlert = useProfileAlert({ enabled: owner.elite })
   const bar = owner.bar
   const session = authClient.useSession()
   const photos = useQuery(trpc.pub.photos.queryOptions())
@@ -150,57 +151,56 @@ export default function ConfiguracoesBar() {
           <>
             <View style={styles.labelRow}>
               <OwnerLabel>Código do balcão</OwnerLabel>
-              <View style={styles.eliteTag}>
-                <Text style={styles.eliteText}>ELITE</Text>
-              </View>
             </View>
-            <View
-              style={[
-                styles.segment,
-                {
-                  backgroundColor: palette.mark,
-                  opacity: owner.elite ? 1 : 0.5
-                }
-              ]}
-            >
-              {(
-                [
-                  [false, 'Na hora'],
-                  [true, 'Depois, pela comanda']
-                ] as const
-              ).map(([later, label]) => {
-                const on = (bar?.confirmsCodesLater ?? false) === later
-                return (
-                  <Pressable
-                    key={label}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on, disabled: !owner.elite }}
-                    disabled={!owner.elite || confirm.isPending}
-                    onPress={() => {
-                      if (on) return
-                      haptic.select()
-                      confirm.mutate({ later })
-                    }}
-                    style={[
-                      styles.segmentItem,
-                      on && { backgroundColor: palette.ink }
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.7}
-                      style={[
-                        text(15, 'SemiBold', 1.2),
-                        { color: on ? palette.bg : palette.muted }
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
+            {/* Fora do Elite o seletor some: desligado, parecia quebrado (desenho de 17/12). */}
+            {owner.elite ? (
+              <>
+                <View
+                  style={[styles.segment, { backgroundColor: palette.mark }]}
+                >
+                  {(
+                    [
+                      [false, 'Na hora'],
+                      [true, 'Depois, pela comanda']
+                    ] as const
+                  ).map(([later, label]) => {
+                    const on = (bar?.confirmsCodesLater ?? false) === later
+                    return (
+                      <Pressable
+                        key={label}
+                        accessibilityRole="radio"
+                        accessibilityState={{
+                          checked: on,
+                          disabled: !owner.elite
+                        }}
+                        disabled={!owner.elite || confirm.isPending}
+                        onPress={() => {
+                          if (on) return
+                          haptic.select()
+                          confirm.mutate({ later })
+                        }}
+                        style={[
+                          styles.segmentItem,
+                          on && { backgroundColor: palette.ink }
+                        ]}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.7}
+                          style={[
+                            text(15, 'SemiBold', 1.2),
+                            { color: on ? palette.bg : palette.muted }
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </Pressable>
+                    )
+                  })}
+                </View>
+              </>
+            ) : null}
             {owner.elite ? (
               <Text
                 style={[text(14, 'Regular', 1.45), { color: palette.muted }]}
@@ -212,8 +212,8 @@ export default function ConfiguracoesBar() {
             ) : (
               <PlanNudge
                 to="elite"
-                title="O código do balcão"
-                body="Quem marca “Vou assistir aqui” recebe um código; no balcão você valida, libera a oferta da casa e sabe quem veio pela Onside."
+                title="Validar na porta ou pela comanda"
+                body="No Elite, quem marca presença ganha um código."
               />
             )}
 
@@ -233,8 +233,9 @@ export default function ConfiguracoesBar() {
                 icon="ticket"
                 title="Oferta da casa"
                 sub={
-                  bar?.houseOffer ??
-                  (owner.elite ? 'sem oferta' : 'do plano Elite')
+                  owner.elite
+                    ? (bar?.houseOffer ?? 'sem oferta')
+                    : 'do plano Elite'
                 }
                 onPress={() => router.push('/meu-espaco')}
               />
@@ -504,19 +505,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  eliteTag: {
-    height: 22,
-    paddingHorizontal: 7,
-    borderRadius: 5,
-    backgroundColor: ACID,
-    justifyContent: 'center'
-  },
-  eliteText: {
-    fontFamily: 'GeistMono-SemiBold',
-    fontSize: 11,
-    color: INK,
-    letterSpacing: 0.8
-  },
   segment: { flexDirection: 'row', padding: 4, borderRadius: 999 },
   segmentItem: {
     flex: 1,

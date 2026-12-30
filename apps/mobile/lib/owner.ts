@@ -44,14 +44,18 @@ export function usePlanPrices() {
       : { now: PLAN_PRICES[plan].table, list: null }
 }
 
-/** O que a assinatura cobra: a tabela menos o desconto gravado pelo webhook. */
+/**
+ * O que a assinatura cobra: a tabela menos o desconto gravado pelo webhook. No
+ * anual (WEB-442) são dez meses, e o desconto gravado já é o do ano.
+ */
 export function subscriptionCharge(
   plan: Plan,
-  monthlyDiscountReais: number | null | undefined
+  discountReais: number | null | undefined,
+  interval?: 'month' | 'year' | null
 ): PlanCharge {
-  const table = PLAN_PRICES[plan].table
-  return monthlyDiscountReais && monthlyDiscountReais > 0
-    ? { now: table - monthlyDiscountReais, list: table }
+  const table = PLAN_PRICES[plan].table * (interval === 'year' ? 10 : 1)
+  return discountReais && discountReais > 0
+    ? { now: table - discountReais, list: table }
     : { now: table, list: null }
 }
 

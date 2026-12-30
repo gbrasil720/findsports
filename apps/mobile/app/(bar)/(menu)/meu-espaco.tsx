@@ -464,7 +464,7 @@ export default function MeuEspaco() {
               <PlanNudge
                 to="elite"
                 title="O código do balcão"
-                body="Quem marca “Vou assistir aqui” recebe um código; no balcão você valida, libera a oferta da casa e sabe quem veio pela Onside."
+                body="No Elite, você valida o código e sabe quem veio pela Onside."
               />
             )}
           </>
