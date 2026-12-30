@@ -150,7 +150,8 @@ function Cell({
       >
         {value}
       </Text>
-      <Text maxFontSizeMultiplier={1.2} style={styles.cellLabel}>
+      {/* Sem crescer: três células na linha, e "torcedores" partia ao meio. */}
+      <Text maxFontSizeMultiplier={1} style={styles.cellLabel}>
         {label}
       </Text>
     </View>

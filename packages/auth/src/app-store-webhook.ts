@@ -152,7 +152,11 @@ export async function applyAppStoreEvent(
       .innerJoin(user, eq(user.id, bar.userId))
       .where(eq(bar.id, barId))
       .for('update', { of: bar })
-    if (!owner) return refuse('app_store_bar_not_found')
+    if (!owner) {
+      // Conta excluída depois de cancelar: o fim do período chega sem dono.
+      if (status === 'cancelled') return null
+      return refuse('app_store_bar_not_found')
+    }
     if (sub.environment !== 'live' && !acceptsSandbox(owner.email)) {
       console.warn(
         JSON.stringify({ evt: 'app_store_sandbox_ignored', eventId: event.id })

@@ -522,8 +522,9 @@ svix com `SUPERWALL_WEBHOOK_SECRET`, `whsec_…`; sem ela responde 503).
   (`app_store_over_live_subscription` no log). Restaurar em outra conta leva a assinatura.
 - **Gerencia onde comprou:** o site mostra "Assinatura pela App Store", sem pagamento nem
   dados da nota (nota só para quem assina pelo site).
-- **Excluir a conta espera** a assinatura da loja acabar: o servidor recusa e o app abre
-  `app/cancelar-assinatura.tsx`.
+- **Excluir a conta espera** a pessoa cancelar na Apple (`renewsOnAppStore`): o servidor
+  recusa e o app abre `app/cancelar-assinatura.tsx`. Cancelada, libera na hora, e o que
+  resta do período pago se perde (dono, 29/12/2026).
 - **Sandbox** (TestFlight, revisão da Apple) em `onside.sh` só vale para conta de QA
   (`+qa`, `*.test`, `@onside.local`; `acceptsSandbox`).
 - O "realizado" do Houdini não soma a App Store, e a projeção a mostra antes da comissão.
