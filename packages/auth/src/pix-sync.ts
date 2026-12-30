@@ -17,7 +17,8 @@ import {
   BOUGHT_MEANWHILE,
   firstPaidSince,
   logBillingError,
-  notOnAppStore
+  notOnAppStore,
+  withBarLocked
 } from './stripe-sync'
 
 /** Desconto do produto de fundador, igual ao cupom do Stripe. */
@@ -294,14 +295,16 @@ export async function applyPixSubscription(
       }
       return ref.barId
     }
-    const ended = await db
-      .update(subscription)
-      .set({ status: 'cancelled', cancelAt: null })
-      .where(stillThis)
-      .returning({ barId: subscription.barId })
-    if (ended.length === 0) return null
-    await db.update(bar).set({ isActive: false }).where(eq(bar.id, ref.barId))
-    return ref.barId
+    return withBarLocked(ref.barId, async (tx) => {
+      const ended = await tx
+        .update(subscription)
+        .set({ status: 'cancelled', cancelAt: null })
+        .where(stillThis)
+        .returning({ barId: subscription.barId })
+      if (ended.length === 0) return null
+      await tx.update(bar).set({ isActive: false }).where(eq(bar.id, ref.barId))
+      return ref.barId
+    })
   }
 
   // Pix aberto antes e pago depois da compra no iPhone: sai o Pix, porque a
