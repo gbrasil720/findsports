@@ -381,7 +381,7 @@ function Resumo({ ficha }: { ficha: Ficha }) {
                       ? 'em andamento'
                       : 'vencido'
                     : sub?.externalSubscriptionId
-                      ? 'assina pelo Stripe'
+                      ? 'já assina'
                       : '—'}
                 </dd>
               </div>

@@ -69,6 +69,15 @@ const rawEnv = createEnv({
       .optional(),
     ABACATE_PAY_WEBHOOK_SECRET: z.string().min(32).optional(),
     /**
+     * Assinatura pela App Store: segredo do webhook V2 do Superwall, mostrado
+     * uma vez ao criá-lo. Faltando, o webhook responde 503 e o Superwall
+     * reenvia.
+     */
+    SUPERWALL_WEBHOOK_SECRET: z
+      .string()
+      .regex(/^whsec_/, 'SUPERWALL_WEBHOOK_SECRET inválido')
+      .optional(),
+    /**
      * Fotos de bar e avatares no bucket R2 `onside-media` (WEB-202). O
      * servidor assina um PUT com a chave S3 do bucket e o navegador sobe
      * direto; a leitura sai de `MEDIA_PUBLIC_ORIGIN`.

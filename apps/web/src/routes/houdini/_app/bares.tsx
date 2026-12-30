@@ -1,5 +1,6 @@
 import { PLAN_NAMES } from '@findsports_oficial/api/lib/plan-limits'
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { paysWith } from '@findsports_oficial/auth/stripe-plan'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
@@ -106,9 +107,7 @@ function situation(bar: {
   }
   if (sub.status === 'past_due') return { text: 'atrasado', tone: 'bad' }
   if (sub.status === 'active') {
-    return {
-      text: sub.provider === 'abacatepay' ? `Pix${year}` : `cartão${year}`
-    }
+    return { text: `${paysWith(sub.provider)}${year}` }
   }
   return { text: 'sem plano' }
 }

@@ -9,6 +9,7 @@ import {
   getSubscriptionCheckout,
   productIdFor
 } from './abacatepay'
+import { onAppStore } from './billing-access'
 import { founderSeatCount, readFounderCoupon } from './stripe-checkout'
 import { stripeClient } from './stripe-client'
 import { ANNUAL_MONTHS } from './stripe-plan'
@@ -291,6 +292,17 @@ export async function applyPixSubscription(
       .where(eq(subscription.barId, ref.barId))
     await db.update(bar).set({ isActive: false }).where(eq(bar.id, ref.barId))
     return ref.barId
+  }
+
+  // Pix aberto antes e pago depois da compra no iPhone: sai o Pix, porque a
+  // assinatura da App Store não dá para cancelar daqui.
+  if (onAppStore(existing)) {
+    logBillingError('pix_over_app_store', {
+      barId: ref.barId,
+      subscriptionId: sub.id
+    })
+    await cancelSubscriptionIfActive(sub.id)
+    return null
   }
 
   const previous =

@@ -70,8 +70,8 @@ export function getSubscriptionStanding(
  * Assinatura que o portal abre direto no cancelamento (WEB-339): viva no
  * Stripe e sem fim agendado. Teste do cadastro não tem o que cancelar lá;
  * plano parado e assinatura encerrada o servidor recusa
- * (`pub.openSubscriptionCancel`); com o fim agendado, a ação é reativar. A
- * tela e o servidor decidem por aqui.
+ * (`pub.openSubscriptionCancel`); com o fim agendado, a ação é reativar. A da
+ * App Store só se cancela no iPhone. A tela e o servidor decidem por aqui.
  */
 export function canCancelSubscription(
   subscription:
@@ -79,6 +79,7 @@ export function canCancelSubscription(
         standing: SubscriptionStanding | null
         externalSubscriptionId: string | null
         cancelAt: string | Date | null
+        provider?: string | null
       }
     | null
     | undefined
@@ -86,6 +87,7 @@ export function canCancelSubscription(
   return (
     subscription?.standing === 'current' &&
     subscription.externalSubscriptionId !== null &&
+    subscription.provider !== 'app_store' &&
     !subscription.cancelAt
   )
 }

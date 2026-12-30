@@ -9,6 +9,7 @@ import {
 } from '@findsports_oficial/db/schema/platform'
 import type Stripe from 'stripe'
 import { cancelSubscriptionIfActive } from './abacatepay'
+import { onAppStore } from './billing-access'
 import {
   discountEntriesOf,
   monthlyDiscountReaisFromStripe
@@ -184,6 +185,17 @@ export async function applyStripeSubscription(
     existing?.externalSubscriptionId &&
     existing.externalSubscriptionId !== stripeSubscription.id
   ) {
+    return null
+  }
+
+  // Checkout do site aberto antes e pago depois da compra no iPhone: a da
+  // App Store não dá para cancelar daqui, então quem sai é a do cartão.
+  if (!offAir && existing && onAppStore(existing)) {
+    logBillingError('stripe_card_over_app_store', {
+      barId: foundBar.id,
+      subscriptionId: stripeSubscription.id
+    })
+    await client?.subscriptions.cancel(stripeSubscription.id)
     return null
   }
 

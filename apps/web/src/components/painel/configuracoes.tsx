@@ -262,6 +262,7 @@ export function ConfiguracoesPage() {
         open={excluir}
         onClose={() => setExcluir(false)}
         endsSubscription={del.endsSubscription}
+        appStore={del.appStore}
         onFailed={() => void del.eligibility.refetch()}
       />
     </>

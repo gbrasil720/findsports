@@ -54,12 +54,13 @@ export async function reconcileBarPlans(): Promise<{
   `)
   // Pix cancelado pelo painel: a AbacatePay só cancela na hora,
   // então o fim do mês pago é nosso. Passado o `cancel_at`, a assinatura
-  // acaba e o bar sai do ar, como o `canceled` do Stripe.
+  // acaba e o bar sai do ar, como o `canceled` do Stripe. Na App Store o
+  // Superwall avisa o fim; aqui é a rede para o aviso que se perder.
   const pixEnded = await db.execute(sql`
     WITH ended AS (
       UPDATE subscription s
       SET status = 'cancelled', cancel_at = NULL
-      WHERE s.provider = 'abacatepay'
+      WHERE s.provider IN ('abacatepay', 'app_store')
         AND s.status IN ('active', 'past_due')
         AND s.cancel_at IS NOT NULL
         AND s.cancel_at <= (now() AT TIME ZONE 'UTC')
