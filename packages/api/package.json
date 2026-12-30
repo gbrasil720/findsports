@@ -25,8 +25,10 @@
     "@findsports_oficial/config": "workspace:*",
     "@findsports_oficial/db": "workspace:*",
     "@findsports_oficial/env": "workspace:*",
+    "@resvg/resvg-wasm": "2.6.2",
     "@sentry/core": "11.29.0",
     "@trpc/server": "catalog:",
+    "satori": "0.32.0",
     "zod": "catalog:"
   },
   "devDependencies": {
