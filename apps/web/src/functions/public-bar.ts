@@ -4,10 +4,6 @@ import {
   readPublicBarPage,
   resolveBarRef
 } from '@findsports_oficial/api/lib/public-bar-page'
-import {
-  readSharePreview,
-  readWeekPreview
-} from '@findsports_oficial/api/lib/share-card/http'
 import { db, eq } from '@findsports_oficial/db'
 import { barPath, parseBarRef } from '@findsports_oficial/db/bar-slug'
 import { bar } from '@findsports_oficial/db/schema/platform'
@@ -48,16 +44,17 @@ export const getPublicBar = createServerFn({ method: 'GET' })
     const neighbors = page.kind === 'live' ? await readNeighborBars(id) : []
     // O link de um jogo (`?jogo=`, do cartão de compartilhar): a prévia do
     // WhatsApp mostra o cartão daquele jogo, com as escolhas do link (`?ref=`).
-    // Com `?ref=semana`, a do cartaz da semana.
-    const share =
-      page.kind !== 'live'
-        ? null
-        : jogo
-          ? await readSharePreview(id, jogo, shareRef)
-          : shareRef === 'semana'
-            ? await readWeekPreview(id)
-            : null
-    return { ...page, nearby, neighbors, now, share }
+    // Com `?ref=semana`, a do cartaz da semana. O módulo traz o gerador da
+    // imagem (satori e fontes): só carrega para quem veio de um link desses.
+    const semana = shareRef === 'semana'
+    const cartao =
+      page.kind === 'live' && (jogo || semana)
+        ? await import('@findsports_oficial/api/lib/share-card/http')
+        : null
+    const share = jogo
+      ? await cartao?.readSharePreview(id, jogo, shareRef)
+      : await cartao?.readWeekPreview(id)
+    return { ...page, nearby, neighbors, now, share: share ?? null }
   })
 
 /**
