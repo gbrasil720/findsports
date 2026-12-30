@@ -5,7 +5,12 @@ import type {
 import { initWasm, Resvg } from '@resvg/resvg-wasm'
 import satori, { init as initSatori } from 'satori/standalone'
 
-import { buildShareCard, type CardMetrics, type ShareCardData } from './card'
+import {
+  buildShareCard,
+  type CardMetrics,
+  type Node,
+  type ShareCardData
+} from './card'
 import { FONT_BASE64 } from './fonts.generated'
 import { readFontMetrics } from './metrics'
 import { currentShareCardWasm } from './wasm-slot'
@@ -77,18 +82,20 @@ async function load(): Promise<Loaded> {
   }
 }
 
-/** O cartão em PNG, no tamanho final (1080 de largura; 1200 na prévia do link). */
-export async function renderShareCard(
-  data: ShareCardData,
-  options: ShareCardOptions,
-  format: ShareCardFormat
+/** Um cartaz em PNG, no dobro das medidas do desenho (1080 de largura). */
+export async function renderPoster(
+  build: (metrics: CardMetrics) => {
+    width: number
+    height: number
+    node: Node
+  }
 ): Promise<Uint8Array> {
   ready ??= load().catch((error) => {
     ready = null
     throw error
   })
   const { fonts, metrics } = await ready
-  const card = buildShareCard(data, options, format, metrics)
+  const card = build(metrics)
   const svg = await satori(card.node as never, {
     width: card.width,
     height: card.height,
@@ -101,3 +108,10 @@ export async function renderShareCard(
   png.free()
   return out
 }
+
+/** O cartão de um jogo em PNG. */
+export const renderShareCard = (
+  data: ShareCardData,
+  options: ShareCardOptions,
+  format: ShareCardFormat
+) => renderPoster((metrics) => buildShareCard(data, options, format, metrics))

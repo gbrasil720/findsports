@@ -11,7 +11,9 @@ import {
 import { env } from '@findsports_oficial/env/server'
 
 import { readShareCard } from './data'
-import { renderShareCard } from './render'
+import { renderPoster, renderShareCard } from './render'
+import { buildWeekPoster, type WeekPosterFormat, weekTitle } from './week'
+import { readWeekPoster } from './week-data'
 
 /** Dez minutos: a contagem de quem vai muda, o resto do cartão não. */
 const MAX_AGE = 600
@@ -26,23 +28,16 @@ function edgeCache(): EdgeCache | null {
   return caches?.default ?? null
 }
 
-/**
- * `GET /api/share/card.png?e=<jogo>&k=…`: o cartão em PNG. Aberto, sem
- * sessão: mostra o que a página pública do bar já mostra, e as escolhas são
- * listas fechadas (`share-card.ts`). Jogo fora do ar é 404.
- */
-export async function shareCardResponse(request: Request) {
+/** A imagem de `render`, guardada na borda pelo endereço inteiro. */
+async function pngResponse(
+  request: Request,
+  render: () => Promise<Uint8Array | null>
+) {
   const cache = edgeCache()
   const cached = await cache?.match(request)
   if (cached) return cached
-
-  const { eventId, format, options } = parseShareCardQuery(
-    new URL(request.url).searchParams
-  )
-  if (!eventId) return new Response('Not found', { status: 404 })
-  const card = await readShareCard(eventId, options)
-  if (!card) return new Response('Not found', { status: 404 })
-  const png = await renderShareCard(card.data, options, format)
+  const png = await render()
+  if (!png) return new Response('Not found', { status: 404 })
   const response = new Response(png as unknown as ArrayBuffer, {
     headers: {
       'content-type': 'image/png',
@@ -51,6 +46,55 @@ export async function shareCardResponse(request: Request) {
   })
   await cache?.put(request, response.clone())
   return response
+}
+
+/**
+ * `GET /api/share/card.png?e=<jogo>&k=…`: o cartão em PNG. Aberto, sem
+ * sessão: mostra o que a página pública do bar já mostra, e as escolhas são
+ * listas fechadas (`share-card.ts`). Jogo fora do ar é 404.
+ */
+export function shareCardResponse(request: Request) {
+  const { eventId, format, options } = parseShareCardQuery(
+    new URL(request.url).searchParams
+  )
+  return pngResponse(request, async () => {
+    const card = eventId ? await readShareCard(eventId, options) : null
+    return card && renderShareCard(card.data, options, format)
+  })
+}
+
+/**
+ * `GET /api/share/week.png?b=<bar>&fmt=story|feed|og`: o cartaz da semana.
+ * Aberto como o do jogo. O painel põe um `v=` que muda com os jogos, para a
+ * imagem baixada não vir da borda com a semana de dez minutos atrás.
+ */
+export function weekPosterResponse(request: Request) {
+  const query = new URL(request.url).searchParams
+  const asked = query.get('fmt')
+  const format: WeekPosterFormat =
+    asked === 'feed' || asked === 'og' ? asked : 'story'
+  return pngResponse(request, async () => {
+    const data = await readWeekPoster(query.get('b')?.slice(0, 64) ?? '')
+    return data && renderPoster((m) => buildWeekPoster(data, format, m))
+  })
+}
+
+/** A prévia do link do cartaz da semana (`/bar/…?ref=semana`). */
+export async function readWeekPreview(barId: string) {
+  const data = await readWeekPoster(barId)
+  if (!data) return null
+  const image = new URL(
+    `/api/share/week.png?b=${barId}&fmt=og`,
+    env.PUBLIC_APP_URL ?? env.BETTER_AUTH_URL
+  )
+  const names = data.games.slice(0, 3).map((game) => game.title)
+  return {
+    image: image.toString(),
+    title: `${weekTitle(data.games)} no ${data.barName}`,
+    description: names.length
+      ? `${names.join(', ')}${data.games.length > 3 ? ' e mais' : ''}. Marque presença na Onside.`
+      : 'Veja os jogos que o bar vai passar.'
+  }
 }
 
 /** Endereço relativo: atrás de um túnel, a origem que o servidor vê não é a do navegador. */

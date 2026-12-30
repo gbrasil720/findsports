@@ -38,11 +38,11 @@ export type ShareCardData = {
 
 export type CardMetrics = Record<'anton' | 'archivo' | 'mono', FontMetrics>
 
-type Style = Record<string, string | number>
-type Node = { type: string; props: Record<string, unknown> }
-type Child = Node | string | null | false
+export type Style = Record<string, string | number>
+export type Node = { type: string; props: Record<string, unknown> }
+export type Child = Node | string | null | false
 
-function el(type: string, style: Style, ...children: Child[]): Node {
+export function el(type: string, style: Style, ...children: Child[]): Node {
   const kids = children.filter((c): c is Node | string => !!c)
   return {
     type,
@@ -53,15 +53,15 @@ function el(type: string, style: Style, ...children: Child[]): Node {
   }
 }
 
-function img(src: string, style: Style): Node {
+export function img(src: string, style: Style): Node {
   return { type: 'img', props: { src, style } }
 }
 
-const INK = '#12120f'
+export const INK = '#12120f'
 const PAPER = '#f1eee6'
-const ACID = '#c9f135'
+export const ACID = '#c9f135'
 const ACID_DROP = '#7f9a12'
-const LIVE = '#e8320c'
+export const LIVE = '#e8320c'
 
 const PALETTES = {
   noite: {
@@ -128,7 +128,7 @@ const LINE: Record<ShareCardFont, number> = {
   mono: 1
 }
 
-const up = (text: string) => text.toLocaleUpperCase('pt-BR')
+export const up = (text: string) => text.toLocaleUpperCase('pt-BR')
 
 function logo(fg: string, size = 25) {
   return el(
