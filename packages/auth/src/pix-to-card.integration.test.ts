@@ -471,6 +471,59 @@ integrationTest(
   }
 )
 
+for (const [name, days] of [
+  ['vencido', -1],
+  ['com mês pago', 20]
+] as const) {
+  integrationTest(
+    `compra na App Store no meio do aviso de Pix cancelado (${name}): a compra fica`,
+    async () => {
+      const { applyPixSubscription, createPixBar, stateOf } = ready()
+      const { db, eq } = await import('@findsports_oficial/db')
+      const { subscription } = await import(
+        '@findsports_oficial/db/schema/platform'
+      )
+      const bar = await createPixBar({
+        paidUntil: new Date(Date.now() + days * DAY)
+      })
+      const pixSub = abacate.subs.get(bar.pixId)
+      if (pixSub) pixSub.status = 'CANCELLED'
+      const table = db.query.subscription
+      const read = table.findFirst.bind(table)
+      // O aviso lê a linha ainda no Pix; a compra grava antes de ele escrever.
+      const spy = spyOn(table, 'findFirst').mockImplementationOnce(((
+        config: Parameters<typeof read>[0]
+      ) =>
+        read(config).then(async (row) => {
+          await db
+            .update(subscription)
+            .set({
+              provider: 'app_store',
+              externalSubscriptionId: `otxn_${bar.barId}`
+            })
+            .where(eq(subscription.barId, bar.barId))
+          return row
+        })) as never)
+      try {
+        await applyPixSubscription(
+          bar.pixId,
+          bar.externalId,
+          'subscription.cancelled'
+        )
+        expect(spy).toHaveBeenCalledTimes(1)
+      } finally {
+        spy.mockRestore()
+      }
+      expect(await stateOf(bar.barId)).toMatchObject({
+        isActive: true,
+        status: 'active',
+        provider: 'app_store',
+        cancelAt: null
+      })
+    }
+  )
+}
+
 /** Stripe que guarda as chamadas de assinatura e de checkout. */
 function recordingStripe() {
   const calls: { op: string; args: unknown[] }[] = []
