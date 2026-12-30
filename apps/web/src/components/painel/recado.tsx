@@ -3,7 +3,7 @@ import type { JulesEstado } from '@/components/jules/jules'
 import { JulesDoPainel } from './pecas'
 
 /**
- * O recado do Jules em Hoje: um por vez, sempre no mesmo lugar, com o Jules na
+ * O recado do Jules: um por vez e um por tela, sempre no mesmo lugar, com o Jules na
  * forma do assunto. `fala` é o maior, para quando o trabalho é espalhar.
  */
 export function Recado({
@@ -11,6 +11,7 @@ export function Recado({
   titulo,
   texto,
   fala = false,
+  rotulo = 'Recado do Jules',
   acoes,
   children
 }: {
@@ -18,13 +19,14 @@ export function Recado({
   titulo: string
   texto?: ReactNode
   fala?: boolean
+  rotulo?: string
   acoes?: ReactNode
   children?: ReactNode
 }) {
   return (
     <section
       className={`pm-recado${fala ? ' is-fala' : ''}`}
-      aria-label="Recado do Jules"
+      aria-label={rotulo}
     >
       <JulesDoPainel estado={estado} />
       <div>

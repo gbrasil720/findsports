@@ -18,7 +18,6 @@ import {
 import {
   useMyAnalyticsEntitlements,
   useMyBar,
-  useMyEventCreationPolicy,
   useMyEvents,
   useMySubscription
 } from '@/components/admin/admin-queries'
@@ -31,7 +30,7 @@ import {
 } from '@/components/admin/analytics-period'
 import { MetricHint } from '@/components/admin/metric-hint'
 import { useMinuteNow } from '@/components/app/minute-tick'
-import { Add, Arrow, Sparkle } from '@/components/landing/v3/icons'
+import { Arrow } from '@/components/landing/v3/icons'
 import { getShownPlan } from '@/lib/lapsed-plan'
 import { getPlan } from '@/lib/plan-catalog'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
@@ -45,9 +44,10 @@ import {
   useHashScroll
 } from './dados'
 import { brasiliaTime, dayLabel, eventTitle } from './noite'
-import { NovoJogo } from './novo-jogo'
 import { usePainel } from './painel-shell'
-import { diaDaSugestao, SugestoesDeJogo } from './sugestoes-de-jogo'
+import { Bolacha, Mais } from './pecas'
+import { Recado } from './recado'
+import { diaDaSugestao } from './sugestoes-de-jogo'
 
 /*
  * Desempenho (WEB-501, fase 3; protótipo `desempenho`, `bigChart`,
@@ -100,7 +100,7 @@ export const rateText = (rate: number | null) =>
     ? '—'
     : `${(rate * 100).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%`
 
-/** "7 out — 5 nov 2026". */
+/** "7 out a 5 nov 2026". */
 function periodLabel(from: string, to: string): string {
   const part = (date: string, year: boolean) =>
     new Date(`${date}T12:00:00.000Z`)
@@ -115,7 +115,7 @@ function periodLabel(from: string, to: string): string {
   const sameYear = from.slice(0, 4) === to.slice(0, 4)
   return from === to
     ? part(to, true)
-    : `${part(from, !sameYear)} — ${part(to, true)}`
+    : `${part(from, !sameYear)} a ${part(to, true)}`
 }
 
 function versus(from: string, to: string): string {
@@ -221,8 +221,6 @@ export function DesempenhoPage() {
         .join(' · ')
     : null
   const now = useMinuteNow()
-  const policy = useMyEventCreationPolicy()
-  const [creating, setCreating] = useState(false)
   // Bar com pouca história (WEB-467): bloco sem dado some, e a comparação
   // só vale quando o período anterior inteiro é de depois da criação.
   const stage = events.data ? performanceStage(events.data, now) : null
@@ -282,10 +280,8 @@ export function DesempenhoPage() {
             </fieldset>
           )}
           <p className="pn-hint">
-            {entitlements.data
-              ? entitlements.data.maxDaysRetention === null
-                ? 'Seu plano permite todo o histórico disponível.'
-                : `Seu plano permite até ${entitlements.data.maxDaysRetention} dias.`
+            {entitlements.data?.maxDaysRetention
+              ? `Seu plano permite até ${entitlements.data.maxDaysRetention} dias.`
               : entitlements.isLoading
                 ? 'Carregando os períodos…'
                 : null}
@@ -345,10 +341,7 @@ export function DesempenhoPage() {
       ) : null}
 
       {stage?.kind === 'no-games' ? (
-        <SemJogo
-          canCreate={policy.data?.canCreate === true}
-          onNew={() => setCreating(true)}
-        />
+        <SemJogo />
       ) : stage?.kind === 'before-first' ? (
         <AntesDoJogo game={stage.game} now={now} />
       ) : null}
@@ -401,10 +394,6 @@ export function DesempenhoPage() {
         d.classicClicks === null ||
         d.classicExposures > 0) ? (
         <Classicos data={d} vs={vs} />
-      ) : null}
-
-      {creating ? (
-        <NovoJogo mode={{ kind: 'new' }} onClose={() => setCreating(false)} />
       ) : null}
     </>
   )
@@ -973,7 +962,7 @@ function Classicos({
     <section className="pn-card pn-sec" aria-labelledby="pn-eec-t">
       <div className="pn-chd">
         <h3 id="pn-eec-t">
-          Entrega nos clássicos <span className="pn-elite">ELITE</span>
+          Entrega nos clássicos <span className="pn-elite">Elite</span>
         </h3>
         {!locked && vs && happened ? <small>{vs}</small> : null}
       </div>
@@ -1021,45 +1010,38 @@ function Classicos({
 
 /* ─── Bar sem jogo e antes do primeiro jogo (WEB-467) ─── */
 
-function SemJogo({
-  canCreate,
-  onNew
-}: {
-  canCreate: boolean
-  onNew: () => void
-}) {
-  const { elite } = usePainel()
+function SemJogo() {
+  const { elite, novoJogo } = usePainel()
   return (
     <>
-      <section
-        className="pn-now is-empty"
-        aria-label="Ainda sem número"
-        data-passeio="numeros"
-      >
-        <div className="pn-now-l">
-          <span className="pn-tag">AINDA SEM NÚMERO</span>
-          <h2 className="pn-disp">
-            Os números chegam <span>com o primeiro jogo</span>
-          </h2>
-          <p className="pn-now-p">
-            {elite
+      <div data-passeio="numeros">
+        <Recado
+          fala
+          rotulo="Ainda sem número"
+          estado="live"
+          titulo="Os números chegam com o primeiro jogo"
+          texto={
+            elite
               ? 'Quem viu o bar, quem se interessou e quem foi aparecem aqui depois que você publicar um jogo.'
-              : 'Quem viu o bar e quem se interessou aparecem aqui depois que você publicar um jogo.'}
-          </p>
-          <div className="pn-acts">
-            {canCreate ? (
-              <button type="button" className="pn-btn pn-acid" onClick={onNew}>
-                <Add size={20} />
-                Publicar um jogo
-              </button>
-            ) : (
-              <Link to="/admin/jogos" className="pn-btn pn-acid">
-                Ver grade
+              : 'Quem viu o bar e quem se interessou aparecem aqui depois que você publicar um jogo.'
+          }
+          acoes={
+            <>
+              <Link to="/admin" className="pm-vai">
+                Ver a semana
               </Link>
-            )}
-          </div>
-        </div>
-      </section>
+              <button
+                type="button"
+                className="pm-neutro is-alto"
+                onClick={novoJogo}
+              >
+                <Mais size={18} />
+                Novo jogo
+              </button>
+            </>
+          }
+        />
+      </div>
       <section className="pn-card pn-sec" aria-labelledby="pn-vem-t">
         <div className="pn-chd">
           <h3 id="pn-vem-t">Depois do primeiro jogo, aparece aqui</h3>
@@ -1079,19 +1061,6 @@ function SemJogo({
           </li>
         </ul>
       </section>
-      <SugestoesDeJogo
-        className="pn-card pn-sgj"
-        disabled={!canCreate}
-        title={
-          <div className="pn-chd">
-            <h3>
-              <Sparkle size={20} />
-              Jogos que outros bares perto já marcaram
-            </h3>
-            <small>nos próximos 7 dias</small>
-          </div>
-        }
-      />
     </>
   )
 }
@@ -1100,68 +1069,56 @@ function AntesDoJogo({ game, now }: { game: AdminEvent; now: number }) {
   const { elite } = usePainel()
   const numbers = useEventNumbers().get(game.id)
   const until = untilGame(game.startsAt, now)
-  const [home, away] = eventTitle(game).split(' × ')
+  // Zero não aparece: antes do primeiro jogo ele só desanima.
+  const ate = (
+    [
+      [numbers?.interested, 'se interessaram'],
+      [numbers?.interestedLastDay, 'nas últimas 24 h'],
+      [
+        numbers?.barsInNeighborhood,
+        numbers?.barsInNeighborhood === 1
+          ? 'bar do bairro com ele'
+          : 'bares do bairro com ele'
+      ]
+    ] as const
+  ).filter(([valor]) => valor)
   return (
-    <>
-      <section
-        className="pn-now is-empty"
-        aria-label="Seu primeiro jogo"
-        data-passeio="numeros"
-      >
-        <div className="pn-now-l">
-          <span className="pn-tag">
-            SEU PRIMEIRO JOGO ·{' '}
-            {diaDaSugestao(String(game.startsAt), now).toLocaleUpperCase(
-              'pt-BR'
-            )}{' '}
+    <section
+      className="pn-card pn-sec"
+      aria-label="Seu primeiro jogo"
+      data-passeio="numeros"
+    >
+      <div className="pn-qgh">
+        <Bolacha bolacha={game.bolacha} campeonato={game.championship} />
+        <span>
+          <b>{eventTitle(game)}</b>
+          <span>
+            Seu primeiro jogo, {diaDaSugestao(String(game.startsAt), now)},{' '}
             {brasiliaTime(game.startsAt)}
           </span>
-          <h2 className="pn-disp">
-            {away ? (
-              <>
-                {home} <span>×</span> {away}
-              </>
-            ) : (
-              home
-            )}
-          </h2>
-          <p className="pn-until">
-            <span className="sr-only">Faltam </span>
-            <b>{until.value}</b>
-            <small>{until.unit}</small>
-            <span className="sr-only"> para o jogo</span>
-          </p>
+        </span>
+        <span className="pn-qcnt">
+          <span className="sr-only">Faltam </span>
+          <b>
+            {until.value} {until.unit}
+          </b>
+          <span>para o jogo</span>
+        </span>
+      </div>
+      {ate.length ? (
+        <div className="pn-nums">
+          {ate.map(([valor, rotulo]) => (
+            <div key={rotulo}>
+              <b>{fmt(valor ?? 0)}</b>
+              <span>{rotulo}</span>
+            </div>
+          ))}
         </div>
-      </section>
-      {numbers ? (
-        <section className="pn-card pn-sec" aria-labelledby="pn-ate-t">
-          <div className="pn-chd">
-            <h3 id="pn-ate-t">Até agora</h3>
-          </div>
-          <div className="pn-nums">
-            <div>
-              <b>{fmt(numbers.interested)}</b>
-              <span>se interessaram</span>
-            </div>
-            <div>
-              <b>{fmt(numbers.interestedLastDay)}</b>
-              <span>nas últimas 24 h</span>
-            </div>
-            <div>
-              <b>{fmt(numbers.barsInNeighborhood)}</b>
-              <span>
-                {numbers.barsInNeighborhood === 1
-                  ? 'bar do bairro com ele'
-                  : 'bares do bairro com ele'}
-              </span>
-            </div>
-          </div>
-          <p className="pn-note">
-            Depois do jogo, aqui aparecem quantos viram o bar por ele
-            {elite ? ', se interessaram e foram.' : ' e se interessaram.'}
-          </p>
-        </section>
       ) : null}
-    </>
+      <p className="pn-note">
+        Depois do jogo, aqui aparecem quantos viram o bar por ele
+        {elite ? ', se interessaram e foram.' : ' e se interessaram.'}
+      </p>
+    </section>
   )
 }
