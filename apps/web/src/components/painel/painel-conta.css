@@ -425,19 +425,6 @@ html:has(.pn3) body {
   font-style: normal;
 }
 
-.pn3 .pn-photo-f {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px 16px;
-  margin-top: 12px;
-}
-
-.pn3 .pn-photo-f .pn-hint {
-  margin: 0;
-}
-
 .pn3 .pn-rm {
   color: var(--live-text);
   font: 700 14px var(--text);
@@ -462,14 +449,6 @@ html:has(.pn3) body {
 
 .pn3 .pn-c4 {
   grid-column: span 4;
-}
-
-.pn3 .pn-c3 {
-  grid-column: span 3;
-}
-
-.pn3 .pn-c2 {
-  grid-column: span 2;
 }
 
 .pn3 .pn-fl-h {
@@ -763,47 +742,6 @@ html:has(.pn3) body {
   line-height: 0.9;
 }
 
-.pn3 .pn-av {
-  margin: 12px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pn3 .pn-av li {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr);
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--line);
-}
-
-.pn3 .pn-av li b {
-  display: block;
-  font-size: 14.5px;
-}
-
-.pn3 .pn-av li span span {
-  color: var(--muted);
-  font-size: 13px;
-}
-
-.pn3 .pn-av-v {
-  display: grid;
-  place-items: center;
-  height: 26px;
-  border-radius: 7px;
-  background: var(--acid);
-  color: #12120f;
-  font: 600 11px var(--mono);
-  letter-spacing: 0.05em;
-}
-
-.pn3 .pn-av-v.is-no {
-  background: var(--sub);
-  color: var(--fg);
-}
-
 /* A prévia: a página do bar num celular. */
 .pn3 .pn-prev {
   position: sticky;
@@ -1055,13 +993,8 @@ html[data-theme="dark"] .pn3 .pn-savebar {
   }
 
   .pn3 .pn-c6,
-  .pn3 .pn-c4,
-  .pn3 .pn-c3 {
+  .pn3 .pn-c4 {
     grid-column: span 2;
-  }
-
-  .pn3 .pn-c2 {
-    grid-column: span 1;
   }
 
   .pn3 .pn-cepst {

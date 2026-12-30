@@ -321,16 +321,16 @@ html[data-theme="dark"] .pn3 {
 .pn3 .pn-avisos {
   display: grid;
   gap: 10px;
-  margin-top: 22px;
+  margin-bottom: 28px;
 }
 
 .pn3 .pn-aviso {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 14px 18px;
-  padding: 16px 18px;
-  border-radius: 20px;
+  gap: 12px 20px;
+  padding: 16px 16px 16px 26px;
+  border-radius: 30px;
   background: var(--sub);
 }
 
@@ -341,36 +341,30 @@ html[data-theme="dark"] .pn3 {
 
 .pn3 .pn-aviso b {
   display: block;
-  font-size: 15.5px;
-  line-height: 1.3;
+  font-weight: 600;
+  font-size: 16.5px;
+  line-height: 1.35;
+  letter-spacing: -0.01em;
 }
 
 .pn3 .pn-aviso p {
-  margin: 4px 0 0;
-  color: var(--body);
-  font-size: 14.5px;
+  max-width: 60em;
+  margin: 2px 0 0;
+  color: var(--muted);
   line-height: 1.45;
+  text-wrap: pretty;
 }
 
-.pn3 .pn-aviso.is-warn {
-  --spark: #c9f135;
-  background: var(--ink-card);
-  color: #f1eee6;
-  box-shadow: 0 4px 0 #000;
-}
-
-.pn3 .pn-aviso.is-warn p {
-  color: rgba(241, 238, 230, 0.75);
-}
-
-.pn3 .pn-aviso.is-error {
-  margin-top: 22px;
+.pn3 .pn-aviso .pm-neutro {
   background: var(--card);
-  box-shadow: inset 0 0 0 1.5px var(--live-text);
 }
 
-.pn3 .pn-avisos .pn-aviso.is-error {
-  margin-top: 0;
+.pn3 .pn-aviso-f {
+  display: inline-block;
+}
+
+.pn3 .pn-aviso-f::first-letter {
+  text-transform: uppercase;
 }
 
 .pn3 .pn-aviso.is-error b {
@@ -454,26 +448,6 @@ html[data-theme="dark"] .pn3 {
   color: #f1eee6;
 }
 
-.pn3 .pn-meta {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin: 0;
-  padding: 0;
-}
-
-.pn3 .pn-meta li {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: 999px;
-  background: rgba(241, 238, 230, 0.1);
-  font: 600 13.5px / 1 var(--text);
-  list-style: none;
-}
-
 .pn3 .pn-offer {
   display: flex;
   align-items: center;
@@ -522,13 +496,6 @@ html[data-theme="dark"] .pn3 {
   color: rgba(241, 238, 230, 0.72);
 }
 
-.pn3 .pn-offer-ed {
-  margin-left: auto;
-  font: 700 13.5px var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .pn3 .pn-now .pn-acts {
   margin-top: 4px;
 }
@@ -536,19 +503,6 @@ html[data-theme="dark"] .pn3 {
 .pn3 .pn-now .pn-ghost {
   color: #f1eee6;
   box-shadow: inset 0 0 0 1.5px rgba(241, 238, 230, 0.35);
-}
-
-.pn3 .pn-tall {
-  height: 48px;
-}
-
-.pn3 .pn-now-r {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 28px 30px;
-  border-left: 1px solid rgba(241, 238, 230, 0.12);
 }
 
 .pn3 .pn-cd {
@@ -561,11 +515,6 @@ html[data-theme="dark"] .pn3 {
   margin-top: 6px;
   color: #f1eee6;
   font: 400 64px / 0.9 var(--display);
-}
-
-.pn3 .pn-cd-row {
-  display: flex;
-  justify-content: space-between;
 }
 
 .pn3 .pn-trio {
@@ -587,173 +536,10 @@ html[data-theme="dark"] .pn3 {
   line-height: 1.3;
 }
 
-.pn3 .pn-now-skel i {
-  height: 300px;
-  margin-top: 26px;
-  border-radius: 28px;
-}
-
 /* ─── A noite ─── */
-.pn3 .pn-night {
-  margin-top: 22px;
-}
 
 /* A rolagem de lado recorta também em cima: o espaço do selo "AGORA", que
    sobe 7px acima da régua, fica dentro da caixa que rola. */
-.pn3 .pn-rule-wrap {
-  margin-top: 6px;
-  padding-top: 10px;
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scrollbar-width: none;
-}
-
-.pn3 .pn-rule-wrap::-webkit-scrollbar {
-  display: none;
-}
-
-.pn3 .pn-rule {
-  position: relative;
-  container-type: inline-size;
-}
-
-.pn3 .pn-hours {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 22px;
-}
-
-.pn3 .pn-hours span {
-  position: absolute;
-  color: var(--muted);
-  font: 500 12px var(--mono);
-  transform: translateX(-50%);
-}
-
-.pn3 .pn-hours span:first-child {
-  transform: none;
-}
-
-.pn3 .pn-hours span:last-child {
-  transform: translateX(-100%);
-}
-
-.pn3 .pn-grid {
-  position: absolute;
-  inset: 26px 0 0;
-  border-top: 1.5px solid var(--fg);
-  background-image: linear-gradient(90deg, var(--line) 1px, transparent 1px);
-}
-
-.pn3 .pn-nowline {
-  position: absolute;
-  z-index: 2;
-  top: 18px;
-  bottom: 0;
-  width: 2px;
-  background: var(--live);
-  pointer-events: none;
-}
-
-.pn3 .pn-nowline::before {
-  content: "AGORA";
-  position: absolute;
-  top: -6px;
-  left: 50%;
-  padding: 4px 6px;
-  border-radius: 5px;
-  background: var(--live);
-  color: #000;
-  font: 600 11px / 1 var(--mono);
-  letter-spacing: 0.06em;
-  /* Perto das 18h e das 2h o selo encostaria fora da régua e sairia cortado:
-     fica preso dentro dela (--at é a posição da linha, em % da régua). */
-  transform: translate(
-    clamp(
-      calc(var(--at, 50) * -1cqw),
-      -50%,
-      calc((100 - var(--at, 50)) * 1cqw - 100%)
-    ),
-    -100%
-  );
-}
-
-.pn3 .pn-trk {
-  position: absolute;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
-  height: 62px;
-  padding: 10px 14px;
-  overflow: hidden;
-  border-radius: 16px;
-  background: var(--sub);
-  color: var(--fg);
-  box-shadow: 0 3px 0 var(--drop);
-  text-decoration: none;
-  transition:
-    transform 0.2s var(--ease),
-    box-shadow 0.2s;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pn3 .pn-trk:hover {
-    transform: translateY(-2px);
-  }
-}
-
-.pn3 .pn-t1 {
-  display: flex;
-  justify-content: space-between;
-  gap: 8px;
-  color: var(--muted);
-  font: 500 12px / 1 var(--mono);
-  white-space: nowrap;
-}
-
-.pn3 .pn-t1 span:first-child {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.pn3 .pn-trk b {
-  overflow: hidden;
-  font: 700 15px / 1.15 var(--text);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pn3 .pn-trk.is-hot {
-  background: var(--fg);
-  color: var(--bg);
-  box-shadow: 0 4px 0 #000;
-}
-
-.pn3 .pn-trk.is-hot .pn-t1 {
-  color: inherit;
-  opacity: 0.75;
-}
-
-.pn3 .pn-trk.is-past {
-  opacity: 0.55;
-}
-
-.pn3 .pn-pg {
-  position: absolute;
-  bottom: 0;
-  left: 0;
-  height: 4px;
-  background: #c9f135;
-}
-
-.pn3 .pn-rule-empty {
-  position: absolute;
-  top: 52px;
-  left: 16px;
-  margin: 0;
-  color: var(--muted);
-  font-size: 14.5px;
-}
 
 /* ─── Grade de baixo ─── */
 .pn3 .pn-duo {
@@ -765,31 +551,6 @@ html[data-theme="dark"] .pn3 {
 
 .pn3 .pn-duo > :last-child:nth-child(odd) {
   grid-column: 1 / -1;
-}
-
-.pn3 .pn-arr {
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pn3 .pn-arr li {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 14px;
-  padding: 13px 0;
-  border-top: 1px solid var(--line);
-}
-
-.pn3 .pn-arr b {
-  display: block;
-  font-size: 15.5px;
-}
-
-.pn3 .pn-arr li > span:nth-child(2) > span {
-  color: var(--muted);
-  font-size: 13.5px;
 }
 
 .pn3 .pn-nums {
@@ -829,24 +590,6 @@ html[data-theme="dark"] .pn3 {
   color: var(--fg);
 }
 
-.pn3 .pn-nums-skel i {
-  height: 150px;
-  margin-top: 18px;
-}
-
-.pn3 .pn-chart {
-  display: block;
-  width: 100%;
-  height: 150px;
-  margin-top: 20px;
-}
-
-.pn3 .pn-int-v {
-  margin: 14px 0 0;
-  font: 400 40px / 0.9 var(--display);
-  font-variant-numeric: tabular-nums;
-}
-
 .pn3 .pn-rev {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr);
@@ -880,31 +623,6 @@ html[data-theme="dark"] .pn3 {
   margin: 3px 0 0;
   color: var(--muted);
   font-size: 13.5px;
-}
-
-.pn3 .pn-plano-md {
-  color: var(--muted);
-}
-
-.pn3 .pn-plano-n {
-  margin-top: 14px;
-  font-size: 40px;
-}
-
-.pn3 .pn-plano-l {
-  margin: 8px 0 0;
-  color: var(--body);
-  font-size: 15px;
-}
-
-.pn3 .pn-plano-ok {
-  display: flex;
-  gap: 8px;
-  max-width: 52ch;
-  margin: 14px 0 0;
-  color: var(--muted);
-  font-size: 14px;
-  line-height: 1.4;
 }
 
 .pn3 .pn-install {
@@ -1038,27 +756,6 @@ html[data-theme="dark"] .pn3 {
   margin-top: 10px;
 }
 
-.pn3 .pn-st {
-  min-width: 110px;
-  text-align: right;
-}
-
-.pn3 .pn-st b {
-  display: block;
-  font: 400 30px / 0.9 var(--display);
-}
-
-.pn3 .pn-st > span:not(.pn-bar) {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-.pn3 .pn-st .pn-bar {
-  width: 110px;
-  margin-left: auto;
-  background: var(--sub);
-}
-
 .pn3 .pn-soon {
   display: flex;
   align-items: center;
@@ -1084,10 +781,6 @@ html[data-theme="dark"] .pn3 {
   font: 600 11px var(--mono);
   font-style: normal;
   white-space: nowrap;
-}
-
-.pn3 .pn-perf {
-  margin-top: 22px;
 }
 
 .pn3 .pn-empty {
@@ -1270,12 +963,6 @@ html[data-theme="dark"] .pn3 {
   padding: 12px 0;
   border-top: 1px solid var(--line);
   font-size: 15px;
-}
-
-.pn3 .pn-sw-v {
-  margin-left: auto;
-  color: var(--muted);
-  font: 600 14px var(--mono);
 }
 
 .pn3 .pn-det-who {
@@ -1712,10 +1399,6 @@ html[data-theme="dark"] .pn3 {
     font-size: 40px;
   }
 
-  .pn3 .pn-gh {
-    display: none;
-  }
-
   .pn3 .pn-new {
     align-items: flex-start;
   }
@@ -1729,14 +1412,8 @@ html[data-theme="dark"] .pn3 {
     border-radius: 24px;
   }
 
-  .pn3 .pn-now-l,
-  .pn3 .pn-now-r {
+  .pn3 .pn-now-l {
     padding: 22px;
-  }
-
-  .pn3 .pn-now-r {
-    border-top: 1px solid rgba(241, 238, 230, 0.12);
-    border-left: 0;
   }
 
   .pn3 .pn-now h2 {
@@ -1760,16 +1437,6 @@ html[data-theme="dark"] .pn3 {
     font-size: 32px;
   }
 
-  .pn3 .pn-arr li {
-    grid-template-columns: 40px minmax(0, 1fr);
-    row-gap: 8px;
-  }
-
-  .pn3 .pn-arr li .pn-ok {
-    grid-column: 2;
-    justify-self: start;
-  }
-
   .pn3 .pn-row {
     grid-template-columns: 72px minmax(0, 1fr);
     gap: 14px;
@@ -1778,21 +1445,6 @@ html[data-theme="dark"] .pn3 {
 
   .pn3 .pn-h {
     font-size: 28px;
-  }
-
-  .pn3 .pn-st {
-    display: flex;
-    grid-column: 1 / -1;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    text-align: left;
-  }
-
-  .pn3 .pn-st .pn-bar {
-    flex: 1;
-    width: auto;
-    margin: 0;
   }
 
   .pn3 .pn-jbar > .pn-tabs,
@@ -1855,7 +1507,6 @@ html[data-theme="dark"] .pn3 {
   }
 
   .pn3 .pn-row,
-  .pn3 .pn-trk,
   .pn3 .pn-bar i {
     transition: none;
   }
@@ -1977,93 +1628,6 @@ html[data-theme="dark"] .pn3 {
 }
 
 /* ─── Alerta de perfil (design "Alerta"; `alerta-perfil.tsx`) ─── */
-.pn3 .pn-wa {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  column-gap: 12px;
-  align-items: center;
-  margin-bottom: 22px;
-  padding: 12px 10px 12px 16px;
-  border-radius: 14px;
-  background: var(--warn-bg);
-  color: var(--warn-fg);
-  box-shadow: inset 0 0 0 1px var(--warn-line);
-}
-
-.pn3 .pn-wa > svg {
-  align-self: start;
-  margin-top: 1px;
-  color: var(--warn-ic);
-}
-
-.pn3 .pn-wa-t {
-  min-width: 0;
-}
-
-.pn3 .pn-wa b {
-  display: block;
-  font: 600 14.5px / 1.35 var(--text);
-}
-
-.pn3 .pn-wa p {
-  margin: 1px 0 0;
-  font-size: 13.5px;
-  line-height: 1.4;
-  color: var(--warn-sub);
-}
-
-.pn3 .pn-wa-go {
-  font-weight: 600;
-  color: var(--warn-fg);
-  text-decoration: underline;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 3px;
-  white-space: nowrap;
-}
-
-.pn3 .pn-wa-go::after {
-  content: " →";
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pn3 .pn-wa-go:hover {
-    text-decoration-thickness: 2.5px;
-  }
-}
-
-.pn3 .pn-wa-x {
-  display: grid;
-  place-items: center;
-  align-self: start;
-  width: 34px;
-  height: 34px;
-  margin-top: -6px;
-  border: 0;
-  border-radius: 9px;
-  background: none;
-  color: var(--warn-sub);
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pn3 .pn-wa-x:hover {
-    background: color-mix(in srgb, var(--warn-line) 30%, transparent);
-  }
-}
-
-.pn3 .pn-wa-x:focus-visible,
-.pn3 .pn-wa-go:focus-visible {
-  outline: 2px solid var(--warn-fg);
-  outline-offset: 2px;
-}
-
-@media (max-width: 560px) {
-  .pn3 .pn-wa-go {
-    display: block;
-    width: fit-content;
-    margin-top: 8px;
-  }
-}
 
 /*
  * Área de toque: a peça fica do tamanho do desenho e o alvo passa dela, para o
@@ -2092,32 +1656,20 @@ html[data-theme="dark"] .pn3 {
 /* Peça sem sombra sólida afunda um pouco ao toque, para o dedo sentir que pegou.
    O `scale` anima: sem transição, a peça encolhia seca ao apertar e voltava
    seca ao soltar, e no menu isso parecia o ícone pular e voltar. A peça que
-   tem `transition` própria (`.pn-nav a`, `.pn-tg`) põe o `scale` na lista
+   tem `transition` própria (`.pn-tg`) põe o `scale` na lista
    dela, que vence esta. */
 .pn3
-:where(
-  .pn-nav a,
-  .pn-more a,
-  .pn-tabs button,
-  .pn-tchip,
-  .pn-tg,
-  .pn-step button,
-  .pn-subnav button,
-  .pn-me
-) {
+:where(.pn-tabs button, .pn-tchip, .pn-tg, .pn-step button, .pn-subnav button) {
   transition: scale 0.16s var(--ease);
 }
 
 .pn3
   :where(
-    .pn-nav a,
-    .pn-more a,
     .pn-tabs button,
     .pn-tchip,
     .pn-tg,
     .pn-step button,
-    .pn-subnav button,
-    .pn-me
+    .pn-subnav button
   ):active {
   scale: 0.97;
 }
@@ -2126,14 +1678,11 @@ html[data-theme="dark"] .pn3 {
 @media (prefers-reduced-motion: reduce) {
   .pn3
     :where(
-      .pn-nav a,
-      .pn-more a,
       .pn-tabs button,
       .pn-tchip,
       .pn-tg,
       .pn-step button,
-      .pn-subnav button,
-      .pn-me
+      .pn-subnav button
     ):active {
     scale: none;
   }
