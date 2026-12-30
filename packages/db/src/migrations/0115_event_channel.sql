@@ -1,0 +1,2 @@
+ALTER TABLE "event" ADD COLUMN "channel" text;--> statement-breakpoint
+ALTER TABLE "event" ADD CONSTRAINT "event_channel_length" CHECK ("event"."channel" IS NULL OR char_length("event"."channel") BETWEEN 1 AND 40);

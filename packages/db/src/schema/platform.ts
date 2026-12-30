@@ -27,6 +27,7 @@ import {
   REVIEW_REASON_MAX
 } from '../bar-gallery'
 import { AVERAGE_SPEND_MAX_CENTS, MENU_URL_MAX_LENGTH } from '../bar-menu'
+import { EVENT_CHANNEL_MAX_LENGTH } from '../event-limits'
 import { HOUSE_OFFER_MAX_LENGTH } from '../house-offer'
 import type { ProfileAlert } from '../profile-alerts'
 import { user } from './auth'
@@ -288,7 +289,8 @@ export const bar = pgTable(
 /**
  * Aviso por e-mail já mandado ao bar (WEB-441): uma linha por bar, tipo e
  * referência, que é a semana (a segunda-feira, "2026-10-26") no resumo e na
- * grade vazia e o id do jogo no jogo lotando. Quem envia grava a linha antes
+ * grade vazia e o id do jogo no jogo lotando e no jogo que saiu do ar (este
+ * vai a quem tinha marcado, `event-called-off.ts`). Quem envia grava a linha antes
  * e só manda se ela entrou: cron repetido ou duas marcações ao mesmo tempo não
  * mandam duas vezes. Envio que falha apaga a linha.
  */
@@ -304,7 +306,8 @@ export const barNotice = pgTable(
         'empty_schedule',
         'game_filling',
         'pix_trial_end',
-        'trial_end'
+        'trial_end',
+        'game_called_off'
       ]
     }).notNull(),
     ref: text('ref').notNull(),
@@ -428,6 +431,8 @@ export const event = pgTable(
     // evento". Quem resolve é `packages/api/src/lib/event-screen.ts`.
     onBigScreen: boolean('on_big_screen'),
     withSound: boolean('with_sound'),
+    // Onde passa ("Premiere"), como o dono confirmou no painel. Só o painel lê.
+    channel: text('channel'),
     // Quando o jogo foi publicado (WEB-436). Nulo é rascunho: só o painel do
     // bar vê; fica fora do app, das buscas, do "Vou assistir" e das
     // analytics. O limite do Starter conta por esta data, não pela criação.
@@ -475,6 +480,10 @@ export const event = pgTable(
     check(
       'event_house_offer_length',
       sql`${table.houseOffer} IS NULL OR char_length(${table.houseOffer}) BETWEEN 1 AND ${sql.raw(String(HOUSE_OFFER_MAX_LENGTH))}` // sql-raw-permitido: constante de limite em CHECK
+    ),
+    check(
+      'event_channel_length',
+      sql`${table.channel} IS NULL OR char_length(${table.channel}) BETWEEN 1 AND ${sql.raw(String(EVENT_CHANNEL_MAX_LENGTH))}` // sql-raw-permitido: constante de limite em CHECK
     ),
     // "Sem oferta neste jogo" não guarda texto: os dois estados se excluem.
     check(

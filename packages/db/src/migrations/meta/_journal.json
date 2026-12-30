@@ -799,6 +799,13 @@
       "when": 1798601227636,
       "tag": "0114_share_link",
       "breakpoints": true
+    },
+    {
+      "idx": 115,
+      "version": "7",
+      "when": 1798601249704,
+      "tag": "0115_event_channel",
+      "breakpoints": true
     }
   ]
 }
