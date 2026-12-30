@@ -1,44 +1,36 @@
 import type { EventNumbers } from '@findsports_oficial/api/lib/event-numbers'
+import { hasEventEnded } from '@findsports_oficial/db/event-window'
 import { ARRIVAL_UNDO_WINDOW_MS } from '@findsports_oficial/db/reservation-code'
 import { PortalProvider } from '@findsports_oficial/ui/components/portal'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { AdminEvent, PolicyState } from '@/components/admin/admin-model'
+import type { AdminEvent } from '@/components/admin/admin-model'
 import {
   useMyBar,
   useMyEventCreationPolicy,
   useMyEvents
 } from '@/components/admin/admin-queries'
 import { EventDeleteDialog } from '@/components/admin/event-delete-dialog'
-import {
-  getCreateBlockReason,
-  getDeleteErrorMessage
-} from '@/components/admin/events-manager'
+import { getDeleteErrorMessage } from '@/components/admin/events-manager'
 import { useMinuteNow } from '@/components/app/minute-tick'
 import {
-  Add,
   Arrow,
-  Beer,
   Check,
   Close,
   People,
-  Ranking,
   Search,
-  Share,
   Sound,
-  Sparkle,
   Tv
 } from '@/components/landing/v3/icons'
-import { getLapsedPaidPlan } from '@/lib/lapsed-plan'
+import { countLabel } from '@/lib/plural'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
-import { Avisos, usePlanStatus } from './avisos'
+import { Avisos } from './avisos'
 import {
   AVATAR_COLORS,
   barScreen,
   type GoingGame,
-  gameOffer,
   gameScreen,
   goingCount,
   interestLabel,
@@ -49,15 +41,16 @@ import {
   useGoingForGame,
   useInterest
 } from './dados'
-import { faixaDoJogo } from './faixa-do-jogo'
+import { Divulgar, type JogoParaDivulgar } from './divulgar'
+import { numerosDoJogo } from './faixa-do-jogo'
 import { FolhaNativa } from './folha-nativa'
+import { diaCurto } from './hoje-semana'
 import {
   brasiliaDay,
   brasiliaTime,
   dayLabel,
   eventState,
   eventTitle,
-  inLabel,
   matchesSearch,
   relativeDayLabel,
   shiftDay,
@@ -65,19 +58,19 @@ import {
   weekdayShort
 } from './noite'
 import { NovoJogo, type NovoJogoMode } from './novo-jogo'
+import { DesenhoDaOferta, desenhoDaOferta } from './oferta-desenho'
+import { FolhaDaOferta, jogosDaOferta } from './oferta-folha'
 import { Interruptor, initials, usePainel } from './painel-shell'
+import { Bolacha, Icone, Mais } from './pecas'
 import { Desfazer } from './quem-vai'
-import { SemanaPraVoce } from './semana-pra-voce'
-import { SugestoesDeJogo } from './sugestoes-de-jogo'
 
 /*
- * Jogos (WEB-501, fase 2; protótipo `jogos`, `detail`): Próximos,
- * Rascunhos (WEB-436) e Passados, busca, lista por dia ou semana (domingo a
- * sábado) e o jogo aberto à direita, ou numa folha abaixo de 1100 px. O jogo
- * aberto liga e desliga na hora telão, som (WEB-399), a lista de quem vai
- * (WEB-437) e a oferta do jogo (WEB-422), e publica o rascunho.
- * "Como cada jogo foi" e "Comparar jogos" moram em Desempenho; Passados
- * leva para lá.
+ * Jogos (design aprovado em 29/12/2026): a grade inteira da casa, em Próximos,
+ * Rascunhos (WEB-436) e Passados, com busca, lista por dia ou semana (domingo
+ * a sábado) e o jogo aberto à direita, ou numa folha abaixo de 1100 px. O jogo
+ * aberto se divulga ou se publica, e liga e desliga na hora telão, som
+ * (WEB-399), a lista de quem vai (WEB-437) e a oferta do jogo (WEB-422). As
+ * sugestões da semana moram em Hoje; "Como cada jogo foi", em Desempenho.
  */
 
 const WIDE = '(min-width: 1101px)'
@@ -97,24 +90,20 @@ type Tab = 'prox' | 'rasc' | 'pass'
 
 export function JogosPage({
   initialId,
-  passados = false,
-  publicar
+  passados = false
 }: {
   initialId?: string
   /** `?passados=1`: abre em Passados (o link de Desempenho). */
   passados?: boolean
-  /** `?publicar=`: o jogo da semana que o e-mail da segunda abriu. */
-  publicar?: string
 }) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
   const now = useMinuteNow()
   const wide = useWide()
-  const { analyticsRange, showsGoing, elite } = usePainel()
+  const { analyticsRange, showsGoing, elite, novoJogo } = usePainel()
   const { data: bar } = useMyBar()
   const events = useMyEvents()
   const policy = useMyEventCreationPolicy()
-  const plan = usePlanStatus()
   const going = useGoing()
   const interest = useInterest()
   const eventNumbers = useEventNumbers()
@@ -134,6 +123,8 @@ export function JogosPage({
   const [selected, setSelected] = useState<string | null>(initialId ?? null)
   const [sheet, setSheet] = useState<NovoJogoMode | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [divulgando, setDivulgando] = useState<string | null>(null)
+  const [ofertando, setOfertando] = useState<string | null>(null)
   const analytics = useEventAnalytics(analyticsRange, all)
   // Jogo passado aberto por link (`?jogo=`) antes de a grade carregar.
   const initialTab: Tab | null = !initial
@@ -165,58 +156,32 @@ export function JogosPage({
   const today = brasiliaDay(now)
   const week = weekDays(today)
 
-  // Bloqueio do "Novo jogo" com o texto da grade antiga (WEB-331, WEB-353).
-  const policyState: PolicyState = policy.isLoading
-    ? { status: 'loading' }
-    : policy.isError || !policy.data
-      ? {
-          status: 'error',
-          retryable: isRetryableError(policy.error),
-          retry: () => void policy.refetch()
-        }
-      : { status: 'ready', policy: policy.data }
-  const lapsedPlan = getLapsedPaidPlan(plan.subscription)
-  const blockReason = getCreateBlockReason(policyState, lapsedPlan?.title)
-  const canCreate = blockReason === null
+  // Sem vaga ou sem plano, o "Novo jogo" da casca diz o motivo.
+  const canCreate = policy.data?.canCreate === true
 
-  // Sem o catálogo da semana, a lista de sempre (bares perto).
-  const sugestoesAntigas = (
-    <SugestoesDeJogo
-      className="pn-card pn-sgj"
-      alvo="jogos-sugestoes"
-      disabled={!canCreate}
-      title={
-        <div className="pn-chd">
-          <h3>
-            <Sparkle size={20} />
-            Jogos que outros bares perto já marcaram
-          </h3>
-          <small>nos próximos 7 dias</small>
-        </div>
-      }
-      hint={
-        <p className="pn-note">
-          Um toque publica, com o telão e o som do bar.{' '}
-          {policy.data?.status === 'limited'
-            ? `Cada um conta nos ${policy.data.limit} jogos do mês.`
-            : 'Dá para editar depois.'}
-        </p>
-      }
-    />
+  const paraDivulgar = upcoming.map(
+    (event): JogoParaDivulgar => ({
+      id: event.id,
+      titulo: eventTitle(event),
+      campeonato: event.championship,
+      bolacha: event.bolacha,
+      startsAt: event.startsAt,
+      dia: diaCurto(event.startsAt, now)
+    })
   )
 
   const subtitle = (() => {
-    const name = plan.shownPlan?.name
-    if (!policy.data || !name) return null
-    if (policy.data.status === 'inactive') return `${name} · bar fora do ar`
+    if (!policy.data) return null
+    if (policy.data.status === 'inactive') return 'Seu bar está fora do ar.'
     const inWeek = upcoming.filter((event) =>
       week.includes(brasiliaDay(event.startsAt))
     ).length
-    const weekText = `${inWeek} ${inWeek === 1 ? 'publicado' : 'publicados'} na semana`
-    if (policy.data.status === 'limited') {
-      return `${name} · ${policy.data.used} de ${policy.data.limit} jogos usados · ${weekText}`
-    }
-    return `${name} · jogos ilimitados · ${weekText}`
+    const weekText = inWeek
+      ? `${countLabel(inWeek, 'jogo no ar', 'jogos no ar')} nesta semana.`
+      : 'Nenhum jogo no ar nesta semana.'
+    return policy.data.status === 'limited'
+      ? `${weekText} Você usou ${policy.data.used} dos ${policy.data.limit} do plano.`
+      : weekText
   })()
 
   const del = useMutation(
@@ -316,6 +281,12 @@ export function JogosPage({
           }
         )
       }}
+      onDivulgar={
+        !isDraft(shown) && !hasEventEnded(shown, now)
+          ? () => setDivulgando(shown.id)
+          : undefined
+      }
+      onOferta={() => setOfertando(shown.id)}
       onEdit={() => setSheet({ kind: 'edit', event: shown })}
       onDuplicate={() => setSheet({ kind: 'duplicate', event: shown })}
       onDelete={() => {
@@ -335,47 +306,6 @@ export function JogosPage({
         <div>
           <h1 className="pn-disp">Jogos</h1>
           {subtitle ? <p className="pn-sub">{subtitle}</p> : null}
-        </div>
-        <div className="pn-acts pn-new">
-          <button
-            type="button"
-            className="pn-btn pn-ink pn-sm"
-            disabled={!canCreate}
-            title={blockReason ?? undefined}
-            onClick={() => setSheet({ kind: 'new' })}
-          >
-            <Add size={18} />
-            Novo jogo
-          </button>
-          {blockReason ? (
-            <p
-              className="pn-block"
-              role={policyState.status === 'error' ? 'alert' : undefined}
-            >
-              {blockReason}{' '}
-              {policyState.status === 'ready' &&
-              policyState.policy.status === 'limited' ? (
-                lapsedPlan ? (
-                  <Link to="/admin/billing" className="pn-lnk">
-                    Regularizar assinatura
-                  </Link>
-                ) : (
-                  <a href="/plan" className="pn-lnk">
-                    Fazer upgrade
-                  </a>
-                )
-              ) : null}
-              {policyState.status === 'error' && policyState.retryable ? (
-                <button
-                  type="button"
-                  className="pn-lnk pn-lnk-b"
-                  onClick={policyState.retry}
-                >
-                  Tentar novamente
-                </button>
-              ) : null}
-            </p>
-          ) : null}
         </div>
       </header>
 
@@ -401,7 +331,7 @@ export function JogosPage({
               }}
             >
               {label}
-              <span className="pn-n">{count}</span>
+              {count ? <span className="pn-n">{count}</span> : null}
             </button>
           ))}
         </div>
@@ -412,7 +342,7 @@ export function JogosPage({
             <input
               type="text"
               inputMode="search"
-              placeholder="Buscar jogo ou time"
+              placeholder="Buscar jogo"
               enterKeyHint="search"
               autoComplete="off"
               value={query}
@@ -481,35 +411,8 @@ export function JogosPage({
       ) : (
         <div className="pn-jl">
           <div data-passeio="jogos">
-            {tab === 'prox' && bar ? (
-              <SemanaPraVoce
-                variant="jogos"
-                bar={bar}
-                foco={publicar}
-                disabled={!canCreate}
-                onEditar={open}
-                limitNote={
-                  policy.data?.status === 'limited'
-                    ? `Um toque publica, com o telão e o som do bar. Cada um conta nos ${policy.data.limit} jogos do mês.`
-                    : undefined
-                }
-                fallback={sugestoesAntigas}
-              />
-            ) : null}
-            {tab === 'prox' && interest.gathering && upcoming.length ? (
-              <p className="pn-note pn-gather">
-                Estamos reunindo dados sobre o interesse no seu bar. O sinal
-                aparece depois dos primeiros jogos.
-              </p>
-            ) : null}
             {list.length === 0 ? (
-              <Vazio
-                tab={tab}
-                query={query}
-                canCreate={canCreate}
-                blockReason={blockReason}
-                onNew={() => setSheet({ kind: 'new' })}
-              />
+              <Vazio tab={tab} query={query} onNew={novoJogo} />
             ) : (
               <Lista
                 events={list}
@@ -517,29 +420,22 @@ export function JogosPage({
                 now={now}
                 today={today}
                 bar={bar}
-                elite={elite}
                 showsGoing={showsGoing}
                 goingById={goingById}
                 numbers={eventNumbers}
-                interest={interest.ratio}
                 selected={shown?.id}
                 onOpen={open}
               />
             )}
-            {tab === 'rasc' || tab === 'prox' ? null : (
+            {tab === 'pass' && list.length ? (
               <Link
                 to="/admin/desempenho"
                 hash="como-cada-jogo"
-                className="pn-soon pn-soon-go"
+                className="pn-go"
               >
-                <Ranking size={20} />
-                <span>
-                  <b>Como cada jogo foi</b> · quem viu e quem se interessou em
-                  cada jogo do período, e “Comparar jogos”, em Desempenho.
-                </span>
-                <Arrow size={18} />
+                Comparar os jogos em Desempenho <Arrow size={16} />
               </Link>
-            )}
+            ) : null}
           </div>
           {wide && detail ? (
             <aside className="pn-det" aria-label="Jogo aberto">
@@ -554,6 +450,23 @@ export function JogosPage({
       ) : null}
 
       {sheet ? <NovoJogo mode={sheet} onClose={() => setSheet(null)} /> : null}
+      {divulgando && bar ? (
+        <Divulgar
+          bar={bar}
+          jogos={paraDivulgar}
+          inicial={divulgando}
+          onClose={() => setDivulgando(null)}
+          onMandou={() => {}}
+        />
+      ) : null}
+      {ofertando && bar ? (
+        <FolhaDaOferta
+          casa={bar.houseOffer}
+          jogos={jogosDaOferta(all, now)}
+          inicial={ofertando}
+          onClose={() => setOfertando(null)}
+        />
+      ) : null}
 
       {deleting ? (
         <EventDeleteDialog
@@ -571,61 +484,52 @@ export function JogosPage({
 function Vazio({
   tab,
   query,
-  canCreate,
-  blockReason,
   onNew
 }: {
   tab: Tab
   query: string
-  canCreate: boolean
-  blockReason: string | null
   onNew: () => void
 }) {
-  if (query.trim()) {
-    return (
-      <div className="pn-card pn-empty">
-        <p className="pn-disp">Nada com “{query.trim()}”</p>
-        <p>Tente o nome de um time ou do campeonato.</p>
-      </div>
-    )
-  }
-  if (tab === 'rasc') {
-    return (
-      <div className="pn-card pn-empty">
-        <p className="pn-disp">Nenhum rascunho</p>
-        <p>Jogo salvo sem publicar aparece aqui. O torcedor não vê.</p>
-        {canCreate ? (
-          <button type="button" className="pn-btn pn-ink pn-sm" onClick={onNew}>
-            <Add size={18} />
-            Novo jogo
-          </button>
-        ) : null}
-      </div>
-    )
-  }
-  if (tab === 'pass') {
-    return (
-      <div className="pn-card pn-empty">
-        <p className="pn-disp">Nenhum jogo passado</p>
-        <p>Depois do primeiro jogo, aqui fica quem viu e quem foi.</p>
-      </div>
-    )
-  }
+  const [titulo, texto] = query.trim()
+    ? [
+        `Nada com “${query.trim()}”`,
+        'Tente o nome de um time ou do campeonato.'
+      ]
+    : tab === 'rasc'
+      ? [
+          'Nenhum rascunho',
+          'Jogo salvo sem publicar fica aqui. O torcedor não vê.'
+        ]
+      : tab === 'pass'
+        ? [
+            'Nenhum jogo passado',
+            'Depois do primeiro jogo, aqui fica quem viu e quem foi.'
+          ]
+        : [
+            'Nenhum jogo no ar',
+            'A semana pronta está em Hoje. Dá para pôr tudo no ar com um toque.'
+          ]
   return (
     <div className="pn-card pn-empty">
-      <p className="pn-disp">Nenhum jogo marcado</p>
-      <p>
-        Cadastre os jogos que o bar vai passar. Quem procura onde ver o jogo
-        acha o seu bar por eles.
-      </p>
-      {canCreate ? (
-        <button type="button" className="pn-btn pn-ink pn-sm" onClick={onNew}>
-          <Add size={18} />
-          Novo jogo
-        </button>
-      ) : blockReason ? (
-        <p className="pn-block">{blockReason}</p>
-      ) : null}
+      <p className="pn-disp">{titulo}</p>
+      <p>{texto}</p>
+      {query.trim() || tab === 'pass' ? null : (
+        <div className="pn-empty-a">
+          {tab === 'prox' ? (
+            <Link to="/admin" className="pm-vai">
+              Ver a semana
+            </Link>
+          ) : null}
+          <button
+            type="button"
+            className={`pm-neutro${tab === 'prox' ? ' is-alto' : ''}`}
+            onClick={onNew}
+          >
+            <Mais size={18} />
+            Novo jogo
+          </button>
+        </div>
+      )}
     </div>
   )
 }
@@ -636,11 +540,9 @@ type RowProps = {
   now: number
   today: string
   bar: ReturnType<typeof useMyBar>['data']
-  elite: boolean
   showsGoing: boolean
   goingById: Map<string, GoingGame>
   numbers: Map<string, EventNumbers>
-  interest: Map<string, number>
   selected: string | undefined
   onOpen: (id: string) => void
 }
@@ -674,36 +576,24 @@ function Linha({
   event,
   tab,
   now,
-  today,
   bar,
-  elite,
   showsGoing,
   goingById,
   numbers,
-  interest,
   selected,
   onOpen
 }: RowProps & { event: AdminEvent }) {
   const state = eventState(event, now)
-  const day = brasiliaDay(event.startsAt)
-  const counts = goingCount(goingById.get(event.id))
-  const ratio = interest.get(event.id)
-  const screen = bar ? gameScreen(event, bar) : null
-  const offer = bar ? gameOffer(event, bar, elite) : null
   const draft = isDraft(event)
-  const ahead = tab !== 'pass'
-  // A faixa de números (WEB-433): antes, ao vivo e depois do jogo.
-  const faixa =
+  const numeros =
     draft || !bar
-      ? null
-      : faixaDoJogo({
+      ? []
+      : numerosDoJogo({
           state:
             state === 'live' ? 'live' : tab === 'pass' ? 'past' : 'upcoming',
           numbers: numbers.get(event.id),
-          startsAt: event.startsAt,
-          now,
           neighborhood: bar.neighborhood,
-          going: showsGoing ? counts : undefined
+          going: showsGoing ? goingCount(goingById.get(event.id)) : undefined
         })
   return (
     <li>
@@ -713,65 +603,19 @@ function Linha({
         aria-pressed={selected === event.id}
         onClick={() => onOpen(event.id)}
       >
-        <span className="pn-h">
-          {brasiliaTime(event.startsAt)}
-          <small>
-            {state === 'live'
-              ? 'ao vivo'
-              : tab === 'pass'
-                ? dayLabel(day)
-                : day === today
-                  ? `em ${inLabel(Date.parse(event.startsAt) - now)}`
-                  : day === shiftDay(today, 1)
-                    ? 'amanhã'
-                    : dayLabel(day)}
-          </small>
-        </span>
+        <Bolacha bolacha={event.bolacha} campeonato={event.championship} />
         <span className="pn-row-m">
           <b>{eventTitle(event)}</b>
-          <span className="pn-m">
-            {[event.championship, event.sport?.name]
+          <span className="pn-row-q">
+            {[brasiliaTime(event.startsAt), event.channel, event.championship]
               .filter(Boolean)
               .join(' · ')}
           </span>
-          {ratio !== undefined && tab === 'prox' ? (
-            <span className="pn-m">{interestLabel(ratio)}</span>
+          {numeros.length ? (
+            <span className="pn-m">{numeros.join(' · ')}</span>
           ) : null}
-          <span className="pn-chips">
-            {ahead && screen?.onBigScreen ? (
-              <span className="pn-chip">
-                <Tv size={15} />
-                Telão
-              </span>
-            ) : null}
-            {ahead && screen?.withSound ? (
-              <span className="pn-chip">
-                <Sound size={15} />
-                Som
-              </span>
-            ) : null}
-            {ahead && offer ? (
-              <span className="pn-chip">
-                <Beer size={15} />
-                Oferta
-              </span>
-            ) : null}
-            <Selo state={state} draft={draft} />
-          </span>
         </span>
-        {faixa ? (
-          <span className="pn-pst">
-            {faixa.map((c) => (
-              <span key={c.rotulo} className="pn-ps">
-                <b className={c.verde ? 'is-up' : undefined}>{c.valor}</b>
-                <span>
-                  {c.rotulo}
-                  {c.extra ? <i>{c.extra}</i> : null}
-                </span>
-              </span>
-            ))}
-          </span>
-        ) : null}
+        <Selo state={state} draft={draft} />
       </button>
     </li>
   )
@@ -811,8 +655,8 @@ function Semana({
             <Arrow size={18} />
           </span>
         </button>
-        <span className="pn-mono">
-          {weekdayShort(first).date} – {weekdayShort(last).date}
+        <span>
+          {weekdayShort(first).date} a {weekdayShort(last).date}
         </span>
         <button
           type="button"
@@ -868,7 +712,8 @@ function Semana({
                   aria-label={`Novo jogo em ${dayLabel(day)}`}
                   onClick={() => onNew(day)}
                 >
-                  + jogo
+                  <Mais size={16} />
+                  Jogo
                 </button>
               ) : null}
             </div>
@@ -892,6 +737,8 @@ function Detalhe({
   saving,
   patchError,
   onPatch,
+  onDivulgar,
+  onOferta,
   onEdit,
   onDuplicate,
   onDelete
@@ -914,6 +761,9 @@ function Detalhe({
     noHouseOffer?: boolean
     publish?: true
   }) => void
+  /** Só com o jogo no ar e ainda por acabar. */
+  onDivulgar?: () => void
+  onOferta: () => void
   onEdit: () => void
   onDuplicate: () => void
   onDelete: () => void
@@ -934,71 +784,77 @@ function Detalhe({
       Number(Boolean(b.validatedAt)) - Number(Boolean(a.validatedAt)) ||
       new Date(a.markedAt).getTime() - new Date(b.markedAt).getTime()
   )
+  const numeros = [
+    [counts.going, state === 'past' ? 'marcaram' : 'vão assistir'],
+    [counts.arrived, 'chegaram'],
+    [row?.uniqueVisitors ?? 0, 'viram o jogo']
+  ].filter(([valor]) => valor)
   return (
     <>
       <div className="pn-det-top">
-        <Selo state={state} draft={draft} />
-        {bar ? (
-          <Link
-            to="/pub/$pubId"
-            params={{ pubId: bar.id }}
-            className="pn-btn pn-ghost pn-ic"
-            aria-label="Ver no app"
-            title="Ver no app"
-          >
-            <Share size={18} />
-          </Link>
-        ) : null}
+        <Bolacha bolacha={event.bolacha} campeonato={event.championship} />
+        <div>
+          <h2 className="pn-disp">{eventTitle(event)}</h2>
+          <p className="pn-det-m">
+            {day === today
+              ? 'Hoje'
+              : day === shiftDay(today, 1)
+                ? 'Amanhã'
+                : dayLabel(day)}
+            , {brasiliaTime(event.startsAt)}
+            {event.channel ? `, ${event.channel}` : ''}
+            <span>{event.championship}</span>
+          </p>
+          <Selo state={state} draft={draft} />
+        </div>
       </div>
-      <h2 className="pn-disp">{eventTitle(event)}</h2>
-      <p className="pn-det-m">
-        {event.championship} ·{' '}
-        {day === today
-          ? 'hoje'
-          : day === shiftDay(today, 1)
-            ? 'amanhã'
-            : dayLabel(day)}
-        , {brasiliaTime(event.startsAt)}
-      </p>
 
-      {showsGoing || row ? (
+      <div className="pn-det-acts">
+        {draft ? (
+          <button
+            type="button"
+            className="pm-vai"
+            disabled={saving || state === 'past'}
+            aria-busy={saving}
+            onClick={() => onPatch({ publish: true })}
+          >
+            {saving ? 'Publicando…' : 'Publicar'}
+          </button>
+        ) : onDivulgar ? (
+          <button type="button" className="pm-vai" onClick={onDivulgar}>
+            <Icone nome="megafone" />
+            Divulgar
+          </button>
+        ) : null}
+        <button type="button" className="pm-neutro is-alto" onClick={onEdit}>
+          Editar
+        </button>
+      </div>
+
+      {numeros.length ? (
         <div className="pn-trio">
-          {showsGoing ? (
-            <>
-              <div>
-                <b>{counts.going}</b>
-                <span>vão assistir</span>
-              </div>
-              <div>
-                <b>{counts.arrived}</b>
-                <span>validaram</span>
-              </div>
-            </>
-          ) : null}
-          {row ? (
-            <div>
-              <b>{row.uniqueVisitors}</b>
-              <span>viram o jogo</span>
+          {numeros.map(([valor, rotulo]) => (
+            <div key={rotulo}>
+              <b>{valor}</b>
+              <span>{rotulo}</span>
             </div>
-          ) : null}
+          ))}
         </div>
       ) : null}
-      {interest !== undefined && state !== 'past' ? (
+      {interest !== undefined && interest > 1 && state !== 'past' ? (
         <p className="pn-note">{interestLabel(interest)}.</p>
       ) : null}
 
       {elite && offerText ? (
-        <div className="pn-offer">
-          <span className="pn-ib">
-            <Beer size={20} />
-          </span>
+        <div className="pn-det-of">
+          <DesenhoDaOferta desenho={desenhoDaOferta(offerText)} />
           <span>
-            <b>Oferta da casa neste jogo</b>
-            <span>
-              {event.noHouseOffer
-                ? 'Desligada neste jogo. O torcedor não vê a oferta.'
-                : offerText}
-            </span>
+            <b>{event.noHouseOffer ? 'Sem oferta neste jogo' : offerText}</b>
+            {onDivulgar ? (
+              <button type="button" className="pm-lk" onClick={onOferta}>
+                Trocar só neste jogo
+              </button>
+            ) : null}
           </span>
           <Interruptor
             ligado={!event.noHouseOffer}
@@ -1067,9 +923,9 @@ function Detalhe({
         <>
           <div className="pn-chd pn-det-who">
             <h3>Quem vai</h3>
-            <small>
-              {counts.going} {counts.going === 1 ? 'marcou' : 'marcaram'}
-            </small>
+            {counts.going ? (
+              <small>{countLabel(counts.going, 'marcou', 'marcaram')}</small>
+            ) : null}
           </div>
           {people.length ? (
             <>
@@ -1107,9 +963,7 @@ function Detalhe({
                         <Check size={14} />
                         Validou
                       </span>
-                    ) : (
-                      <span className="pn-badge">A CAMINHO</span>
-                    )}
+                    ) : null}
                   </li>
                 ))}
               </ul>
@@ -1131,38 +985,22 @@ function Detalhe({
         </>
       ) : null}
 
-      <div className="pn-det-acts">
-        {draft ? (
-          <button
-            type="button"
-            className="pn-btn pn-acid pn-sm"
-            disabled={saving || state === 'past'}
-            onClick={() => onPatch({ publish: true })}
-          >
-            {saving ? 'Publicando…' : 'Publicar'}
-          </button>
-        ) : null}
+      <div className="pn-det-pe">
         <button
           type="button"
-          className="pn-btn pn-ghost pn-sm"
-          onClick={onEdit}
-        >
-          Editar
-        </button>
-        <button
-          type="button"
-          className="pn-btn pn-ghost pn-sm"
+          className="pm-lk"
           onClick={onDuplicate}
           disabled={!canCreate}
           title="Abre o jogo uma semana depois, para revisar e publicar"
         >
           Duplicar
         </button>
-        <button
-          type="button"
-          className="pn-btn pn-danger pn-sm"
-          onClick={onDelete}
-        >
+        {bar ? (
+          <Link to="/pub/$pubId" params={{ pubId: bar.id }} className="pm-lk">
+            Ver como o torcedor vê
+          </Link>
+        ) : null}
+        <button type="button" className="pm-lk is-apagar" onClick={onDelete}>
           Excluir
         </button>
       </div>
@@ -1170,7 +1008,7 @@ function Detalhe({
   )
 }
 
-/** Publicado, rascunho (tracejado), ao vivo ou encerrado. */
+/** Só o que foge do normal: ao vivo ou rascunho. */
 function Selo({
   state,
   draft
@@ -1178,18 +1016,9 @@ function Selo({
   state: ReturnType<typeof eventState>
   draft: boolean
 }) {
-  if (draft) return <span className="pn-badge is-draft">RASCUNHO</span>
-  return (
-    <span
-      className={`pn-badge ${state === 'live' ? 'is-live' : state === 'past' ? '' : 'is-pub'}`}
-    >
-      {state === 'live'
-        ? 'AO VIVO'
-        : state === 'past'
-          ? 'ENCERRADO'
-          : 'PUBLICADO'}
-    </span>
-  )
+  if (draft) return <span className="pn-badge is-draft">Rascunho</span>
+  if (state === 'live') return <span className="pn-badge is-live">Ao vivo</span>
+  return null
 }
 
 function DetalheFolha({

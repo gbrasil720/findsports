@@ -97,8 +97,7 @@ export function passosDoPasseio(
   elite: boolean
 ): PassoDoPasseio[] {
   const feito = (id: ItemDoGuia) => itens.some((i) => i.id === id && i.feito)
-  const passos: PassoDoPasseio[] = ['hoje']
-  if (!feito('semana')) passos.push('jogos')
+  const passos: PassoDoPasseio[] = ['hoje', 'jogos']
   if (!feito('foto')) passos.push('espaco')
   if (elite && !feito('codigo')) passos.push('codigo')
   passos.push('desempenho', 'fim')
@@ -207,11 +206,7 @@ type Dica = {
   proximo?: string
 }
 
-function dicaDo(
-  passo: PassoDoPasseio,
-  inicio: number,
-  g: ReturnType<typeof useGuia>
-): Dica {
+function dicaDo(passo: PassoDoPasseio, g: ReturnType<typeof useGuia>): Dica {
   const { bar, jogo } = g
   const plano = g.subscription?.plan ?? 'starter'
   const fim = fimDoTeste(g.subscription?.currentPeriodEnd)
@@ -242,28 +237,19 @@ function dicaDo(
     } satisfies Dica
   }
   if (passo === 'jogos') {
-    const add = g.publicados > inicio
     return {
-      alvo: ['[data-passeio="jogos-sugestoes"]', '[data-passeio="jogos"]'],
-      titulo: add ? 'Mais um na grade' : 'Ponha mais um jogo',
-      texto: add ? (
+      alvo: ['[data-passeio="jogos"]'],
+      titulo: 'Todos os seus jogos',
+      texto: (
         <>
-          O jogo entrou na grade do {nome} e já aparece para quem procura esse
-          jogo perto do bar.
-        </>
-      ) : (
-        <>
-          A grade tem {g.publicados} {g.publicados === 1 ? 'jogo' : 'jogos'}
-          {nm ? <>, {nm}</> : null}. Estes são jogos desta semana que outros
-          bares perto já marcaram e o bar ainda não tem. Cada jogo na grade é
-          mais uma busca em que o bar aparece.
+          Os próximos, os rascunhos e os que já passaram. Abra um para divulgar,
+          trocar o telão, o som
+          {g.elite ? ' e a oferta' : ''}, ou ver quem se interessou.
           {plano === 'starter'
-            ? ` No Starter são ${STARTER_EVENT_LIMIT} por mês; o primeiro não contou.`
+            ? ` No Starter são ${STARTER_EVENT_LIMIT} por mês, e o primeiro não contou.`
             : ''}
         </>
-      ),
-      dica: add ? undefined : 'Toque num jogo para publicar',
-      proximo: add ? 'Próximo' : 'Agora não'
+      )
     } satisfies Dica
   }
   if (passo === 'espaco') {
@@ -297,7 +283,7 @@ function dicaDo(
     const feito = g.locais.codigo === true
     return {
       alvo: ['[data-passeio="codigo"]'],
-      selo: 'SÓ NO ELITE',
+      selo: 'Só no Elite',
       titulo: 'O código do balcão',
       texto: feito ? (
         <>
@@ -328,14 +314,14 @@ function dicaDo(
     if (plano === 'pro') {
       return {
         alvo: ['[data-passeio="canais"]', '[data-passeio="numeros"]'],
-        selo: 'NO PRO',
+        selo: 'No Pro',
         titulo: 'Por onde te procuraram',
         texto: `${depois}, o Pro mostra por onde o torcedor chamou o ${nome}: WhatsApp, rota ou telefone. É assim que você vê se a grade está trazendo gente.`
       } satisfies Dica
     }
     return {
       alvo: ['[data-passeio="quemfoi"]', '[data-passeio="numeros"]'],
-      selo: 'NO ELITE',
+      selo: 'No Elite',
       titulo: 'Quem foi de verdade',
       texto: `${depois}, aparece aqui quem marcou que ia e quem validou o código no balcão${g.locais.codigo ? ' (o de exemplo não entra)' : ''}. É a visita verificada, o número que mostra o retorno do Elite.`
     } satisfies Dica
@@ -483,8 +469,7 @@ function Destaque({
 }) {
   const g = useGuia()
   // Quantos jogos havia quando o passo abriu: publicar um muda o texto.
-  const [inicio] = useState(g.publicados)
-  const dica = dicaDo(passo, inicio, g)
+  const dica = dicaDo(passo, g)
   const [caixa, setCaixa] = useState<Caixa | null>(null)
   const [tip, setTip] = useState<{ left: number; top: number } | null>(null)
   // Sem alvo achado (a rota nova ainda não chegou ou os dados ainda vêm), a
@@ -768,13 +753,8 @@ export function PrimeirosPassos() {
       titulo: 'Pôr mais um jogo na grade',
       texto: publicadosAlem
         ? `${publicadosAlem} ${publicadosAlem === 1 ? 'jogo a mais' : 'jogos a mais'} na grade`
-        : 'Cada jogo na grade é mais uma busca em que o bar aparece.',
-      acao: (
-        <Link to="/admin/jogos" className="pn-btn pn-ghost pn-sm">
-          <Add size={16} />
-          Ver sugestões
-        </Link>
-      )
+        : 'Toque num jogo da semana, aqui embaixo. Cada um é mais uma busca em que o bar aparece.',
+      acao: null
     },
     foto: {
       titulo: 'Foto de capa e horário',
@@ -959,7 +939,7 @@ export function TreineOBalcao() {
       </div>
       <div className="pn-treino-g">
         <div className="pn-tkt">
-          <span className="mono">CÓDIGO DO BALCÃO</span>
+          <span className="pn-k">Código do balcão</span>
           <b>GRT-GVX</b>
           <span>Torcedor de exemplo · {titulo}</span>
         </div>

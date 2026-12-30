@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'bun:test'
-import { faixaDoJogo, paraOJogo } from './faixa-do-jogo'
+import { numerosDoJogo } from './faixa-do-jogo'
 
 const numbers = {
   eventId: 'e',
@@ -7,80 +7,76 @@ const numbers = {
   interestedLastDay: 12,
   views: 96,
   barsInNeighborhood: 1,
-  vsAverage: 24,
+  vsAverage: 24 as number | null,
   firstTime: null as number | null
 }
-const base = {
-  numbers,
-  startsAt: '2026-11-12T00:00:00Z',
-  now: Date.parse('2026-11-10T21:00:00Z'),
-  neighborhood: 'Consolação'
+const base = { numbers, neighborhood: 'Consolação' }
+const nada = {
+  ...numbers,
+  interested: 0,
+  interestedLastDay: 0,
+  views: 0,
+  barsInNeighborhood: 0,
+  vsAverage: null
 }
 
-describe('faixa do jogo publicado', () => {
-  it('antes: interesse com o de ontem, bairro e horas para o jogo', () => {
-    expect(faixaDoJogo({ ...base, state: 'upcoming' })).toEqual([
-      { valor: '38', rotulo: 'se interessaram', extra: '+12 desde ontem' },
-      { valor: '1', rotulo: 'outro bar de Consolação com ele' },
-      { valor: '27 h', rotulo: 'para o jogo' }
+describe('números do jogo', () => {
+  it('antes: quem vai, interesse com o de ontem e bairro', () => {
+    expect(
+      numerosDoJogo({
+        ...base,
+        state: 'upcoming',
+        going: { going: 1, arrived: 0 }
+      })
+    ).toEqual([
+      '1 vai',
+      '38 se interessaram, 12 desde ontem',
+      '1 outro bar de Consolação com ele'
     ])
   })
 
-  it('ao vivo no Elite: quem vai e quem chegou', () => {
-    const faixa = faixaDoJogo({
-      ...base,
-      state: 'live',
-      going: { going: 34, arrived: 12 }
-    })
-    expect(faixa?.map((c) => c.valor)).toEqual(['34', '12', '1'])
-  })
-
-  it('ao vivo no Elite com primeira vez: ela entra no lugar do bairro', () => {
-    const faixa = faixaDoJogo({
-      ...base,
-      numbers: { ...numbers, firstTime: 5 },
-      state: 'live',
-      going: { going: 34, arrived: 12 }
-    })
-    expect(faixa?.[2]).toEqual({ valor: '5', rotulo: 'primeira vez no bar' })
+  it('ao vivo no Elite: quem vai, quem chegou e a primeira vez', () => {
     expect(
-      faixaDoJogo({
+      numerosDoJogo({
         ...base,
-        numbers: { ...numbers, firstTime: 0 },
+        numbers: { ...numbers, firstTime: 5 },
         state: 'live',
-        going: { going: 3, arrived: 0 }
-      })?.[2]?.valor
-    ).toBe('0')
+        going: { going: 34, arrived: 12 }
+      })
+    ).toEqual([
+      '34 vão',
+      '12 chegaram com código',
+      '5 vieram pela primeira vez',
+      '1 outro bar de Consolação com ele'
+    ])
   })
 
-  it('depois, no Elite: quem veio pela primeira vez sob "viram o bar"', () => {
-    const faixa = (firstTime: number | null) =>
-      faixaDoJogo({
-        ...base,
-        numbers: { ...numbers, firstTime },
-        state: 'past'
-      })?.[0]?.extra
-    expect(faixa(5)).toBe('5 vieram pela primeira vez')
-    expect(faixa(1)).toBe('1 veio pela primeira vez')
-    expect(faixa(0)).toBeUndefined()
-    expect(faixa(null)).toBeUndefined()
-  })
-
-  it('depois: comparação com a média, ou o aviso sem ela', () => {
-    expect(faixaDoJogo({ ...base, state: 'past' })?.[2]?.valor).toBe('▲ 24%')
+  it('depois: quem viu, interesse e a comparação com a média', () => {
+    expect(numerosDoJogo({ ...base, state: 'past' })).toEqual([
+      '96 viram o bar por ele',
+      '38 se interessaram',
+      '24% acima da sua média'
+    ])
     expect(
-      faixaDoJogo({
+      numerosDoJogo({
         ...base,
-        state: 'past',
-        numbers: { ...numbers, vsAverage: null }
-      })?.[2]?.valor
-    ).toBe('—')
+        numbers: { ...numbers, vsAverage: -8 },
+        state: 'past'
+      }).at(-1)
+    ).toBe('8% abaixo da sua média')
   })
 
-  it('sem números, sem faixa; dias depois de 48 h', () => {
-    expect(faixaDoJogo({ ...base, numbers: undefined, state: 'past' })).toBe(
-      null
-    )
-    expect(paraOJogo(3 * 24 * 3_600_000)).toBe('3 dias')
+  it('zero e falta de número não aparecem', () => {
+    for (const state of ['upcoming', 'live', 'past'] as const) {
+      expect(
+        numerosDoJogo({
+          ...base,
+          numbers: nada,
+          state,
+          going: { going: 0, arrived: 0 }
+        })
+      ).toEqual([])
+      expect(numerosDoJogo({ ...base, numbers: undefined, state })).toEqual([])
+    }
   })
 })
