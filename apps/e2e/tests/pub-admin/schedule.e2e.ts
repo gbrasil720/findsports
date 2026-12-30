@@ -502,12 +502,17 @@ test('oferta da casa trocada e desligada por jogo, e telão e lista no jogo aber
   await gotoSchedule(page)
 
   const dialog = await fillNewGame(page, 'Oferta E2E')
-  await expect(
-    dialog.getByRole('textbox', { name: 'Oferta da casa neste jogo' })
-  ).toHaveValue('Chopp em dobro')
+  await dialog.getByRole('textbox', { name: 'Canal' }).fill('Premiere')
+  const oferta = dialog.getByRole('region', {
+    name: 'Oferta da casa neste jogo'
+  })
+  await expect(oferta).toContainText('Chopp em dobro')
+  await oferta.getByRole('button', { name: 'Trocar' }).click()
+  await dialog.getByRole('button', { name: 'Outra', exact: true }).click()
   await dialog
     .getByRole('textbox', { name: 'Oferta da casa neste jogo' })
     .fill('Batata grátis')
+  await expect(oferta).toContainText('Só neste jogo')
   await press(page, dialog.getByRole('button', { name: 'Publicar jogo' }))
   await expect(dialog).toBeHidden()
 
@@ -516,10 +521,11 @@ test('oferta da casa trocada e desligada por jogo, e telão e lista no jogo aber
       await query<{
         house_offer: string | null
         no_house_offer: boolean
+        channel: string | null
         on_big_screen: boolean | null
         attendance_enabled: boolean
       }>(
-        `SELECT house_offer, no_house_offer, on_big_screen, attendance_enabled
+        `SELECT house_offer, no_house_offer, channel, on_big_screen, attendance_enabled
          FROM event WHERE bar_id = $1`,
         [barId]
       )
@@ -527,6 +533,7 @@ test('oferta da casa trocada e desligada por jogo, e telão e lista no jogo aber
   expect(await gameRow()).toEqual({
     house_offer: 'Batata grátis',
     no_house_offer: false,
+    channel: 'Premiere',
     // Telão sem mexer herda das características.
     on_big_screen: null,
     attendance_enabled: true
@@ -567,7 +574,7 @@ test('fora do Elite a folha não tem oferta nem lista por jogo', async ({
     dialog.getByRole('switch', { name: 'Passa no telão' })
   ).toBeVisible()
   await expect(
-    dialog.getByRole('switch', { name: 'Oferta da casa neste jogo' })
+    dialog.getByRole('region', { name: 'Oferta da casa neste jogo' })
   ).toHaveCount(0)
   await expect(
     dialog.getByRole('switch', { name: 'Lista de quem vai neste jogo' })
