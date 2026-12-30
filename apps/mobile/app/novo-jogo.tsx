@@ -28,6 +28,7 @@ import {
   Icon,
   INK,
   PAPER,
+  PillButton,
   Text,
   TextInput,
   text,
@@ -262,6 +263,7 @@ export default function NovoJogo() {
             used={full.used}
             limit={full.limit}
             back={full.periodEnd}
+            pastDue={bar?.subscription?.status === 'past_due'}
             games={[...(suggestions.data ?? [])].sort(
               (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)
             )}
@@ -676,14 +678,18 @@ function LimitReached({
   used,
   limit,
   back,
+  pastDue,
   games
 }: {
   used: number
   limit: number
   back: string | null
+  /** Cobrança pendente: o plano pago volta com o pagamento, não há oferta. */
+  pastDue: boolean
   games: readonly WeekGame[]
 }) {
   const palette = usePalette()
+  const router = useRouter()
   return (
     <>
       <OwnerCard radius={20}>
@@ -707,7 +713,7 @@ function LimitReached({
           >
             Os jogos do mês acabaram
           </Text>
-          {back ? (
+          {back && !pastDue ? (
             <Text
               style={[
                 text(15, 'Regular', 1.4),
@@ -724,24 +730,43 @@ function LimitReached({
               )}.`}
             </Text>
           ) : null}
-          <View style={[styles.limitPitch, { borderTopColor: palette.line }]}>
-            <PlanMedal plan="pro" size={52} />
-            <Text
-              style={[
-                text(15, 'Regular', 1.4),
-                { color: palette.muted, flex: 1 }
-              ]}
-            >
-              <Text style={[text(15, 'Bold', 1.4), { color: palette.ink }]}>
-                {'No Pro a grade não tem limite. '}
+          {pastDue ? (
+            <View style={{ marginTop: 16, gap: 14 }}>
+              <Text
+                style={[text(15, 'Regular', 1.4), { color: palette.muted }]}
+              >
+                A cobrança do seu plano não passou. Quando o pagamento passar, o
+                plano volta sozinho.
               </Text>
-              Cada jogo a mais é mais uma busca em que o bar aparece.
-            </Text>
-          </View>
-          <PlanCta
-            to="pro"
-            note={(end) => `Sem cartão. O teste continua até ${end}.`}
-          />
+              <PillButton
+                label="Ver a cobrança"
+                onPress={() => router.dismissTo('/plano')}
+              />
+            </View>
+          ) : (
+            <>
+              <View
+                style={[styles.limitPitch, { borderTopColor: palette.line }]}
+              >
+                <PlanMedal plan="pro" size={52} />
+                <Text
+                  style={[
+                    text(15, 'Regular', 1.4),
+                    { color: palette.muted, flex: 1 }
+                  ]}
+                >
+                  <Text style={[text(15, 'Bold', 1.4), { color: palette.ink }]}>
+                    {'No Pro a grade não tem limite. '}
+                  </Text>
+                  Cada jogo a mais é mais uma busca em que o bar aparece.
+                </Text>
+              </View>
+              <PlanCta
+                to="pro"
+                note={(end) => `Sem cartão. O teste continua até ${end}.`}
+              />
+            </>
+          )}
         </View>
       </OwnerCard>
       {games.length ? (

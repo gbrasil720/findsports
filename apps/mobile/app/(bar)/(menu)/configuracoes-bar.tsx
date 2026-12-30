@@ -58,8 +58,11 @@ export default function ConfiguracoesBar() {
   const params = useLocalSearchParams<{ aba?: Tab }>()
   const [tab, setTab] = useState<Tab>(params.aba ?? 'bar')
   const owner = useOwnerBar()
-  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026).
-  const profileAlert = useProfileAlert({ enabled: owner.elite })
+  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026). Em
+  // Avisos não há convite.
+  const profileAlert = useProfileAlert({
+    enabled: owner.elite || tab === 'avisos'
+  })
   const bar = owner.bar
   const session = authClient.useSession()
   const photos = useQuery(trpc.pub.photos.queryOptions())

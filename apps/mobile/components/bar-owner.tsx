@@ -1,4 +1,4 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRouter, useSegments } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -561,21 +561,26 @@ const dismissKey = (key: string) => `onside.convite.${key}`
  * perfil depois de saber (um aviso por vez, o convite primeiro: dono, 17/12).
  */
 export function useNudgeDismissed(key: string | undefined) {
-  const [until, setUntil] = useState<number | null | undefined>(
-    key ? undefined : null
-  )
-  useEffect(() => {
-    if (!key) return
-    SecureStore.getItemAsync(dismissKey(key)).then(
-      (value) => setUntil(value ? Number(value) : null),
-      () => setUntil(null)
-    )
-  }, [key])
-  const dismissed = until === undefined ? undefined : (until ?? 0) > Date.now()
+  // No cache, para o X do convite e a tela que espera por ele lerem o mesmo.
+  const queryKey = ['nudge-dismissed', key]
+  const { data: until } = useQuery({
+    queryKey,
+    enabled: Boolean(key),
+    networkMode: 'always',
+    queryFn: async () =>
+      Number(
+        await SecureStore.getItemAsync(dismissKey(key ?? '')).catch(() => null)
+      )
+  })
+  const dismissed = !key
+    ? false
+    : until === undefined
+      ? undefined
+      : until > Date.now()
   const dismiss = () => {
     if (!key) return
     const next = Date.now() + DISMISS_DAYS * 86_400_000
-    setUntil(next)
+    queryClient.setQueryData(queryKey, next)
     SecureStore.setItemAsync(dismissKey(key), String(next)).catch(() => {})
   }
   return { dismissed, dismiss }

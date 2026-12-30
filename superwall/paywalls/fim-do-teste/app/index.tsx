@@ -97,7 +97,12 @@ export default function Index() {
       origin: 'sticky_footer'
     })
     if (result.status === 'completed') haptics.success()
-    else if (result.status === 'failed') setNotice(t('buy.failed'))
+    // `superseded`: outro toque assumiu a compra, que segue em curso.
+    else if (
+      result.status === 'failed' &&
+      !('reason' in result && result.reason === 'superseded')
+    )
+      setNotice(t('buy.failed'))
   }
 
   return (

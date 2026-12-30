@@ -55,6 +55,8 @@ export default function PlanoDoTeste() {
   const [picked, setChosen] = useState<Plan | null>(null)
   const chosen = picked ?? current ?? recommended
   const sub = useQuery(trpc.pub.getMySubscription.queryOptions())
+  // O plano do teste agora: pode ter mudado no site com a tela aberta.
+  const running = current && ((sub.data?.plan as Plan | undefined) ?? current)
   const end = sub.data?.currentPeriodEnd
     ? new Date(sub.data.currentPeriodEnd)
     : null
@@ -64,8 +66,6 @@ export default function PlanoDoTeste() {
       onSuccess: () => {
         haptic.success()
         queryClient.invalidateQueries()
-        if (current) router.back()
-        else router.replace('/perfil-completo')
       }
     })
   )
@@ -118,15 +118,24 @@ export default function PlanoDoTeste() {
               label={
                 change.isPending
                   ? 'Trocando…'
-                  : chosen === current
+                  : chosen === running
                     ? `Continuar no ${name}`
                     : `Testar o ${name}`
               }
               busy={change.isPending}
               onPress={() =>
-                chosen === current
+                chosen === running
                   ? router.back()
-                  : change.mutate({ plan: chosen })
+                  : change.mutate(
+                      { plan: chosen },
+                      {
+                        // Aqui, e não no hook: tela já fechada não navega.
+                        onSuccess: () =>
+                          current
+                            ? router.back()
+                            : router.replace('/perfil-completo')
+                      }
+                    )
               }
             />
           </View>

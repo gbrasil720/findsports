@@ -75,8 +75,6 @@ export default function Desempenho() {
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
-  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026).
-  const profileAlert = useProfileAlert({ enabled: owner.elite })
   const entitlements = useQuery(
     trpc.commercialAnalytics.getMyEntitlements.queryOptions()
   )
@@ -127,6 +125,9 @@ export default function Desempenho() {
     !!d &&
     (d.uniqueVisitors > 0 || d.profileViews > 0 || d.interestedPeople > 0)
   const showNumbers = !early || hasNumbers
+  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026). Ele mora
+  // no funil: sem números, não aparece.
+  const profileAlert = useProfileAlert({ enabled: owner.elite || !showNumbers })
   const showChannels =
     !early || (d?.whatsappOpened ?? 0) + (d?.directionsOpened ?? 0) > 0
   const showElite = owner.elite && (!early || (d?.classicExposures ?? 0) > 0)
