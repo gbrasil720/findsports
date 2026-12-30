@@ -211,7 +211,7 @@ function MenuDaCasa({
         ref={trigger}
         type="button"
         aria-expanded={open}
-        aria-label={`${nome}: conta, plano e configurações`}
+        aria-label={`Menu da conta de ${nome}`}
         onClick={() => setOpen((v) => !v)}
       >
         <span>{nome}</span>

@@ -8,11 +8,7 @@ import {
 } from '@/components/admin/admin-queries'
 import { analytics } from '@/lib/analytics'
 import { eventLimitReachedTitle } from '@/lib/event-limit'
-import {
-  getLapsedPaidPlan,
-  getShownPlan,
-  isStarterSubscription
-} from '@/lib/lapsed-plan'
+import { getLapsedPaidPlan, isStarterSubscription } from '@/lib/lapsed-plan'
 import {
   getTrialNotice,
   getTrialProgress,
@@ -70,7 +66,6 @@ export function usePlanStatus() {
     isInactive,
     showLimit:
       (isStarter || lapsedPlan !== null) && !isInactive && remaining !== null,
-    shownPlan: planKnown ? getShownPlan(subscription) : null,
     trialNotice: planKnown ? testeAcabando(subscription) : null,
     lapsedPlan,
     limited,

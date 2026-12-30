@@ -599,7 +599,7 @@ function Destaque({
       >
         <div className="pn-tour-k">
           <span className="mono">
-            {indice + 1} DE {total}
+            {indice + 1} de {total}
             {dica.selo ? ` · ${dica.selo}` : ''}
           </span>
           <button type="button" className="pn-lnk-b" onClick={onPausar}>
