@@ -3,7 +3,6 @@ import { db, eq, or } from '@findsports_oficial/db'
 import { user } from '@findsports_oficial/db/schema/auth'
 import { bar, subscription } from '@findsports_oficial/db/schema/platform'
 import { env, getPublicAppUrl } from '@findsports_oficial/env/server'
-import { QA_EMAIL } from './qa-email'
 import { FOUNDER_DISCOUNT_REAIS } from './stripe-plan'
 import { firstPaidSince, logBillingError } from './stripe-sync'
 
@@ -56,6 +55,12 @@ export type AppStoreEvent = {
     starts_at: number
     expires_at: number | null
   } | null
+  /** Só em `transferred`: a assinatura que mudou de dono. */
+  transfer?: {
+    subscription_id: string
+    store: string
+    environment: string
+  } | null
 }
 
 const TOLERANCE_SECONDS = 5 * 60
@@ -104,13 +109,50 @@ export async function verifySvix(
 }
 
 /**
+ * Conta de teste no nosso domínio. Só ela: `+qa` em outro provedor qualquer
+ * pessoa cria e confirma.
+ */
+const OUR_QA_EMAIL = /\+qa[^@]*@onside\.sh$/i
+
+/**
  * Compra de teste (sandbox do TestFlight e da revisão da Apple) não vale em
  * `onside.sh`, senão qualquer testador ganharia um plano de graça. Exceção:
- * conta de teste, que é a que a revisão da Apple usa.
+ * conta de teste nossa, que é a que a revisão da Apple usa.
  */
 export function acceptsSandbox(email: string, appUrl = getPublicAppUrl()) {
   const production = /(^|\.)onside\.sh$/.test(new URL(appUrl).hostname)
-  return !production || QA_EMAIL.test(email.trim())
+  return !production || OUR_QA_EMAIL.test(email.trim())
+}
+
+/**
+ * `transferred` pode vir sem a foto da assinatura: vale a que está gravada
+ * no bar anterior. O número sobe um para o aviso repetido do bar anterior
+ * não a levar de volta.
+ */
+async function storedSnapshot(
+  transfer: NonNullable<AppStoreEvent['transfer']>
+): Promise<AppStoreEvent['subscription']> {
+  const row = await db.query.subscription.findFirst({
+    where: eq(subscription.externalSubscriptionId, transfer.subscription_id)
+  })
+  if (row?.provider !== 'app_store') return null
+  return {
+    subscription_id: transfer.subscription_id,
+    sequence: (row.providerSequence ?? 0) + 1,
+    store: transfer.store,
+    environment: transfer.environment,
+    product_id: `${row.plan}_${row.monthlyDiscountReais ? 'founder_' : ''}monthly`,
+    state:
+      row.status === 'active'
+        ? 'active'
+        : row.status === 'past_due'
+          ? 'inBillingRetryPeriod'
+          : 'expired',
+    will_renew: !row.cancelAt,
+    offer_type: null,
+    starts_at: (row.paidSince ?? new Date()).getTime(),
+    expires_at: row.currentPeriodEnd?.getTime() ?? null
+  }
 }
 
 /**
@@ -122,7 +164,16 @@ export function acceptsSandbox(email: string, appUrl = getPublicAppUrl()) {
 export async function applyAppStoreEvent(
   event: AppStoreEvent
 ): Promise<string | null> {
-  const sub = event.subscription
+  const sub =
+    event.subscription ??
+    (event.transfer ? await storedSnapshot(event.transfer) : null)
+  if (!sub && event.transfer) {
+    logBillingError('app_store_transfer_unknown', {
+      eventId: event.id,
+      subscriptionId: event.transfer.subscription_id,
+      appUserId: event.app_user_id
+    })
+  }
   if (!sub || sub.store !== 'app-store') return null
   const refuse = (evt: string, details: Record<string, unknown> = {}) => {
     logBillingError(evt, {
@@ -140,7 +191,15 @@ export async function applyAppStoreEvent(
   if (!Object.hasOwn(STATUS_FOR, sub.state)) {
     return refuse('app_store_unknown_state', { state: sub.state })
   }
-  const status = STATUS_FOR[sub.state as keyof typeof STATUS_FOR]
+  // Aviso repetido de uma cancelada que já venceu não religa o bar.
+  const lapsed =
+    sub.state === 'active' &&
+    !sub.will_renew &&
+    sub.expires_at !== null &&
+    sub.expires_at <= Date.now()
+  const status = lapsed
+    ? 'cancelled'
+    : STATUS_FOR[sub.state as keyof typeof STATUS_FOR]
   const barId = event.app_user_id
   if (!barId) return refuse('app_store_no_owner')
 
@@ -180,18 +239,34 @@ export async function applyAppStoreEvent(
     if (held?.providerSequence && sub.sequence < held.providerSequence) {
       return null
     }
+    const existing = rows.find((row) => row.barId === owner.id)
+    const isCurrent = existing?.externalSubscriptionId === sub.subscription_id
+    // O app não vende com assinatura viva. Se passou, o bar está pagando
+    // duas, e só ele cancela na Apple: fica a que já valia, e o log chama. A
+    // pausada do Stripe (`inactive`) não cobra nem põe o bar no ar: não conta.
+    const overLive =
+      !isCurrent &&
+      Boolean(existing?.externalSubscriptionId) &&
+      existing?.status !== 'cancelled' &&
+      existing?.status !== 'inactive'
+    const lands = isCurrent || (status !== 'cancelled' && !overLive)
     // "Restaurar compras" em outra conta: a assinatura muda de bar, e o
-    // anterior fica sem ela.
+    // anterior fica sem ela. Se o novo não a recebe, o id e o número ficam no
+    // anterior, encerrada, para um aviso velho não a religar.
     if (held && held.barId !== owner.id) {
       await tx
         .update(subscription)
         .set({
           status: 'cancelled',
           cancelAt: null,
-          provider: null,
-          externalSubscriptionId: null,
-          providerSequence: null,
-          monthlyDiscountReais: null
+          monthlyDiscountReais: null,
+          ...(lands
+            ? {
+                provider: null,
+                externalSubscriptionId: null,
+                providerSequence: null
+              }
+            : { providerSequence: sub.sequence })
         })
         .where(eq(subscription.barId, held.barId))
       await tx
@@ -200,19 +275,13 @@ export async function applyAppStoreEvent(
         .where(eq(bar.id, held.barId))
     }
 
-    const existing = rows.find((row) => row.barId === owner.id)
-    const isCurrent = existing?.externalSubscriptionId === sub.subscription_id
-    if (!isCurrent) {
+    if (!lands) {
       // Fim de uma assinatura que não é a do bar: não derruba nada.
       if (status === 'cancelled') return null
-      // O app não vende com assinatura viva. Se passou, o bar está pagando
-      // duas, e só ele cancela na Apple: fica a que já valia, e o log chama.
-      if (existing?.externalSubscriptionId && existing.status !== 'cancelled') {
-        return refuse('app_store_over_live_subscription', {
-          barId: owner.id,
-          provider: existing.provider
-        })
-      }
+      return refuse('app_store_over_live_subscription', {
+        barId: owner.id,
+        provider: existing?.provider
+      })
     }
 
     const expiresAt = sub.expires_at ? new Date(sub.expires_at) : null
@@ -223,7 +292,8 @@ export async function applyAppStoreEvent(
       externalSubscriptionId: sub.subscription_id,
       providerSequence: sub.sequence,
       currentPeriodEnd: expiresAt,
-      cancelAt: sub.state === 'active' && !sub.will_renew ? expiresAt : null,
+      cancelAt:
+        !lapsed && sub.state === 'active' && !sub.will_renew ? expiresAt : null,
       monthlyDiscountReais: product.founder ? FOUNDER_DISCOUNT_REAIS : 0,
       billingInterval: 'month' as const,
       pixAfterTrialAt: null

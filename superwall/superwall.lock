@@ -8,12 +8,12 @@
     "fim-do-teste": {
       "ios": {
         "paywallId": "307143",
-        "snapshot": "4c333cc0634fb57aec0950452fc476112a78bf19da5f38a33e1ab884bc3e81cb"
+        "snapshot": "8f8973c6aaf99eb0c5782664e6ebdf16ee5baf8cc0e70c6372382e3d7752208a"
       }
     }
   },
   "funnels": {},
   "sources": {
-    "org30182-app62615": "4ab98d2241ea43fb1baca059d8dc56b54e794d11"
+    "org30182-app62615": "cb5009f717eb2471ed86bfda5930e12b2af822bc"
   }
 }

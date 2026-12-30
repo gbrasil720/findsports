@@ -284,3 +284,145 @@ integrationTest('excluir a conta espera o cancelamento na Apple', async () => {
   )
   await c.endLiveSubscriptionOf(userId, never)
 })
+
+integrationTest(
+  'transferência sem a foto leva a assinatura gravada',
+  async () => {
+    const c = await ctx()
+    const a = await c.createBar()
+    const b = await c.createBar()
+    const id = `otxn_${a.barId}`
+    await c.applyAppStoreEvent(event(a.barId))
+    await c.applyAppStoreEvent({
+      id: crypto.randomUUID(),
+      type: 'transferred',
+      app_user_id: b.barId,
+      subscription: null,
+      transfer: { subscription_id: id, store: 'app-store', environment: 'live' }
+    })
+    // O aviso repetido do bar anterior não a traz de volta.
+    await c.applyAppStoreEvent(event(a.barId))
+    expect(await c.stateOf(a.barId)).toMatchObject({
+      isActive: false,
+      status: 'cancelled'
+    })
+    expect(await c.stateOf(b.barId)).toMatchObject({
+      isActive: true,
+      status: 'active',
+      plan: 'pro',
+      discount: 28,
+      external: id
+    })
+  }
+)
+
+integrationTest(
+  'transferência recusada não deixa um aviso velho religar o anterior',
+  async () => {
+    const c = await ctx()
+    const log = spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      const a = await c.createBar()
+      const b = await c.createBar({
+        status: 'active',
+        provider: 'stripe',
+        externalSubscriptionId: `sub_${crypto.randomUUID()}`
+      })
+      await c.applyAppStoreEvent(event(a.barId))
+      await c.applyAppStoreEvent(
+        event(
+          b.barId,
+          {
+            subscription_id: `otxn_${a.barId}`,
+            sequence: 1_750_000_000_000_020
+          },
+          'transferred'
+        )
+      )
+      await c.applyAppStoreEvent(event(a.barId))
+      expect(await c.stateOf(a.barId)).toMatchObject({
+        isActive: false,
+        status: 'cancelled'
+      })
+      expect(await c.stateOf(b.barId)).toMatchObject({ provider: 'stripe' })
+    } finally {
+      log.mockRestore()
+    }
+  }
+)
+
+integrationTest('assinatura pausada do Stripe não barra a compra', async () => {
+  const c = await ctx()
+  const { barId } = await c.createBar({
+    status: 'inactive',
+    provider: 'stripe',
+    externalSubscriptionId: `sub_${crypto.randomUUID()}`
+  })
+  await c.applyAppStoreEvent(event(barId))
+  expect(await c.stateOf(barId)).toMatchObject({
+    isActive: true,
+    provider: 'app_store'
+  })
+})
+
+integrationTest('cancelada e já vencida não religa o bar', async () => {
+  const c = await ctx()
+  const { barId } = await c.createBar()
+  await c.applyAppStoreEvent(event(barId))
+  await c.applyAppStoreEvent(
+    event(barId, {
+      sequence: 1_750_000_000_000_011,
+      will_renew: false,
+      expires_at: Date.now() - 1000
+    })
+  )
+  expect(await c.stateOf(barId)).toMatchObject({
+    isActive: false,
+    status: 'cancelled',
+    cancels: false
+  })
+})
+
+integrationTest('compra no meio do aviso do site não é apagada', async () => {
+  const c = await ctx()
+  const { db, eq } = await import('@findsports_oficial/db')
+  const { subscription } = await import(
+    '@findsports_oficial/db/schema/platform'
+  )
+  const { barId, userId, customerId } = await c.createBar()
+  let site: Promise<unknown> = Promise.resolve()
+  await db.transaction(async (tx) => {
+    await tx
+      .update(subscription)
+      .set({
+        status: 'active',
+        provider: 'app_store',
+        externalSubscriptionId: `otxn_${barId}`
+      })
+      .where(eq(subscription.barId, barId))
+    // Lê a linha de antes da compra e espera a trava para gravar.
+    site = c
+      .applyStripeSubscription({
+        id: 'sub_corrida',
+        status: 'active',
+        customer: customerId,
+        metadata: { referenceId: userId },
+        start_date: Math.floor(Date.now() / 1000),
+        items: {
+          data: [
+            {
+              current_period_end: Math.floor(Date.now() / 1000) + 86_400,
+              price: { id: 'price_1', lookup_key: 'pro_monthly' }
+            }
+          ]
+        }
+      } as unknown as Stripe.Subscription)
+      .then(
+        () => 'gravou',
+        () => 'recusou'
+      )
+    await Bun.sleep(400)
+  })
+  expect(await site).toBe('recusou')
+  expect(await c.stateOf(barId)).toMatchObject({ provider: 'app_store' })
+})

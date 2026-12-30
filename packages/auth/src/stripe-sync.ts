@@ -193,7 +193,12 @@ export async function applyStripeSubscription(
   if (!offAir && existing && onAppStore(existing)) {
     logBillingError('stripe_card_over_app_store', {
       barId: foundBar.id,
-      subscriptionId: stripeSubscription.id
+      subscriptionId: stripeSubscription.id,
+      // Cancelar não devolve o que já foi pago: o estorno é à mão.
+      latestInvoice:
+        typeof stripeSubscription.latest_invoice === 'object'
+          ? stripeSubscription.latest_invoice?.id
+          : stripeSubscription.latest_invoice
     })
     await client?.subscriptions.cancel(stripeSubscription.id)
     return null
@@ -266,7 +271,7 @@ export async function applyStripeSubscription(
         ? ('year' as const)
         : ('month' as const)
   }
-  await db
+  const written = await db
     .insert(subscription)
     .values({
       barId: foundBar.id,
@@ -277,11 +282,24 @@ export async function applyStripeSubscription(
       target: subscription.barId,
       // Gravada uma vez: o primeiro pagamento não muda com evento repetido,
       // atrasado nem com uma assinatura nova do mesmo bar.
-      set: { ...values, paidSince: firstPaidSince }
+      set: { ...values, paidSince: firstPaidSince },
+      setWhere: notOnAppStore
     })
+    .returning({ barId: subscription.barId })
+  if (written.length === 0) throw new Error(BOUGHT_MEANWHILE)
   await db.update(bar).set({ isActive: !offAir }).where(eq(bar.id, foundBar.id))
   return foundBar.id
 }
+
+/**
+ * A compra da App Store pode entrar entre a leitura e a gravação do aviso do
+ * site. O `where` do upsert vê a linha como está na hora de gravar: com a
+ * App Store em vigor nada é escrito, o aviso falha e o reenvio cancela a do
+ * site pelo caminho de sempre.
+ */
+export const notOnAppStore = sql`(${subscription.provider} is distinct from 'app_store' or ${subscription.externalSubscriptionId} is null or ${subscription.status} = 'cancelled')`
+export const BOUGHT_MEANWHILE =
+  'O bar assinou pela App Store enquanto este aviso era aplicado.'
 
 type StripeBilling = Pick<Stripe, 'subscriptions'>
 

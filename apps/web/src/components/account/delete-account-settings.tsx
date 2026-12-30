@@ -29,6 +29,9 @@ export function useDeletionEligibility(surface: 'fan' | 'pub') {
   const eligibility = useQuery({
     ...trpc.pub.getAccountDeletionEligibility.queryOptions(),
     enabled: surface === 'pub',
+    // Cancelou no iPhone com esta tela aberta: o botão libera sozinho.
+    refetchInterval: (query) =>
+      query.state.data?.appStore?.renews ? 10_000 : false,
     meta: { errorToast: false }
   })
   return {

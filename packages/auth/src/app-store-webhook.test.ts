@@ -61,7 +61,10 @@ describe('acceptsSandbox', () => {
   it('em produção, só conta de teste', () => {
     const prod = 'https://www.onside.sh'
     expect(acceptsSandbox('dono@bar.com.br', prod)).toBe(false)
-    expect(acceptsSandbox('revisao+qa@exemplo.com', prod)).toBe(true)
+    expect(acceptsSandbox('contato+qa-revisao@onside.sh', prod)).toBe(true)
+    // `+qa` em provedor aberto qualquer pessoa cria.
+    expect(acceptsSandbox('dono+qa@gmail.com', prod)).toBe(false)
+    expect(acceptsSandbox('dono+qa@onside.sh.exemplo.com', prod)).toBe(false)
     expect(acceptsSandbox('dono@bar.com.br', 'http://localhost:3001')).toBe(
       true
     )

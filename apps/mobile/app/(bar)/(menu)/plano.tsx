@@ -145,6 +145,7 @@ export default function Plano() {
       bar_name: owner.bar?.name ?? '',
       reason: !s ? 'no_trial' : standing === 'ended' ? 'ended' : 'trial_ended',
       indicated_plan: indicated,
+      ...(picked && { picked_plan: picked }),
       // Sem saber se há vaga, vale o preço de tabela.
       founder: coupon.data?.available === true
     })

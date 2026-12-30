@@ -332,9 +332,11 @@ export function createAuth() {
               'Apenas bares com e-mail verificado podem acessar cobrança.'
           })
         }
-        // WEB-172: plano parado regulariza a assinatura que existe; a tela já
-        // não oferece checkout, isto cobre a rota chamada direto.
-        if (ctx.path === '/subscription/upgrade' && session) {
+        const upgrade = ctx.path === '/subscription/upgrade'
+        if (
+          (upgrade || ctx.path === '/subscription/billing-portal') &&
+          session
+        ) {
           const ownerBar = await db.query.bar.findFirst({
             where: eq(bar.userId, session.user.id),
             with: { subscription: true }
@@ -345,6 +347,9 @@ export function createAuth() {
               code: 'APP_STORE_SUBSCRIPTION'
             })
           }
+          if (!upgrade) return
+          // WEB-172: plano parado regulariza a assinatura que existe; a tela
+          // já não oferece checkout, isto cobre a rota chamada direto.
           if (blocksNewCheckout(ownerBar?.subscription ?? null)) {
             throw new APIError('CONFLICT', {
               message:

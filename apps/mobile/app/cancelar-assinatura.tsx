@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useRouter } from 'expo-router'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { ObTitle } from '@/components/ob-frame'
 import { usePalette } from '@/components/theme'
@@ -20,7 +21,14 @@ const STEPS = [
 
 export default function CancelFirst() {
   const palette = usePalette()
-  const check = useQuery(trpc.pub.getAccountDeletionEligibility.queryOptions())
+  const router = useRouter()
+  const check = useQuery({
+    ...trpc.pub.getAccountDeletionEligibility.queryOptions(),
+    staleTime: 0,
+    // O aviso da Apple chega com a tela aberta.
+    refetchInterval: (query) =>
+      query.state.data?.appStore?.renews ? 5_000 : false
+  })
   const until = check.data?.appStore?.until
   const day = until
     ? new Date(until).toLocaleDateString('pt-BR', {
@@ -30,6 +38,20 @@ export default function CancelFirst() {
       })
     : null
   const body = [text(16, 'Regular', 1.45), { color: palette.muted }]
+  // Cancelada: volta às Configurações, que pedem a confirmação de sempre.
+  if (check.data && !check.data.appStore?.renews)
+    return (
+      <ScrollView
+        style={{ flex: 1, backgroundColor: palette.bg }}
+        contentContainerStyle={styles.body}
+      >
+        <ObTitle plain="Assinatura" hot="cancelada" size={34} breakLine />
+        <Text style={body}>
+          {`A Apple não cobra mais, e já dá para excluir a conta.${day ? ` O período pago até ${day} se perde.` : ''}`}
+        </Text>
+        <PillButton label="Voltar" onPress={() => router.back()} />
+      </ScrollView>
+    )
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: palette.bg }}

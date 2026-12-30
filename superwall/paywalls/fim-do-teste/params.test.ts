@@ -7,6 +7,7 @@ test('sem nada do app, vale o preço de tabela e a volta ao mapa', () => {
     barName: '',
     newcomer: false,
     indicated: undefined,
+    chosen: undefined,
     founder: false
   })
 })
@@ -16,6 +17,7 @@ test('valor estranho não vira fundador nem plano', () => {
     bar_name: 12,
     reason: 'x',
     indicated_plan: 'gold',
+    picked_plan: 'gold',
     founder: 'false'
   })
   expect(read).toEqual(readParams({}))

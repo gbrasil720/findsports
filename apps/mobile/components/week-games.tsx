@@ -132,11 +132,18 @@ function Cell({
   tv?: boolean
   dashed?: boolean
 }) {
+  // Três na linha não deixam "torcedores" crescer: com a letra aumentada vão
+  // duas, e o canal desce para a linha de baixo.
+  const larger = useWindowDimensions().fontScale > 1
   return (
     <View
       accessible
       accessibilityLabel={`${value} ${label}`}
-      style={[styles.cell, dashed && styles.cellDashed]}
+      style={[
+        styles.cell,
+        larger && styles.cellLarger,
+        dashed && styles.cellDashed
+      ]}
     >
       <Text
         numberOfLines={1}
@@ -150,8 +157,7 @@ function Cell({
       >
         {value}
       </Text>
-      {/* Sem crescer: três células na linha, e "torcedores" partia ao meio. */}
-      <Text maxFontSizeMultiplier={1} style={styles.cellLabel}>
+      <Text maxFontSizeMultiplier={DISPLAY_FONT_SCALE} style={styles.cellLabel}>
         {label}
       </Text>
     </View>
@@ -174,6 +180,7 @@ export function PlacarCard({
   children?: React.ReactNode
 }) {
   const bars = game.barsInNeighborhood ?? 0
+  const larger = useWindowDimensions().fontScale > 1
   return (
     <View style={{ width }}>
       <HardShadow
@@ -213,7 +220,7 @@ export function PlacarCard({
           </View>
         </View>
         <Title title={game.title} size={width && width < 330 ? 26 : 29} />
-        <View style={styles.cells}>
+        <View style={[styles.cells, larger && styles.cellsLarger]}>
           <Cell
             hot
             value={game.fansInCity == null ? '—' : n(game.fansInCity)}
@@ -535,6 +542,7 @@ const styles = StyleSheet.create({
     color: PAPER
   },
   cells: { flexDirection: 'row', gap: 6 },
+  cellsLarger: { flexWrap: 'wrap' },
   cell: {
     flex: 1,
     minWidth: 0,
@@ -543,22 +551,23 @@ const styles = StyleSheet.create({
     padding: 10,
     gap: 6
   },
+  cellLarger: { flexBasis: '40%' },
   cellDashed: {
     backgroundColor: 'transparent',
     borderWidth: 1.5,
     borderStyle: 'dashed',
     borderColor: 'rgba(241,238,230,.35)'
   },
+  // Sem `lineHeight`: com ele, o `adjustsFontSizeToFit` encolhia o valor até
+  // sumir no tamanho normal da letra.
   cellValue: {
     fontFamily: 'Anton',
     fontSize: 22,
-    lineHeight: 33,
     marginVertical: -5,
     fontVariant: ['tabular-nums']
   },
   cellTv: {
     fontSize: 15,
-    lineHeight: 23,
     marginVertical: -1,
     textTransform: 'uppercase'
   },
