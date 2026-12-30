@@ -87,6 +87,9 @@ export const shareRouter = router({
       )
       return {
         role,
+        // O que o cartão mostra, para a página o desenhar sem esperar a
+        // imagem (`share-poster.tsx`). A foto vai pelo endereço.
+        card: { ...card.data, photo: card.photoUrl },
         calls: SHARE_CARD_CALLS[role],
         hasOffer: Boolean(card.data.houseOffer),
         photos: card.photos,

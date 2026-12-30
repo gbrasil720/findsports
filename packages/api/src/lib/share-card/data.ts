@@ -113,6 +113,7 @@ export async function readShareCard(
   }
   return {
     data,
+    photoUrl,
     barId: bar.id,
     path: page.path,
     photos: bar.photos.map((photo) => ({ id: photo.id, url: photo.url })),
