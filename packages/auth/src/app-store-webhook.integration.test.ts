@@ -266,7 +266,7 @@ integrationTest('restaurar em outra conta leva a assinatura', async () => {
   })
 })
 
-integrationTest('excluir a conta espera a assinatura acabar', async () => {
+integrationTest('excluir a conta espera o cancelamento na Apple', async () => {
   const c = await ctx()
   const { barId, userId } = await c.createBar()
   await c.applyAppStoreEvent(event(barId))
@@ -274,8 +274,13 @@ integrationTest('excluir a conta espera a assinatura acabar', async () => {
   await expect(c.endLiveSubscriptionOf(userId, never)).rejects.toMatchObject({
     body: { code: 'APP_STORE_SUBSCRIPTION' }
   })
+  // Cancelada, libera na hora, com o período pago ainda correndo.
   await c.applyAppStoreEvent(
-    event(barId, { sequence: 1_750_000_000_000_020, state: 'expired' })
+    event(barId, { sequence: 1_750_000_000_000_020, will_renew: false })
+  )
+  await c.endLiveSubscriptionOf(userId, never)
+  await c.applyAppStoreEvent(
+    event(barId, { sequence: 1_750_000_000_000_030, state: 'expired' })
   )
   await c.endLiveSubscriptionOf(userId, never)
 })

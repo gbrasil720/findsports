@@ -115,5 +115,21 @@ export function onAppStore(
   )
 }
 
+/**
+ * A Apple ainda vai cobrar (WEB-521): a exclusão da conta espera a pessoa
+ * cancelar no iPhone. Cancelada, libera na hora, mesmo com período pago pela
+ * frente: a Apple pede que dê para excluir sem esperar.
+ */
+export function renewsOnAppStore(
+  subscription:
+    | (NonNullable<Parameters<typeof onAppStore>[0]> & {
+        cancelAt: Date | null
+      })
+    | null
+    | undefined
+): boolean {
+  return onAppStore(subscription) && !subscription?.cancelAt
+}
+
 export const APP_STORE_MANAGED =
   'Sua assinatura é pela App Store. Para trocar ou cancelar, abra Ajustes › seu nome › Assinaturas no iPhone.'

@@ -12,7 +12,8 @@ import { liveStripeSubscriptionId } from '@findsports_oficial/auth/account-delet
 import { runInBackground } from '@findsports_oficial/auth/background'
 import {
   APP_STORE_MANAGED,
-  onAppStore
+  onAppStore,
+  renewsOnAppStore
 } from '@findsports_oficial/auth/billing-access'
 import {
   checkMediaUpload,
@@ -2062,13 +2063,18 @@ export const pubRouter = router({
     const existingBar = await getOwnBar(ctx.session.user.id)
     // Assinatura viva não segura a exclusão: é encerrada junto (WEB-336), e
     // a tela avisa antes de o dono confirmar.
-    // Na App Store é o contrário (WEB-521): a exclusão espera, e a data é
-    // até quando a assinatura vale.
+    // Na App Store só a pessoa cancela (WEB-521): com `renews` a exclusão
+    // espera, e sem ele libera, perdendo o que resta até `until`.
     const current = existingBar.subscription ?? null
     const appStore = onAppStore(current)
     return {
       endsSubscription: !appStore && liveStripeSubscriptionId(current) !== null,
-      appStore: appStore ? { until: current?.currentPeriodEnd ?? null } : null
+      appStore: appStore
+        ? {
+            until: current?.currentPeriodEnd ?? null,
+            renews: renewsOnAppStore(current)
+          }
+        : null
     }
   })
 })

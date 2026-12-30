@@ -36,7 +36,12 @@ export function useDeletionEligibility(surface: 'fan' | 'pub') {
     endsSubscription:
       surface === 'pub' && eligibility.data?.endsSubscription === true,
     /** App Store: a exclusão espera a pessoa cancelar no iPhone (WEB-521). */
-    appStore: surface === 'pub' && Boolean(eligibility.data?.appStore),
+    appStore: surface === 'pub' && eligibility.data?.appStore?.renews === true,
+    /** Já cancelada lá: o que resta do período pago se perde. */
+    paidUntil:
+      surface === 'pub' && eligibility.data?.appStore?.renews === false
+        ? eligibility.data.appStore.until
+        : null,
     blocked:
       surface === 'pub' && (eligibility.isLoading || eligibility.isError),
     errorFeedback: eligibility.error
@@ -53,12 +58,14 @@ export function DeleteAccountDialog({
   onClose,
   endsSubscription,
   appStore = false,
+  paidUntil = null,
   onFailed
 }: {
   open: boolean
   onClose: () => void
   endsSubscription: boolean
   appStore?: boolean
+  paidUntil?: Date | string | null
   /** A recusa pode ter mudado a assinatura: quem chama relê a elegibilidade. */
   onFailed: () => void
 }) {
@@ -135,8 +142,14 @@ export function DeleteAccountDialog({
           <div className="onside-callout onside-callout-warn" role="alert">
             <p>
               Antes de excluir, cancele a assinatura no iPhone, em Ajustes › seu
-              nome › Assinaturas. A exclusão libera quando o período pago
-              acabar.
+              nome › Assinaturas. Depois, volte aqui.
+            </p>
+          </div>
+        ) : null}
+        {paidUntil ? (
+          <div className="onside-callout onside-callout-warn">
+            <p>
+              {`Sua assinatura já está cancelada e vale até ${new Date(paidUntil).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}. Excluindo agora, você perde esse período.`}
             </p>
           </div>
         ) : null}
@@ -226,8 +239,14 @@ export function DeleteAccountDialog({
 
 export function DeleteAccountSettings({ surface }: { surface: 'fan' | 'pub' }) {
   const [open, setOpen] = useState(false)
-  const { eligibility, endsSubscription, appStore, blocked, errorFeedback } =
-    useDeletionEligibility(surface)
+  const {
+    eligibility,
+    endsSubscription,
+    appStore,
+    paidUntil,
+    blocked,
+    errorFeedback
+  } = useDeletionEligibility(surface)
 
   return (
     <section className="border border-[var(--onside-live)] bg-[var(--onside-paper)] p-5 sm:p-6">
@@ -289,6 +308,7 @@ export function DeleteAccountSettings({ surface }: { surface: 'fan' | 'pub' }) {
         onClose={() => setOpen(false)}
         endsSubscription={endsSubscription}
         appStore={appStore}
+        paidUntil={paidUntil}
         onFailed={() => {
           if (surface === 'pub') void eligibility.refetch()
         }}

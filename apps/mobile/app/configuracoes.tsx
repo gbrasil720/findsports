@@ -62,6 +62,7 @@ import {
   removeAvatar,
   uploadAvatar
 } from '@/lib/avatar'
+import { dayMonth } from '@/lib/bar-owner'
 import { HELP_URL } from '@/lib/env'
 import { searchCenter, teamMark } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
@@ -1199,7 +1200,10 @@ function useLeaveActions() {
   // Assinatura da App Store: só a pessoa cancela, e antes (WEB-521).
   const cancelFirst = () => router.push('/cancelar-assinatura')
   const deleteAccount = async () => {
+    let warning =
+      'Sua agenda, conquistas, favoritos e avaliações somem e não voltam.'
     if (kind === 'pub') {
+      warning = 'Seu bar, jogos, fotos e avaliações somem e não voltam.'
       // Sem resposta, segue: o servidor recusa do mesmo jeito.
       const check = await appQueryClient
         .fetchQuery({
@@ -1207,44 +1211,43 @@ function useLeaveActions() {
           staleTime: 0
         })
         .catch(() => null)
-      if (check?.appStore) return cancelFirst()
+      if (check?.appStore?.renews) return cancelFirst()
+      const until = check?.appStore?.until
+      if (until)
+        warning += ` O período pago até ${dayMonth(new Date(until))} se perde.`
     }
-    Alert.alert(
-      'Excluir a conta?',
-      'Sua agenda, conquistas, favoritos e avaliações somem e não voltam.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Continuar',
-          style: 'destructive',
-          onPress: () =>
-            Alert.prompt(
-              'Confirme com a senha',
-              undefined,
-              async (password) => {
-                if (!password) return
-                const result = await settleAuth(
-                  authClient.deleteUser({ password })
-                )
-                if (result.error?.code === 'APP_STORE_SUBSCRIPTION')
-                  return cancelFirst()
-                // Sem rede, a frase de conexão; recusa, a do servidor.
-                if (result.error)
-                  return Alert.alert(
-                    'Não foi possível excluir',
-                    authErrorMessage(
-                      result.error,
-                      result.error.message ?? 'Confira a senha e tente de novo.'
-                    )
+    Alert.alert('Excluir a conta?', warning, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Continuar',
+        style: 'destructive',
+        onPress: () =>
+          Alert.prompt(
+            'Confirme com a senha',
+            undefined,
+            async (password) => {
+              if (!password) return
+              const result = await settleAuth(
+                authClient.deleteUser({ password })
+              )
+              if (result.error?.code === 'APP_STORE_SUBSCRIPTION')
+                return cancelFirst()
+              // Sem rede, a frase de conexão; recusa, a do servidor.
+              if (result.error)
+                return Alert.alert(
+                  'Não foi possível excluir',
+                  authErrorMessage(
+                    result.error,
+                    result.error.message ?? 'Confira a senha e tente de novo.'
                   )
-                if (userId) deleteAiRecents(userId)
-                router.replace('/explore')
-              },
-              'secure-text'
-            )
-        }
-      ]
-    )
+                )
+              if (userId) deleteAiRecents(userId)
+              router.replace('/explore')
+            },
+            'secure-text'
+          )
+      }
+    ])
   }
   return { signOut, deleteAccount }
 }

@@ -9,13 +9,13 @@ import { trpc } from '@/lib/trpc'
 /*
  * "Antes de excluir, cancele" (WEB-521): com assinatura da App Store em vigor o
  * servidor recusa a exclusão (`APP_STORE_SUBSCRIPTION`), porque só a pessoa
- * cancela na Apple. A exclusão libera quando o período pago acaba.
+ * cancela na Apple. Cancelada, a exclusão libera assim que a Apple avisa.
  */
 
 const STEPS = [
   'Abra as suas assinaturas no iPhone.',
   'Toque em Onside e em Cancelar assinatura.',
-  'Quando o período pago acabar, volte aqui e exclua a conta.'
+  'Volte aqui e exclua a conta. A Apple pode levar um minuto para avisar.'
 ]
 
 export default function CancelFirst() {
@@ -37,7 +37,7 @@ export default function CancelFirst() {
     >
       <ObTitle plain="Antes de excluir," hot="cancele" size={34} breakLine />
       <Text style={body}>
-        {`Sua assinatura é pela App Store${day ? ` e vale até ${day}` : ''}. Só você consegue cancelar, e a Apple seguiria cobrando com a conta excluída.`}
+        {`Sua assinatura é pela App Store${day ? ` e renova em ${day}` : ''}. Só você consegue cancelar, e a Apple seguiria cobrando com a conta excluída.`}
       </Text>
       <View style={{ gap: 14 }}>
         {STEPS.map((step, index) => (

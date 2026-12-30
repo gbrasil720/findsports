@@ -8,7 +8,7 @@ import {
   cancelSubscription as cancelPixSubscription
 } from './abacatepay'
 import { liveStripeSubscriptionId } from './account-deletion-policy'
-import { onAppStore } from './billing-access'
+import { onAppStore, renewsOnAppStore } from './billing-access'
 import { QUICK_REQUEST } from './stripe-checkout'
 import { logBillingError } from './stripe-sync'
 
@@ -29,13 +29,15 @@ export async function endLiveSubscriptionOf(userId: string, client: Stripe) {
   })
   // App Store (WEB-521): só a pessoa cancela, no iPhone. Excluir a conta
   // deixaria a Apple cobrando por um bar que não existe mais.
-  if (onAppStore(accountBar?.subscription)) {
+  if (renewsOnAppStore(accountBar?.subscription)) {
     throw new APIError('CONFLICT', {
       message:
-        'Antes de excluir a conta, cancele a assinatura no iPhone, em Ajustes › seu nome › Assinaturas. A exclusão libera quando o período pago acabar.',
+        'Antes de excluir a conta, cancele a assinatura no iPhone, em Ajustes › seu nome › Assinaturas. Depois, volte e exclua.',
       code: 'APP_STORE_SUBSCRIPTION'
     })
   }
+  // Já cancelada na Apple: não há o que encerrar, e o id não é do Stripe.
+  if (onAppStore(accountBar?.subscription)) return
   const subscriptionId = liveStripeSubscriptionId(
     accountBar?.subscription ?? null
   )
