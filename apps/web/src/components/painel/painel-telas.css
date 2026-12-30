@@ -798,6 +798,11 @@ html[data-theme="dark"] .pn3 {
   margin-top: 22px;
 }
 
+.pn3 .pn-det-of > .pm-desenho {
+  border-radius: 50%;
+  background: var(--sub);
+}
+
 .pn3 .pn-det-of b {
   display: block;
   font-weight: 600;

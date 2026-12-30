@@ -384,6 +384,37 @@
   }
 }
 
-html[data-theme="dark"] .pn3 .pm-ofertas button:not([aria-pressed="true"]) i {
-  box-shadow: 0 0 0 1.5px #5b5b50;
+/*
+ * No escuro a bolacha é de papel, e o desenho fica igual ao do claro: o traço
+ * creme sumia em cima do acid.
+ */
+html[data-theme="dark"] .pn3 {
+  :has(> .pm-desenho):not(.pn-det-of),
+  .pn-det-of > .pm-desenho {
+    --esp: #fff;
+    background: #f1eee6;
+    color: #12120f;
+  }
+
+  .pm-frase-of.is-vazia {
+    border-color: #66655f;
+    color: #66655f;
+  }
+
+  [aria-pressed="false"] > :has(> .pm-desenho) {
+    --esp: #efece2;
+    background: #c9c6ba;
+    box-shadow: none;
+  }
+
+  [aria-pressed="true"] > :has(> .pm-desenho) {
+    box-shadow:
+      0 0 0 3px var(--bg),
+      0 0 0 5.5px var(--acid);
+  }
+
+  .pm-desenho + .pm-selo {
+    background: var(--acid);
+    color: #12120f;
+  }
 }

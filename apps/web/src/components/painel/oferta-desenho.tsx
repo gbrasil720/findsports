@@ -53,6 +53,7 @@ export function desenhoDaOferta(texto: string | null): string {
 export function DesenhoDaOferta({ desenho }: { desenho: string }) {
   const traco = DESENHOS[desenho as Desenho]
   const base = {
+    className: 'pm-desenho',
     viewBox: '0 0 80 80',
     fill: 'none',
     stroke: 'currentColor',
