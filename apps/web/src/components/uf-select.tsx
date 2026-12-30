@@ -36,7 +36,7 @@ export function UfSelect({ id, value, onChange, required, className }: Props) {
       <option value="">Estado (UF)</option>
       {Object.entries(UFS).map(([uf, nome]) => (
         <option key={uf} value={uf}>
-          {uf} — {nome}
+          {uf} · {nome}
         </option>
       ))}
     </select>

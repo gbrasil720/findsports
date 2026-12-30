@@ -109,7 +109,7 @@ export function ConfiguracoesPage() {
                   <b>E-mail de acesso</b>
                   <span>{session?.user.email ?? '—'}</span>
                 </span>
-                <span className="pn-badge">SÓ LEITURA</span>
+                <span className="pn-badge">Só leitura</span>
               </div>
               <div className="pn-ln">
                 <span>
@@ -154,7 +154,7 @@ export function ConfiguracoesPage() {
                   <b>
                     Verificação em duas etapas{' '}
                     <span className={`pn-badge${twoFactorOn ? ' is-pub' : ''}`}>
-                      {twoFactorOn ? 'ATIVADA' : 'DESATIVADA'}
+                      {twoFactorOn ? 'Ativada' : 'Desativada'}
                     </span>
                   </b>
                   <span>
@@ -352,7 +352,7 @@ function Avisos() {
           <b>Notificações no celular</b>
           <span>Pelo app Onside, quando ele abrir por link.</span>
         </span>
-        <span className="pn-badge">EM BREVE</span>
+        <span className="pn-badge">Em breve</span>
       </div>
     </div>
   )

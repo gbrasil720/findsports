@@ -607,7 +607,7 @@ function Formulario({
                 {participantIds.length}
                 {hasLimit ? '/2' : ''} selecionado
                 {participantIds.length !== 1 ? 's' : ''}
-                {hasLimit ? ' — máximo 2' : ''}
+                {hasLimit ? ', no máximo 2' : ''}
               </p>
             ) : null}
             <input

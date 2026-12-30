@@ -51,8 +51,8 @@ html[data-theme="dark"] .pn3 {
   --bg: #12120f;
   --fg: #f1eee6;
   --card: #1f1f1b;
-  --sub: #25251f;
-  --line: #35352e;
+  --sub: #2e2e28;
+  --line: #3a3a33;
   --line2: #4a4a40;
   --falta: #3d3d35;
   --esp: #12120f;
@@ -98,16 +98,61 @@ html[data-theme="dark"]:has(.pn3) body {
 
 .pn3 .pn-disp {
   margin: 0;
-  font-family: var(--display);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0;
-  text-transform: uppercase;
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .pn3 .pn-mono {
-  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * O diálogo (`dialogo.css`) é o mesmo do web do torcedor e mora no `<body>`.
+ * Aberto no painel, ele fala a língua do painel.
+ */
+body:has(.pn3:not(.tc-pn)) .dlg3 {
+  --bg: #faf8f3;
+  --sub: #f0ece2;
+  --line: #e2ded3;
+  --line2: #d3cdbf;
+  --muted: #66655f;
+  --field: var(--sub);
+
+  border-radius: 32px;
+}
+
+html[data-theme="dark"] body:has(.pn3:not(.tc-pn)) .dlg3 {
+  --bg: #1f1f1b;
+  --sub: #2e2e28;
+  --line: #3a3a33;
+  --line2: #4a4a40;
+  --muted: #aaa9a4;
+}
+
+body:has(.pn3:not(.tc-pn)) .dlg3 .dlg3-t {
+  font: 650 25px / 1.2 var(--text);
+  letter-spacing: -0.03em;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+body:has(.pn3:not(.tc-pn)) .dlg3 :is([data-slot="field-label"], .dlg3-l) {
+  font: 400 14px / 1.35 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body:has(.pn3:not(.tc-pn)) .dlg3 [data-slot="input"] {
+  padding: 0 20px;
+  border-radius: 999px;
+}
+
+body:has(.pn3:not(.tc-pn))
+  .dlg3
+  [data-slot="input"]:not(:focus, [aria-invalid="true"]) {
+  box-shadow: none;
 }
 
 .pn3 .pn-sp {
@@ -119,23 +164,22 @@ html[data-theme="dark"]:has(.pn3) body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  height: 48px;
-  padding: 0 22px;
   border: 0;
   border-radius: 999px;
-  font: 700 15px / 1 var(--text);
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  font: 500 15.5px / 1 var(--text);
   transition:
-    transform 0.18s var(--ease),
-    box-shadow 0.18s var(--ease),
-    background 0.2s;
+    transform 0.16s var(--sai, ease-out),
+    background 0.15s;
 }
 
 :is(.pn3, .dlg3) .pn-btn:active {
-  transform: translateY(3px);
+  transform: scale(0.97);
 }
 
 :is(.pn3, .dlg3) .pn-btn:disabled {
@@ -147,60 +191,43 @@ html[data-theme="dark"]:has(.pn3) body {
   --spark: #e8320c;
   background: var(--acid);
   color: #12120f;
-  box-shadow: 0 4px 0 var(--acid-drop);
+  font-weight: 600;
 }
 
 :is(.pn3, .dlg3) .pn-ink {
   background: var(--fg);
   color: var(--bg);
-  box-shadow: 0 4px 0 #000;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :is(.pn3, .dlg3) .pn-acid:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--acid-drop);
-  }
-
-  :is(.pn3, .dlg3) .pn-ink:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 0 #000;
-  }
-}
-
-:is(.pn3, .dlg3) .pn-acid:active {
-  box-shadow: 0 1px 0 var(--acid-drop);
 }
 
 :is(.pn3, .dlg3) .pn-ghost {
-  background: transparent;
   color: inherit;
-  box-shadow: inset 0 0 0 1.5px var(--line2);
+  background: var(--sub);
 }
 
 @media (hover: hover) and (pointer: fine) {
   :is(.pn3, .dlg3) .pn-ghost:hover {
-    box-shadow: inset 0 0 0 1.5px currentColor;
+    background: var(--line);
   }
 }
 
 :is(.pn3, .dlg3) .pn-sm {
-  height: 42px;
-  padding: 0 17px;
-  font-size: 14.5px;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
 }
 
 :is(.pn3, .dlg3) .pn-ic {
-  width: 42px;
-  height: 42px;
   padding: 0;
   border-radius: 50%;
+  width: 44px;
+  height: 44px;
 }
 
 .pn3 .pn-lnk {
-  font: 700 14.5px var(--text);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  font: 500 15px var(--text);
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line2);
 }
 
 /* ─── Casca ─── */
@@ -213,7 +240,7 @@ html[data-theme="dark"]:has(.pn3) body {
   border-radius: 999px;
   background: var(--acid);
   color: #12120f;
-  font: 700 14px var(--text);
+  font: 600 14px var(--text);
   text-decoration: none;
   translate: 0 calc(-100% - 16px);
 }
@@ -246,9 +273,9 @@ html[data-theme="dark"]:has(.pn3) body {
 .pn3 .pn-skel i {
   display: block;
   height: 120px;
-  border-radius: 24px;
   background: var(--sub);
   animation: pn-pulse 1.4s ease-in-out infinite;
+  border-radius: 30px;
 }
 
 .pn3 .pn-skel i:nth-child(2) {
@@ -271,10 +298,10 @@ html[data-theme="dark"]:has(.pn3) body {
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 28px;
   background: var(--bg);
   color: var(--fg);
-  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.5);
+  border-radius: 40px;
+  box-shadow: 0 30px 70px -24px #0006;
 }
 
 .pn3 .pn-val[open] {
@@ -323,7 +350,7 @@ html[data-theme="dark"]:has(.pn3) body {
 }
 
 .pn3 .pn-val h2 {
-  font-size: 38px;
+  font-size: 26px;
 }
 
 .pn3 .pn-val-top p {
@@ -345,18 +372,18 @@ html[data-theme="dark"]:has(.pn3) body {
   min-width: 0;
   height: 68px;
   border: 0;
-  border-radius: 16px;
-  background: var(--field);
   color: var(--fg);
-  box-shadow: inset 0 0 0 1.5px var(--line2);
-  font: 700 30px var(--mono);
+  font: 600 30px var(--text);
   text-align: center;
-  text-transform: uppercase;
   outline: none;
+  font-variant-numeric: tabular-nums;
+  border-radius: 20px;
+  background: var(--sub);
+  box-shadow: none;
 }
 
 .pn3 .pn-boxes input:focus {
-  box-shadow: inset 0 0 0 2.5px var(--fg);
+  box-shadow: inset 0 0 0 2px var(--fg);
 }
 
 .pn3 .pn-boxes input[aria-invalid="true"] {
@@ -386,8 +413,8 @@ html[data-theme="dark"]:has(.pn3) body {
   gap: 14px;
   margin-top: 18px;
   padding: 18px;
-  border-radius: 20px;
   background: var(--sub);
+  border-radius: 26px;
 }
 
 .pn3 .pn-val-note p {
@@ -396,10 +423,10 @@ html[data-theme="dark"]:has(.pn3) body {
 
 .pn3 .pn-vres {
   margin-top: 18px;
-  padding: 18px;
-  border-radius: 20px;
   background: var(--sub);
   animation: pn-vres 0.45s var(--ease);
+  border-radius: 26px;
+  padding: 20px 22px;
 }
 
 .pn3 .pn-vres.is-ok {
@@ -418,13 +445,14 @@ html[data-theme="dark"]:has(.pn3) body {
 
 .pn3 .pn-vres-t {
   display: block;
-  font: 400 30px / 1 var(--display);
-  text-transform: uppercase;
+  font: 650 26px / 1.1 var(--text);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-vres-code {
-  font: 600 13px var(--mono);
-  letter-spacing: 0.18em;
+  font: 400 14px var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-vres p {
@@ -438,11 +466,12 @@ html[data-theme="dark"]:has(.pn3) body {
   align-items: center;
   gap: 8px;
   margin-top: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .pn3 .pn-vres p.pn-vres-n {
-  font: 600 13px var(--mono);
+  font: 400 14px var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-vres-warn,

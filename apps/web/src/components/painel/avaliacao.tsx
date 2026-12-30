@@ -60,7 +60,7 @@ function LinhaDeAvaliacao({ item }: { item: AvaliacaoDoBar }) {
         <b>{item.wouldReturn ? 'Voltaria' : 'Não voltaria'}</b> · {jogo}
         {item.stars ? <Estrelas nota={item.stars} /> : null}
         {item.verified ? null : (
-          <span className="pn-badge pn-rev-nv">NÃO VERIFICADA</span>
+          <span className="pn-badge pn-rev-nv">Não verificada</span>
         )}
         {item.comment ? <p className="pn-rev-q">“{item.comment}”</p> : null}
         <p>{meta.join(' · ')}</p>

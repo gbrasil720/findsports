@@ -373,8 +373,8 @@ function Comparar({
     <div id="pn-cmp" className="pn-cmp">
       <div className="pn-cmp-h">
         <h4>Comparar jogos</h4>
-        <span className="pn-badge">
-          {mode === 'advanced' ? 'ELITE' : 'PRO'}
+        <span className="pn-elite">
+          {mode === 'advanced' ? 'Elite' : 'Pro'}
         </span>
       </div>
       <fieldset className="pn-tabs" aria-label="Tipo de comparação">

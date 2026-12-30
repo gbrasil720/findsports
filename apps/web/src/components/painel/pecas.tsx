@@ -28,6 +28,8 @@ export function Bolacha({
       className="pm-bolacha"
       src={svgSrc(coasterSvg(bolacha))}
       alt=""
+      width={80}
+      height={80}
       draggable={false}
     />
   ) : (

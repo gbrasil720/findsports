@@ -87,9 +87,7 @@ export function EspacoPrevia({
               fallback={<span>A foto de capa entra aqui.</span>}
             />
             {plano !== 'starter' ? (
-              <em className={`pn-pv-pl is-${plano}`}>
-                {getPlan(plano).name.toUpperCase()}
-              </em>
+              <em className={`pn-pv-pl is-${plano}`}>{getPlan(plano).name}</em>
             ) : null}
           </div>
           <div className="pn-pv-b">
@@ -104,8 +102,8 @@ export function EspacoPrevia({
               <div className="pn-pv-game">
                 <small>
                   {eventState(proximo, now) === 'live'
-                    ? 'AO VIVO'
-                    : `${dayLabel(houseDay(proximo.startsAt)).toUpperCase()} · ${brasiliaTime(proximo.startsAt)}`}
+                    ? 'Ao vivo'
+                    : `${dayLabel(houseDay(proximo.startsAt))} · ${brasiliaTime(proximo.startsAt)}`}
                 </small>
                 <span>{eventTitle(proximo)}</span>
               </div>

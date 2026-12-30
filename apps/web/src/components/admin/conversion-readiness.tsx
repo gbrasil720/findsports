@@ -37,7 +37,7 @@ export function buildReadiness(
       // caixa de texto: quem enche a seção pública, e quem alimenta o filtro
       // da busca, é o que o dono marcou. Cobrar descrição aqui apontaria para
       // a alavanca errada.
-      description: 'Marque pelo menos 3 — é o que o torcedor usa para filtrar.',
+      description: 'Marque pelo menos 3: é o que o torcedor usa para filtrar.',
       done: (bar.amenities?.length ?? 0) >= MIN_AMENITIES_FOR_READY
     },
     {
