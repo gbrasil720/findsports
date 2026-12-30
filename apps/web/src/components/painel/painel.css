@@ -28,7 +28,7 @@
   /* Alerta de perfil: a única cor amarela do painel. */
   --shadow: 0 3px 0 var(--drop), 0 24px 40px -32px rgba(18, 18, 15, 0.45);
   /* Desenhos: lugar vazio na torcida, miolo das ofertas e o fundo atrás. */
-  --falta: #e4dfd3;
+  --falta: #c4bdac;
   --esp: #fff;
   --chao: var(--bg);
   --display: "Anton", "Impact", "Arial Narrow", sans-serif;
@@ -54,7 +54,7 @@ html[data-theme="dark"] .pn3 {
   --sub: #2e2e28;
   --line: #3a3a33;
   --line2: #66665b;
-  --falta: #4c4c43;
+  --falta: #6b6b60;
   --esp: #12120f;
   --muted: #aaa9a4;
   --body: #d6d3cb;
@@ -65,6 +65,13 @@ html[data-theme="dark"] .pn3 {
   --spark: #c9f135;
   --shadow: 0 3px 0 #000, 0 24px 40px -30px rgba(0, 0, 0, 0.8);
   color-scheme: dark;
+}
+
+/* Ícone de dois tons: a camada fraca (30%) some no escuro. */
+html[data-theme="dark"] :is(.pn3, .dlg3)
+  svg
+  :is([opacity="0.3"], [opacity="0.35"]) {
+  opacity: 0.55;
 }
 
 html:has(.pn3),
