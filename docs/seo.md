@@ -124,6 +124,10 @@ hidratação:
   "Ao vivo agora: X no telão. N pessoas vão." (contagem só acima do piso).
   `og:image` é a capa aprovada (`bar.photo_url`); sem capa fica a da marca, da
   raiz.
+  Com `?jogo=` de um jogo no ar (o link curto `/j/<código>` leva a ele, com
+  `?ref=`) a prévia é o cartaz do jogo (`/api/share/card.png`), com o título e a
+  descrição do jogo; com `?ref=semana`, o cartaz da semana
+  (`/api/share/week.png`). A canônica segue sem a busca.
 - **JSON-LD**: `BarOrPub` (endereço, coordenadas, telefone, horário) e um
   `Event` por jogo que não acabou, com o bar como `location`.
   `aggregateRating` (porcentagem de "voltaria", `bestRating` 100) só quando a
