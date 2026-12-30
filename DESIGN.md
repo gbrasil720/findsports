@@ -290,6 +290,7 @@ Aprovado pelo dono em 29/12/2026, depois de "muito pesado aos olhos" e "quadrado
 - **Bolacha.** O jogo é uma bolacha de chope com as cores dos times (o traçado da pista na F1, as iniciais do campeonato sem time), nunca o escudo. Em Hoje ela é o interruptor: na mesa, vai ao ar.
 - **Torcida.** Quem vai são cabecinhas com a camisa do time; em dia de jogo, o lugar de quem ainda não chegou fica vazio. Só gente de verdade.
 - **Jules.** No máximo um por tela, no recado, na forma do assunto (megafone para espalhar, apito para conferir, chope para a oferta, gota para o horário). Nunca enfeite.
+- **Desenho no escuro.** O mesmo do claro: traço de tinta sobre bolacha de papel (`#f1eee6`), nunca traço de papel sobre acid (some). Ícone de dois tons tem a camada fraca a 55%, não 30%.
 - **Oferta.** Escolhida em desenhos prontos, nunca numa caixa de texto vazia. "Outra" abre a frase para escrever.
 - **Vazio.** Zero não aparece. Sem jogo, sem gente ou sem número, a tela mostra o que fazer agora.
 - **Texto.** "Teste", nunca "trial"; "quem vai", nunca "reserva"; sem travessão nem ponto e vírgula. Número só o que o servidor mediu.
