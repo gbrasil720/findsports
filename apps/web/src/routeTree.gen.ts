@@ -60,6 +60,7 @@ import { Route as ApiBarCommercialEventRouteImport } from './routes/api/bar/comm
 import { Route as ApiBarPhotoRouteImport } from './routes/api/bar/photo'
 import { Route as ApiHoudiniAgendaDoticsRouteImport } from './routes/api/houdini/agenda[.ics]'
 import { Route as ApiShareCardDotpngRouteImport } from './routes/api/share/card[.png]'
+import { Route as ApiShareWeekDotpngRouteImport } from './routes/api/share/week[.png]'
 import { Route as ApiSuperwallWebhookRouteImport } from './routes/api/superwall/webhook'
 import { Route as ApiTrpcSplatRouteImport } from './routes/api/trpc/$'
 import { Route as ApiUserAvatarRouteImport } from './routes/api/user/avatar'
@@ -348,6 +349,11 @@ const ApiShareCardDotpngRoute = ApiShareCardDotpngRouteImport.update({
   path: '/api/share/card.png',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiShareWeekDotpngRoute = ApiShareWeekDotpngRouteImport.update({
+  id: '/api/share/week.png',
+  path: '/api/share/week.png',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiSuperwallWebhookRoute = ApiSuperwallWebhookRouteImport.update({
   id: '/api/superwall/webhook',
   path: '/api/superwall/webhook',
@@ -543,6 +549,7 @@ export interface FileRoutesByFullPath {
   '/api/bar/photo': typeof ApiBarPhotoRoute
   '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
   '/api/share/card.png': typeof ApiShareCardDotpngRoute
+  '/api/share/week.png': typeof ApiShareWeekDotpngRoute
   '/api/superwall/webhook': typeof ApiSuperwallWebhookRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
@@ -622,6 +629,7 @@ export interface FileRoutesByTo {
   '/api/bar/photo': typeof ApiBarPhotoRoute
   '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
   '/api/share/card.png': typeof ApiShareCardDotpngRoute
+  '/api/share/week.png': typeof ApiShareWeekDotpngRoute
   '/api/superwall/webhook': typeof ApiSuperwallWebhookRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
@@ -703,6 +711,7 @@ export interface FileRoutesById {
   '/api/bar/photo': typeof ApiBarPhotoRoute
   '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
   '/api/share/card.png': typeof ApiShareCardDotpngRoute
+  '/api/share/week.png': typeof ApiShareWeekDotpngRoute
   '/api/superwall/webhook': typeof ApiSuperwallWebhookRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
@@ -785,6 +794,7 @@ export interface FileRouteTypes {
     | '/api/bar/photo'
     | '/api/houdini/agenda.ics'
     | '/api/share/card.png'
+    | '/api/share/week.png'
     | '/api/superwall/webhook'
     | '/api/trpc/$'
     | '/api/user/avatar'
@@ -864,6 +874,7 @@ export interface FileRouteTypes {
     | '/api/bar/photo'
     | '/api/houdini/agenda.ics'
     | '/api/share/card.png'
+    | '/api/share/week.png'
     | '/api/superwall/webhook'
     | '/api/trpc/$'
     | '/api/user/avatar'
@@ -944,6 +955,7 @@ export interface FileRouteTypes {
     | '/api/bar/photo'
     | '/api/houdini/agenda.ics'
     | '/api/share/card.png'
+    | '/api/share/week.png'
     | '/api/superwall/webhook'
     | '/api/trpc/$'
     | '/api/user/avatar'
@@ -1015,6 +1027,7 @@ export interface RootRouteChildren {
   ApiBarPhotoRoute: typeof ApiBarPhotoRoute
   ApiHoudiniAgendaDoticsRoute: typeof ApiHoudiniAgendaDoticsRoute
   ApiShareCardDotpngRoute: typeof ApiShareCardDotpngRoute
+  ApiShareWeekDotpngRoute: typeof ApiShareWeekDotpngRoute
   ApiSuperwallWebhookRoute: typeof ApiSuperwallWebhookRoute
   ApiTrpcSplatRoute: typeof ApiTrpcSplatRoute
   ApiUserAvatarRoute: typeof ApiUserAvatarRoute
@@ -1382,6 +1395,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiShareCardDotpngRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/share/week.png': {
+      id: '/api/share/week.png'
+      path: '/api/share/week.png'
+      fullPath: '/api/share/week.png'
+      preLoaderRoute: typeof ApiShareWeekDotpngRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/superwall/webhook': {
       id: '/api/superwall/webhook'
       path: '/api/superwall/webhook'
@@ -1715,6 +1735,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBarPhotoRoute: ApiBarPhotoRoute,
   ApiHoudiniAgendaDoticsRoute: ApiHoudiniAgendaDoticsRoute,
   ApiShareCardDotpngRoute: ApiShareCardDotpngRoute,
+  ApiShareWeekDotpngRoute: ApiShareWeekDotpngRoute,
   ApiSuperwallWebhookRoute: ApiSuperwallWebhookRoute,
   ApiTrpcSplatRoute: ApiTrpcSplatRoute,
   ApiUserAvatarRoute: ApiUserAvatarRoute,

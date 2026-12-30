@@ -4,7 +4,10 @@ import {
   readPublicBarPage,
   resolveBarRef
 } from '@findsports_oficial/api/lib/public-bar-page'
-import { readSharePreview } from '@findsports_oficial/api/lib/share-card/http'
+import {
+  readSharePreview,
+  readWeekPreview
+} from '@findsports_oficial/api/lib/share-card/http'
 import { db, eq } from '@findsports_oficial/db'
 import { barPath, parseBarRef } from '@findsports_oficial/db/bar-slug'
 import { bar } from '@findsports_oficial/db/schema/platform'
@@ -45,10 +48,15 @@ export const getPublicBar = createServerFn({ method: 'GET' })
     const neighbors = page.kind === 'live' ? await readNeighborBars(id) : []
     // O link de um jogo (`?jogo=`, do cartão de compartilhar): a prévia do
     // WhatsApp mostra o cartão daquele jogo, com as escolhas do link (`?ref=`).
+    // Com `?ref=semana`, a do cartaz da semana.
     const share =
-      page.kind === 'live' && jogo
-        ? await readSharePreview(id, jogo, shareRef)
-        : null
+      page.kind !== 'live'
+        ? null
+        : jogo
+          ? await readSharePreview(id, jogo, shareRef)
+          : shareRef === 'semana'
+            ? await readWeekPreview(id)
+            : null
     return { ...page, nearby, neighbors, now, share }
   })
 
