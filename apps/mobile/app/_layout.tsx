@@ -308,6 +308,15 @@ export default function Layout() {
                         sheetGrabberVisible: true
                       }}
                     />
+                    {/* Excluir a conta com assinatura da App Store (WEB-521). */}
+                    <Stack.Screen
+                      name="cancelar-assinatura"
+                      options={{
+                        presentation: 'formSheet',
+                        sheetAllowedDetents: [0.72, 1],
+                        sheetGrabberVisible: true
+                      }}
+                    />
                     {/* Atalhos do mapa (19e): tela cheia, aberta pelo "Editar". */}
                     <Stack.Screen
                       name="atalhos"

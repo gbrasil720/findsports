@@ -502,6 +502,32 @@ e webhook (`/api/auth/stripe/webhook`, com assinatura conferida) são rotas do p
   do Pix leva a vaga, e o `cancelled` do Pix que chega depois não é da assinatura
   atual e não derruba nada.
 
+### Assinatura pela App Store (WEB-475, WEB-521)
+
+O app vende o plano pela App Store com o Superwall; o servidor só fica sabendo pelo webhook
+V2 dele, `POST /api/superwall/webhook` (`packages/auth/src/app-store-webhook.ts`, assinatura
+svix com `SUPERWALL_WEBHOOK_SECRET`, `whsec_…`; sem ela responde 503).
+`subscription.provider = 'app_store'`.
+
+- **O bar é achado pelo id dele:** o app chama `identify(bar.id)` (UUID, vira o
+  `appAccountToken` da Apple) e ele volta em `app_user_id`. Produtos: `<plano>_monthly` e
+  `<plano>_founder_monthly` (a loja não tem cupom; fundador é o produto, e conta nas vagas).
+- **Ordem:** os avisos chegam repetidos e fora de ordem; vale o maior `sequence`
+  (`subscription.provider_sequence`).
+- **Situação:** ativa e carência são `active`; cobrança em nova tentativa, `past_due`;
+  vencida e revogada, `cancelled` com o bar fora do ar. Ativa sem renovação grava `cancel_at`.
+- **Uma assinatura por bar:** com a da App Store em vigor o site não abre checkout, portal
+  nem Pix (`onAppStore`, código `APP_STORE_SUBSCRIPTION`), e checkout do site pago depois é
+  cancelado. Compra na loja sobre assinatura viva do site não vale
+  (`app_store_over_live_subscription` no log). Restaurar em outra conta leva a assinatura.
+- **Gerencia onde comprou:** o site mostra "Assinatura pela App Store", sem pagamento nem
+  dados da nota (nota só para quem assina pelo site).
+- **Excluir a conta espera** a assinatura da loja acabar: o servidor recusa e o app abre
+  `app/cancelar-assinatura.tsx`.
+- **Sandbox** (TestFlight, revisão da Apple) em `onside.sh` só vale para conta de QA
+  (`+qa`, `*.test`, `@onside.local`; `acceptsSandbox`).
+- O "realizado" do Houdini não soma a App Store, e a projeção a mostra antes da comissão.
+
 ### Alerta de perfil do bar
 
 Um aviso por vez no painel (web e app) sobre o que falta no perfil, numa fila fixa:
@@ -1382,8 +1408,12 @@ invente layout que o projeto não tem.
   fim do teste a tela é o paywall `superwall/paywalls/fim-do-teste`, em React, fora do
   workspace do bun (`cd superwall && bun install`): `bun run dev` mostra, `bun run push` sobe
   uma versão sem pôr no ar, `promote` põe. Leia `superwall/DESIGN.md` antes. Produtos e
-  preços: os mesmos ids do Stripe, com `<plano>_founder_monthly` à parte. O SDK ainda não
-  está no app: até lá vale o `Ended` nativo, sem compra, com a mesma cara do paywall
+  preços: os mesmos ids do Stripe, com `<plano>_founder_monthly` à parte. A tela de plano o
+  abre sozinha por cima do `Ended` nativo (mesma cara), uma vez por entrada, pelo gatilho
+  `plan_ended` (`lib/app-store.ts`, `expo-superwall`): fechar sem comprar volta para a tela
+  de antes, e comprar troca para `Confirming`, que relê `getMySubscription` até o webhook
+  chegar. O SDK só sobe ali (torcedor nunca fala com o Superwall), só no iPhone e só em
+  build; no Expo Go, no Android e sem rede fica o `Ended`
   (`components/plan-offer.tsx`, também em `plano-do-teste`). **Convite de plano nas
   telas do dono:** o recurso trancado aparece no lugar dele, com exemplo, e o convite é
   `PlanNudge` (cartão com X, volta em 3 dias) ou `PlanCta` (botão), de

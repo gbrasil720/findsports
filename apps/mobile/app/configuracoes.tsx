@@ -48,6 +48,7 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { useAccountKind } from '@/lib/account'
 import { deleteAiRecents } from '@/lib/ai-recents'
 import { settleAuth } from '@/lib/auth-attempt'
 import {
@@ -68,7 +69,7 @@ import { MAP_STYLE } from '@/lib/map-style'
 import { applyOptimistic, undoOptimistic } from '@/lib/optimistic'
 import { deviceLabel, lastSeen, preferenceSummary } from '@/lib/settings'
 import { leaveSkin, useSkin } from '@/lib/skin'
-import { trpc } from '@/lib/trpc'
+import { queryClient as appQueryClient, trpc } from '@/lib/trpc'
 
 /*
  * Configurações (11f–11i do design, escolhidas pelo dono em 20/10/2026):
@@ -1182,6 +1183,7 @@ function useLeaveActions() {
   const router = useRouter()
   const skin = useSkin() !== null
   const userId = authClient.useSession().data?.user.id
+  const kind = useAccountKind()
   const signOut = () =>
     Alert.alert('Sair da conta?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
@@ -1194,7 +1196,19 @@ function useLeaveActions() {
         }
       }
     ])
-  const deleteAccount = () =>
+  // Assinatura da App Store: só a pessoa cancela, e antes (WEB-521).
+  const cancelFirst = () => router.push('/cancelar-assinatura')
+  const deleteAccount = async () => {
+    if (kind === 'pub') {
+      // Sem resposta, segue: o servidor recusa do mesmo jeito.
+      const check = await appQueryClient
+        .fetchQuery({
+          ...trpc.pub.getAccountDeletionEligibility.queryOptions(),
+          staleTime: 0
+        })
+        .catch(() => null)
+      if (check?.appStore) return cancelFirst()
+    }
     Alert.alert(
       'Excluir a conta?',
       'Sua agenda, conquistas, favoritos e avaliações somem e não voltam.',
@@ -1212,6 +1226,8 @@ function useLeaveActions() {
                 const result = await settleAuth(
                   authClient.deleteUser({ password })
                 )
+                if (result.error?.code === 'APP_STORE_SUBSCRIPTION')
+                  return cancelFirst()
                 // Sem rede, a frase de conexão; recusa, a do servidor.
                 if (result.error)
                   return Alert.alert(
@@ -1229,6 +1245,7 @@ function useLeaveActions() {
         }
       ]
     )
+  }
   return { signOut, deleteAccount }
 }
 
