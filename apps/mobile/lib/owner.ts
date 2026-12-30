@@ -88,7 +88,8 @@ export function useOwnerBar() {
     planName: plan ? PLAN_NAMES[plan] : null,
     /** Código do balcão, quem vai, oferta e validação: só no Elite vigente. */
     elite: plan === 'elite',
-    trial: bar?.subscription?.status === 'trialing',
+    /** No teste, ainda em vigor: vencido, não há o que testar. */
+    trial: bar?.subscription?.status === 'trialing' && plan !== null,
     error: query.error,
     /** A conta é de bar, mas o bar ainda não existe: falta o cadastro. */
     noBar:
