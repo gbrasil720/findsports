@@ -1,0 +1,156 @@
+import { EmailBudgetExceeded } from '@findsports_oficial/auth/email-budget'
+import {
+  band,
+  createOnsideEmailTemplate
+} from '@findsports_oficial/auth/email-layout'
+import { sendEmail } from '@findsports_oficial/auth/verification-email'
+import { db, sql } from '@findsports_oficial/db'
+import { BRASILIA_TIME_ZONE } from '@findsports_oficial/db/event-window'
+import { barNotice } from '@findsports_oficial/db/schema/platform'
+import { env } from '@findsports_oficial/env/server'
+
+import { gameTitle } from './game-participants'
+import { sendPushQuietly } from './push'
+
+/*
+ * O bar tirou do ar um jogo que ia passar (`pub.updateEvent({ publish:
+ * false })`): quem tinha marcado "Vou assistir aqui" recebe um e-mail e um
+ * push, uma vez por jogo (`bar_notice`, `game_called_off`), e vê o aviso em
+ * Minha agenda (`readMyGames().calledOff`). A presença e o código ficam: se o
+ * bar puser o jogo de volta, tudo vale de novo.
+ *
+ * ponytail: e-mail que não cabe na cota do dia (`notices`, 25) não é tentado
+ * de novo; a agenda da pessoa já diz. Fila própria quando um jogo tiver mais
+ * de 25 marcados com frequência.
+ */
+
+const WHEN = new Intl.DateTimeFormat('pt-BR', {
+  timeZone: BRASILIA_TIME_ZONE,
+  weekday: 'long',
+  day: '2-digit',
+  month: '2-digit',
+  hour: '2-digit',
+  minute: '2-digit'
+})
+
+export function createCalledOffEmail(input: {
+  name: string
+  barName: string
+  title: string
+  startsAt: Date
+}) {
+  const when = WHEN.format(input.startsAt)
+  return {
+    subject: `${input.barName} não vai mais passar ${input.title}`,
+    ...createOnsideEmailTemplate({
+      tag: 'AVISO',
+      band: band([when], { separator: 'middot', lead: input.barName }),
+      heading: 'O bar',
+      headingAccent: 'tirou do ar',
+      intro: `Oi, ${input.name.split(' ')[0]}. Você marcou que ia ver ${input.title} no ${input.barName}, ${when}. O bar avisou que não vai mais passar.`,
+      steps: [],
+      action: 'Achar outro bar',
+      actionUrl: new URL(
+        '/dashboard',
+        env.PUBLIC_APP_URL ?? env.BETTER_AUTH_URL
+      ).toString(),
+      linkFallback: false,
+      reason: 'Você recebeu este e-mail porque marcou presença neste bar.'
+    })
+  }
+}
+
+/** Avisa quem tinha marcado. Roda depois da resposta e nunca lança. */
+export async function notifyCalledOff(eventId: string) {
+  try {
+    const { rows } = await db.execute<{
+      user_id: string
+      email: string
+      name: string
+      email_verified: boolean
+      bar_id: string
+      bar_name: string
+      title: string
+      starts_at: string | Date
+    }>(sql`
+      SELECT u.id AS user_id, u.email, u.name, u.email_verified,
+        b.id AS bar_id, b.name AS bar_name,
+        ${gameTitle({
+          id: sql`e.id`,
+          participantFreeText: sql`e.participant_free_text`,
+          championship: sql`e.championship`
+        })} AS title,
+        (e.starts_at AT TIME ZONE 'UTC') AS starts_at
+      FROM event e
+      JOIN bar b ON b.id = e.bar_id
+      JOIN attendance a ON a.event_id = e.id
+      JOIN "user" u ON u.id = a.user_id
+      WHERE e.id = ${eventId} AND e.published_at IS NULL
+        AND NOT coalesce(u.banned, false)
+      ORDER BY a.created_at
+    `)
+    const first = rows[0]
+    if (!first) return 0
+    const [claimed] = await db
+      .insert(barNotice)
+      .values({ barId: first.bar_id, kind: 'game_called_off', ref: eventId })
+      .onConflictDoNothing()
+      .returning({ ref: barNotice.ref })
+    if (!claimed) return 0
+
+    await sendPushQuietly(
+      rows.map((row) => row.user_id),
+      {
+        title: `${first.bar_name} não vai mais passar`,
+        body: `${first.title}, ${WHEN.format(new Date(first.starts_at))}.`,
+        data: { url: '/agenda', type: 'called_off' }
+      }
+    )
+    let sent = 0
+    for (const [i, row] of rows.entries()) {
+      if (!row.email_verified) continue
+      try {
+        await sendEmail({
+          apiKey: env.EMAIL_API_KEY,
+          fromEmail: env.EMAIL_FROM,
+          category: 'notices',
+          to: row.email,
+          ...createCalledOffEmail({
+            name: row.name,
+            barName: row.bar_name,
+            title: row.title,
+            startsAt: new Date(row.starts_at)
+          })
+        })
+        sent++
+      } catch (error) {
+        if (error instanceof EmailBudgetExceeded) {
+          console.warn(
+            JSON.stringify({
+              evt: 'called_off_budget',
+              eventId,
+              sent,
+              waiting: rows.length - i
+            })
+          )
+          return sent
+        }
+        logFailure(eventId, error)
+      }
+    }
+    return sent
+  } catch (error) {
+    logFailure(eventId, error)
+    return 0
+  }
+}
+
+function logFailure(eventId: string, error: unknown) {
+  console.error(
+    JSON.stringify({
+      evt: 'called_off_failed',
+      eventId,
+      message: error instanceof Error ? error.message : String(error)
+    })
+  )
+}

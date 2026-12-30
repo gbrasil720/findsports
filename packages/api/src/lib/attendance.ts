@@ -422,6 +422,8 @@ export async function readMyGames(
       photoUrl: bar.photoUrl,
       // Bar fora do ar segue na lista, sem perfil para abrir (WEB-360).
       barActive: bar.isActive,
+      // O bar tirou este jogo do ar depois de a pessoa marcar.
+      calledOff: sql<boolean>`${event.publishedAt} IS NULL`,
       // Bar que confirma pela comanda (WEB-412): o código vai anotado e o
       // dono lança depois, então só conta como perdido quando o prazo dele
       // acabar.
@@ -531,7 +533,8 @@ export async function readMyGames(
         goingCount: goingTotal >= ATTENDANCE_DISPLAY_FLOOR ? goingTotal : null,
         validatedAt: validated ? row.validatedAt : null,
         // Bar Elite que emitiu código e o jogo passou sem validação.
-        missed: code !== null && !validated && lastChance < now
+        missed:
+          code !== null && !validated && !row.calledOff && lastChance < now
       }
     }
   )
@@ -689,6 +692,8 @@ export async function readAttendanceQuestions(
         eq(attendance.userId, userId),
         eventId ? eq(attendance.eventId, eventId) : undefined,
         eq(bar.isActive, true),
+        // O jogo que o bar tirou do ar não tem "Você foi?".
+        isNotNull(event.publishedAt),
         eventEndedSql(),
         sql`${eventEnd} > ${utcNowSql()} - ${`${ATTENDANCE_REPORT_WINDOW_DAYS} days`}::interval`
       )
@@ -797,6 +802,7 @@ export function readUnvalidatedCodeAlerts(barId?: string) {
       and(
         eq(reservation.status, 'confirmed'),
         isNull(reservationCode.retiredAt),
+        isNotNull(event.publishedAt),
         sql`${eventEnd} + ${deadline} < (now() at time zone 'utc')`,
         barId ? eq(bar.id, barId) : undefined
       )
@@ -836,6 +842,7 @@ export async function readCodeTally(days: number, barId?: string) {
       and(
         eq(reservation.status, 'confirmed'),
         isNull(reservationCode.retiredAt),
+        isNotNull(event.publishedAt),
         sql`${event.startsAt} > ${utcNowSql()} - make_interval(days => ${days})`,
         sql`${event.startsAt} <= ${utcNowSql()}`,
         barId

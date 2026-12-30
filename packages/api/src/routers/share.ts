@@ -176,6 +176,24 @@ export const shareRouter = router({
       })
     }),
 
+  /**
+   * Hoje do painel: por jogo que o bar divulgou, quantas pessoas abriram os
+   * links dele. Jogo divulgado e ainda sem abertura vem com 0.
+   */
+  eventOpens: pubProcedure.query(async ({ ctx }) =>
+    db
+      .select({
+        eventId: shareLink.eventId,
+        opens: sql<number>`sum(${shareLink.opens})::int`
+      })
+      .from(shareLink)
+      .innerJoin(bar, eq(bar.id, shareLink.barId))
+      .where(
+        and(eq(bar.userId, ctx.session.user.id), eq(shareLink.role, 'bar'))
+      )
+      .groupBy(shareLink.eventId)
+  ),
+
   /** Desempenho: quantos links dos jogos do bar saíram nos últimos 30 dias e quantas vezes foram abertos. */
   barStats: pubProcedure.query(async ({ ctx }) => {
     const own = await db.query.bar.findFirst({

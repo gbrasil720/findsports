@@ -44,6 +44,7 @@ import { cancelReasonSchema } from '@findsports_oficial/db/cancel-reasons'
 import {
   EVENT_CHAMPIONSHIP_MAX_LENGTH,
   EVENT_CHAMPIONSHIP_MIN_LENGTH,
+  EVENT_CHANNEL_MAX_LENGTH,
   EVENT_PARTICIPANT_FREE_TEXT_MAX_LENGTH,
   EVENT_PARTICIPANTS_MAX
 } from '@findsports_oficial/db/event-limits'
@@ -99,6 +100,7 @@ import {
 } from '../lib/bar-profile-validation'
 import { readBillingBalance } from '../lib/billing-balance'
 import { readInvoices } from '../lib/billing-invoices'
+import { bolacha } from '../lib/bolacha'
 import { applyMonthGoingEntitlements } from '../lib/commercial-analytics/entitlements'
 import {
   canCancelSubscription,
@@ -107,6 +109,7 @@ import {
   issuesCounterCode,
   type SubscriptionForPlan
 } from '../lib/current-plan'
+import { notifyCalledOff } from '../lib/event-called-off'
 import { getEventCreationPolicy } from '../lib/event-creation-policy'
 import {
   getEventDeletionBlock,
@@ -299,6 +302,18 @@ export function resolveEventEndsAt(
 }
 
 type EventTransaction = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/**
+ * Onde o jogo passa. Omitido fica como está; vazio ou nulo apaga. Só o painel
+ * lê: o torcedor não vê o canal.
+ */
+const channelInput = z
+  .string()
+  .trim()
+  .max(EVENT_CHANNEL_MAX_LENGTH, 'Canal longo demais.')
+  .nullable()
+  .optional()
+  .transform((channel) => (channel === '' ? null : channel))
 
 const gameHouseOfferInput = {
   // Omitida fica como está (jogo novo herda a do bar); `null` volta a herdar.
@@ -1156,6 +1171,7 @@ export const pubRouter = router({
 
     return events.map((item) => ({
       ...item,
+      bolacha: bolacha(item.participants.map((p) => p.team.catalogKey)),
       deletion: deletionImpact.get(item.id) ?? null
     }))
   }),
@@ -1301,6 +1317,7 @@ export const pubRouter = router({
         withSound: z.boolean().optional(),
         // WEB-437: "Lista de quem vai" do jogo; omitido fica como está.
         attendanceEnabled: z.boolean().optional(),
+        channel: channelInput,
         // WEB-436: salva sem publicar; fica fora do app e do limite.
         draft: z.boolean().optional(),
         ...gameHouseOfferInput
@@ -1341,6 +1358,7 @@ export const pubRouter = router({
             onBigScreen: input.onBigScreen,
             withSound: input.withSound,
             attendanceEnabled: input.attendanceEnabled,
+            channel: input.channel,
             ...offer,
             ...(input.draft && { publishedAt: null })
           })
@@ -1400,8 +1418,11 @@ export const pubRouter = router({
         withSound: z.boolean().optional(),
         // WEB-437: "Lista de quem vai" do jogo; omitido fica como está.
         attendanceEnabled: z.boolean().optional(),
-        // WEB-436: põe o rascunho no ar. Não existe o caminho de volta.
-        publish: z.literal(true).optional(),
+        channel: channelInput,
+        // WEB-436: `true` põe o rascunho no ar; `false` tira do ar um jogo que
+        // ainda não começou, e quem tinha marcado é avisado
+        // (`lib/event-called-off.ts`).
+        publish: z.boolean().optional(),
         ...gameHouseOfferInput
       })
     )
@@ -1436,6 +1457,14 @@ export const pubRouter = router({
       // já acabou não pode ser recusado pela data que ninguém mexeu.
       // Publicar o rascunho também: jogo que já começou não entra no ar.
       const publishing = !!input.publish && existingEvent.publishedAt === null
+      const callingOff =
+        input.publish === false && existingEvent.publishedAt !== null
+      if (callingOff && existingEvent.startsAt <= new Date()) {
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: 'Já começou: não dá mais para tirar do ar.'
+        })
+      }
       if (
         (input.startsAt &&
           new Date(input.startsAt).getTime() !==
@@ -1470,8 +1499,10 @@ export const pubRouter = router({
           ...(input.attendanceEnabled !== undefined && {
             attendanceEnabled: input.attendanceEnabled
           }),
+          ...(input.channel !== undefined && { channel: input.channel }),
           ...offer,
-          ...(publishing && { publishedAt: new Date() })
+          ...(publishing && { publishedAt: new Date() }),
+          ...(callingOff && { publishedAt: null })
         }
         // Só os times mudaram: o Drizzle recusa `set({})` com erro 500.
         if (Object.keys(changes).length > 0) {
@@ -1499,6 +1530,7 @@ export const pubRouter = router({
       })
 
       if (publishing) runInBackground(notifyAreaAlerts(input.eventId))
+      if (callingOff) runInBackground(notifyCalledOff(input.eventId))
       return { success: true }
     }),
 
