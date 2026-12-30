@@ -60,7 +60,8 @@ integrationTest(
           championship: 'Liga de integração',
           startsAt: amanha.toISOString(),
           participantIds: [],
-          participantFreeText: 'Clássico da cidade'
+          participantFreeText: 'Clássico da cidade',
+          bolacha: null
         }
       ])
     } finally {
