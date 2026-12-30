@@ -65,7 +65,8 @@ export function PlanOffer({
   title,
   plan,
   indicated,
-  onPick
+  onPick,
+  frontHeight = 200
 }: {
   barName: string
   title: [string, string]
@@ -73,12 +74,14 @@ export function PlanOffer({
   /** O que a rotina do bar indica: leva a etiqueta em cima da ficha. */
   indicated: Plan
   onPick: (plan: Plan) => void
+  /** Menor na tela com a barra de abas, para o botão caber acima dela. */
+  frontHeight?: number
 }) {
   const palette = usePalette()
   const price = usePlanPrices()
   return (
     <>
-      <BarFront name={barName} plan={plan} height={200} />
+      <BarFront name={barName} plan={plan} height={frontHeight} />
       <PlanTitle lines={title} />
       <View style={[styles.features, { backgroundColor: palette.card }]}>
         <View accessible style={styles.feature}>

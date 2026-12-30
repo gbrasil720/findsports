@@ -574,6 +574,7 @@ function Ended({
         plan={choice}
         indicated={indicated}
         onPick={onPick}
+        frontHeight={124}
       />
       <View style={{ marginTop: 18 }}>
         <PillButton label={`Assinar o ${PLAN_NAMES[choice]}`} onPress={onBuy} />
