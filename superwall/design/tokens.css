@@ -1,0 +1,78 @@
+/* Os valores do app (apps/mobile/components/theme.tsx). DESIGN.md diz para que serve cada um. */
+@font-face {
+  font-family: "Anton";
+  font-display: block;
+  src: url("@/assets/fonts/anton-latin-400.woff2") format("woff2");
+}
+@font-face {
+  font-family: "Archivo";
+  font-display: block;
+  font-weight: 100 900;
+  src: url("@/assets/fonts/archivo-latin-wght.woff2") format("woff2");
+}
+
+:root {
+  --color-bg: #f1eee6;
+  --color-fg: #12120f;
+  --color-fg-secondary: #55554f;
+  --color-card: #faf8f3;
+  --color-line: #e0dcd2;
+  /* A ficha escolhida inverte o tema. */
+  --color-chosen: #12120f;
+  --color-chosen-fg: #f1eee6;
+  --color-chosen-shadow: #8a8984;
+  --color-check: #c9f135;
+  --color-check-ink: #12120f;
+
+  --color-accent: #c9f135;
+  --color-accent-ink: #12120f;
+  --color-accent-shadow: #7f9a12;
+
+  --font-display: "Anton", "Arial Narrow", sans-serif;
+  --font-sans: "Archivo", system-ui, sans-serif;
+
+  --text-fine: 13px;
+  --text-sm: 14.5px;
+  --text-currency: 15px;
+  --text-base: 15.5px;
+  --text-button: 17px;
+  --text-price: 27px;
+  --text-price-long: 22px;
+  --text-title: 34px;
+
+  /* Anton com acento (É, Ã) encosta na linha de cima abaixo disto. */
+  --leading-display: 1.2;
+  --leading-normal: 1.45;
+
+  --weight-regular: 400;
+  --weight-medium: 600;
+  --weight-strong: 700;
+
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+
+  --radius-plan: 18px;
+  --radius-card: 20px;
+  --radius-full: 999px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-pop: cubic-bezier(0.3, 1.4, 0.5, 1);
+
+  color-scheme: light;
+}
+
+:root.dark {
+  --color-bg: #12120f;
+  --color-fg: #f1eee6;
+  --color-fg-secondary: #aaa9a4;
+  --color-card: #1c1c18;
+  --color-line: #2c2c27;
+  --color-chosen: #f1eee6;
+  --color-chosen-fg: #12120f;
+  --color-check: #12120f;
+  --color-check-ink: #c9f135;
+  color-scheme: dark;
+}
