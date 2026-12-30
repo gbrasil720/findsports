@@ -364,11 +364,6 @@ function Espaco({ bar }: { bar: AdminBar }) {
   const ofertas = jogosDaOferta(events, now)
   const prontidao = buildReadiness(bar, temProximo)
   const faltam = prontidao.total - prontidao.score
-  const ir = (id: string) => {
-    const el = document.getElementById(id)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    el?.focus({ preventScroll: true })
-  }
   const confirmarWhatsApp = () => {
     if (!bar.phone) return
     whatsapp.mutate({ phone: bar.phone, phoneAcceptsWhatsapp: true })
@@ -423,7 +418,7 @@ function Espaco({ bar }: { bar: AdminBar }) {
 
       <div className="pn-esp">
         <div>
-          {/* ─── Perfil N de 7 ─── */}
+          {/* ─── Perfil N de 8 ─── */}
           <section
             className="pn-card pn-sec2"
             aria-labelledby="esp-pf"
@@ -489,14 +484,16 @@ function Espaco({ bar }: { bar: AdminBar }) {
                         onClick={() =>
                           c.key === 'photo'
                             ? envio.escolher({ capa: true })
-                            : ir(
+                            : irParaCampo(
                                 c.key === 'name'
                                   ? 'esp-nome'
                                   : c.key === 'address'
                                     ? 'esp-rua'
                                     : c.key === 'phone'
                                       ? 'esp-tel'
-                                      : 'esp-car'
+                                      : c.key === 'hours'
+                                        ? 'esp-hor'
+                                        : 'esp-car'
                               )
                         }
                       >
