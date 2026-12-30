@@ -491,7 +491,7 @@ export function PlanoPage({
       <section aria-labelledby="pn-os-planos">
         <div className="pn-chd pn-planos-h">
           <h3 id="pn-os-planos">Os planos</h3>
-          <small>troque quando quiser</small>
+          {appStore ? null : <small>troque quando quiser</small>}
         </div>
         <ul className="pn-plans">
           {PLAN_CATALOG.map((info) => {
@@ -550,106 +550,108 @@ export function PlanoPage({
         </ul>
       </section>
 
-      <div className="pn-duo">
-        <section className="pn-card" aria-labelledby="pn-pag">
-          <div className="pn-chd">
-            <h3 id="pn-pag">Pagamento</h3>
-          </div>
-          <div className="pn-lines">
-            <div className="pn-ln">
-              <span>
-                <b>Cartão</b>
+      {/* App Store: pagamento e recibo são da Apple, e nota fiscal só sai
+          para quem assina pelo site (WEB-475). */}
+      {appStore ? null : (
+        <div className="pn-duo">
+          <section className="pn-card" aria-labelledby="pn-pag">
+            <div className="pn-chd">
+              <h3 id="pn-pag">Pagamento</h3>
+            </div>
+            <div className="pn-lines">
+              <div className="pn-ln">
                 <span>
-                  {balance?.card
-                    ? `Final ${balance.card.last4}, no portal do Stripe`
-                    : appStore
-                      ? 'O pagamento fica na sua conta da Apple'
+                  <b>Cartão</b>
+                  <span>
+                    {balance?.card
+                      ? `Final ${balance.card.last4}, no portal do Stripe`
                       : hasProviderCustomer
                         ? 'O cartão da assinatura fica no portal do Stripe'
                         : 'Pedido no checkout, quando você contratar'}
+                  </span>
                 </span>
-              </span>
-              {hasProviderCustomer ? (
-                <button
-                  type="button"
-                  className="pn-btn pn-ghost pn-sm"
-                  disabled={openingPortal}
-                  onClick={() => void openPortal()}
-                >
-                  Atualizar
-                </button>
-              ) : (
-                <span />
-              )}
-            </div>
-            <div className="pn-ln">
-              {onPix && !ended ? (
-                <>
-                  <span>
-                    <b>
-                      Pix Automático{' '}
-                      <span className="pn-badge is-pub">
-                        {subscription?.cancelAt ? 'CANCELADO' : 'EM USO'}
-                      </span>
-                    </b>
-                    <span>
-                      {subscription?.cancelAt
-                        ? 'Autorização encerrada no banco. Não sai mais débito.'
-                        : charge
-                          ? `${formatPlanPrice(charge.chargeReais)} por ${subscription?.billingInterval === 'year' ? 'ano' : 'mês'}, debitado do seu banco`
-                          : `Débito ${subscription?.billingInterval === 'year' ? 'anual' : 'mensal'}, autorizado no seu banco`}
-                    </span>
-                  </span>
-                  <span />
-                </>
-              ) : pixWaiting ? (
-                <>
-                  <span>
-                    <b>
-                      Pix Automático{' '}
-                      <span className="pn-badge is-pub">ESCOLHIDO</span>
-                    </b>
-                    <span>Falta autorizar no app do banco.</span>
-                  </span>
-                  <span />
-                </>
-              ) : pixAvailable && !appStore ? (
-                <>
-                  <span>
-                    <b>Pix Automático</b>
-                    <span>
-                      Autorize uma vez no app do banco e o débito sai todo mês,
-                      ou todo ano no anual.
-                      {onLocalTrial
-                        ? ' No teste grátis, a autorização fica para o fim dele.'
-                        : ' O primeiro débito sai na autorização.'}
-                    </span>
-                  </span>
-                  <Link
-                    to="/plan"
-                    search={{ origin: 'billing' }}
+                {hasProviderCustomer ? (
+                  <button
+                    type="button"
                     className="pn-btn pn-ghost pn-sm"
+                    disabled={openingPortal}
+                    onClick={() => void openPortal()}
                   >
-                    Pagar com Pix
-                  </Link>
-                </>
-              ) : appStore ? null : (
-                <>
-                  <span>
-                    <b>
-                      Pix <span className="pn-badge">EM BREVE</span>
-                    </b>
-                    <span>Pagar a mensalidade por Pix</span>
-                  </span>
+                    Atualizar
+                  </button>
+                ) : (
                   <span />
-                </>
-              )}
+                )}
+              </div>
+              <div className="pn-ln">
+                {onPix && !ended ? (
+                  <>
+                    <span>
+                      <b>
+                        Pix Automático{' '}
+                        <span className="pn-badge is-pub">
+                          {subscription?.cancelAt ? 'CANCELADO' : 'EM USO'}
+                        </span>
+                      </b>
+                      <span>
+                        {subscription?.cancelAt
+                          ? 'Autorização encerrada no banco. Não sai mais débito.'
+                          : charge
+                            ? `${formatPlanPrice(charge.chargeReais)} por ${subscription?.billingInterval === 'year' ? 'ano' : 'mês'}, debitado do seu banco`
+                            : `Débito ${subscription?.billingInterval === 'year' ? 'anual' : 'mensal'}, autorizado no seu banco`}
+                      </span>
+                    </span>
+                    <span />
+                  </>
+                ) : pixWaiting ? (
+                  <>
+                    <span>
+                      <b>
+                        Pix Automático{' '}
+                        <span className="pn-badge is-pub">ESCOLHIDO</span>
+                      </b>
+                      <span>Falta autorizar no app do banco.</span>
+                    </span>
+                    <span />
+                  </>
+                ) : pixAvailable ? (
+                  <>
+                    <span>
+                      <b>Pix Automático</b>
+                      <span>
+                        Autorize uma vez no app do banco e o débito sai todo
+                        mês, ou todo ano no anual.
+                        {onLocalTrial
+                          ? ' No teste grátis, a autorização fica para o fim dele.'
+                          : ' O primeiro débito sai na autorização.'}
+                      </span>
+                    </span>
+                    <Link
+                      to="/plan"
+                      search={{ origin: 'billing' }}
+                      className="pn-btn pn-ghost pn-sm"
+                    >
+                      Pagar com Pix
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <span>
+                      <b>
+                        Pix <span className="pn-badge">EM BREVE</span>
+                      </b>
+                      <span>Pagar a mensalidade por Pix</span>
+                    </span>
+                    <span />
+                  </>
+                )}
+              </div>
             </div>
-          </div>
-        </section>
+          </section>
 
-        <DadosDaNota />
-      </div>
+          <DadosDaNota />
+        </div>
+      )}
 
       <div className="pn-duo">
         <section className="pn-card" aria-labelledby="pn-fat">
