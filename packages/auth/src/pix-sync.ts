@@ -1,5 +1,5 @@
 import type { SubscriptionPlan } from '@findsports_oficial/db'
-import { db, eq } from '@findsports_oficial/db'
+import { and, db, eq } from '@findsports_oficial/db'
 import { bar, subscription } from '@findsports_oficial/db/schema/platform'
 import { env } from '@findsports_oficial/env/server'
 import {
@@ -282,19 +282,24 @@ export async function applyPixSubscription(
     // Cancelada no painel, no app do banco ou na AbacatePay: o ciclo pago
     // vale até o fim, e o cron encerra depois.
     const end = existing.cancelAt ?? periodEnd
+    // Só na linha que ainda é desta: a compra na App Store pode ter entrado
+    // depois da leitura.
+    const stillThis = and(
+      eq(subscription.barId, ref.barId),
+      eq(subscription.externalSubscriptionId, sub.id)
+    )
     if (end && end > new Date()) {
       if (!existing.cancelAt) {
-        await db
-          .update(subscription)
-          .set({ cancelAt: end })
-          .where(eq(subscription.barId, ref.barId))
+        await db.update(subscription).set({ cancelAt: end }).where(stillThis)
       }
       return ref.barId
     }
-    await db
+    const ended = await db
       .update(subscription)
       .set({ status: 'cancelled', cancelAt: null })
-      .where(eq(subscription.barId, ref.barId))
+      .where(stillThis)
+      .returning({ barId: subscription.barId })
+    if (ended.length === 0) return null
     await db.update(bar).set({ isActive: false }).where(eq(bar.id, ref.barId))
     return ref.barId
   }
