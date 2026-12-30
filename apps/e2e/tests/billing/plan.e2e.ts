@@ -381,11 +381,12 @@ test('trial que já é do Stripe: /admin/billing e o painel dizem contratado e q
   await expect(page.getByText('Teste grátis')).toHaveCount(0)
 
   await page.goto('/admin')
+  await page.getByRole('button', { name: /^Menu da conta/ }).click()
   await expect(
-    page.getByText(
-      /Contratado · em teste · Primeira cobrança de R\$ 269 em \d{2}\/\d{2}\/\d{4}/
-    )
-  ).toBeVisible()
+    page
+      .getByRole('navigation', { name: 'Conta' })
+      .getByRole('link', { name: /^Plano e cobrança/ })
+  ).toContainText(/Primeira cobrança de R\$ 269 em \d{2}\/\d{2}\/\d{4}/)
   await expect(page.getByText(/Teste grátis até/)).toHaveCount(0)
 })
 

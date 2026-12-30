@@ -77,7 +77,7 @@ test('mudar só a descrição manda para a revisão, sem chamar o geocoding', as
     description_pending: 'Telão de 100 polegadas e chope gelado.',
     description_review: 'pending'
   })
-  await expect(info(page)).toContainText('EM REVISÃO')
+  await expect(info(page)).toContainText('Em revisão')
   await expect(info(page)).toContainText(
     'Em revisão. A descrição aparece para o torcedor quando a Onside aprovar.'
   )
@@ -101,7 +101,7 @@ test('descrição recusada mostra o motivo e volta à revisão ao mudar (WEB-478
   await expect(info(page).getByLabel('Descrição')).toHaveValue(
     'Ligue 11 99999-9999!'
   )
-  await expect(info(page)).toContainText('RECUSADA')
+  await expect(info(page)).toContainText('Recusada')
   await expect(info(page)).toContainText(
     'Recusada: Tem telefone no texto. Mude o texto e salve para mandar de novo.'
   )
@@ -543,7 +543,7 @@ test('edita nome, telefone, comodidades e telas, e ativa o WhatsApp', async ({
   await info(page)
     .getByRole('button', { name: 'Este número é WhatsApp' })
     .click()
-  await expect(info(page)).toContainText('WHATSAPP CONFIRMADO')
+  await expect(info(page)).toContainText('WhatsApp confirmado')
   const [after] = await query(
     'SELECT phone_accepts_whatsapp FROM bar WHERE id = $1',
     [barId]
@@ -596,11 +596,25 @@ test('Elite salva cardápio, preço médio e oferta', async ({ page }) => {
   expect(updates).toBe(0)
   await spend.fill('85,50')
 
-  const offer = page.getByRole('region', { name: /Oferta da casa/ })
-  await offer.getByLabel('A oferta').fill('Chope em dobro no intervalo')
-  await expect(offer).toContainText('PRÉVIA · O QUE O TORCEDOR VÊ')
   await page.getByRole('button', { name: 'Salvar alterações' }).click()
   await expect(page.getByText('Alterações salvas.')).toBeVisible()
+
+  // A oferta grava pela folha, sem a barra de salvar.
+  await page.locator('#esp-oferta').click()
+  const folhaDaOferta = page.getByRole('dialog', {
+    name: 'Oferta em todos os jogos'
+  })
+  await folhaDaOferta.getByRole('button', { name: 'Outra' }).click()
+  await folhaDaOferta
+    .getByLabel('Mostrou o código no balcão, ganhou')
+    .fill('Chope em dobro no intervalo')
+  await folhaDaOferta
+    .getByRole('button', { name: 'Usar em todos os jogos' })
+    .click()
+  await expect(folhaDaOferta).toHaveCount(0)
+  await expect(
+    page.getByRole('region', { name: 'Oferta da casa' }).last()
+  ).toContainText('Chope em dobro no intervalo')
 
   const [saved] = await query(
     'SELECT menu_url, average_spend_cents, house_offer FROM bar WHERE id = $1',
@@ -711,7 +725,7 @@ test('painel de avaliações e prévia de como o torcedor vê', async ({
   // Duas verificadas, abaixo do piso público de 5: o dono é avisado.
   await expect(ratings).toContainText('Ainda não aparece para o torcedor')
   await expect(ratings).toContainText('5 avaliações verificadas')
-  await expect(ratings).toContainText('faltam 3')
+  await expect(ratings).toContainText('Faltam 3')
   await expect(ratings).toContainText('1 avaliação não verificada fica')
   const rows = ratings.getByRole('listitem')
   await expect(rows).toHaveCount(3)
@@ -728,7 +742,7 @@ test('painel de avaliações e prévia de como o torcedor vê', async ({
   // A sem prova aparece para o dono, com o selo, e fora da nota; sem
   // comentário, a linha diz o que pesou (WEB-398).
   const semProva = rows.filter({ hasText: 'Bia Torres' })
-  await expect(semProva).toContainText('NÃO VERIFICADA')
+  await expect(semProva).toContainText('Não verificada')
   await expect(semProva).toContainText('O que pesou: Telão, Som ligado')
 
   // A prévia fica ao lado do formulário; abaixo de 1100 px ela some.

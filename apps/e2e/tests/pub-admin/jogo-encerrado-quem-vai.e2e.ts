@@ -40,9 +40,9 @@ test('jogo encerrado no Elite: o jogo aberto mostra quem marcou e quem validou',
   await page.getByRole('button', { name: new RegExp(championship) }).click()
 
   const trio = page.locator('.pn-trio')
-  await expect(trio).toContainText(/3\s*vão assistir/)
-  await expect(trio).toContainText(/2\s*validaram/)
-  await expect(page.getByText('3 marcaram')).toBeVisible()
+  await expect(trio).toContainText(/3\s*marcaram/)
+  await expect(trio).toContainText(/2\s*chegaram/)
+  await expect(page.getByText('3 marcaram', { exact: true })).toBeVisible()
   await expect(page.getByText(faltou.guestName)).toBeVisible()
   for (const { guestName } of chegaram) {
     await expect(page.getByText(guestName)).toBeVisible()

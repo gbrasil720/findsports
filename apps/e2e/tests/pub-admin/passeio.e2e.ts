@@ -14,21 +14,21 @@ import { expect, test } from '../../fixtures/test'
 const PASSOS: Record<Plan, [string, RegExp][]> = {
   starter: [
     ['Seu jogo já está no ar', /\/admin\/?$/],
-    ['Ponha mais um jogo', /\/admin\/jogos$/],
+    ['Todos os seus jogos', /\/admin\/jogos$/],
     ['Foto de capa e horário', /\/admin\/meu-espaco$/],
     ['Onde o jogo vira número', /\/admin\/desempenho$/],
     ['Passeio feito', /\/admin\/?$/]
   ],
   pro: [
     ['Seu jogo já está no ar', /\/admin\/?$/],
-    ['Ponha mais um jogo', /\/admin\/jogos$/],
+    ['Todos os seus jogos', /\/admin\/jogos$/],
     ['Foto de capa e horário', /\/admin\/meu-espaco$/],
     ['Por onde te procuraram', /\/admin\/desempenho$/],
     ['Passeio feito', /\/admin\/?$/]
   ],
   elite: [
     ['Seu jogo já está no ar', /\/admin\/?$/],
-    ['Ponha mais um jogo', /\/admin\/jogos$/],
+    ['Todos os seus jogos', /\/admin\/jogos$/],
     ['Foto de capa e horário', /\/admin\/meu-espaco$/],
     ['O código do balcão', /\/admin\/quem-vai$/],
     ['Quem foi de verdade', /\/admin\/desempenho$/],
@@ -82,14 +82,6 @@ for (const plan of ['starter', 'pro', 'elite'] as const) {
     page
   }, testInfo) => {
     const tag = randomUUID().slice(0, 6)
-    // Cidade só deste teste: as sugestões são dos bares da mesma cidade.
-    const city = `Sorocaba ${tag}`
-    const vizinho = await createPub({ bar: { city: city, uf: 'SP' } })
-    const sugerido = `Jogo vizinho ${tag}`
-    await createEvent(vizinho.barId, {
-      startsAt: inDays(3),
-      championship: sugerido
-    })
     const { user, barId } = await createPub({
       subscription: {
         plan,
@@ -98,7 +90,8 @@ for (const plan of ['starter', 'pro', 'elite'] as const) {
       },
       bar: {
         name: `Bar do Passeio ${tag}`,
-        city: city,
+        // Cidade só deste teste: a semana sugere jogos dos bares da cidade.
+        city: `Sorocaba ${tag}`,
         uf: 'SP',
         routine: JSON.stringify({ games: 8, spend: 60, wants: [] })
       }
@@ -117,7 +110,7 @@ for (const plan of ['starter', 'pro', 'elite'] as const) {
       const dialog = page.getByRole('dialog', { name: titulo })
       await expect(dialog).toBeVisible()
       await expect(
-        dialog.getByText(`${i + 1} DE ${passos.length}`)
+        dialog.getByText(`${i + 1} de ${passos.length}`)
       ).toBeVisible()
       await expect(
         dialog.getByRole('button', { name: 'Pular o passeio' })
@@ -125,31 +118,18 @@ for (const plan of ['starter', 'pro', 'elite'] as const) {
       await expect(page.locator('.pn-tour-spot')).toBeVisible()
       await print(page, testInfo, `passeio-${plan}-${i + 1}`, 600)
       expect(
-        await quadrosForaDoLugar(page, `${i + 1} DE ${passos.length}`)
+        await quadrosForaDoLugar(page, `${i + 1} de ${passos.length}`)
       ).toEqual([])
 
-      if (titulo === 'Ponha mais um jogo') {
-        // A ação do passo muda o texto; quem segue é o dono.
-        await page
-          .getByRole('region', {
-            name: 'Jogos que outros bares perto já marcaram'
-          })
-          .getByRole('button', { name: new RegExp(sugerido) })
-          .click()
-        await expect(
-          page.getByRole('dialog', { name: 'Mais um na grade' })
-        ).toBeVisible()
-        await page.waitForTimeout(2500)
-        await expect(
-          page.getByRole('dialog', { name: 'Mais um na grade' })
-        ).toBeVisible()
-        await expect(page).toHaveURL(rota)
-      }
       if (titulo === 'O código do balcão') {
         await page
           .getByRole('button', { name: 'Validar o código de exemplo' })
           .click()
         await expect(page.getByText('Código validado')).toBeVisible()
+        // A ação do passo muda o texto; quem segue é o dono.
+        await page.waitForTimeout(2500)
+        await expect(dialog).toContainText('É isso: no balcão')
+        await expect(page).toHaveURL(rota)
         // Simulação só na tela: nenhum código nem visita no banco.
         expect(
           await query(
@@ -181,7 +161,7 @@ test('bar de antes do cadastro novo não vê passeio nem Primeiros passos', asyn
   await signIn(page, user)
   await page.goto('/admin?passeio=1')
   await expect(
-    page.getByRole('heading', { name: 'Hoje na casa' })
+    page.getByRole('heading', { level: 1, name: /no ar/i })
   ).toBeVisible()
   await expect(page.getByText('Primeiros passos do')).toHaveCount(0)
   await expect(tip(page)).toHaveCount(0)

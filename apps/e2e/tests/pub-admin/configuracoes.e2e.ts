@@ -1,7 +1,6 @@
-import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { signIn } from '../../fixtures/auth'
-import { insert, query } from '../../fixtures/db'
+import { query } from '../../fixtures/db'
 import { lastEmailTo } from '../../fixtures/email'
 import { trpc } from '../../fixtures/fan'
 import { createEvent } from '../../fixtures/going'
@@ -10,8 +9,7 @@ import { expect, test } from '../../fixtures/test'
 import { createUser } from '../../fixtures/users'
 
 // Configurações do painel (avisos por e-mail, WEB-441; cópia dos dados,
-// WEB-418) e o "Interesse de hoje" de Hoje (WEB-449). Nenhum e-mail sai: o
-// servidor do E2E grava no outbox.
+// WEB-418). Nenhum e-mail sai: o servidor do E2E grava no outbox.
 
 async function open(page: Page) {
   const pub = await createPub()
@@ -40,7 +38,7 @@ test('avisos por e-mail: cada interruptor grava na hora', async ({ page }) => {
   await expect(chave('Jogo lotando')).toBeChecked()
   await expect(chave('Grade vazia')).not.toBeChecked()
   // O celular segue para depois: o app ainda não abre por link.
-  await expect(avisos).toContainText('EM BREVE')
+  await expect(avisos).toContainText('Em breve')
 
   await chave('Grade vazia').click()
   await chave('Resumo da semana').click()
@@ -110,66 +108,4 @@ test('pede o arquivo e ele chega por e-mail, um por dia', async ({ page }) => {
       exact: false
     })
   ).toBeVisible()
-})
-
-/** O dia da casa (vira às 6h de Brasília), como o Hoje do painel. */
-function houseDay(now = Date.now()) {
-  return new Date(now - 6 * 3_600_000).toLocaleDateString('sv-SE', {
-    timeZone: 'America/Sao_Paulo'
-  })
-}
-
-test('interesse de hoje contra o normal do mesmo dia da semana', async ({
-  page
-}) => {
-  const pub = await createPub({
-    subscription: { plan: 'pro' },
-    bar: { created_at: new Date(Date.now() - 60 * 86_400_000) }
-  })
-  const day = houseDay()
-  const start = new Date(`${day}T00:00:30-03:00`).getTime()
-  const interest = async (weeksAgo: number) => {
-    const fan = await createUser()
-    const at = new Date(start - weeksAgo * 7 * 86_400_000)
-    await insert('bar_commercial_event', {
-      id: randomUUID(),
-      bar_id: pub.barId,
-      actor_user_id: fan.id,
-      type: 'whatsapp_opened',
-      occurred_at: at,
-      commercial_day: at.toLocaleDateString('sv-SE', {
-        timeZone: 'America/Sao_Paulo'
-      })
-    })
-  }
-  // Hoje 2 pessoas; uma em cada um dos quatro mesmos dias de antes.
-  for (const weeksAgo of [0, 0, 1, 2, 3, 4]) await interest(weeksAgo)
-  const weekday = [
-    'domingo',
-    'segunda',
-    'terça',
-    'quarta',
-    'quinta',
-    'sexta',
-    'sábado'
-  ][new Date(`${day}T12:00:00Z`).getUTCDay()]
-
-  await signIn(page, pub.user)
-  await page.goto('/admin')
-  const card = page.getByRole('region', { name: 'Interesse de hoje' })
-  await expect(card).toContainText('+100%')
-  await expect(card).toContainText(
-    `Interesse acima do seu normal de ${weekday}`
-  )
-})
-
-test('bar novo: sem duas semanas, o interesse de hoje ainda não compara', async ({
-  page
-}) => {
-  const pub = await createPub()
-  await signIn(page, pub.user)
-  await page.goto('/admin')
-  const card = page.getByRole('region', { name: 'Interesse de hoje' })
-  await expect(card).toContainText('—')
-  await expect(card).toContainText('menos de duas')
 })

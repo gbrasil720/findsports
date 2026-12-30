@@ -44,6 +44,17 @@ function tomorrow(): string {
 const newGame = (page: Page) =>
   page.getByRole('button', { name: 'Novo jogo', exact: true }).first()
 
+/** Sem vaga ou sem plano: "Novo jogo" diz o motivo e não abre a folha. */
+async function recusaNovoJogo(page: Page, motivo: string, acao: string) {
+  // A política chega depois da tela: sem ela, a folha abriria.
+  await page.waitForLoadState('networkidle')
+  await newGame(page).click()
+  const aviso = page.locator('[data-sonner-toast]').filter({ hasText: motivo })
+  await expect(aviso).toBeVisible()
+  await expect(aviso.getByRole('button', { name: acao })).toBeVisible()
+  await expect(page.getByRole('dialog', { name: 'Novo jogo' })).toHaveCount(0)
+}
+
 /** A folha "Novo jogo" com esporte, campeonato e amanhã às `hour`h. */
 async function fillNewGame(page: Page, championship: string, hour = 21) {
   await newGame(page).click()
@@ -111,7 +122,6 @@ test('cria, edita e exclui um jogo da grade com o seletor de times', async ({
   const row = page.getByRole('listitem').filter({ hasText: 'Brasileirão E2E' })
   await expect(row).toContainText(home)
   await expect(row).toContainText(away)
-  await expect(row).toContainText('PUBLICADO')
   expect(await participantsOf(barId)).toEqual([home, away])
 
   let game = await openGame(page, 'Brasileirão E2E')
@@ -276,22 +286,18 @@ test('Starter cria até o limite do mês e depois é mandado para os planos', as
   await press(page, dialog.getByRole('button', { name: 'Publicar jogo' }))
   await expect(dialog).toBeHidden()
 
-  // No limite: botão travado, motivo e caminho para o upgrade.
-  await expect(newGame(page)).toBeDisabled()
-  await expect(page.getByText('Limite do plano atingido.')).toBeVisible()
+  // No limite: o motivo no lugar da folha, e o caminho para o upgrade.
   await expect(
     page.getByRole('link', { name: 'Fazer upgrade' }).first()
-  ).toHaveAttribute('href', '/plan')
+  ).toHaveAttribute('href', '/plan?origin=admin')
+  await recusaNovoJogo(page, 'Limite do plano atingido.', 'Ver planos')
 
   // WEB-353: Hoje diz até quando o limite vale (o fim do ciclo, não "este
-  // mês") e não oferece "Novo jogo" como ação disponível.
+  // mês").
   await page.goto('/admin')
   const hoje = page.locator('#painel-main')
   await expect(hoje).toContainText(LIMIT_REACHED_UNTIL)
   await expect(hoje).not.toContainText('este mês')
-  await expect(newGame(page)).toHaveCount(0)
-  await hoje.getByRole('link', { name: 'Ver grade' }).first().click()
-  await expect(page).toHaveURL(/\/admin\/jogos$/)
 })
 
 test('o servidor recusa o sexto jogo do Starter', async ({ page }) => {
@@ -329,9 +335,8 @@ test('Elite com pagamento pendente vê o limite em vigor e é mandado regulariza
   await page.goto('/admin')
   const hoje = page.locator('#painel-main')
   await expect(hoje).toContainText(
-    `Pagamento pendente — 1 de ${STARTER_LIMIT} jogos restantes`
+    `Pagamento pendente: 1 de ${STARTER_LIMIT} jogos restantes`
   )
-  await expect(hoje).toContainText('Pagamento pendente · 1 restante')
   await expect(newGame(page)).toBeVisible()
   await expect(
     hoje.getByRole('link', { name: 'Regularizar assinatura' })
@@ -341,12 +346,11 @@ test('Elite com pagamento pendente vê o limite em vigor e é mandado regulariza
   // entrou direto no banco: a página nova recarrega a política.
   await createEvent(barId)
   await gotoSchedule(page)
-  await expect(newGame(page)).toBeDisabled()
-  await expect(
-    page.getByText(
-      'Plano Elite com pagamento pendente: limite de jogos atingido.'
-    )
-  ).toBeVisible()
+  await recusaNovoJogo(
+    page,
+    'Plano Elite com pagamento pendente: limite de jogos atingido.',
+    'Regularizar'
+  )
   await expect(
     page.getByRole('link', { name: 'Regularizar assinatura' }).first()
   ).toHaveAttribute('href', '/admin/billing')
@@ -354,10 +358,6 @@ test('Elite com pagamento pendente vê o limite em vigor e é mandado regulariza
 
   await page.goto('/admin')
   await expect(hoje).toContainText(LIMIT_REACHED_UNTIL)
-  await expect(
-    hoje.getByRole('link', { name: 'Ver grade' }).first()
-  ).toBeVisible()
-  await expect(hoje).toContainText('Pagamento pendente · 0 restantes')
   await expect(hoje.getByRole('link', { name: 'Fazer upgrade' })).toHaveCount(0)
 
   // E a recusa do servidor não o chama de Starter.
@@ -380,8 +380,9 @@ for (const plan of ['pro', 'elite'] as const) {
     for (let i = 0; i < STARTER_LIMIT + 1; i++) await createEvent(barId)
     await gotoSchedule(page)
 
-    await expect(newGame(page)).toBeEnabled()
-    await expect(page.getByText('Limite do plano atingido.')).toHaveCount(0)
+    await expect(page.getByText(/Limite de jogos/)).toHaveCount(0)
+    await newGame(page).click()
+    await expect(page.getByRole('dialog', { name: 'Novo jogo' })).toBeVisible()
   })
 }
 
@@ -391,10 +392,11 @@ test('bar inativo não cria jogo, nem pela tela nem pela API', async ({
   const { barId } = await openSchedule(page, { bar: { is_active: false } })
   await gotoSchedule(page)
 
-  await expect(newGame(page)).toBeDisabled()
-  await expect(
-    page.getByText('Ative um plano para adicionar eventos.').first()
-  ).toBeVisible()
+  await recusaNovoJogo(
+    page,
+    'Ative um plano para adicionar eventos.',
+    'Ver planos'
+  )
 
   const response = await page.request.post('/api/trpc/pub.createEvent', {
     data: {
@@ -433,22 +435,9 @@ test('o interesse dos torcedores aparece no jogo depois de 5 jogos com presença
   await attend(next.eventId, 2)
   await gotoSchedule(page)
 
-  await expect(
-    page.getByRole('listitem').filter({ hasText: 'Jogo com interesse E2E' })
-  ).toContainText('Interesse: 2x a média deste bar')
-})
-
-test('sem histórico, a grade avisa que ainda reúne dados de interesse', async ({
-  page
-}) => {
-  const { barId } = await openSchedule(page)
-  await createEvent(barId)
-  await gotoSchedule(page)
-  await expect(
-    page.getByText('Estamos reunindo dados sobre o interesse no seu bar.', {
-      exact: false
-    })
-  ).toBeVisible()
+  await expect(await openGame(page, 'Jogo com interesse E2E')).toContainText(
+    'Interesse: 2x a média deste bar'
+  )
 })
 
 // Rascunho (WEB-436): só o painel vê. Fica fora do perfil público e de
@@ -483,7 +472,7 @@ test('rascunho fica fora do perfil público e vai ao ar pelo Publicar', async ({
   await gotoSchedule(page)
   await page.getByRole('tab', { name: /^Rascunhos/ }).click()
   const row = page.getByRole('listitem').filter({ hasText: 'Rascunho E2E' })
-  await expect(row).toContainText('RASCUNHO')
+  await expect(row).toContainText('Rascunho')
   const game = await openGame(page, 'Rascunho E2E')
   await game.getByRole('button', { name: 'Publicar', exact: true }).click()
   await expect

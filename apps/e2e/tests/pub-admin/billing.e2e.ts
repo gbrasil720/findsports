@@ -33,7 +33,6 @@ test('o painel leva à cobrança e à validação', async ({ page }) => {
   await signIn(page, pub.user)
   await page.goto('/admin')
 
-  // O menu do dono existe no trilho e no topo do celular; só um aparece.
   await page.getByRole('button', { name: /^Menu da conta/ }).click()
   await page
     .getByRole('navigation', { name: 'Conta' })
@@ -45,9 +44,14 @@ test('o painel leva à cobrança e à validação', async ({ page }) => {
   ).toBeVisible()
 
   await page.goto('/admin')
-  await page
-    .getByRole('button', { name: 'Validar código', exact: true })
-    .click()
+  const validar = async () => {
+    await page.getByRole('button', { name: /^Menu da conta/ }).click()
+    await page
+      .getByRole('navigation', { name: 'Conta' })
+      .getByRole('button', { name: 'Validar código' })
+      .click()
+  }
+  await validar()
   const dialog = page.getByRole('dialog', { name: 'Validar código' })
   await expect(dialog.getByLabel('Letra 1')).toBeFocused()
   await dialog.getByLabel('Letra 1').fill('A')
@@ -55,9 +59,7 @@ test('o painel leva à cobrança e à validação', async ({ page }) => {
   await page.keyboard.press('Escape')
   await expect(dialog).toHaveCount(0)
 
-  await page
-    .getByRole('button', { name: 'Validar código', exact: true })
-    .click()
+  await validar()
   await page
     .getByRole('dialog', { name: 'Validar código' })
     .getByRole('link', { name: 'Abrir a página de validação' })
@@ -305,7 +307,7 @@ test('Dados da nota: razão social, CNPJ e e-mail vão para o bar e para o Strip
   await page.goto('/admin/billing')
 
   const nota = page.getByRole('region', { name: 'Dados da nota' })
-  await expect(nota.getByText('EM BREVE')).toHaveCount(0)
+  await expect(nota.getByText('Em breve')).toHaveCount(0)
   await expect(nota.getByText(/^Não informado/)).toHaveCount(3)
 
   await nota.getByRole('button', { name: 'Editar Razão social' }).click()
@@ -534,9 +536,8 @@ test('assinatura encerrada: "Os planos", Hoje e o Desempenho seguem o card', asy
 
   await page.goto('/admin')
   const overview = page.locator('#painel-main')
-  await expect(
-    overview.getByText('Assinatura encerrada', { exact: true })
-  ).toBeVisible()
+  await expect(overview).toContainText('Seu bar não está visível na plataforma')
+  await expect(overview.getByRole('link', { name: 'Ver planos' })).toBeVisible()
   await expect(overview).not.toContainText('Plano atual')
   await page.goto('/admin/desempenho')
   await expect(overview).toContainText(

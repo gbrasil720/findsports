@@ -44,10 +44,10 @@ test('ao vivo no Elite: quem vai, quem chegou e quem veio pela primeira vez', as
   await signIn(page, pub.user)
   await page.goto('/admin/jogos')
   const linha = page.getByRole('button', { name: new RegExp(championship) })
-  await expect(linha).toContainText('ao vivo')
+  await expect(linha).toContainText('Ao vivo')
   await expect(linha).toContainText(/4\s*vão/)
   await expect(linha).toContainText(/3\s*chegaram com código/)
-  await expect(linha).toContainText(/2\s*primeira vez no bar/)
+  await expect(linha).toContainText(/2\s*vieram pela primeira vez/)
   await print(page, testInfo, 'faixa-primeira-vez')
 })
 
@@ -107,7 +107,7 @@ test('depois do jogo no Elite: quem veio pela primeira vez sob "viram o bar"', a
   await page.getByRole('tab', { name: /^Passados/ }).click()
   const linha = page.getByRole('button', { name: new RegExp(championship) })
   await expect(linha).toContainText(
-    /viram o bar por ele\s*2 vieram pela primeira vez/
+    /9 viram o bar por ele · 2 vieram pela primeira vez · 4 se interessaram/
   )
   // No celular o jogo aberto cobre a lista: um print de cada.
   if (!desktop) await print(page, testInfo, 'faixa-depois-lista')

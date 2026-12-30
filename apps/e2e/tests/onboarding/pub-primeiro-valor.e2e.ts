@@ -192,9 +192,9 @@ test('pulando: "Ir para o painel" vai ao plano sem marcar os passos pulados, e o
 
   await button(page, 'Testar o Pro grátis').click()
   await expect(page).toHaveURL(/\/admin\/?$/)
-  const tip = page.getByRole('dialog', { name: 'O jogo da casa aparece aqui' })
+  const tip = page.getByRole('dialog', { name: 'Sua semana aparece aqui' })
   await expect(tip).toBeVisible()
-  await expect(tip.getByText('1 DE 5')).toBeVisible()
+  await expect(tip.getByText('1 de 5')).toBeVisible()
   // Esc pausa; o card continua de onde parou.
   await page.keyboard.press('Escape')
   await expect(tip).toHaveCount(0)
