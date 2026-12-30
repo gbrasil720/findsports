@@ -847,7 +847,8 @@
 }
 
 html[data-theme="dark"] .pn3 {
-  :is(.pm-bolacha, .pm-redondos i) {
+  .pm-bolacha,
+  .pm-redondos button:not([aria-pressed="true"]) i {
     box-shadow: 0 0 0 1.5px #5b5b50;
   }
 

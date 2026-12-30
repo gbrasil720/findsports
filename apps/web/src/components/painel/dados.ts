@@ -5,7 +5,7 @@ import {
   SOUND_AMENITY_ID
 } from '@findsports_oficial/api/lib/event-screen'
 import { effectiveHouseOffer } from '@findsports_oficial/api/lib/house-offer'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useRouterState } from '@tanstack/react-router'
 import { useEffect, useRef, useState } from 'react'
 import type {
@@ -121,6 +121,26 @@ export function gameOffer(
   elite: boolean
 ): string | null {
   return elite ? effectiveHouseOffer(bar.houseOffer, event) : null
+}
+
+/** Relê o que muda quando um jogo, ou a oferta da casa, muda. */
+export function useReler() {
+  const trpc = useTRPC()
+  const queryClient = useQueryClient()
+  return () =>
+    Promise.all(
+      [
+        trpc.pub.getMyEvents.queryKey(),
+        trpc.pub.getMe.queryKey(),
+        trpc.pub.getMyEventCreationPolicy.queryKey(),
+        trpc.pub.getMyEventNumbers.queryKey(),
+        trpc.pub.gameSuggestions.queryKey(),
+        // A prévia do perfil em Meu espaço lê a agenda daqui.
+        trpc.pubs.getById.pathKey(),
+        // A lista de quem vai do jogo muda o que Quem vai mostra (WEB-437).
+        trpc.barReservations.going.queryKey()
+      ].map((queryKey) => queryClient.invalidateQueries({ queryKey }))
+    )
 }
 
 /** Jogo em rascunho (WEB-436): só o painel vê. */
