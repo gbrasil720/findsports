@@ -13,7 +13,12 @@ import { onAppStore } from './billing-access'
 import { founderSeatCount, readFounderCoupon } from './stripe-checkout'
 import { stripeClient } from './stripe-client'
 import { ANNUAL_MONTHS } from './stripe-plan'
-import { firstPaidSince, logBillingError } from './stripe-sync'
+import {
+  BOUGHT_MEANWHILE,
+  firstPaidSince,
+  logBillingError,
+  notOnAppStore
+} from './stripe-sync'
 
 /** Desconto do produto de fundador, igual ao cupom do Stripe. */
 export const PIX_FOUNDER_DISCOUNT_REAIS = 28
@@ -295,7 +300,8 @@ export async function applyPixSubscription(
   }
 
   // Pix aberto antes e pago depois da compra no iPhone: sai o Pix, porque a
-  // assinatura da App Store não dá para cancelar daqui.
+  // assinatura da App Store não dá para cancelar daqui. Cancelar não devolve
+  // o débito já feito: o estorno é à mão, pelo aviso do log.
   if (onAppStore(existing)) {
     logBillingError('pix_over_app_store', {
       barId: ref.barId,
@@ -367,13 +373,16 @@ export async function applyPixSubscription(
   // `ACTIVE` na AbacatePay é o primeiro débito confirmado (antes dele fica
   // `PENDING`, que saiu lá em cima): o primeiro aviso pago grava a data, e o
   // resto mantém (`firstPaidSince`).
-  await db
+  const written = await db
     .insert(subscription)
     .values({ barId: ref.barId, ...values, paidSince: new Date() })
     .onConflictDoUpdate({
       target: subscription.barId,
-      set: { ...values, paidSince: firstPaidSince }
+      set: { ...values, paidSince: firstPaidSince },
+      setWhere: notOnAppStore
     })
+    .returning({ barId: subscription.barId })
+  if (written.length === 0) throw new Error(BOUGHT_MEANWHILE)
   await db.update(bar).set({ isActive: true }).where(eq(bar.id, ref.barId))
   return ref.barId
 }

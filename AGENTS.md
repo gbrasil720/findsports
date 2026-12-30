@@ -519,14 +519,17 @@ svix com `SUPERWALL_WEBHOOK_SECRET`, `whsec_…`; sem ela responde 503).
 - **Uma assinatura por bar:** com a da App Store em vigor o site não abre checkout, portal
   nem Pix (`onAppStore`, código `APP_STORE_SUBSCRIPTION`), e checkout do site pago depois é
   cancelado. Compra na loja sobre assinatura viva do site não vale
-  (`app_store_over_live_subscription` no log). Restaurar em outra conta leva a assinatura.
+  (`app_store_over_live_subscription` no log). O upsert do Stripe e do Pix só grava com a
+  App Store fora de vigor (`notOnAppStore`), senão falha e o reenvio cancela a do site;
+  o que já foi pago nela é estornado à mão, pelo log. Restaurar em outra conta leva a assinatura.
 - **Gerencia onde comprou:** o site mostra "Assinatura pela App Store", sem pagamento nem
   dados da nota (nota só para quem assina pelo site).
 - **Excluir a conta espera** a pessoa cancelar na Apple (`renewsOnAppStore`): o servidor
   recusa e o app abre `app/cancelar-assinatura.tsx`. Cancelada, libera na hora, e o que
   resta do período pago se perde (dono, 29/12/2026).
-- **Sandbox** (TestFlight, revisão da Apple) em `onside.sh` só vale para conta de QA
-  (`+qa`, `*.test`, `@onside.local`; `acceptsSandbox`).
+- **Sandbox** (TestFlight, revisão da Apple) em `onside.sh` só vale para conta de teste
+  nossa, `+qa` no domínio `onside.sh` (`acceptsSandbox`): em provedor aberto qualquer um
+  cria um `+qa`.
 - O "realizado" do Houdini não soma a App Store, e a projeção a mostra antes da comissão.
 
 ### Alerta de perfil do bar

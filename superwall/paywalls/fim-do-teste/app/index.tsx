@@ -41,8 +41,8 @@ export default function Index() {
   const { notice, setNotice } = use(Notice)
   const [picked, setPicked] = useState<Plan>()
 
-  const { barName, newcomer, indicated, founder } = readParams(params)
-  const choice = picked ?? indicated ?? 'pro'
+  const { barName, newcomer, indicated, chosen, founder } = readParams(params)
+  const choice = picked ?? chosen ?? indicated ?? 'pro'
 
   const page = useRef<HTMLElement>(null)
   const seen = useRef(new Map<string, DOMRect>())

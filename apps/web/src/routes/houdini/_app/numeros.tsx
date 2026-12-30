@@ -281,11 +281,12 @@ function NumerosPage() {
                 </h2>
                 <p className="hd-num-total">
                   <b>{brl.format(n.revenue.monthly)}</b> por mês hoje ·{' '}
-                  {n.revenue.card} cartão · {n.revenue.pix} Pix ·{' '}
+                  {num.format(n.revenue.card)} cartão ·{' '}
+                  {num.format(n.revenue.pix)} Pix ·{' '}
                   {n.revenue.appStore
-                    ? `${n.revenue.appStore} App Store · `
+                    ? `${num.format(n.revenue.appStore)} App Store · `
                     : null}
-                  {n.revenue.annual}{' '}
+                  {num.format(n.revenue.annual)}{' '}
                   {n.revenue.annual === 1 ? 'anual' : 'anuais'}
                 </p>
               </div>

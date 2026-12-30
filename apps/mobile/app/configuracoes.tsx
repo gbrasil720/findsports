@@ -1,6 +1,7 @@
 import { isTransientError } from '@findsports_oficial/api/lib/transient-error'
 import {
   keepPreviousData,
+  onlineManager,
   useMutation,
   useQuery,
   useQueryClient
@@ -1200,6 +1201,9 @@ function useLeaveActions() {
   // Assinatura da App Store: só a pessoa cancela, e antes (WEB-521).
   const cancelFirst = () => router.push('/cancelar-assinatura')
   const deleteAccount = async () => {
+    // Sem rede a consulta espera calada, e excluir também não vai.
+    if (!onlineManager.isOnline())
+      return Alert.alert('Sem conexão', 'Conecte e tente de novo.')
     let warning =
       'Sua agenda, conquistas, favoritos e avaliações somem e não voltam.'
     if (kind === 'pub') {

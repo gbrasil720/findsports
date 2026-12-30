@@ -27,6 +27,8 @@ export type PaywallParams = {
   bar_name: string
   reason: 'trial_ended' | 'ended' | 'no_trial'
   indicated_plan: Plan
+  /** O que a pessoa marcou na tela nativa: o paywall abre nele. */
+  picked_plan?: Plan
   founder: boolean
 }
 
@@ -40,6 +42,8 @@ export type PaywallOutcome = 'bought' | 'closed' | 'unavailable'
 type Compat = typeof import('expo-superwall/compat')
 type Store = { sdk: Compat; superwall: Compat['default']['shared'] }
 let started: Promise<Store> | null = null
+/** Sobe a cada conta que sai do aparelho. */
+let accounts = 0
 
 function start() {
   // `import()`, não `require`: o pacote só publica a entrada `import`.
@@ -63,6 +67,7 @@ export async function openPaywall(
   params: PaywallParams
 ): Promise<PaywallOutcome> {
   if (!SELLS_IN_APP) return 'unavailable'
+  const account = accounts
   try {
     const { sdk, superwall } = await Promise.race([
       start(),
@@ -70,7 +75,13 @@ export async function openPaywall(
         setTimeout(() => reject(new Error('timeout')), START_TIMEOUT_MS)
       )
     ])
+    // A conta saiu durante a espera: a compra iria para o bar dela.
+    if (account !== accounts) return 'unavailable'
     await superwall.identify({ userId: barId })
+    if (account !== accounts) {
+      await superwall.reset()
+      return 'unavailable'
+    }
     const outcome = await new Promise<PaywallOutcome>((resolve, reject) => {
       const handler = new sdk.PaywallPresentationHandler()
       handler.onDismiss((info, result) =>
@@ -107,5 +118,6 @@ export const openStoreSubscriptions = () =>
 
 // A conta saiu: a próxima compra não pode ir para o bar anterior.
 onAccountGone(() => {
+  accounts += 1
   started?.then(({ superwall }) => superwall.reset()).catch(() => {})
 })

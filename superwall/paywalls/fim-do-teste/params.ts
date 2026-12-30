@@ -4,6 +4,7 @@
  *   bar_name         texto, vai na placa do desenho
  *   reason           'trial_ended' | 'ended' | 'no_trial' (nunca esteve no mapa)
  *   indicated_plan   'starter' | 'pro' | 'elite', só com a rotina respondida
+ *   picked_plan      o que a pessoa já marcou na tela nativa do app
  *   founder          true só enquanto houver vaga de fundador
  *
  * Tudo pode faltar ou vir como texto: cada leitura confere o tipo. Sem
@@ -17,6 +18,7 @@ export function readParams(params: Record<string, unknown>) {
     barName: typeof params.bar_name === 'string' ? params.bar_name.trim() : '',
     newcomer: params.reason === 'no_trial',
     indicated: PLANS.find((p) => p === params.indicated_plan),
+    chosen: PLANS.find((p) => p === params.picked_plan),
     founder: params.founder === true || params.founder === 'true'
   }
 }
