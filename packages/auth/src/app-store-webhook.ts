@@ -127,15 +127,18 @@ export function acceptsSandbox(email: string, appUrl = getPublicAppUrl()) {
 /**
  * `transferred` pode vir sem a foto da assinatura: vale a que está gravada
  * no bar anterior. O número sobe um para o aviso repetido do bar anterior
- * não a levar de volta.
+ * não a levar de volta. Nada a levar (`done`): a transferência repetida, que
+ * subiria o número outra vez e barraria a atualização seguinte, e a encerrada.
  */
 async function storedSnapshot(
-  transfer: NonNullable<AppStoreEvent['transfer']>
-): Promise<AppStoreEvent['subscription']> {
+  transfer: NonNullable<AppStoreEvent['transfer']>,
+  barId: string | null
+): Promise<AppStoreEvent['subscription'] | 'done'> {
   const row = await db.query.subscription.findFirst({
     where: eq(subscription.externalSubscriptionId, transfer.subscription_id)
   })
   if (row?.provider !== 'app_store') return null
+  if (row.barId === barId || row.status === 'cancelled') return 'done'
   return {
     subscription_id: transfer.subscription_id,
     sequence: (row.providerSequence ?? 0) + 1,
@@ -166,7 +169,10 @@ export async function applyAppStoreEvent(
 ): Promise<string | null> {
   const sub =
     event.subscription ??
-    (event.transfer ? await storedSnapshot(event.transfer) : null)
+    (event.transfer
+      ? await storedSnapshot(event.transfer, event.app_user_id)
+      : null)
+  if (sub === 'done') return null
   if (!sub && event.transfer) {
     logBillingError('app_store_transfer_unknown', {
       eventId: event.id,
