@@ -37,10 +37,10 @@ import {
   motivo,
   quemMarcou
 } from './hoje-semana'
-import { DesenhoDaOferta, desenhoDaOferta } from './oferta-desenho'
 import {
   FolhaDaOferta,
   type JogoDaOferta,
+  LinhaDaOferta,
   OpcoesDeOferta,
   temOfertaPropria,
   useSalvarOferta
@@ -83,7 +83,12 @@ type Sugestoes = ReturnType<typeof useSugestoesDaSemana>
 /** Até quatro é gente com nome; daí em diante, número. */
 const COM_NOME = 4
 
-export function HojePage() {
+export function HojePage({
+  foco
+}: {
+  /** `?publicar=`: o jogo da semana que o e-mail da segunda abriu. */
+  foco?: string
+}) {
   const { data: bar } = useMyBar()
   const events = useMyEvents()
   const sugestoes = useSugestoesDaSemana()
@@ -131,6 +136,7 @@ export function HojePage() {
     <Semana
       key={bar.id}
       bar={bar}
+      foco={foco}
       eventos={events.data ?? []}
       sugestoes={sugestoes}
     />
@@ -139,10 +145,12 @@ export function HojePage() {
 
 function Semana({
   bar,
+  foco,
   eventos,
   sugestoes
 }: {
   bar: Bar
+  foco?: string
   eventos: readonly AdminEvent[]
   sugestoes: Sugestoes
 }) {
@@ -175,7 +183,13 @@ function Semana({
   const titulo = useRef<HTMLHeadingElement>(null)
 
   /* ─── Os jogos ─── */
-  const jogos = montarSemana(eventos, sugestoes.data ?? [], local.ajustes, now)
+  const jogos = montarSemana(
+    eventos,
+    sugestoes.data ?? [],
+    local.ajustes,
+    now,
+    foco
+  )
   const ar = jogos.some((jogo) => jogo.noAr)
   const limite =
     policy.data?.status === 'limited' ? policy.data.remaining : null
@@ -568,9 +582,6 @@ function Semana({
         : local.nada
           ? 'Combinado, nada vai ao ar. Mudou de ideia? Ponha um jogo de volta.'
           : 'Ponha um jogo, ou pule esta semana.'
-  const proprias = comOferta.filter((jogo) =>
-    temOfertaPropria(jogo, bar.houseOffer)
-  )
 
   return (
     <>
@@ -666,6 +677,7 @@ function Semana({
                   ligado={ligado}
                   travado={ar && jogo.noAr && comecou(jogo)}
                   ocupado={jogo.chave in pendentes}
+                  emFoco={Boolean(foco) && sugestao?.catalogId === foco}
                   selo={
                     aoVivo(jogo) ? (
                       <span className="pm-selo is-vivo">Ao vivo</span>
@@ -746,28 +758,11 @@ function Semana({
           ) : null}
 
           {elite && ar && n && alerta !== 'oferta' ? (
-            <section className="pm-daoferta" aria-label="Oferta da casa">
-              <span>
-                <DesenhoDaOferta desenho={desenhoDaOferta(bar.houseOffer)} />
-              </span>
-              <div>
-                <h2>{bar.houseOffer || 'Sem oferta da casa'}</h2>
-                <p>
-                  {!bar.houseOffer
-                    ? 'O torcedor não vê oferta.'
-                    : proprias.length
-                      ? `Oferta da casa em ${n - proprias.length} dos ${n} jogos.`
-                      : `Oferta da casa em ${n > 1 ? 'todos os jogos' : 'todo jogo'}.`}
-                </p>
-              </div>
-              <button
-                type="button"
-                className="pm-neutro"
-                onClick={() => setOfertando({ id: null })}
-              >
-                {bar.houseOffer ? 'Trocar' : 'Pôr uma'}
-              </button>
-            </section>
+            <LinhaDaOferta
+              casa={bar.houseOffer}
+              jogos={comOferta}
+              onTrocar={() => setOfertando({ id: null })}
+            />
           ) : null}
           {jogos.length < 3 ? <TimesDaCasaEmHoje /> : null}
           {temCatalogo(sugestoes.data) ? <AtribuicaoFootballData /> : null}

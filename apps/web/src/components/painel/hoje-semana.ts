@@ -50,13 +50,19 @@ function canalDaSugestao(s: SugestaoDeJogo) {
     : (s.channels[0] ?? '').slice(0, EVENT_CHANNEL_MAX_LENGTH)
 }
 
+/** Quando acaba a janela da semana, a mesma do cartaz. */
+export const fimDaSemana = (now: number) =>
+  brasiliaDayStart(brasiliaDay(now, WEEK_DAYS)).getTime()
+
 export function montarSemana(
   eventos: readonly AdminEvent[],
   sugestoes: readonly SugestaoDeJogo[],
   ajustes: Record<string, Ajuste>,
-  now: number
+  now: number,
+  /** Id do catálogo que o e-mail da segunda abriu: entra sempre, na frente. */
+  foco?: string
 ): JogoDaSemana[] {
-  const fim = brasiliaDayStart(brasiliaDay(now, WEEK_DAYS)).getTime()
+  const fim = fimDaSemana(now)
   const cabe = (startsAt: string, desde: number) => {
     const inicio = Date.parse(startsAt)
     return inicio >= desde && inicio < fim
@@ -87,9 +93,12 @@ export function montarSemana(
         canal: evento.channel ?? ''
       }
     })
-  const novas = sugestoes
-    .filter((s) => cabe(s.startsAt, now) && !vistas.has(s.key))
-    .slice(0, Math.max(0, SEMANA - doBar.length))
+  const cabem = sugestoes.filter(
+    (s) => cabe(s.startsAt, now) && !vistas.has(s.key)
+  )
+  const pedida = cabem.filter((s) => foco && s.catalogId === foco)
+  const novas = [...pedida, ...cabem.filter((s) => !pedida.includes(s))]
+    .slice(0, Math.max(pedida.length, SEMANA - doBar.length))
     .map(
       (sugestao, i): JogoDaSemana => ({
         chave: sugestao.key,
@@ -149,14 +158,15 @@ export function diaDoJogo(startsAt: string, now: number): string {
   return DIAS[new Date(`${dia}T12:00:00Z`).getUTCDay()] ?? ''
 }
 
-/** "Hoje" ou "Sáb", para as bolachas pequenas. */
+/** "Hoje", "Sáb" ou, depois da semana, "14/01", para as bolachas pequenas. */
 export const diaCurto = (startsAt: string, now: number) =>
   brasiliaDay(startsAt) === brasiliaDay(now)
     ? 'Hoje'
-    : (DIAS[new Date(`${brasiliaDay(startsAt)}T12:00:00Z`).getUTCDay()]?.slice(
-        0,
-        3
-      ) ?? '')
+    : Date.parse(startsAt) >= fimDaSemana(now)
+      ? brasiliaDay(startsAt).split('-').slice(1).reverse().join('/')
+      : (DIAS[
+          new Date(`${brasiliaDay(startsAt)}T12:00:00Z`).getUTCDay()
+        ]?.slice(0, 3) ?? '')
 
 /** "Sábado 18:30, Globo". */
 export const quandoEOnde = (jogo: JogoDaSemana, now: number) =>

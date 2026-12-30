@@ -90,6 +90,26 @@ describe('a semana de Hoje', () => {
     expect(lista.at(-1)).toMatchObject({ chave, canal: 'Globo' })
   })
 
+  test('o jogo do e-mail entra na frente, mesmo com a semana cheia', () => {
+    const cheia = Array.from({ length: 6 }, (_, i) =>
+      evento(`e${i}`, `2026-11-04T1${i}:00:00Z`)
+    )
+    const lista = (foco?: string) =>
+      montarSemana(
+        cheia,
+        [
+          sugestao('Outro', '2026-11-05T20:00:00Z', { catalogId: 'w2' }),
+          sugestao('Pedido', '2026-11-06T20:00:00Z', { catalogId: 'w1' })
+        ],
+        {},
+        NOW,
+        foco
+      ).map((j) => j.titulo)
+    expect(lista()).toHaveLength(6)
+    expect(lista('w1')).toHaveLength(7)
+    expect(lista('w1')).toContain('Pedido')
+  })
+
   test('marca os que mais combinam, até o limite do plano', () => {
     const lista = montarSemana(
       [],

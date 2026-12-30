@@ -25,6 +25,7 @@ import { useTRPC } from '@/utils/trpc'
 import { CartaoDoJogo, CartazDaSemana, type Formato } from './cartaz'
 import { type Destino, type Envio, useEnviarCartaz } from './enviar-cartaz'
 import { FolhaNativa } from './folha-nativa'
+import { fimDaSemana } from './hoje-semana'
 import { DesenhoDaOferta, desenhoDaOferta } from './oferta-desenho'
 import { Bolacha, Fechar, Icone, Visto } from './pecas'
 
@@ -54,8 +55,11 @@ export type BarDoCartaz = {
 /** O cartaz da semana e o envio dele, também usados fora da folha. */
 export function semanaDoBar(
   bar: BarDoCartaz,
-  jogos: readonly JogoParaDivulgar[]
+  noAr: readonly JogoParaDivulgar[]
 ) {
+  // Jogos traz também o que passa depois da semana.
+  const fim = fimDaSemana(Date.now())
+  const jogos = noAr.filter((jogo) => Date.parse(jogo.startsAt) < fim)
   const origem =
     typeof window === 'undefined'
       ? 'https://www.onside.sh'
@@ -130,7 +134,7 @@ export function Divulgar({
   onMandou
 }: {
   bar: BarDoCartaz
-  /** Os jogos no ar da semana, na ordem do horário. */
+  /** Os jogos no ar, na ordem do horário. */
   jogos: readonly JogoParaDivulgar[]
   /** O jogo que abre a folha; `null` abre a semana. */
   inicial: string | null

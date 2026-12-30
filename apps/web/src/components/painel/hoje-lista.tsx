@@ -228,6 +228,7 @@ export function LinhaDoJogo({
   ligado,
   travado,
   ocupado,
+  emFoco,
   selo,
   nota,
   onAlternar,
@@ -240,6 +241,8 @@ export function LinhaDoJogo({
   /** Já começou: não sai mais do ar nem muda de hora. */
   travado: boolean
   ocupado: boolean
+  /** A tela abre neste jogo. */
+  emFoco?: boolean
   /** Etiqueta da bolacha ligada; sem ela, o visto. */
   selo?: ReactNode
   nota?: ReactNode
@@ -261,6 +264,8 @@ export function LinhaDoJogo({
           aria-busy={ocupado}
           aria-label={`${jogo.titulo}, ${quando}`}
           onChange={onAlternar}
+          // biome-ignore lint/a11y/noAutofocus: o link do e-mail pede este jogo
+          autoFocus={emFoco}
         />
         <Bolacha bolacha={jogo.bolacha} campeonato={jogo.campeonato} />
         {ocupado ? (
