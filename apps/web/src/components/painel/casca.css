@@ -1,0 +1,270 @@
+/* biome-ignore-all lint/style/noDescendingSpecificity: segue a ordem das peças (topo, abas, menu, celular); tudo preso a .pn3. */
+/*
+ * A casca do painel (design aprovado em 29/12/2026): o nome do bar abre o
+ * menu, as quatro telas ficam do lado e, no celular, no pé. Embaixo, as peças
+ * de antes na mesma linguagem: título em Archivo, sem sombra dura.
+ */
+
+.pn3 {
+  /* A altura das abas no pé da tela, que a ação fixa respeita. */
+  --abas: 0px;
+
+  .pm-topo {
+    display: flex;
+    align-items: center;
+    gap: 40px;
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: max(22px, env(safe-area-inset-top, 0px)) 56px 0;
+  }
+
+  .pm-topo :is(button, a),
+  .pm-abas a {
+    border: 0;
+    background: none;
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+    touch-action: manipulation;
+  }
+
+  /* ─── O nome do bar e o menu ─── */
+  .pm-casa {
+    position: relative;
+    z-index: 40;
+    min-width: 0;
+  }
+
+  .pm-casa > button {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    max-width: 100%;
+    min-height: 44px;
+    padding: 0;
+    font: 400 24px / 1.35 var(--display);
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  .pm-casa > button span {
+    max-width: 14em;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .pm-casa > button svg {
+    transition: rotate 0.2s var(--sai);
+  }
+
+  .pm-casa > [aria-expanded="true"] svg {
+    rotate: 180deg;
+  }
+
+  .pm-menu {
+    position: absolute;
+    top: 52px;
+    left: -14px;
+    width: 300px;
+    max-height: calc(100dvh - 90px);
+    padding: 10px;
+    overflow: auto;
+    border-radius: 28px;
+    background: var(--card);
+    box-shadow:
+      0 0 0 1px #0000000d,
+      0 24px 50px -18px #0006;
+    animation: pm-menu 0.18s var(--sai);
+    transform-origin: 20% 0;
+  }
+
+  .pm-menu > :is(a, button) {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: 100%;
+    min-height: 50px;
+    padding: 6px 16px;
+    border-radius: 25px;
+    font-size: 16px;
+    text-align: left;
+  }
+
+  .pm-menu > * > svg {
+    color: var(--muted);
+  }
+
+  .pm-menu small {
+    display: block;
+    max-width: 218px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.3;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pm-menu-tema {
+    margin: 8px 6px;
+  }
+
+  /* ─── As telas ─── */
+  .pm-abas {
+    display: flex;
+    flex: 1;
+    gap: 4px;
+  }
+
+  .pm-abas a {
+    display: inline-flex;
+    align-items: center;
+    height: 44px;
+    padding: 0 14px;
+    border-radius: 22px;
+    color: var(--muted);
+    white-space: nowrap;
+    transition: color 0.15s;
+  }
+
+  .pm-abas [aria-current] {
+    color: var(--fg);
+    font-weight: 600;
+  }
+
+  /* O ponto da marca ao lado da tela aberta. */
+  .pm-abas [aria-current]::after {
+    content: "";
+    align-self: end;
+    width: 6px;
+    height: 6px;
+    margin: 0 0 15px 3px;
+    border-radius: 50%;
+    background: #e8320c;
+  }
+
+  .pm-novo {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    height: 44px;
+    margin-left: auto;
+    padding: 0;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .pn-main {
+    max-width: 1440px;
+    margin: 0 auto;
+    padding: 30px 56px 56px;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pm-abas a:hover {
+      color: var(--fg);
+    }
+
+    .pm-menu > :is(a, button):hover {
+      background: var(--sub);
+    }
+  }
+
+  @media (max-width: 1120px) {
+    .pm-topo {
+      gap: 16px;
+      padding: max(18px, env(safe-area-inset-top, 0px)) 28px 0;
+    }
+
+    .pn-main {
+      padding: 26px 28px 40px;
+    }
+  }
+
+  @media (max-width: 700px) {
+    --abas: calc(58px + env(safe-area-inset-bottom, 0px));
+    --gl: max(20px, env(safe-area-inset-left, 0px));
+    --gr: max(20px, env(safe-area-inset-right, 0px));
+
+    .pm-topo {
+      justify-content: space-between;
+      padding: max(12px, env(safe-area-inset-top, 0px)) var(--gr) 0 var(--gl);
+    }
+
+    .pm-casa > button {
+      font-size: 21px;
+    }
+
+    .pm-menu {
+      top: 50px;
+      left: -8px;
+      width: min(340px, 100vw - 24px);
+    }
+
+    .pm-menu > :is(a, button) {
+      min-height: 54px;
+    }
+
+    .pm-abas {
+      position: fixed;
+      z-index: 30;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      justify-content: space-between;
+      height: var(--abas);
+      padding: 0 calc(var(--gr) - 8px) env(safe-area-inset-bottom, 0px)
+        calc(var(--gl) - 8px);
+      background: var(--bg);
+      box-shadow: 0 -10px 18px -4px var(--bg);
+    }
+
+    .pm-abas a {
+      height: 52px;
+      padding: 0 8px;
+      font-size: 14px;
+    }
+
+    .pm-abas [aria-current]::after {
+      margin-bottom: 20px;
+    }
+
+    .pn-main {
+      padding: 10px var(--gr) calc(var(--abas) + 24px) var(--gl);
+    }
+  }
+
+  @media (max-width: 380px) {
+    .pm-topo {
+      gap: 8px;
+    }
+
+    .pm-casa > button {
+      font-size: 19px;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .pm-menu {
+      animation: none;
+    }
+
+    .pm-casa > button svg {
+      transition: none;
+    }
+  }
+}
+
+html[data-theme="dark"] .pn3 .pm-menu {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 24px 50px -18px #000;
+}
+
+@keyframes pm-menu {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+}

@@ -5,7 +5,7 @@ import {
   svgSrc
 } from '@findsports_oficial/api/lib/share-card/crowd'
 import { initialsOf } from '@findsports_oficial/api/lib/share-card/week'
-import type { ReactNode } from 'react'
+import { type ReactNode, useSyncExternalStore } from 'react'
 import { Jules, type JulesEstado } from '@/components/jules/jules'
 import { resolvedTheme, useThemeChoice } from '@/lib/theme'
 
@@ -43,6 +43,20 @@ export function Bolacha({
 
 /** Cores das camisas quando nenhum time do jogo tem cor cadastrada. */
 const CAMISAS = ['#c8102e', '#003da5', '#006437', '#febe10', '#6caddf']
+
+const ESTREITA = '(max-width: 700px)'
+
+/** Tela de celular: a torcida cabe em menos gente e mais fileiras. */
+export const useTelaEstreita = () =>
+  useSyncExternalStore(
+    (avisar) => {
+      const mq = matchMedia(ESTREITA)
+      mq.addEventListener('change', avisar)
+      return () => mq.removeEventListener('change', avisar)
+    },
+    () => matchMedia(ESTREITA).matches,
+    () => false
+  )
 
 /** A torcida no balcão, com as cores do tema. */
 export function Torcida({
@@ -151,6 +165,10 @@ const ICONES = {
     '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8h9M18 8h2M4 16h2M11 16h9"/><circle cx="15.5" cy="8" r="2.5"/><circle cx="8.5" cy="16" r="2.5"/></g>',
   olho: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M2.5 12C5 7.5 8.3 5.5 12 5.5s7 2 9.5 6.5c-2.5 4.5-5.8 6.5-9.5 6.5S5 16.5 2.5 12z"/><circle cx="12" cy="12" r="2.8"/></g>',
   sair: '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.5H7A2.5 2.5 0 0 0 4.5 7v10A2.5 2.5 0 0 0 7 19.5h3M15 8l4 4-4 4M19 12H9.5"/></g>',
+  codigo:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.8"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.8"/><path d="M14 14h2.5v2.5M20 14v.01M20 17v3h-3M14 20v.01"/></g>',
+  balao:
+    '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.5c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-1 0-2-.1-2.9-.4L4.5 20l1-3.7c-1.3-1.2-2-2.9-2-4.8 0-3.9 3.8-7 8.5-7z"/></g>',
   relogio:
     '<g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></g>',
   camera:
