@@ -62,8 +62,7 @@ const TITLE_ID = 'code-validation-title'
  * de jogo do bar de quem está logado.
  */
 export function CodeValidation({ access, ...panel }: Props) {
-  // Sem Elite, a tela só abre pelas reservas já aceitas (WEB-341): dizer
-  // "Plano Elite" ali contava ao dono um plano que ele não tem.
+  // Sem Elite, a tela só abre pelos códigos que já saíram (WEB-341).
   const openOnly = access.status === 'ready' && access.eligible && !access.elite
   return (
     <section
@@ -71,7 +70,7 @@ export function CodeValidation({ access, ...panel }: Props) {
       aria-labelledby={TITLE_ID}
       aria-busy={access.status === 'loading' || undefined}
     >
-      <p className="pn-k">{openOnly ? 'Códigos em aberto' : 'Plano Elite'}</p>
+      {openOnly ? <p className="pn-k">Códigos em aberto</p> : null}
       <h2 id={TITLE_ID} className="pn-cv-t">
         Código do torcedor
       </h2>
@@ -370,7 +369,7 @@ function ValidationPanel({
           <button
             type="submit"
             disabled={pending === 'lookup'}
-            className="pn-btn pn-ink"
+            className={`pn-btn ${reservation ? 'pn-ghost' : 'pn-acid'}`}
           >
             {pending === 'lookup' ? 'Buscando…' : 'Buscar código'}
           </button>

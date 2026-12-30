@@ -47,11 +47,9 @@ function ValidatePage() {
     <>
       <div className="pn-head">
         <div>
-          <p className="pn-k">O código de quem marcou “Vou assistir aqui”</p>
           <h1 className="pn-disp">Validar código</h1>
           <p className="pn-sub">
-            Valide o código e libere a oferta da casa. O QR do torcedor abre
-            esta página já buscando.
+            O QR do torcedor abre esta página já buscando.
           </p>
         </div>
       </div>
