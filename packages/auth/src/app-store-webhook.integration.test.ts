@@ -292,14 +292,16 @@ integrationTest(
     const a = await c.createBar()
     const b = await c.createBar()
     const id = `otxn_${a.barId}`
-    await c.applyAppStoreEvent(event(a.barId))
-    await c.applyAppStoreEvent({
+    const transfer: AppStoreEvent = {
       id: crypto.randomUUID(),
       type: 'transferred',
       app_user_id: b.barId,
       subscription: null,
       transfer: { subscription_id: id, store: 'app-store', environment: 'live' }
-    })
+    }
+    const first = event(a.barId)
+    await c.applyAppStoreEvent(first)
+    await c.applyAppStoreEvent(transfer)
     // O aviso repetido do bar anterior não a traz de volta.
     await c.applyAppStoreEvent(event(a.barId))
     expect(await c.stateOf(a.barId)).toMatchObject({
@@ -313,6 +315,17 @@ integrationTest(
       discount: 28,
       external: id
     })
+    // Repetida, a transferência não sobe o número: a atualização seguinte vale.
+    await c.applyAppStoreEvent(transfer)
+    await c.applyAppStoreEvent(transfer)
+    await c.applyAppStoreEvent(
+      event(b.barId, {
+        subscription_id: id,
+        sequence: (first.subscription?.sequence ?? 0) + 1,
+        product_id: 'elite_monthly'
+      })
+    )
+    expect(await c.stateOf(b.barId)).toMatchObject({ plan: 'elite' })
   }
 )
 
