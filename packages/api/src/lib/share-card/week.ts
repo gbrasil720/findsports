@@ -273,7 +273,8 @@ export function buildWeekPoster(
     maxLines: 2
   })
   const headPad = story ? [6.5 * u, 4.5 * u] : [4.5 * u, 3 * u]
-  const subSize = 4.1 * u
+  // Semana que vira o mês tem legenda comprida: a letra cede, a linha não.
+  const subSize = fitSize(m.archivo, subtitle, inner, 4.1 * u, { min: 12 })
   const headH =
     (headPad[0] ?? 0) +
     (headPad[1] ?? 0) +
@@ -364,31 +365,37 @@ export function buildWeekPoster(
       )
     ]
   } else {
-    const columns = n > 6 ? 2 : 1
+    const columns = n > (story ? 8 : 6) ? 2 : 1
     const rows = Math.ceil(n / columns)
     const gap = (columns === 2 ? 1.6 : n < 4 ? 4 : story ? 2.4 : 1.6) * u
     const rowH = Math.min(
-      (columns === 2 ? 11 : n < 4 ? 22 : 17.5) * u,
+      (columns === 2 ? (story ? 14 : 11) : n < 4 ? 22 : 17.5) * u,
       (bodyH - gap * (rows - 1)) / rows
     )
     const side = columns === 2 ? 5 * u : pad
     const between = 3 * u
     const cell = (W - side * 2 - between * (columns - 1)) / columns
     const space = columns === 2 ? 2 * u : 4.2 * u
-    const cells = games.map((game) => {
-      const room = cell - rowH - space
+    const room = cell - rowH - space
+    const max = rowH * 0.37
+    // Numa linha enquanto a letra não ficar miúda; senão, em duas.
+    const titles = games.map((game) => {
       const text = up(game.title)
-      const max = rowH * 0.37
-      const one = fitSize(m.anton, text, room, max, { min: 1 })
-      // Numa linha enquanto a letra não ficar miúda; senão, em duas.
-      const title =
-        one >= max * 0.62
-          ? { size: one, lines: [text] }
-          : fitLines(m.anton, text, room, {
-              max: Math.floor(rowH * 0.31),
-              min: 9,
-              maxLines: 2
-            })
+      const size = fitSize(m.anton, text, room, max, { min: 1 })
+      return size >= max * 0.62
+        ? { size, lines: [text] }
+        : fitLines(m.anton, text, room, {
+            max: Math.floor(rowH * 0.31),
+            min: 9,
+            maxLines: 2
+          })
+    })
+    // Os de uma linha saem todos do mesmo tamanho.
+    const same = Math.min(
+      ...titles.map((title) => (title.lines.length > 1 ? max : title.size))
+    )
+    const cells = games.map((game, i) => {
+      const { lines, size } = titles[i] as (typeof titles)[number]
       return el(
         'div',
         { width: cell, height: rowH, alignItems: 'center', gap: space },
@@ -406,12 +413,12 @@ export function buildWeekPoster(
             },
             shortWhen(game.startsAt)
           ),
-          ...title.lines.map((line) =>
+          ...lines.map((line) =>
             el(
               'div',
               {
                 fontFamily: 'Anton',
-                fontSize: title.size,
+                fontSize: lines.length > 1 ? size : same,
                 lineHeight: 1.16,
                 whiteSpace: 'nowrap'
               },
