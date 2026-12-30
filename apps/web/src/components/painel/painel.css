@@ -9,15 +9,15 @@
  */
 
 .pn3 {
-  --bg: #f1eee6;
+  --bg: #faf8f3;
   --fg: #12120f;
-  --card: #faf8f3;
-  --sub: #e7e3db;
-  --line: rgba(18, 18, 15, 0.1);
-  --line2: rgba(18, 18, 15, 0.18);
-  --muted: #55554f;
+  --card: #fff;
+  --sub: #f0ece2;
+  --line: #e2ded3;
+  --line2: #d3cdbf;
+  --muted: #66655f;
   --body: #3a3a35;
-  --drop: #d9d4c8;
+  --drop: #e2ded3;
   --field: #fff;
   --acid: #c9f135;
   --acid-drop: #7f9a12;
@@ -36,10 +36,15 @@
   --rail-mute: #aaa9a4;
   --rail-on: #26261f;
   --shadow: 0 3px 0 var(--drop), 0 24px 40px -32px rgba(18, 18, 15, 0.45);
+  /* Desenhos: lugar vazio na torcida, miolo das ofertas e o fundo atrás. */
+  --falta: #e4dfd3;
+  --esp: #fff;
+  --chao: var(--bg);
   --display: "Anton", "Impact", "Arial Narrow", sans-serif;
   --text: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --sai: cubic-bezier(0.2, 0.9, 0.3, 1);
   --gl: max(16px, env(safe-area-inset-left, 0px));
   --gr: max(16px, env(safe-area-inset-right, 0px));
 
@@ -54,15 +59,17 @@
 html[data-theme="dark"] .pn3 {
   --bg: #12120f;
   --fg: #f1eee6;
-  --card: #1c1c18;
-  --sub: #26261f;
-  --line: rgba(241, 238, 230, 0.1);
-  --line2: rgba(241, 238, 230, 0.18);
+  --card: #1f1f1b;
+  --sub: #25251f;
+  --line: #35352e;
+  --line2: #4a4a40;
+  --falta: #3d3d35;
+  --esp: #12120f;
   --muted: #aaa9a4;
   --body: #d6d3cb;
   --drop: #000;
   --field: #1c1c18;
-  --live-text: #f3421d;
+  --live-text: #ff6a47;
   --live-on-sub: #ff6242;
   --spark: #c9f135;
   --warn-bg: #2a2410;
@@ -78,7 +85,7 @@ html[data-theme="dark"] .pn3 {
 
 html:has(.pn3),
 html:has(.pn3) body {
-  background: #f1eee6;
+  background: #faf8f3;
 }
 
 html[data-theme="dark"]:has(.pn3),

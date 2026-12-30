@@ -27,7 +27,7 @@ import { fitLines, fitSize } from './metrics'
  * bolacha, a torcida e o QR da página. Sem jogo marcado vira o cartaz
  * permanente ("Aqui passa jogo"). Mesmo formato de nó do cartão de um jogo
  * (`card.ts`): o satori faz a imagem, o painel desenha na página
- * (`share-poster.tsx`). Medidas em px na metade do tamanho final.
+ * (`painel/cartaz.tsx`). Medidas em px na metade do tamanho final.
  */
 
 export type WeekGame = {
