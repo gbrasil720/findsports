@@ -262,7 +262,9 @@ export default function NovoJogo() {
             used={full.used}
             limit={full.limit}
             back={full.periodEnd}
-            games={suggestions.data ?? []}
+            games={[...(suggestions.data ?? [])].sort(
+              (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)
+            )}
           />
         ) : null}
 
@@ -383,7 +385,7 @@ export default function NovoJogo() {
           </>
         )}
 
-        {editing || picked ? (
+        {editing || (picked && !full) ? (
           <>
             <View
               style={{ gap: 12 }}
@@ -687,7 +689,7 @@ function LimitReached({
       <OwnerCard radius={20}>
         <View style={{ paddingVertical: 16 }}>
           <Text style={[styles.limitKicker, { color: palette.muted }]}>
-            {`${used} DE ${limit} JOGOS NO MÊS`}
+            {`${Math.min(used, limit)} DE ${limit} JOGOS NO MÊS`}
           </Text>
           <View style={styles.limitBars}>
             {Array.from({ length: limit }, (_, i) => (
