@@ -612,7 +612,6 @@ function Semana({
             {sub}
           </p>
 
-          <PrimeirosPassos />
           {recado}
 
           <ul className="pm-jogos" data-passeio="hoje">
@@ -757,6 +756,7 @@ function Semana({
             </p>
           ) : null}
 
+          <PrimeirosPassos />
           {elite && ar && n && alerta !== 'oferta' ? (
             <LinhaDaOferta
               casa={bar.houseOffer}

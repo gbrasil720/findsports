@@ -108,27 +108,11 @@ html:has(.pn3) body {
 
 .pn3 .pn-todo li {
   display: grid;
-  grid-template-columns: 30px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 12px;
   padding: 12px 0;
   border-top: 1px solid var(--line);
-}
-
-.pn3 .pn-todo .pn-c {
-  --spark: #e8320c;
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  background: var(--acid);
-  color: #12120f;
-  border-radius: 50%;
-}
-
-.pn3 .pn-todo .pn-c.is-no {
-  background: transparent;
-  box-shadow: inset 0 0 0 1.5px var(--line2);
 }
 
 .pn3 .pn-todo b {
@@ -136,7 +120,7 @@ html:has(.pn3) body {
   font-size: 15px;
 }
 
-.pn3 .pn-todo li > span:nth-child(2) > span {
+.pn3 .pn-todo li > span:first-child > span {
   color: var(--muted);
   font-size: 13.5px;
 }
@@ -966,11 +950,10 @@ html:has(.pn3) body {
   }
 
   .pn3 .pn-todo li {
-    grid-template-columns: 30px minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .pn3 .pn-todo li > :last-child:not(:empty) {
-    grid-column: 2;
     justify-self: start;
   }
 

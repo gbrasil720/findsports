@@ -8,53 +8,19 @@
 
 /* ─── Primeiros passos ─── */
 .pn3 .pn-guia {
-  margin-top: 14px;
+  margin-top: 32px;
 }
 
-.pn3 .pn-guia-h {
+.pn3 .pn-guia-pe {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-}
-
-.pn3 .pn-guia-h h3 {
-  margin-top: 4px;
-}
-
-.pn3 .pn-guia-h .pn-lnk-b {
-  font: 600 14.5px var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.pn3 .pn-guia .pn-prog {
-  margin-top: 14px;
-}
-
-.pn3 .pn-guia-l {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 28px;
-}
-
-.pn3 .pn-guia-l li.is-dn b {
+  gap: 16px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   color: var(--muted);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-
-.pn3 .pn-guia-l li.is-nx .pn-c.is-no {
-  box-shadow: inset 0 0 0 2px var(--fg);
-}
-
-.pn3 .pn-guia-l li.is-sh {
-  grid-template-columns: 30px minmax(0, 1fr);
-}
-
-.pn3 .pn-guia-l li.is-sh > .pn-guia-sh {
-  grid-column: 2;
-  justify-content: flex-start;
+  font-size: 13.5px;
 }
 
 .pn3 .pn-guia-sh {

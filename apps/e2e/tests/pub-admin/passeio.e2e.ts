@@ -147,8 +147,8 @@ for (const plan of ['starter', 'pro', 'elite'] as const) {
     const card = page.getByRole('region', {
       name: /Primeiros passos do Bar do Passeio/
     })
-    await expect(card.getByText('Conhecer o painel')).toBeVisible()
-    await expect(card.getByText(/^Passeio feito:/)).toBeVisible()
+    await expect(card.getByText('Conhecer o painel')).toHaveCount(0)
+    await expect(card.getByText(/^Já feito: .*passeio/)).toBeVisible()
     await print(page, testInfo, `passeio-${plan}-card`, 600)
   })
 }
