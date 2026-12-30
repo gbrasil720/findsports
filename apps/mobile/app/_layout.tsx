@@ -313,7 +313,7 @@ export default function Layout() {
                       name="cancelar-assinatura"
                       options={{
                         presentation: 'formSheet',
-                        sheetAllowedDetents: [0.72, 1],
+                        sheetAllowedDetents: [0.62, 1],
                         sheetGrabberVisible: true
                       }}
                     />
