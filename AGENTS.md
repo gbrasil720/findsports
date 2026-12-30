@@ -1999,7 +1999,8 @@ invente layout que o projeto não tem.
   28/12/2026): merge não gera build. "Lança" é `gh workflow run ios-testflight.yml --ref master`,
   de preferência de manhã, quando há mais Mac no GitHub (actions/runner-images#15291). Gera o
   .ipa de loja no runner `xcode-27` (`eas build --local`, credenciais do EAS) e o entrega pelo
-  `altool`. Antes de subir: `scripts/release/check-ipa.ts` (classe do sistema usada sem o texto
+  `altool` (`send-ipa.ts`: corta a tentativa presa em 8 min, com os filhos, e tenta mais uma vez).
+  Antes de subir: `scripts/release/check-ipa.ts` (classe do sistema usada sem o texto
   de permissão no Info.plist, o ITMS-90683 da build 1; compliance; `PrivacyInfo.xcprivacy`;
   perfil de App Store; versão), a validação da Apple (`altool --validate-app`) e o app aberto
   no simulador sem cair (`smoke-simulator.sh`, perfil `simulator` do `eas.json`, print no
