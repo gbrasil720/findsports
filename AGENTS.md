@@ -1375,6 +1375,20 @@ invente layout que o projeto não tem.
   diz "Não informado". Depois do primeiro jogo, `app/completar-perfil.tsx` (capa,
   descrição, horário e oferta) só pede o horário a quem ainda não tem; sem ele e fora do
   Elite, são dois passos.
+- **Plano do bar e Superwall (17/12/2026):** o app só vende quando o teste acaba. Durante
+  o teste, `app/(bar)/(menu)/plano.tsx` (`Trial`) é nativa: o bar desenhado (`components/bar-front.tsx`),
+  quantos dias faltam e o que vem depois. O aviso de que o site vende (`SELLS_ON_SITE`) só
+  aparece em desenvolvimento até a Apple conceder o direito de compra externa do Brasil. No
+  fim do teste a tela é o paywall `superwall/paywalls/fim-do-teste`, em React, fora do
+  workspace do bun (`cd superwall && bun install`): `bun run dev` mostra, `bun run push` sobe
+  uma versão sem pôr no ar, `promote` põe. Leia `superwall/DESIGN.md` antes. Produtos e
+  preços: os mesmos ids do Stripe, com `<plano>_founder_monthly` à parte. O SDK ainda não
+  está no app: até lá vale o `Ended` nativo, sem compra, com a mesma cara do paywall
+  (`components/plan-offer.tsx`, também em `plano-do-teste`). **Convite de plano nas
+  telas do dono:** o recurso trancado aparece no lugar dele, com exemplo, e o convite é
+  `PlanNudge` (cartão com X, volta em 3 dias) ou `PlanCta` (botão), de
+  `components/bar-owner.tsx`. Um aviso por vez: o convite ganha do alerta de perfil, e
+  `useProfileAlert({ enabled })` só lê quando pode mostrar. Cobrança pendente não tem oferta.
 - **Avulsas ("06"):** `app/+not-found.tsx` (404) e `app/legal.tsx` (Termos e Privacidade).
   O texto legal vem de `packages/legal`, o mesmo do site.
 - **Manutenção (26d, 26e, WEB-466):** o Houdini liga no card "Manutenção do app" dos

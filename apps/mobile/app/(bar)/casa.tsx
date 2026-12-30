@@ -9,6 +9,7 @@ import Animated, {
   LinearTransition,
   useReducedMotion
 } from 'react-native-reanimated'
+import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 import {
   BoardCell,
   DayBoard,
@@ -20,7 +21,8 @@ import {
   ownerText,
   PlanNudge,
   StateTag,
-  useMinuteNow
+  useMinuteNow,
+  useNudgeDismissed
 } from '@/components/bar-owner'
 import { askBarTour, FirstSteps } from '@/components/bar-tour'
 import { HardShadow, initials } from '@/components/explore'
@@ -50,6 +52,7 @@ import {
   visitLine,
   weekdayName
 } from '@/lib/bar-owner'
+import { smooth, sumDaily } from '@/lib/curve'
 import { formatTime } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
@@ -81,9 +84,15 @@ export default function Casa() {
   const reduced = useReducedMotion()
   const soon = useSoon()
   useStatusBar(palette.dark ? 'light' : 'dark')
-  const profileAlert = useProfileAlert()
   const now = useMinuteNow()
   const owner = useOwnerBar()
+  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026): o
+  // alerta do perfil espera enquanto o convite do Elite aparece.
+  const offersElite = Boolean(owner.bar && !owner.elite && owner.trial)
+  const nudge = useNudgeDismissed(offersElite ? NUDGE_KEY : undefined)
+  const profileAlert = useProfileAlert({
+    enabled: !owner.pending && (!offersElite || nudge.dismissed === true)
+  })
   const bar = owner.bar
   const day = brasiliaDay(now)
   const events = useQuery(trpc.pub.getMyEvents.queryOptions())
@@ -96,12 +105,6 @@ export default function Casa() {
     ...trpc.commercialAnalytics.getMyWeekdayInterest.queryOptions({ day }),
     refetchInterval: 60_000
   })
-  const week = useQuery(
-    trpc.commercialAnalytics.getMyAnalyticsOverview.queryOptions({
-      from: brasiliaDay(now, -6),
-      to: day
-    })
-  )
   const suggestions = useWeekGames()
   const tourBoard = useTourTarget('bar-board')
 
@@ -231,8 +234,9 @@ export default function Casa() {
               label={games.length === 1 ? 'jogo\nhoje' : 'jogos\nhoje'}
             />
             <BoardCell
-              value={owner.elite ? String(goingToday) : '—'}
-              label={'vão\nassistir'}
+              value={String(goingToday)}
+              locked={!owner.elite}
+              label={owner.elite ? 'vão\nassistir' : 'vão\nassistir · Elite'}
             />
             <BoardCell
               grow={1.7}
@@ -253,12 +257,12 @@ export default function Casa() {
 
         <WeekCarousel gutter={16 + nav.left} />
 
-        {owner.bar && !owner.elite && owner.trial ? (
+        {offersElite ? (
           <PlanNudge
-            compact
             to="elite"
-            title="Quem vai assistir no seu bar"
-            body="No Elite, “vão assistir” vira nome e número, e o código do balcão mostra quem veio pela Onside."
+            dismiss={NUDGE_KEY}
+            title="Saiba quem vai assistir"
+            body="No Elite, cada presença vira nome e número."
           />
         ) : null}
 
@@ -459,24 +463,7 @@ export default function Casa() {
           </OwnerCard>
         )}
 
-        <OwnerLabel>Últimos 7 dias · vs. os 7 anteriores</OwnerLabel>
-        <View style={styles.weekRow}>
-          <WeekCell
-            value={week.data?.uniqueVisitors}
-            label="viram o bar"
-            change={week.data?.uniqueVisitorsChange}
-          />
-          <WeekCell
-            value={week.data?.interestedPeople}
-            label="se interessaram"
-            change={week.data?.interestedPeopleChange}
-          />
-          <WeekCell
-            value={week.data?.highIntentActions}
-            label="contatos"
-            change={week.data?.highIntentActionsChange}
-          />
-        </View>
+        <ThirtyDays now={now} />
 
         {suggestion ? (
           <Pressable
@@ -522,55 +509,162 @@ export default function Casa() {
   )
 }
 
-function WeekCell({
-  value,
-  label,
-  change
-}: {
-  value: number | null | undefined
-  label: string
-  change: number | null | undefined
-}) {
+const NUDGE_KEY = 'hoje-elite'
+const MONTHS = [
+  'jan',
+  'fev',
+  'mar',
+  'abr',
+  'mai',
+  'jun',
+  'jul',
+  'ago',
+  'set',
+  'out',
+  'nov',
+  'dez'
+]
+const CHART_W = 600
+const CHART_H = 150
+const CHART_BASE = CHART_H - 14
+const CHART_HEIGHT = 70
+
+/**
+ * "Seu bar nos últimos 30 dias", o gráfico do Hoje do painel web (WEB-449,
+ * todos os planos): aberturas do perfil e contatos por dia, a curva redonda
+ * do web, o mesmo degradê e o ponto no último dia.
+ */
+function ThirtyDays({ now }: { now: number }) {
   const palette = usePalette()
-  const shown = delta(change)
+  const from = brasiliaDay(now, -29)
+  const query = useQuery(
+    trpc.commercialAnalytics.getMyAnalyticsOverview.queryOptions({
+      from,
+      to: brasiliaDay(now)
+    })
+  )
+  const d = query.data
+  const raw = d ? sumDaily([d.dailyProfileViews, d.dailyHighIntentActions]) : []
+  if (query.isError)
+    return (
+      <OwnerCard>
+        <View style={{ paddingVertical: 12 }}>
+          <ErrorState
+            kind="block"
+            error={query.error}
+            onRetry={() => query.refetch()}
+            retrying={query.isFetching}
+          />
+        </View>
+      </OwnerCard>
+    )
+  if (!d || raw.length < 2) return null
+  const values = raw.map(
+    (v, i) => ((raw[i - 1] ?? v) + 2 * v + (raw[i + 1] ?? v)) / 4
+  )
+  const max = Math.max(4, ...values) * 1.1
+  const points = values.map(
+    (v, i) =>
+      [
+        (i * CHART_W) / (values.length - 1),
+        CHART_BASE - (v / max) * (CHART_H - 34)
+      ] as [number, number]
+  )
+  const line = smooth(points, CHART_BASE)
+  const last = points[points.length - 1] as [number, number]
+  const peak = Math.max(...raw)
+  const start = new Date(`${from}T12:00:00Z`)
   return (
-    <View
-      style={{ flex: 1 }}
-      accessible
-      accessibilityLabel={`${value ?? 'sem dado'} ${label}${shown ? `, ${shown}` : ''}`}
-    >
-      <HardShadow color={palette.drop} offset={4} radius={20} />
-      <View style={[styles.weekCell, { backgroundColor: palette.card }]}>
-        <Text
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          style={[styles.weekValue, { color: palette.ink }]}
-        >
-          {value === null || value === undefined
-            ? '—'
-            : value.toLocaleString('pt-BR')}
-        </Text>
-        <Text style={[styles.weekLabel, { color: palette.muted }]}>
-          {label}
-        </Text>
-        {shown ? (
+    <OwnerCard pad={14}>
+      <View style={{ paddingTop: 14, paddingBottom: 10 }}>
+        <View style={styles.chartHead}>
           <Text
+            style={[text(16, 'Bold', 1.25), { color: palette.ink, flex: 1 }]}
+          >
+            Seu bar nos últimos 30 dias
+          </Text>
+          <Text style={[styles.chartMono, { color: palette.muted }]}>
+            {`PICO ${peak}`}
+          </Text>
+        </View>
+        <Text
+          style={[
+            text(13.5, 'Regular', 1.35),
+            { color: palette.muted, marginTop: 2 }
+          ]}
+        >
+          <Text style={{ color: palette.ink, fontFamily: 'Archivo-Bold' }}>
+            {d.uniqueVisitors.toLocaleString('pt-BR')}
+          </Text>
+          {' viram o bar · '}
+          <Text style={{ color: palette.ink, fontFamily: 'Archivo-Bold' }}>
+            {d.highIntentActions.toLocaleString('pt-BR')}
+          </Text>
+          {d.highIntentActions === 1 ? ' contato' : ' contatos'}
+        </Text>
+        <View
+          accessible
+          accessibilityRole="image"
+          accessibilityLabel={`Atividade por dia nos últimos 30 dias, pico de ${peak}`}
+          style={{ marginTop: 8, height: CHART_HEIGHT }}
+        >
+          <Svg
+            width="100%"
+            height={CHART_HEIGHT}
+            viewBox={`0 0 ${CHART_W} ${CHART_H}`}
+            preserveAspectRatio="none"
+          >
+            <Defs>
+              <LinearGradient id="hoje30" x1="0" y1="0" x2="0" y2="1">
+                <Stop offset="0" stopColor={ACID} stopOpacity={0.75} />
+                <Stop offset="1" stopColor={ACID} stopOpacity={0.04} />
+              </LinearGradient>
+            </Defs>
+            {[0.25, 0.5, 0.75].map((g) => (
+              <Line
+                key={g}
+                x1={0}
+                x2={CHART_W}
+                y1={CHART_BASE - g * (CHART_H - 34)}
+                y2={CHART_BASE - g * (CHART_H - 34)}
+                stroke={palette.line}
+                strokeWidth={1}
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            <Path
+              d={`${line} L${CHART_W} ${CHART_BASE} L0 ${CHART_BASE} Z`}
+              fill="url(#hoje30)"
+            />
+            <Path
+              d={line}
+              fill="none"
+              stroke={palette.ink}
+              strokeWidth={2.5}
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </Svg>
+          {/* O ponto fora do SVG: com `preserveAspectRatio="none"` o círculo esticaria. */}
+          <View
             style={[
-              styles.weekDelta,
+              styles.chartDot,
               {
-                color: shown.startsWith('−')
-                  ? palette.muted
-                  : palette.dark
-                    ? ACID
-                    : '#5b6d0c'
+                top: (last[1] / CHART_H) * CHART_HEIGHT - 6.5,
+                backgroundColor: palette.ink,
+                borderColor: palette.card
               }
             ]}
-          >
-            {shown}
+          />
+        </View>
+        <View style={styles.chartFoot}>
+          <Text style={[styles.chartMono, { color: palette.muted }]}>
+            {`${start.getUTCDate()} ${MONTHS[start.getUTCMonth()]}`}
           </Text>
-        ) : null}
+          <Text style={[styles.chartMono, { color: palette.muted }]}>hoje</Text>
+        </View>
       </View>
-    </View>
+    </OwnerCard>
   )
 }
 
@@ -589,6 +683,25 @@ function suggestionWhen(startsAt: string, now: number) {
 }
 
 const styles = StyleSheet.create({
+  chartHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
+  chartMono: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 11,
+    letterSpacing: 0.6
+  },
+  chartDot: {
+    position: 'absolute',
+    right: -6.5,
+    width: 13,
+    height: 13,
+    borderRadius: 6.5,
+    borderWidth: 3
+  },
+  chartFoot: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 4
+  },
   center: { flex: 1, justifyContent: 'center', padding: 24 },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   kicker: {
@@ -624,28 +737,6 @@ const styles = StyleSheet.create({
     fontFamily: 'GeistMono-SemiBold',
     fontSize: 19,
     fontVariant: ['tabular-nums']
-  },
-  weekRow: { flexDirection: 'row', gap: 10 },
-  weekCell: {
-    borderRadius: 20,
-    paddingHorizontal: 12,
-    paddingVertical: 12,
-    gap: 2
-  },
-  weekValue: {
-    fontFamily: 'Anton',
-    fontSize: 30,
-    marginVertical: -7.3
-  },
-  weekLabel: {
-    marginTop: 8,
-    fontFamily: 'GeistMono-SemiBold',
-    fontSize: 11,
-    lineHeight: 14
-  },
-  weekDelta: {
-    fontFamily: 'GeistMono-SemiBold',
-    fontSize: 11.5
   },
   suggest: {
     flexDirection: 'row',
