@@ -68,6 +68,7 @@ const OWNER = new Set([
   'completar-perfil',
   'rotina',
   'plano-do-teste',
+  'cancelar-assinatura',
   'perfil-completo',
   'novo-jogo'
 ])

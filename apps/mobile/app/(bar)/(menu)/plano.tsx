@@ -4,14 +4,27 @@ import {
 } from '@findsports_oficial/api/lib/pub-routine'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { useQuery } from '@tanstack/react-query'
-import { useRouter } from 'expo-router'
-import { useState } from 'react'
-import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useIsFocused, useRouter } from 'expo-router'
+import {
+  type ReactNode,
+  useEffect,
+  useEffectEvent,
+  useRef,
+  useState
+} from 'react'
+import {
+  Alert,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native'
 import Animated from 'react-native-reanimated'
 import { BarFront } from '@/components/bar-front'
 import { OwnerLabel } from '@/components/bar-owner'
 import { useNavInsets } from '@/components/layout'
-import { usePressScale } from '@/components/motion'
+import { haptic, usePressScale } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { PlanOffer, PlanTitle } from '@/components/plan-offer'
 import { useSoon } from '@/components/soon'
@@ -25,6 +38,11 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import {
+  openPaywall,
+  openStoreSubscriptions,
+  SELLS_IN_APP
+} from '@/lib/app-store'
 import { useSafeAreaInsets } from '@/lib/insets'
 import {
   PLAN_NAMES,
@@ -34,20 +52,27 @@ import {
   useOwnerBar,
   usePlanPrices
 } from '@/lib/owner'
-import { trpc } from '@/lib/trpc'
+import { useSkin } from '@/lib/skin'
+import { queryClient, trpc } from '@/lib/trpc'
 
 /*
  * Plano e cobrança (rodada 10, telas 7, 7b e 7c; item "Plano" do menu do
  * Bar). Os estados: no teste (`Trial`: quanto falta e o que acontece depois;
- * o app só vende quando o teste acaba, dono, 17/12/2026), assinatura pelo site (gerencia no painel do site; o
- * endereço é texto, sem link, pela regra da Apple), pagamento pendente (o bar
+ * o app só vende quando o teste acaba, dono, 17/12/2026), assinatura em vigor
+ * (gerencia onde comprou: no painel do site, com o endereço em texto, sem link,
+ * pela regra da Apple, ou nas assinaturas do iPhone), pagamento pendente (o bar
  * segue com o Starter) e teste vencido (o bar fora do ar, WEB-357).
  *
- * A compra pela App Store (Superwall) fica desligada até a conta Apple paga
- * (dono, 11/11/2026): o botão diz que chega em breve.
+ * Com o bar fora do ar, o paywall do Superwall abre sozinho por cima
+ * (`lib/app-store.ts`): fechar sem comprar volta para a tela de antes. O
+ * `Ended` nativo é o mesmo desenho e fica onde ele não abre (sem rede, Expo Go,
+ * Android). Depois da compra, `Confirming` espera o servidor saber dela.
  */
 
 const DAY = 86_400_000
+/** O webhook da compra costuma chegar em segundos. */
+const CONFIRM_POLL_MS = 3_000
+const CONFIRM_SLOW_MS = 45_000
 
 /*
  * Dizer que o site vende exige o direito da Apple para o Brasil (StoreKit
@@ -69,7 +94,16 @@ export default function Plano() {
   const soon = useSoon()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
-  const sub = useQuery(trpc.pub.getMySubscription.queryOptions())
+  const router = useRouter()
+  const focused = useIsFocused()
+  const skin = useSkin() !== null
+  const [bought, setBought] = useState(false)
+  const [opening, setOpening] = useState(false)
+  const sub = useQuery({
+    ...trpc.pub.getMySubscription.queryOptions(),
+    refetchInterval: bought ? CONFIRM_POLL_MS : false
+  })
+  const coupon = useQuery(trpc.pub.getFounderCouponAvailable.queryOptions())
   const proof = useQuery(trpc.pub.getMonthProof.queryOptions())
   const month = useQuery(
     trpc.commercialAnalytics.getMyAnalyticsOverview.queryOptions({
@@ -91,8 +125,64 @@ export default function Plano() {
   const [picked, setPicked] = useState<Plan | null>(null)
   const choice = picked ?? indicated
   const end = s?.currentPeriodEnd ? new Date(s.currentPeriodEnd) : null
-  const buy = (label: string) =>
-    soon.show(`${label}: a compra pela App Store chega em breve.`)
+  const barId = owner.bar?.id
+  // Abre o paywall; o que não abre só avisa quando foi a pessoa que pediu.
+  const subscribe = async (asked: boolean) => {
+    if (opening) return
+    if (skin) {
+      if (asked) Alert.alert('Na pele, não dá para assinar por outra pessoa.')
+      return
+    }
+    if (!SELLS_IN_APP || !barId) {
+      if (asked)
+        soon.show(
+          `Assinar o ${PLAN_NAMES[choice]}: a compra pela App Store chega em breve.`
+        )
+      return
+    }
+    setOpening(true)
+    const outcome = await openPaywall(barId, {
+      bar_name: owner.bar?.name ?? '',
+      reason: !s ? 'no_trial' : standing === 'ended' ? 'ended' : 'trial_ended',
+      indicated_plan: indicated,
+      // Sem saber se há vaga, vale o preço de tabela.
+      founder: coupon.data?.available === true
+    })
+    setOpening(false)
+    if (outcome === 'bought') setBought(true)
+    else if (outcome === 'closed') {
+      if (router.canGoBack()) router.back()
+    } else if (asked)
+      Alert.alert(
+        'Não deu para abrir a App Store',
+        'Confira a conexão e tente de novo.'
+      )
+  }
+  // Uma vez por abertura da tela, com tudo o que o paywall mostra já lido.
+  const opened = useRef(false)
+  const ready =
+    focused &&
+    !sub.isPending &&
+    !sub.isError &&
+    ended &&
+    !coupon.isPending &&
+    Boolean(barId)
+  const openOnce = useEffectEvent(() => {
+    if (opened.current) return
+    opened.current = true
+    subscribe(false)
+  })
+  useEffect(() => {
+    if (ready) openOnce()
+  }, [ready])
+  // O webhook chegou: o plano vale, e o resto do painel lê de novo.
+  const confirmed = bought && Boolean(sub.data) && !ended
+  useEffect(() => {
+    if (!confirmed) return
+    setBought(false)
+    haptic.success()
+    queryClient.invalidateQueries()
+  }, [confirmed])
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -132,6 +222,8 @@ export default function Plano() {
             start={s?.createdAt ? new Date(s.createdAt) : null}
             end={end}
           />
+        ) : ended && bought ? (
+          <Confirming barName={owner.bar?.name ?? ''} plan={choice} />
         ) : ended ? (
           <Ended
             barName={owner.bar?.name ?? ''}
@@ -139,7 +231,8 @@ export default function Plano() {
             choice={choice}
             indicated={indicated}
             onPick={setPicked}
-            onBuy={() => buy(`Assinar o ${PLAN_NAMES[choice]}`)}
+            opening={opening}
+            onBuy={() => subscribe(true)}
           />
         ) : (
           <Active
@@ -206,8 +299,8 @@ function Active({
   barName: string
   plan: Plan
   pastDue: boolean
-  /** Quem cobra: cartão pelo Stripe ou Pix pela AbacatePay, os dois no site. */
-  provider: 'stripe' | 'abacatepay' | null
+  /** Quem cobra: cartão (Stripe) ou Pix (AbacatePay), no site, ou a Apple. */
+  provider: 'stripe' | 'abacatepay' | 'app_store' | null
   charge: PlanCharge
   yearly: boolean
   renews: Date | null
@@ -220,6 +313,7 @@ function Active({
   const palette = usePalette()
   const name = PLAN_NAMES[plan]
   const pix = provider === 'abacatepay'
+  const store = provider === 'app_store'
   const bold = [text(15, 'Bold', 1.4), { color: palette.ink }]
   const muted = [text(15, 'Regular', 1.4), { color: palette.muted }]
   if (pastDue)
@@ -234,27 +328,36 @@ function Active({
             ? 'O bar segue no ar enquanto o pagamento não passa.'
             : `O bar segue no ar, com o Starter. Quando o pagamento passar, o ${name} volta sozinho.`}
         </Text>
-        <View
-          accessible
-          style={[
-            styles.siteCard,
-            {
-              marginTop: 18,
-              backgroundColor: palette.card,
-              borderWidth: 2,
-              borderColor: palette.ink
-            }
-          ]}
-        >
-          <Text style={[text(17, 'Bold', 1.35), { color: palette.ink }]}>
-            {pix ? 'Acerte o Pix no site' : 'Atualize o cartão no site'}
-          </Text>
-          <Text style={muted}>
-            {'Em '}
-            <Text style={bold}>onside.sh</Text>
-            {', entre com esta conta e abra Plano e cobrança.'}
-          </Text>
-        </View>
+        {store ? (
+          <StoreCard
+            title="Atualize o pagamento na App Store"
+            action="Abrir a App Store"
+          >
+            A cobrança é da Apple. Confira a forma de pagamento da sua conta.
+          </StoreCard>
+        ) : (
+          <View
+            accessible
+            style={[
+              styles.siteCard,
+              {
+                marginTop: 18,
+                backgroundColor: palette.card,
+                borderWidth: 2,
+                borderColor: palette.ink
+              }
+            ]}
+          >
+            <Text style={[text(17, 'Bold', 1.35), { color: palette.ink }]}>
+              {pix ? 'Acerte o Pix no site' : 'Atualize o cartão no site'}
+            </Text>
+            <Text style={muted}>
+              {'Em '}
+              <Text style={bold}>onside.sh</Text>
+              {', entre com esta conta e abra Plano e cobrança.'}
+            </Text>
+          </View>
+        )}
         {STOPPED[plan].length ? (
           <View style={styles.pair}>
             <Column title="PARADO" icon="lock" items={STOPPED[plan]} />
@@ -267,11 +370,19 @@ function Active({
       </View>
     )
   const rows = [
-    [
-      'Preço',
-      `R$ ${charge.now.toLocaleString('pt-BR')} por ${yearly ? 'ano' : 'mês'}${charge.list ? ' · fundador' : ''}`
-    ],
-    provider ? ['Pagamento', `${pix ? 'Pix' : 'Cartão'}, pelo site`] : null
+    // Na App Store o preço de tabela é o da Apple, que não sabemos aqui.
+    store && !charge.list
+      ? null
+      : [
+          'Preço',
+          `R$ ${charge.now.toLocaleString('pt-BR')} por ${yearly ? 'ano' : 'mês'}${charge.list ? ' · fundador' : ''}`
+        ],
+    provider
+      ? [
+          'Pagamento',
+          store ? 'App Store' : `${pix ? 'Pix' : 'Cartão'}, pelo site`
+        ]
+      : null
   ].filter((row) => row !== null)
   return (
     <View style={styles.column}>
@@ -320,7 +431,12 @@ function Active({
           </View>
         ))}
       </View>
-      {provider ? (
+      {store ? (
+        <StoreCard title="Mudar alguma coisa" action="Abrir assinaturas">
+          Trocar de plano, a forma de pagamento e cancelar ficam nas assinaturas
+          do iPhone.
+        </StoreCard>
+      ) : provider ? (
         <View
           accessible
           style={[
@@ -359,6 +475,45 @@ function Active({
           </Text>
         </View>
       )}
+    </View>
+  )
+}
+
+/** Assinatura da App Store: a frase e o botão que abre as da pessoa. */
+function StoreCard({
+  title,
+  action,
+  children
+}: {
+  title: string
+  action: string
+  children: ReactNode
+}) {
+  const palette = usePalette()
+  return (
+    <View
+      style={[
+        styles.siteCard,
+        { marginTop: 12, backgroundColor: palette.card }
+      ]}
+    >
+      <Text style={[text(17, 'Bold', 1.35), { color: palette.ink }]}>
+        {title}
+      </Text>
+      <Text style={[text(15, 'Regular', 1.4), { color: palette.muted }]}>
+        {Platform.OS === 'ios'
+          ? children
+          : 'A assinatura foi feita na App Store. Abra a Onside no iPhone para mexer nela.'}
+      </Text>
+      {Platform.OS === 'ios' ? (
+        <View style={{ marginTop: 12 }}>
+          <PillButton
+            label={action}
+            height={48}
+            onPress={openStoreSubscriptions}
+          />
+        </View>
+      ) : null}
     </View>
   )
 }
@@ -544,15 +699,42 @@ function Trial({
   )
 }
 
+/** A Apple confirmou a compra e o servidor ainda não: a tela relê até ele saber. */
+function Confirming({ barName, plan }: { barName: string; plan: Plan }) {
+  const palette = usePalette()
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), CONFIRM_SLOW_MS)
+    return () => clearTimeout(timer)
+  }, [])
+  return (
+    <View style={styles.column} accessibilityLiveRegion="polite">
+      <BarFront name={barName} plan={plan} height={200} />
+      <PlanTitle lines={['Compra feita', 'ligando o seu bar']} />
+      <Text
+        style={[
+          text(15, 'Regular', 1.4),
+          { color: palette.muted, textAlign: 'center', marginTop: 12 }
+        ]}
+      >
+        {slow
+          ? 'Está demorando mais que o normal. A compra está guardada na Apple: pode sair desta tela, o bar volta ao mapa sozinho.'
+          : 'A Apple confirmou. Em alguns segundos o bar volta ao mapa.'}
+      </Text>
+    </View>
+  )
+}
+
 /**
  * O bar fora do ar (WEB-357): teste vencido, assinatura encerrada ou e-mail que
- * já usou o teste. É o paywall aprovado, nativo.
+ * já usou o teste. É o desenho do paywall, para onde ele não abre.
  */
 function Ended({
   barName,
   noTrial,
   choice,
   indicated,
+  opening,
   onPick,
   onBuy
 }: {
@@ -561,6 +743,7 @@ function Ended({
   noTrial: boolean
   choice: Plan
   indicated: Plan
+  opening: boolean
   onPick: (plan: Plan) => void
   onBuy: () => void
 }) {
@@ -577,7 +760,11 @@ function Ended({
         frontHeight={124}
       />
       <View style={{ marginTop: 18 }}>
-        <PillButton label={`Assinar o ${PLAN_NAMES[choice]}`} onPress={onBuy} />
+        <PillButton
+          label={opening ? 'Abrindo…' : `Assinar o ${PLAN_NAMES[choice]}`}
+          busy={opening}
+          onPress={onBuy}
+        />
       </View>
       <Text style={[styles.fine, { color: palette.muted }]}>
         {`${cost.list ? `Preço de fundador: R$ ${cost.now} por mês em vez de R$ ${cost.list}.` : `R$ ${cost.now} por mês.`}\n${noTrial ? 'O teste grátis já foi usado neste e-mail.' : 'Jogos, fotos e avaliações continuam guardados.'}`}
