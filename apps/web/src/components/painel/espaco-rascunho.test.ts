@@ -5,7 +5,6 @@ import {
   doBar,
   entradaDoPerfil,
   horario,
-  oferta,
   perfilMudou
 } from './espaco-rascunho'
 
@@ -59,11 +58,7 @@ describe('rascunho de Meu espaço', () => {
     })
   })
 
-  test('oferta e cardápio dizem o que mudou e o que está errado', () => {
-    expect(oferta('  Chopp em dobro  ', null).mudou).toBe(true)
-    expect(oferta('', null).mudou).toBe(false)
-    expect(oferta('x'.repeat(141), null).erro).toContain('Tire 1')
-
+  test('cardápio diz o que mudou e o que está errado', () => {
     const gravado = { menuUrl: null, averageSpendCents: 8000 }
     expect(cardapio({ url: '', gasto: '80,00' }, gravado).mudou).toBe(false)
     const ruim = cardapio({ url: '@bar', gasto: '80,00' }, gravado)

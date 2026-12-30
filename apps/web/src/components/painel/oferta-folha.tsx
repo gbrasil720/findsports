@@ -4,6 +4,7 @@ import {
   type GameHouseOffer,
   gameHouseOfferFromForm
 } from '@findsports_oficial/api/lib/house-offer'
+import { hasEventEnded } from '@findsports_oficial/db/event-window'
 import {
   HOUSE_OFFER_MAX_LENGTH,
   normalizeHouseOffer
@@ -12,10 +13,13 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useEffect, useId, useRef, useState } from 'react'
 import Loader from 'reicon-react/icons/Loader'
 import { toast } from 'sonner'
+import type { AdminEvent } from '@/components/admin/admin-model'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
-import { useReler } from './dados'
+import { isDraft, useReler } from './dados'
 import { FolhaNativa } from './folha-nativa'
+import { diaCurto } from './hoje-semana'
+import { eventTitle } from './noite'
 import {
   DesenhoDaOferta,
   desenhoDaOferta,
@@ -42,6 +46,64 @@ export type JogoDaOferta = GameHouseOffer & {
 /** O jogo tem oferta diferente da casa, ou nenhuma. */
 export const temOfertaPropria = (jogo: GameHouseOffer, casa: string | null) =>
   effectiveHouseOffer(casa, jogo) !== casa
+
+/** Os jogos no ar que ainda não acabaram, na ordem do horário. */
+export const jogosDaOferta = (
+  events: readonly AdminEvent[],
+  now: number
+): JogoDaOferta[] =>
+  events
+    .filter((event) => !isDraft(event) && !hasEventEnded(event, now))
+    .sort((a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt))
+    .map((event) => ({
+      id: event.id,
+      titulo: eventTitle(event),
+      campeonato: event.championship,
+      bolacha: event.bolacha,
+      dia: diaCurto(event.startsAt, now),
+      houseOffer: event.houseOffer,
+      noHouseOffer: event.noHouseOffer
+    }))
+
+/** A oferta da casa numa linha: o desenho, onde vale e o botão da folha. */
+export function LinhaDaOferta({
+  casa,
+  jogos,
+  botaoId,
+  onTrocar
+}: {
+  casa: string | null
+  jogos: readonly JogoDaOferta[]
+  botaoId?: string
+  onTrocar: () => void
+}) {
+  const iguais = jogos.filter((jogo) => !temOfertaPropria(jogo, casa)).length
+  return (
+    <section className="pm-daoferta" aria-label="Oferta da casa">
+      <span>
+        <DesenhoDaOferta desenho={desenhoDaOferta(casa)} />
+      </span>
+      <div>
+        <b>{casa || 'Sem oferta da casa'}</b>
+        <p>
+          {!casa
+            ? 'O torcedor não vê oferta.'
+            : iguais < jogos.length
+              ? `Oferta da casa em ${iguais} dos ${jogos.length} jogos.`
+              : `Oferta da casa em ${jogos.length > 1 ? 'todos os jogos' : 'todo jogo'}.`}
+        </p>
+      </div>
+      <button
+        id={botaoId}
+        type="button"
+        className="pm-neutro"
+        onClick={onTrocar}
+      >
+        {casa ? 'Trocar' : 'Pôr uma'}
+      </button>
+    </section>
+  )
+}
 
 /** Grava a oferta da casa (`alvo` nulo) ou a de um jogo, e conta onde vale. */
 export function useSalvarOferta(

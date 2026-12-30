@@ -446,7 +446,8 @@
     height: 100%;
   }
 
-  .pm-daoferta h2 {
+  .pm-daoferta b {
+    display: block;
     font-weight: 600;
     font-size: 17px;
     line-height: 1.3;
@@ -456,6 +457,13 @@
 
   .pm-daoferta p {
     color: var(--muted);
+  }
+
+  /* Em Meu espaço a linha já está dentro do cartão. */
+  .pn-card .pm-daoferta {
+    margin-top: 18px;
+    padding-top: 0;
+    border-top: 0;
   }
 
   .pm-casas {
@@ -1087,7 +1095,7 @@
     }
 
     .pm-daoferta {
-      grid-template-columns: 64px minmax(0, 1fr) auto;
+      grid-template-columns: 64px minmax(0, 1fr);
       gap: 0 14px;
       margin-top: 26px;
       padding-top: 22px;
@@ -1099,7 +1107,9 @@
     }
 
     .pm-daoferta .pm-neutro {
-      padding: 0 16px;
+      grid-column: 2;
+      justify-self: start;
+      margin-top: 12px;
     }
 
     .pm-dir {
