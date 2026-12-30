@@ -73,8 +73,16 @@ export async function openPaywall(
     await superwall.identify({ userId: barId })
     const outcome = await new Promise<PaywallOutcome>((resolve, reject) => {
       const handler = new sdk.PaywallPresentationHandler()
-      handler.onDismiss((_, result) =>
-        resolve(result.type === 'declined' ? 'closed' : 'bought')
+      handler.onDismiss((info, result) =>
+        resolve(
+          result.type !== 'declined'
+            ? 'bought'
+            : // Só o X da pessoa é recusa. Página que não carregou também chega
+              // como `declined`, com outro motivo.
+              info.closeReason === sdk.PaywallCloseReason.ManualClose
+              ? 'closed'
+              : 'unavailable'
+        )
       )
       handler.onError(() => resolve('unavailable'))
       handler.onSkip(() => resolve('unavailable'))
