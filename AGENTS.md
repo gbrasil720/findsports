@@ -562,7 +562,8 @@ Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
 - **Tirar do ar:** `pub.updateEvent({ publish: false })` devolve o jogo a rascunho. Quem
   tinha marcado recebe e-mail e push, uma vez por jogo (`lib/event-called-off.ts`), e vê
   o aviso em Minha agenda; a presença e o código ficam, para o caso de o jogo voltar.
-- **Canal do jogo:** `event.channel` (até 40 caracteres, opcional), corrigido em Hoje.
+- **Canal do jogo:** `event.channel` (até 40 caracteres, opcional), escrito no "Novo jogo"
+  e corrigido em Hoje.
 
 ### Divulgar: cartaz, link curto e prévia
 

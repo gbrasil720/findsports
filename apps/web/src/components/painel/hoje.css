@@ -466,6 +466,17 @@
     border-top: 0;
   }
 
+  /* No "Novo jogo" ela segue a lista do que tem no bar. */
+  .pn-sheet .pm-daoferta {
+    margin-top: 0;
+    padding: 16px 0;
+  }
+
+  .pn-sheet .pm-ofertas {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    margin: 4px 0 18px;
+  }
+
   .pm-casas {
     margin-top: 44px;
   }
