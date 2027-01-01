@@ -1307,6 +1307,13 @@ invente layout que o projeto não tem.
   põe na `NativeTabs` ficou sem uso: a barra é nossa.) Vale só para essa versão exata:
   ao subir o expo-router, refaça com `bunx bun@1.3.1 patch expo-router` ou apague (o 58
   já lê o estado inicial sem promessa).
+- **Patch do Reanimated** (`patches/react-native-reanimated@4.5.1.patch`): traz da 4.6 a
+  correção do último quadro perdido nas animações de layout (software-mansion #10171). Sem
+  ela, girar o iPad com a thread principal ocupada deixava o mapa e a lista do Explorar no
+  tamanho antigo, com metade da tela vazia. A 4.6 pede worklets 0.12, que o SDK 57 não
+  aceita: apague o patch quando o SDK trouxer a 4.6. Mudou, precisa de build nativo. O
+  `bun@1.3.1 patch` refaz o `node_modules` inteiro no formato isolado e quebra o build do
+  iOS: escreva o patch por `git diff --no-index` e rode `bun install`.
 - **React próprio:** o app usa o React que o Expo exige (19.2.3), separado do web. Não suba a
   versão à mão: `bunx expo install --check` diz o que o SDK aceita.
 - `EXPO_PUBLIC_*` vai embutida no bundle: nunca é lugar de segredo.
