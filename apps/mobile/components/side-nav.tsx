@@ -296,6 +296,13 @@ const PILL = { light: 'rgba(18,18,15,.08)', dark: 'rgba(255,255,255,.12)' }
 /** A pílula solta alcança o dedo e, ao soltar, assenta na aba. */
 const CATCH = { duration: 220, dampingRatio: 1 }
 const SETTLE = { duration: 300, dampingRatio: 0.8 }
+/**
+ * A lente cresce além da cápsula enquanto o dedo a segura, como a do sistema
+ * (Tab bar do iOS 26): 1,45 da pílula passa 8 pt acima e abaixo da barra.
+ */
+const SWELL = 1.45
+const SWELL_IN = { duration: 280, dampingRatio: 0.6 }
+const SWELL_OUT = { duration: 240, dampingRatio: 1 }
 
 /** A cápsula com as quatro abas; deitada, é ela que cresce e vira o menu. */
 function GlassTabs<K extends string>({
@@ -328,6 +335,9 @@ function GlassTabs<K extends string>({
   const pos = useSharedValue(0)
   const behind = useSharedValue(0)
   const lift = useSharedValue(0)
+  const swell = useSharedValue(0)
+  /** A lente à vista: o dedo segura a pílula, parado ou arrastando. */
+  const held = useSharedValue(false)
   /** Onde o dedo pegou a pílula, contado do meio dela. */
   const grab = useSharedValue(0)
   useEffect(() => lit.set(index), [lit, index])
@@ -365,11 +375,13 @@ function GlassTabs<K extends string>({
   /** Solta: a pílula assenta na aba `k` com a velocidade do dedo. */
   const land = (k: number, velocity: number) => {
     'worklet'
-    if (!dragging.get()) return
+    if (!held.get()) return
     dragging.set(false)
+    held.set(false)
     pos.set(pos.get() + behind.get())
     behind.set(0)
     lift.set(withTiming(0, PRESS))
+    swell.set(withSpring(0, SWELL_OUT))
     pos.set(
       withSpring(k * step, { ...SETTLE, velocity }, (finished) => {
         // Pegaram de novo no caminho: quem manda é o arrasto novo.
@@ -382,9 +394,21 @@ function GlassTabs<K extends string>({
     .minDistance(0)
     // O segundo dedo puxava a pílula para o meio dos dois.
     .maxPointers(1)
-    .onBegin(() => {
+    .onBegin((e) => {
       grab.set(0)
       pressed.set(withTiming(1, PRESS))
+      // Segurou a pílula: ela já vira lente e cresce, antes de o dedo andar,
+      // como a do sistema.
+      const from = loose.get() ? pos.get() + behind.get() : lit.get() * step
+      const off = (vertical ? e.y : e.x) - (from + BAR.inset + step / 2)
+      if (Math.abs(off) > step / 2) return
+      pos.set(from)
+      behind.set(0)
+      loose.set(1)
+      grab.set(off)
+      held.set(true)
+      lift.set(withTiming(1, PRESS))
+      swell.set(withSpring(1, SWELL_IN))
     })
     .onUpdate((e) => {
       const finger = vertical ? e.y : e.x
@@ -395,6 +419,7 @@ function GlassTabs<K extends string>({
         const from = loose.get() ? pos.get() + behind.get() : lit.get() * step
         const off = finger - moved - (from + BAR.inset + step / 2)
         dragging.set(true)
+        held.set(true)
         if (Math.abs(off) <= step / 2) {
           // Pegou a própria pílula: ela anda junto desde já, presa no ponto em
           // que o dedo a pegou. Centrar no dedo dava um tranco na saída.
@@ -406,6 +431,7 @@ function GlassTabs<K extends string>({
         }
         loose.set(1)
         lift.set(withTiming(1, PRESS))
+        swell.set(withSpring(1, SWELL_IN))
       }
       const next = nearest(finger - grab.get())
       pos.set(follow(finger - grab.get()))
@@ -463,8 +489,9 @@ function GlassTabs<K extends string>({
   })
   const lens = useAnimatedStyle(() => {
     const to = pos.get() + behind.get()
+    const scale = 1 + (SWELL - 1) * swell.get()
     return {
-      transform: [vertical ? { translateY: to } : { translateX: to }]
+      transform: [vertical ? { translateY: to } : { translateX: to }, { scale }]
     }
   })
   const pill = {
@@ -577,7 +604,7 @@ function GlassTabs<K extends string>({
         </Glass>
         <Animated.View pointerEvents="none" style={[styles.over, pill, lens]}>
           <Lens
-            on={dragging}
+            on={held}
             tone={tone}
             style={[StyleSheet.absoluteFill, styles.pill]}
           />
