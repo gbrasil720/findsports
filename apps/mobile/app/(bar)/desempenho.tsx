@@ -29,7 +29,6 @@ import {
   useMinuteNow
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
-import { useShotSource } from '@/components/explore-state'
 import { useNavInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
@@ -71,7 +70,6 @@ export default function Desempenho() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   const nav = useNavInsets()
-  const shot = useShotSource('desempenho')
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
@@ -136,14 +134,8 @@ export default function Desempenho() {
   const newGame = () => router.push('/novo-jogo')
 
   return (
-    <View
-      ref={shot.ref}
-      collapsable={false}
-      style={{ flex: 1, backgroundColor: palette.bg }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
-        onScrollEndDrag={shot.again}
-        onMomentumScrollEnd={shot.again}
         contentContainerStyle={{
           paddingTop: insets.top + 10,
           paddingBottom: nav.bottom + 32,

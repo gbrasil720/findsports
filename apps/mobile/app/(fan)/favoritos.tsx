@@ -16,7 +16,7 @@ import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated'
 import { Card, FilterChip } from '@/components/card'
 import { SavedEmpty, SaveMap } from '@/components/empty-states'
 import { HardShadow, Photo } from '@/components/explore'
-import { useExploreState, useShotSource } from '@/components/explore-state'
+import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
 import {
@@ -166,8 +166,6 @@ export default function YourBars() {
     favorites.toggle(barId)
   }
   const { device } = useExploreState()
-  // A aba "Você" mostra esta tela sob o menu quando se vem daqui.
-  const shotSource = useShotSource('bars')
   const city = useQuery({
     ...trpc.pubs.getMyCity.queryOptions(),
     enabled: useFan()
@@ -481,11 +479,7 @@ export default function YourBars() {
     )
     if (!wide)
       return (
-        <View
-          ref={shotSource.ref}
-          collapsable={false}
-          style={[styles.screen, { backgroundColor: palette.bg }]}
-        >
+        <View style={[styles.screen, { backgroundColor: palette.bg }]}>
           {column}
         </View>
       )
@@ -493,11 +487,7 @@ export default function YourBars() {
     if (layout.kind === 'stack') {
       const width = Math.min(560, usable - 80)
       return (
-        <View
-          ref={shotSource.ref}
-          collapsable={false}
-          style={[styles.screen, { backgroundColor: palette.bg }]}
-        >
+        <View style={[styles.screen, { backgroundColor: palette.bg }]}>
           <View style={{ height: 520, marginLeft: nav.left }}>{map}</View>
           <View
             style={[
@@ -517,8 +507,6 @@ export default function YourBars() {
     const listWidth = layout.gap ? layout.split : Math.round(usable * 0.42)
     return (
       <View
-        ref={shotSource.ref}
-        collapsable={false}
         style={[
           styles.screen,
           {
@@ -543,8 +531,6 @@ export default function YourBars() {
   if (layout.kind === 'cover')
     return (
       <View
-        ref={shotSource.ref}
-        collapsable={false}
         style={[styles.cover, { paddingTop: Math.max(insets.top + 6, 30) }]}
       >
         {all[0] ? <LastBar visit={all[0]} onOpen={openBar} /> : null}
@@ -555,7 +541,7 @@ export default function YourBars() {
   // visitas em cards embaixo, com a rolagem de lado.
   if (layout.kind === 'table')
     return (
-      <View ref={shotSource.ref} collapsable={false} style={root}>
+      <View style={root}>
         <View style={{ height: layout.split }}>
           <VisitsMap
             visits={all}
@@ -619,7 +605,7 @@ export default function YourBars() {
 
   if (columns)
     return (
-      <View ref={shotSource.ref} collapsable={false} style={root}>
+      <View style={root}>
         <View style={[styles.wideTop, { paddingTop: insets.top + 28 }]}>
           <Title lines={[['Seus bares']]} size={48} color={palette.ink} />
           <View style={styles.wideSearch}>{openSearch}</View>
@@ -666,7 +652,7 @@ export default function YourBars() {
 
   if (aside)
     return (
-      <View ref={shotSource.ref} collapsable={false} style={root}>
+      <View style={root}>
         <View style={styles.sideBySide}>
           <ScrollView
             style={{ width: fold ? layout.split : 400, flexGrow: 0 }}
@@ -765,11 +751,9 @@ export default function YourBars() {
     )
 
   return (
-    <View ref={shotSource.ref} collapsable={false} style={root}>
+    <View style={root}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        onScrollEndDrag={shotSource.again}
-        onMomentumScrollEnd={shotSource.again}
         contentContainerStyle={[
           styles.body,
           board ? styles.boardBody : null,

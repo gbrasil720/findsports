@@ -62,7 +62,7 @@ import {
   sheetLine,
   WidenBlock
 } from '@/components/explore-board'
-import { useExploreState, useShotSource } from '@/components/explore-state'
+import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { EASE, haptic, ScalePress, SWAP } from '@/components/motion'
@@ -145,23 +145,19 @@ const today = () => brasiliaDay(Date.now())
 type AnyBar = BoardBar | QuietBar
 
 /**
- * `capture`: esta é a tela que a aba "Você" fotografa para pôr sob o menu.
- * A cópia de reserva da "Você" (antes da primeira foto) não se fotografa.
- */
-/**
  * Saudação e lugar cabem nos 40 pt do avatar até 1,1×: o cabeçalho tem medida
  * fixa sobre o mapa (atalhos, folha e câmera contam a partir dele), e acima
  * disso a segunda linha empurraria o título para cima dos atalhos.
  */
 const HEAD_FONT_SCALE = 1.1
 
-export default function Explore({ capture = true }: { capture?: boolean }) {
+export default function Explore() {
   const router = useRouter()
   // As peças que o passeio guiado cerca (rodada 5, 3b).
-  const tourGames = useTourTarget('jogos', capture)
-  const tourSheet = useTourTarget('folha', capture)
-  const tourFilters = useTourTarget('filtros', capture)
-  const tourDays = useTourTarget('dias', capture)
+  const tourGames = useTourTarget('jogos')
+  const tourSheet = useTourTarget('folha')
+  const tourFilters = useTourTarget('filtros')
+  const tourDays = useTourTarget('dias')
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   const session = authClient.useSession()
@@ -198,10 +194,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   useStatusBar(palette.dark ? 'light' : 'dark')
 
   // De onde a busca parte: o aparelho (se já deu permissão), a cidade do
-  // perfil ou São Paulo. Localização, filtros e folha vêm do estado que as
-  // abas dividem (a aba "Você" mostra este mesmo Explorar sob o menu).
+  // perfil ou São Paulo. Localização, filtros e folha vêm do estado que
+  // outras telas também leem (filtros, atalhos, busca com IA).
   const state = useExploreState()
-  const shotSource = useShotSource('explore', capture)
   const { device, district, liveOnly, filters } = state
   // Sem conta: sem cidade do perfil nem preferências (o app abre aberto).
   const fan = useFan()
@@ -911,9 +906,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const wasNothing = useRef(false)
   // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a lista esvazia ou enche
   useEffect(() => {
-    // A posição da folha é dividida com a outra tela do Explorar (a de trás
-    // na pilha mede outra barra): só a que está à vista a decide. A troca só
-    // é anotada à vista, para a mudança feita em /filtros contar na volta.
+    // A troca só é anotada à vista, para a mudança feita em /filtros contar na
+    // volta.
     if (!focused) return
     const changed = wasNothing.current !== nothing
     wasNothing.current = nothing
@@ -1359,11 +1353,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   )
 
   return (
-    <View
-      ref={shotSource.ref}
-      collapsable={false}
-      style={{ flex: 1, backgroundColor: palette.bg }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
       {/* O mapa fica sempre neste lugar da árvore: girar o tablet ou abrir o
           dobrável só muda a caixa dele, sem remontar (a posição, os pinos e
           o bar tocado continuam onde estavam), em 250 ms (rodada 9). */}

@@ -37,9 +37,19 @@ const TABS: { file: string; icon: string; menu?: boolean }[] = [
   { file: 'star', icon: 'star', menu: true },
   { file: 'gear', icon: 'gear', menu: true }
 ]
+const INK = '#12120f'
 const THEMES = {
-  light: { ink: '#12120f', accent: '#e8320c' },
+  light: { ink: INK, accent: '#e8320c' },
   dark: { ink: '#f1eee6', accent: '#c9f135' }
+}
+/**
+ * A cor da barra por baixo do ícone (apagado no vidro, aceso na pílula). O meio-tom
+ * sai opaco sobre ela: ao tocar e ao soltar, a lente desenha a cópia dela por cima do
+ * ícone, e um meio-tom transparente escureceria nesse instante.
+ */
+const BASE = {
+  light: { off: '#fffff9', on: '#eceae6' },
+  dark: { off: '#2b2b29', on: '#444442' }
 }
 /** O lado da caixa do ícone, em pt. */
 const HEIGHT = 30
@@ -83,7 +93,7 @@ new Function('h', 'F', 'Path', 'Circle', 'Rect', 'G', 'Ellipse', 'INK', js)(
   'rect',
   'g',
   'ellipse',
-  '#12120f'
+  INK
 )
 const icons = (
   globalThis as unknown as {
@@ -102,21 +112,32 @@ for (const px of [2, 3]) {
     selected: boolean
   ) => {
     const { ink, accent } = THEMES[theme]
-    // Apagado: o mesmo desenho mais fraco e sem o acento.
-    const body = icons[icon]?.(ink, selected ? accent : ink)
-    if (!body) throw new Error(`Ícone ${icon} não existe em ui.tsx`)
+    const draw = icons[icon]
+    if (!draw) throw new Error(`Ícone ${icon} não existe em ui.tsx`)
+    const drawing = (ink: string, accent: string) =>
+      `<g class="icon">${draw(ink, accent)}</g>${menu ? `<path transform="translate(35 6.5)" d="${ARROWS}" fill="${ink}" opacity="${selected ? 0.75 : 1}"/>` : ''}`
+    const base = BASE[theme][selected ? 'on' : 'off']
+    // O QR fica no círculo, fora da lente.
+    const solid =
+      icon === 'qr'
+        ? ''
+        : drawing(base, base)
+            .replace(/ opacity="[^"]*"/g, '')
+            .replaceAll(INK, base)
     const width = menu ? 44 : HEIGHT
+    // Apagado: o mesmo desenho mais fraco e sem o acento.
     await page.setContent(
-      `<style>body{margin:0}svg{display:block}</style><svg width="${width}" height="${HEIGHT}" opacity="${selected ? 1 : 0.75}"><g id="icon">${body}</g>${menu ? `<path transform="translate(35 6.5)" d="${ARROWS}" fill="${ink}" opacity="${selected ? 0.75 : 1}"/>` : ''}</svg>`
+      `<style>body{margin:0}svg{display:block}</style><svg width="${width}" height="${HEIGHT}">${solid}<g opacity="${selected ? 1 : 0.75}">${drawing(ink, selected ? accent : ink)}</g></svg>`
     )
     // Centrado pelo desenho, não pela caixa de 24.
     await page.evaluate(
       ([side, k]) => {
-        const g = document.getElementById('icon') as unknown as SVGGElement
-        const box = g.getBBox()
-        const x = side / 2 - k * (box.x + box.width / 2)
-        const y = side / 2 - k * (box.y + box.height / 2)
-        g.setAttribute('transform', `translate(${x} ${y}) scale(${k})`)
+        for (const g of document.querySelectorAll<SVGGElement>('.icon')) {
+          const box = g.getBBox()
+          const x = side / 2 - k * (box.x + box.width / 2)
+          const y = side / 2 - k * (box.y + box.height / 2)
+          g.setAttribute('transform', `translate(${x} ${y}) scale(${k})`)
+        }
       },
       [HEIGHT, SCALE] as const
     )
