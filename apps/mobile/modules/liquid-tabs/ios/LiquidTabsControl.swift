@@ -19,7 +19,7 @@ final class LiquidTabsControl: UISegmentedControl {
   private var icons: [(off: UIImage, on: UIImage)] = []
   private var shown: [UIImage] = []
   private var touching = false
-  private var pickedAt: CFTimeInterval = 0
+  private var picked = (tab: -1, at: CFTimeInterval(0))
   private var link: CADisplayLink?
   /// Peças do segmentado, achadas na árvore de views; sem elas, fica o padrão dele.
   private weak var lens: UIView?
@@ -92,13 +92,15 @@ final class LiquidTabsControl: UISegmentedControl {
     settle()
   }
 
-  /// VoiceOver e teclado trocam sem toque; do toque, o aviso chega depois do `pick`.
+  /// VoiceOver e teclado trocam sem toque. Do toque, o aviso da mesma aba chega depois
+  /// do `pick`.
   @objc private func changed() {
-    if !touching, CACurrentMediaTime() - pickedAt > 0.3 { pick() }
+    let echo = picked.tab == selectedSegmentIndex && CACurrentMediaTime() - picked.at < 0.3
+    if !touching, !echo { pick() }
   }
 
   private func pick() {
-    pickedAt = CACurrentMediaTime()
+    picked = (selectedSegmentIndex, CACurrentMediaTime())
     follow()
     onPick?(selectedSegmentIndex)
   }

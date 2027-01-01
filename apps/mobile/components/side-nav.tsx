@@ -1,6 +1,13 @@
 import { useRouter } from 'expo-router'
-import { type Ref, useEffect, useImperativeHandle, useRef } from 'react'
 import {
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState
+} from 'react'
+import {
+  AccessibilityInfo,
   Image,
   Platform,
   Pressable,
@@ -258,6 +265,20 @@ const PILL = { light: 'rgba(18,18,15,.08)', dark: 'rgba(255,255,255,.12)' }
 const CATCH = { duration: 220, dampingRatio: 1 }
 const SETTLE = { duration: 300, dampingRatio: 0.8 }
 
+/** O "Reduzir Movimento" de agora: o do Reanimated só lê o ajuste ao abrir o app. */
+function useReduceMotion() {
+  const [on, setOn] = useState(useReducedMotion())
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setOn)
+    const change = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setOn
+    )
+    return () => change.remove()
+  }, [])
+  return on
+}
+
 /** A cápsula com as quatro abas; deitada, é ela que cresce e vira o menu. */
 function GlassTabs<K extends string>({
   tabs,
@@ -280,15 +301,17 @@ function GlassTabs<K extends string>({
   const wide = useLetter() > 1.1 ? along + BAR.gap + BAR.thick : along
   // Com movimento reduzido o sistema não solta a lente, e a pílula dele só anda
   // quando o dedo sai: fica a nossa, que o segue.
-  const SystemTabs = useReducedMotion() ? null : LensTabs
+  const SystemTabs = useReduceMotion() ? null : LensTabs
 
   // A aba que não abriu (sem conta, vem o "Entrar"; a do menu): a pílula volta
   // para a de agora, em vez de ficar na tocada.
   const row = useRef<LiquidTabsRef>(null)
+  const back = useRef<ReturnType<typeof setTimeout>>(undefined)
   const choose = (next: number) => {
     const tab = tabs[next]
     if (tab) onTab(tab.key)
-    setTimeout(() => row.current?.settle(), 400)
+    clearTimeout(back.current)
+    back.current = setTimeout(() => row.current?.settle(), 400)
   }
 
   const pressed = useSharedValue(0)
