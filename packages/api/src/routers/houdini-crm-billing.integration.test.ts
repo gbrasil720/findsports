@@ -184,8 +184,9 @@ integrationTest(
     const now = new Date()
     const today = brasiliaDay(now)
     // Meio-dia de Brasília do dia 2 do mês passado e de hoje.
+    // Pelo mês de Brasília: no fim do mês o UTC já virou e cairia no mês atual.
     const lastMonth = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 2, 15)
+      Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 2, 15)
     )
     const earlierToday = new Date(`${today}T03:30:00Z`)
 
