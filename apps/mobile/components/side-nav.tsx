@@ -17,6 +17,7 @@ import {
 } from 'react-native'
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler'
 import Animated, {
+  cubicBezier,
   interpolate,
   ReduceMotion,
   type SharedValue,
@@ -118,7 +119,7 @@ type Props<K extends string> = {
   /** Atalhos do rail do torcedor (Galaxy Tab): Conquistas, Avisos, Perfil. */
   onShortcut?: (to: 'conquistas' | 'avisos' | 'perfil') => void
   initials?: string
-  /** Com a tela dividida, a barra fica sobre o lado direito. */
+  /** Com a tela dividida, a barra fica sobre o lado direito nas quatro abas. */
   left?: number
   /** Com um bar aberto ao lado da lista (a02), a barra fica sob a lista. */
   right?: number
@@ -260,6 +261,8 @@ const SWITCH = {
   reduceMotion: ReduceMotion.Never
 }
 const PRESS = { duration: 120, easing: EASE }
+/** A mesma `EASE`, para as transições em estilo. */
+const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1)
 const PILL = { light: 'rgba(18,18,15,.08)', dark: 'rgba(255,255,255,.12)' }
 /** A pílula solta alcança o dedo e, ao soltar, assenta na aba. */
 const CATCH = { duration: 220, dampingRatio: 1 }
@@ -692,6 +695,7 @@ function FloatNav<K extends string>({
   right
 }: Props<K>) {
   const bar = useBarFrame(left, right)
+  const still = useReduceMotion()
   return (
     <>
       {menu?.open ? (
@@ -702,7 +706,7 @@ function FloatNav<K extends string>({
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <View
+      <Animated.View
         pointerEvents="box-none"
         style={[
           styles.floatWrap,
@@ -710,7 +714,11 @@ function FloatNav<K extends string>({
             left: bar.left,
             bottom: bar.bottom,
             width: bar.long + BAR.gap + BAR.thick,
-            transform: [{ scale: bar.scale }]
+            transform: [{ scale: bar.scale }],
+            // A tela que muda o lugar da barra a leva deslizando, sem salto.
+            transitionProperty: ['left', 'transform'],
+            transitionDuration: still ? 0 : 300,
+            transitionTimingFunction: EASE_OUT
           }
         ]}
       >
@@ -724,7 +732,7 @@ function FloatNav<K extends string>({
           long={bar.long}
           menu={menu}
         />
-      </View>
+      </Animated.View>
     </>
   )
 }

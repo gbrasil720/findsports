@@ -1885,7 +1885,8 @@ invente layout que o projeto não tem.
   da lista, ou a metade no dobrável) e `stack` (tablet em pé); `wide` marca a terceira coluna
   (13″ e Tab S11 Ultra deitados). A navegação também: `tabs` (a barra no pé do
   celular), `float` (barra flutuante embaixo: iPad e dobrável aberto; com a tela dividida, no
-  meio do lado direito em todas as abas, para não pular de lugar na troca),
+  meio do lado direito nas quatro abas, para não pular de lugar na troca; nas páginas de uma
+  coluna só do Você, como Conquistas, ela desliza até o meio da tela),
   `duoRail` (faixa da direita do Duo) e `rail` (Galaxy Tab, com a IA no topo e os atalhos),
   em `components/side-nav.tsx`. Em todos, a barra é a do celular (o dono pediu, o design tinha a
   antiga); em pé (Duo, rail) a cápsula fica de pé. As telas moram em `TabScreens`, fora da

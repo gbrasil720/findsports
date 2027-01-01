@@ -416,6 +416,8 @@ export default function FanTabs() {
 
   // No dobrável aberto, a página do bar ao lado da lista do Explorar.
   const barOpen = pathname === '/explore' && !!beside
+  // Perfil, Conquistas, Ranking e Amigos: uma coluna no meio da tela inteira.
+  const centered = !panelOpen && under.startsWith('/voce/')
 
   return (
     <View style={{ flex: 1 }}>
@@ -482,11 +484,14 @@ export default function FanTabs() {
             )
           }
           initials={initials(user?.name ?? '')}
-          // Um lugar só em todas as abas: no meio do lado direito, sobre o mapa
+          // Um lugar só nas quatro abas: no meio do lado direito, sobre o mapa
           // do Explorar (04b) e a seção do "Você" (a07), sem cobrir a lista nem
           // a divisão. Com um bar aberto ao lado da lista, sob a lista (a02).
           left={
-            layout.kind === 'split' && layout.nav === 'float' && !barOpen
+            layout.kind === 'split' &&
+            layout.nav === 'float' &&
+            !barOpen &&
+            !centered
               ? layout.split + layout.gap
               : 0
           }
