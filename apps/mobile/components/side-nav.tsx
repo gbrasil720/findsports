@@ -9,6 +9,7 @@ import {
 import {
   AccessibilityInfo,
   Image,
+  PixelRatio,
   Platform,
   Pressable,
   StyleSheet,
@@ -199,7 +200,8 @@ function useBarFrame(left = 0, right = 0) {
   const room = width - left - right
   const scale = Math.min(1, (room - 24) / full)
   return {
-    left: left + (room - full * scale) / 2,
+    // Anda por `transform`, que não arredonda ao pixel como o layout.
+    left: PixelRatio.roundToNearestPixel(left + (room - full * scale) / 2),
     bottom: insets.bottom + NAV.float.gap,
     long: BAR.long,
     scale
@@ -711,12 +713,11 @@ function FloatNav<K extends string>({
         style={[
           styles.floatWrap,
           {
-            left: bar.left,
             bottom: bar.bottom,
             width: bar.long + BAR.gap + BAR.thick,
-            transform: [{ scale: bar.scale }],
+            transform: [{ translateX: bar.left }, { scale: bar.scale }],
             // A tela que muda o lugar da barra a leva deslizando, sem salto.
-            transitionProperty: ['left', 'transform'],
+            transitionProperty: 'transform',
             transitionDuration: still ? 0 : 300,
             transitionTimingFunction: EASE_OUT
           }
@@ -836,6 +837,7 @@ const styles = StyleSheet.create({
   mark: { width: 28, height: 28 },
   floatWrap: {
     position: 'absolute',
+    left: 0,
     alignItems: 'flex-start',
     transformOrigin: 'left bottom'
   },
