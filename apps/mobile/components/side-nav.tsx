@@ -118,7 +118,7 @@ type Props<K extends string> = {
   /** Atalhos do rail do torcedor (Galaxy Tab): Conquistas, Avisos, Perfil. */
   onShortcut?: (to: 'conquistas' | 'avisos' | 'perfil') => void
   initials?: string
-  /** No dobrável aberto, a barra fica na metade do mapa. */
+  /** Com a tela dividida, a barra fica sobre o lado direito. */
   left?: number
   /** Com um bar aberto ao lado da lista (a02), a barra fica sob a lista. */
   right?: number
@@ -205,7 +205,7 @@ function useBarFrame(left = 0, right = 0) {
   }
 }
 
-/** Só o Explorar põe a barra sobre o mapa; o painel do bar a deixa no meio. */
+/** No app do torcedor a barra fica sobre o lado direito; no do bar, no meio. */
 function useMapLeft(overMap: boolean) {
   const { kind, split, gap } = useLayout()
   return overMap && kind === 'split' ? split + gap : 0
