@@ -1,16 +1,22 @@
+import { useRouter } from 'expo-router'
 import { type ComponentProps, type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { DotField } from '@/components/fan-card'
+import { useColumn, useLayout } from '@/components/layout'
 import { OnsideMark } from '@/components/onside-mark'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  BackButton,
   Icon,
   INK,
   PAPER,
+  Screen,
   Text,
   TextInput,
+  Title,
   text,
+  useBrandFrame,
   useStatusBar
 } from '@/components/ui'
 import { useSafeAreaInsets } from '@/lib/insets'
@@ -22,16 +28,14 @@ import { useSafeAreaInsets } from '@/lib/insets'
  * Uma peça de apoio por tela, no máximo (`art`, entre o título e o papel), e
  * nada que dispute com o campo. O topo é tinta nos dois temas; o papel, no
  * escuro, sobe um tom.
+ *
+ * Fora do celular, a moldura das telas de entrar da a08 (`Screen brand`, a
+ * mesma da confirmação do e-mail): a marca ao lado do formulário ou em cima
+ * dele, numa coluna de leitura. O topo de tinta esticado num tablet era uma
+ * tarja de ponta a ponta, com campos de 1.100 pt embaixo.
  */
 
-export function AuthShell({
-  title,
-  step,
-  art,
-  tall,
-  footer,
-  children
-}: {
+type AuthShellProps = {
   /** As duas linhas do título; a segunda em acid. */
   title: [string, string]
   /** "1 DE 3", em mono acid à direita da marca. */
@@ -43,8 +47,35 @@ export function AuthShell({
   /** O pé do papel, depois de uma linha ("Não tem conta? Criar conta"). */
   footer?: ReactNode
   children: ReactNode
-}) {
+}
+
+export function AuthShell(props: AuthShellProps) {
+  const framed = useBrandFrame()
+  const table = useLayout().kind === 'table'
+  return framed || table ? <Framed {...props} /> : <Phone {...props} />
+}
+
+function Framed({ title, step, footer, children }: AuthShellProps) {
+  const router = useRouter()
+  const palette = usePalette()
+  // Só na entrada: uma tela aberta por cima também "pode voltar".
+  const [canGoBack] = useState(() => router.canGoBack())
+  return (
+    <Screen brand gap={16} footer={footer}>
+      {canGoBack ? <BackButton /> : null}
+      {step ? (
+        <Text style={[styles.step, { color: palette.muted }]}>{step}</Text>
+      ) : null}
+      <Title lines={[[title[0]], ['', title[1]]]} size={42} />
+      {children}
+    </Screen>
+  )
+}
+
+function Phone({ title, step, art, tall, footer, children }: AuthShellProps) {
   const insets = useSafeAreaInsets()
+  const column = useColumn()
+  const top = column(22)
   const palette = usePalette()
   useStatusBar('light')
   return (
@@ -63,6 +94,7 @@ export function AuthShell({
         <View
           style={[
             styles.top,
+            top,
             // A marca (34) e 30 de respiro antes do título, sempre.
             {
               paddingTop: insets.top + 8 + 34 + 30,
@@ -71,7 +103,16 @@ export function AuthShell({
           ]}
         >
           <DotField id="conta" radius={0} />
-          <View style={[styles.head, { top: insets.top + 8 }]}>
+          <View
+            style={[
+              styles.head,
+              {
+                top: insets.top + 8,
+                left: top.paddingLeft,
+                right: top.paddingRight
+              }
+            ]}
+          >
             <Mark />
             {step ? <Text style={styles.step}>{step}</Text> : null}
           </View>
@@ -84,6 +125,7 @@ export function AuthShell({
         <View
           style={[
             styles.sheet,
+            column(20),
             {
               paddingBottom: Math.max(insets.bottom, 16) + 16,
               backgroundColor: palette.dark ? '#1c1c18' : palette.bg
@@ -240,7 +282,6 @@ export function AuthLink({
 const styles = StyleSheet.create({
   top: {
     backgroundColor: INK,
-    paddingHorizontal: 22,
     paddingBottom: 44,
     justifyContent: 'flex-end',
     gap: 18,
@@ -248,8 +289,6 @@ const styles = StyleSheet.create({
   },
   head: {
     position: 'absolute',
-    left: 22,
-    right: 22,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center'
@@ -273,7 +312,6 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingTop: 22,
-    paddingHorizontal: 20,
     gap: 12
   },
   footer: {

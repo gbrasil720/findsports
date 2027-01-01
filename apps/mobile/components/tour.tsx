@@ -15,6 +15,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import Svg, { Defs, Mask, Rect } from 'react-native-svg'
 import { MascotStill } from '@/components/ai/mascot'
+import { NAV, useLayout } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { useAiButtonCenter, useTabCenter } from '@/components/side-nav'
 import { usePalette } from '@/components/theme'
@@ -72,6 +73,8 @@ type Step = {
   target: Target
   title: string
   body: string
+  /** No tablet e no dobrável aberto, onde a lista não é uma folha de puxar. */
+  wide?: string
   /** O recorte: o arredondado e a folga em volta da peça. */
   radius: number
   pad: number
@@ -89,6 +92,7 @@ const STEPS: Step[] = [
     target: 'folha',
     title: 'Quem vai passar',
     body: 'Puxe a folha para ver a lista. Cada bar diz se tem telão, som e quantas pessoas vão.',
+    wide: 'Cada bar diz se tem telão, som e quantas pessoas vão.',
     radius: 30,
     pad: 0
   },
@@ -117,6 +121,21 @@ const STEPS: Step[] = [
 ]
 
 export type Box = { x: number; y: number; w: number; h: number }
+
+/**
+ * A largura e o lado do cartão: de margem a margem no celular (no Duo fechado,
+ * fora da faixa do relógio); no tablet, 420 no eixo da peça cercada, sem sair
+ * da tela.
+ */
+export function useCardSpot(box: Box | null) {
+  const { width: screen } = useWindowDimensions()
+  const room =
+    screen - (useLayout().kind === 'duoClosed' ? NAV.duoRail.width : 0)
+  const width = Math.min(room - 32, 420)
+  const center = box ? box.x + box.w / 2 : room / 2
+  const left = Math.min(center - width / 2, room - 16 - width)
+  return { width, left: Math.max(16, left) }
+}
 
 const AnimatedRect = Animated.createAnimatedComponent(Rect)
 const SPRING = { duration: 300, dampingRatio: 1 }
@@ -242,8 +261,11 @@ export function Tour({
 }) {
   const palette = usePalette()
   const { width, height } = useWindowDimensions()
+  const { kind } = useLayout()
+  const pulls = kind === 'phone' || kind === 'duoClosed'
   const [index, setIndex] = useState(0)
   const [box, setBox] = useState<Box | null>(null)
+  const spot = useCardSpot(box)
   const step = STEPS[index] as Step
   const last = index === STEPS.length - 1
 
@@ -300,7 +322,7 @@ export function Tour({
     // folha assentando): segue medindo enquanto o passo está aberto.
     const timer = setInterval(measure, 300)
     return () => clearInterval(timer)
-  }, [step.target, width, height])
+  }, [step.target, width, height, ai.x, ai.y, you.x, you.y])
 
   const close = () => {
     haptic.select()
@@ -337,6 +359,7 @@ export function Tour({
         accessibilityViewIsModal
         style={[
           tourStyles.card,
+          spot,
           cardPos,
           { backgroundColor: palette.bg },
           palette.dark && tourStyles.cardDark
@@ -377,7 +400,7 @@ export function Tour({
         >
           {last && !fan
             ? 'Com a conta, sua agenda, o código do balcão e as conquistas ficam em Você.'
-            : step.body}
+            : (!pulls && step.wide) || step.body}
         </Text>
         <View style={tourStyles.foot}>
           <View style={tourStyles.dots}>
@@ -419,8 +442,6 @@ export const tourStyles = StyleSheet.create({
   },
   card: {
     position: 'absolute',
-    left: 16,
-    right: 16,
     borderRadius: 22,
     padding: 16,
     gap: 8,

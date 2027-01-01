@@ -13,7 +13,8 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg'
+import { Defs, Line, Pattern, Rect } from 'react-native-svg'
+import { BackdropSvg } from '@/components/layout'
 import { EASE, haptic, POP } from '@/components/motion'
 import {
   ACID,
@@ -61,7 +62,7 @@ const OPTIONS: {
 /** O fundo do cartão do bar: tinta com riscos finos em diagonal. */
 function BarPattern() {
   return (
-    <Svg style={StyleSheet.absoluteFill}>
+    <BackdropSvg>
       <Defs>
         <Pattern id="a" width={92} height={72} patternUnits="userSpaceOnUse">
           <Line
@@ -87,7 +88,7 @@ function BarPattern() {
       <Rect width="100%" height="100%" fill={INK} />
       <Rect width="100%" height="100%" fill="url(#a)" />
       <Rect width="100%" height="100%" fill="url(#b)" />
-    </Svg>
+    </BackdropSvg>
   )
 }
 

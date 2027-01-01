@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { DayRow } from '@/components/explore-board'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { AcidButton } from '@/components/ob-frame'
 import { usePalette } from '@/components/theme'
@@ -36,6 +37,7 @@ type Team = { id: string; name: string }
 export default function Gostos() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const { tag } = useLocalSearchParams<{ tag?: string }>()
@@ -98,6 +100,7 @@ export default function Gostos() {
       style={{ flex: 1, backgroundColor: palette.sheet }}
       contentContainerStyle={[
         styles.page,
+        column(20),
         { paddingTop: insets.top + 16, paddingBottom: insets.bottom + 24 }
       ]}
       keyboardShouldPersistTaps="handled"
@@ -261,7 +264,7 @@ export default function Gostos() {
 }
 
 const styles = StyleSheet.create({
-  page: { paddingHorizontal: 20, gap: 16 },
+  page: { gap: 16 },
   tag: {
     alignSelf: 'flex-start',
     flexDirection: 'row',

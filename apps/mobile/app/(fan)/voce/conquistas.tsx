@@ -13,10 +13,10 @@ import {
   View
 } from 'react-native'
 import Animated from 'react-native-reanimated'
-import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
+import { Circle, Defs, Pattern, Rect } from 'react-native-svg'
 import { Card, FilterChip } from '@/components/card'
 import { GroupLabel } from '@/components/game-line'
-import { useLayout, useNavInsets } from '@/components/layout'
+import { FluidSvg, useLayout, useNavInsets } from '@/components/layout'
 import { GrowBar, Ladder } from '@/components/levels'
 import { Medal3D, MedalImage, useMedalPalette } from '@/components/medal'
 import {
@@ -711,7 +711,7 @@ function LevelBoard({
     <View style={[styles.board, P.dark && styles.boardDark]}>
       {/* Os pontos do placar (`.lvh`): textura parada, por trás de tudo. */}
       <View style={styles.dots} pointerEvents="none">
-        <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+        <FluidSvg style={StyleSheet.absoluteFill} pointerEvents="none">
           <Defs>
             <Pattern
               id="placar"
@@ -723,7 +723,7 @@ function LevelBoard({
             </Pattern>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#placar)" />
-        </Svg>
+        </FluidSvg>
       </View>
       <View style={styles.boardTop}>
         <View>

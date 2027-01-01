@@ -35,6 +35,7 @@ import { FullWindowOverlay } from 'react-native-screens'
 import { scheduleOnRN } from 'react-native-worklets'
 import { AiIcon } from '@/components/ai/icons'
 import { initials } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { EASE, haptic, SWAP } from '@/components/motion'
 import { INK_ON_DARK, usePalette } from '@/components/theme'
 import {
@@ -636,6 +637,7 @@ function Notice({
 }) {
   const insets = useSafeAreaInsets()
   const palette = usePalette()
+  const column = useColumn(460)
   const reduced = useReducedMotion()
   const [busy, setBusy] = useState(false)
   const blocked = notice.kind === 'blocked'
@@ -675,49 +677,51 @@ function Notice({
       accessibilityLiveRegion="polite"
       entering={reduced ? FADE : NOTICE_IN}
       exiting={reduced ? undefined : NOTICE_OUT}
-      style={[
-        styles.notice,
-        palette.dark && INK_ON_DARK,
-        { bottom: insets.bottom + 78 }
-      ]}
+      pointerEvents="box-none"
+      style={[column(12), { position: 'absolute', bottom: insets.bottom + 78 }]}
     >
-      <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
-        <Text style={[text(15, 'Bold', 1.25), { color: PAPER }]}>
-          {blocked ? 'Você está só olhando' : 'De volta à sua conta'}
-        </Text>
-        <Text style={[text(13.5, 'Regular', 1.35), { color: '#aaa9a4' }]}>
-          {blocked
-            ? `Isso não foi salvo na conta de ${firstName(skin?.name ?? '')}.`
-            : notice.line}
-        </Text>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ busy }}
-        disabled={busy}
-        onPress={act}
-        style={({ pressed }) => [
-          styles.noticeButton,
-          blocked ? styles.acid : styles.ghost,
-          pressed && styles.pressed
-        ]}
-      >
-        <Animated.View key={busy ? 'busy' : 'idle'} entering={SWAP}>
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.15}
-            style={[text(14.5, 'Bold', 1.2), { color: blocked ? INK : PAPER }]}
-          >
-            {blocked
-              ? busy
-                ? 'Trocando…'
-                : 'Pode agir'
-              : busy
-                ? 'Entrando…'
-                : 'Entrar de novo'}
+      <View style={[styles.notice, palette.dark && INK_ON_DARK]}>
+        <View style={{ flex: 1, minWidth: 0, gap: 3 }}>
+          <Text style={[text(15, 'Bold', 1.25), { color: PAPER }]}>
+            {blocked ? 'Você está só olhando' : 'De volta à sua conta'}
           </Text>
-        </Animated.View>
-      </Pressable>
+          <Text style={[text(13.5, 'Regular', 1.35), { color: '#aaa9a4' }]}>
+            {blocked
+              ? `Isso não foi salvo na conta de ${firstName(skin?.name ?? '')}.`
+              : notice.line}
+          </Text>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ busy }}
+          disabled={busy}
+          onPress={act}
+          style={({ pressed }) => [
+            styles.noticeButton,
+            blocked ? styles.acid : styles.ghost,
+            pressed && styles.pressed
+          ]}
+        >
+          <Animated.View key={busy ? 'busy' : 'idle'} entering={SWAP}>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.15}
+              style={[
+                text(14.5, 'Bold', 1.2),
+                { color: blocked ? INK : PAPER }
+              ]}
+            >
+              {blocked
+                ? busy
+                  ? 'Trocando…'
+                  : 'Pode agir'
+                : busy
+                  ? 'Entrando…'
+                  : 'Entrar de novo'}
+            </Text>
+          </Animated.View>
+        </Pressable>
+      </View>
     </Animated.View>
   )
 }
@@ -768,7 +772,8 @@ const styles = StyleSheet.create({
   },
   panel: {
     width: '100%',
-    maxWidth: 460,
+    // Até a borda nos celulares e no Duo fechado (466).
+    maxWidth: 480,
     alignSelf: 'center',
     borderTopLeftRadius: 30,
     borderTopRightRadius: 30,
@@ -822,11 +827,6 @@ const styles = StyleSheet.create({
     gap: 7
   },
   notice: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    maxWidth: 460,
-    marginHorizontal: 'auto',
     borderRadius: 20,
     backgroundColor: INK,
     paddingVertical: 12,

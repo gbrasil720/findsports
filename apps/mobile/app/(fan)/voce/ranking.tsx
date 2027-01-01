@@ -1010,7 +1010,13 @@ function Step({
             <Text
               style={[
                 styles.place,
-                { fontSize: Math.round(30 * k), color: block.fg }
+                // 30/1 do desenho: margem negativa no lugar do entrelinha, senão
+                // o 3º degrau, de 44, corta o número.
+                {
+                  fontSize: Math.round(30 * k),
+                  marginVertical: -7.5 * k,
+                  color: block.fg
+                }
               ]}
             >
               {place}
@@ -1772,7 +1778,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8
   },
-  place: { fontFamily: 'Anton', fontSize: 30 },
+  place: { fontFamily: 'Anton', fontSize: 30, includeFontPadding: false },
   ghostFace: {
     width: 48,
     height: 48,

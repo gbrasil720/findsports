@@ -1,8 +1,15 @@
 import * as ScreenOrientation from 'expo-screen-orientation'
 import * as SystemUI from 'expo-system-ui'
-import { createContext, useContext, useEffect } from 'react'
-import { Platform, useColorScheme, useWindowDimensions } from 'react-native'
+import { createContext, type ReactNode, useContext, useEffect } from 'react'
+import {
+  Platform,
+  StyleSheet,
+  useColorScheme,
+  useWindowDimensions,
+  View
+} from 'react-native'
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
+import Svg, { type SvgProps } from 'react-native-svg'
 import { INK, PAPER } from '@/components/theme'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { classify, type Layout, locksPortrait } from '@/lib/layout'
@@ -95,6 +102,73 @@ export function useNavInsets() {
     left: 0,
     right: 0
   }
+}
+
+/** A coluna das telas que são uma lista só, no tablet e no dobrável aberto. */
+const COLUMN = 640
+
+/**
+ * A coluna da tela que é uma lista só. `column(16)` é a margem de 16 no
+ * celular, a coluna no meio do tablet e, no Duo fechado, fora da faixa da
+ * direita (o relógio e a rede). Pela largura de onde a tela está, não da
+ * janela: empilhada num modal, o iPad a mostra numa folha de 700. Vai no
+ * `contentContainerStyle`, para a margem também rolar, e no que é preso por
+ * cima (cabeçalho, rodapé), sem `left` nem `right`, para alinhar.
+ */
+export function useColumn(max = COLUMN) {
+  // Aberto, a coluna fica no meio e não chega ao relógio.
+  const strip = useLayout().kind === 'duoClosed' ? NAV.duoRail.width : 0
+  return (gutter: number) =>
+    ({
+      width: '100%',
+      maxWidth: max + strip,
+      alignSelf: 'center',
+      paddingLeft: gutter,
+      paddingRight: gutter + strip
+    }) as const
+}
+
+/** A mesma coluna, em números, nas telas com a barra à vista: soma a folga da navegação. */
+export function useColumnInsets(max = COLUMN) {
+  const nav = useNavInsets()
+  const { width } = useLayout()
+  const side = Math.max(0, (width - nav.left - nav.right - max) / 2)
+  return { ...nav, left: nav.left + side, right: nav.right + side }
+}
+
+/** Tablet e dobrável aberto: numa tela curta sobra altura. */
+export function useRoomy() {
+  const { kind } = useLayout()
+  return kind === 'stack' || kind === 'split'
+}
+
+/**
+ * Desce o botão até o rodapé no celular. Com altura de sobra não desce: o
+ * botão fica junto do conteúdo, sem um vão de meia tela no meio.
+ */
+export function Push() {
+  return <View style={!useRoomy() && { flex: 1 }} />
+}
+
+/**
+ * O `Svg` com medidas em % (tracejado de lado a lado, trama de pontos). No iOS
+ * o react-native-svg guarda o traçado feito no primeiro tamanho: sem nascer de
+ * novo ao girar o tablet ou abrir o dobrável, ficava na medida antiga. A
+ * janela muda primeiro; as colunas, com a área do app, um instante depois.
+ */
+export function FluidSvg(props: SvgProps) {
+  const window = useWindowDimensions().width
+  const app = useSafeAreaFrame().width
+  return <Svg key={`${window} ${app}`} {...props} />
+}
+
+/** O fundo que enche a tela. */
+export function BackdropSvg({ children }: { children: ReactNode }) {
+  return (
+    <FluidSvg style={StyleSheet.absoluteFill} pointerEvents="none">
+      {children}
+    </FluidSvg>
+  )
 }
 
 /**

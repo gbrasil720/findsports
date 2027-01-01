@@ -19,7 +19,7 @@ import {
   useMinuteNow
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
 import { usePalette } from '@/components/theme'
@@ -70,7 +70,7 @@ export default function Jogos() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const profileAlert = useProfileAlert()

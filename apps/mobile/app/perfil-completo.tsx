@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { HardShadow } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import {
   ACID,
   Icon,
@@ -30,6 +31,7 @@ import { Plate } from './cadastro-bar'
 export default function PerfilCompleto() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   useStatusBar('light')
   const owner = useOwnerBar()
   const bar = owner.bar
@@ -95,7 +97,7 @@ export default function PerfilCompleto() {
         contentContainerStyle={{
           paddingTop: insets.top + 24,
           paddingBottom: insets.bottom + 120,
-          paddingHorizontal: 18,
+          ...column(18),
           gap: 14
         }}
       >
@@ -182,7 +184,9 @@ export default function PerfilCompleto() {
           </Pressable>
         </View>
       </ScrollView>
-      <View style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
+      <View
+        style={[styles.foot, column(18), { paddingBottom: insets.bottom + 10 }]}
+      >
         <Pressable
           accessibilityRole="button"
           onPress={() => router.replace('/casa')}
@@ -224,10 +228,7 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 18,
     paddingTop: 12,
     backgroundColor: INK
   },

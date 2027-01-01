@@ -6,6 +6,7 @@ import { type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useExploreState } from '@/components/explore-state'
+import { useColumn } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, PillButton, Text, text } from '@/components/ui'
@@ -48,6 +49,7 @@ import { trpc } from '@/lib/trpc'
 export default function FiltersSheet() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   const state = useExploreState()
   const session = authClient.useSession()
@@ -142,6 +144,7 @@ export default function FiltersSheet() {
         style={[styles.screen, { backgroundColor: palette.sheet }]}
         contentContainerStyle={[
           styles.body,
+          column(18),
           { paddingBottom: insets.bottom + 132 }
         ]}
       >
@@ -429,6 +432,7 @@ export default function FiltersSheet() {
       <View
         style={[
           styles.foot,
+          column(18),
           {
             backgroundColor: palette.sheet,
             borderTopColor: palette.line,
@@ -618,7 +622,7 @@ function FilterChip({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingHorizontal: 18, paddingTop: 22, gap: 16 },
+  body: { paddingTop: 22, gap: 16 },
   head: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -723,12 +727,9 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
     gap: 8,
     paddingTop: 12,
-    paddingHorizontal: 18,
     borderTopWidth: StyleSheet.hairlineWidth
   },
   footRow: { flexDirection: 'row', gap: 10 },

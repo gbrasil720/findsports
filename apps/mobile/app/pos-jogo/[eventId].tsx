@@ -24,6 +24,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { markAchievementsSeen } from '@/components/achievement-watcher'
 import { Photo } from '@/components/explore'
+import { Push, useColumn } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
 import { EASE, ErrorText, haptic } from '@/components/motion'
 import { AcidButton, ObTitle } from '@/components/ob-frame'
@@ -95,6 +96,7 @@ export default function AfterGame() {
   const { eventId } = useLocalSearchParams<{ eventId: string }>()
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   const queryClient = useQueryClient()
   useStatusBar(palette.dark ? 'light' : 'dark')
@@ -200,7 +202,7 @@ export default function AfterGame() {
           }
         ]}
       >
-        <View style={styles.body}>
+        <View style={[styles.body, column(16)]}>
           <View style={styles.top}>
             <Round icon="close" label="Fechar" onPress={close} />
           </View>
@@ -306,6 +308,7 @@ export default function AfterGame() {
         style={styles.screen}
         contentContainerStyle={[
           styles.body,
+          column(16),
           { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 40 }
         ]}
         keyboardShouldPersistTaps="handled"
@@ -769,6 +772,7 @@ function Sent({
   onMedal: (id: string) => void
 }) {
   const palette = usePalette()
+  const column = useColumn()
   const labels = RATING_REASONS.filter((r) => reasons.includes(r.id)).map(
     (r) => r.label
   )
@@ -813,6 +817,7 @@ function Sent({
       style={[
         styles.screen,
         styles.body,
+        column(16),
         { backgroundColor: palette.bg, paddingTop: top + 8 }
       ]}
     >
@@ -874,7 +879,7 @@ function Sent({
           <Icon name="next" size={18} color="#aaa9a4" />
         </Pressable>
       ) : null}
-      <View style={{ flex: 1 }} />
+      <Push />
       <Pressable
         accessibilityRole="button"
         onPress={onClose}
@@ -898,7 +903,7 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   center: { alignItems: 'center', justifyContent: 'center', gap: 16 },
   // `.pg`: 16 dos lados, 14 entre as peças.
-  body: { paddingHorizontal: 16, gap: 14 },
+  body: { gap: 14 },
   top: {
     flexDirection: 'row',
     alignItems: 'center',

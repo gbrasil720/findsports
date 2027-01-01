@@ -40,7 +40,7 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
-import { AuthBrand } from '@/components/auth-brand'
+import { AuthBrand, type BrandCopy } from '@/components/auth-brand'
 import { Glass } from '@/components/glass'
 import { NAV, useLayout } from '@/components/layout'
 import {
@@ -1143,15 +1143,24 @@ export function Screen({
   footer?: ReactNode
   /**
    * Tela de entrar ou de conta antes do login: fora do celular, ao lado da
-   * marca (ou sob ela) numa coluna de leitura (`useBrandFrame`).
+   * marca (ou sob ela) numa coluna de leitura (`useBrandFrame`). Com a frase
+   * dela, no lugar de "O jogo começa aqui.".
    */
-  brand?: boolean
+  brand?: boolean | BrandCopy
   /**
    * Tela curta da conta (Cidade, Senha, Duas etapas): fora do celular abre
    * como folha no meio, com "Cancelar" e o botão de pronto no topo (sheet8 do
    * design); no dobrável aberto, na metade da direita. O voltar sai.
    */
-  sheet?: { done?: string; onDone?: () => void; busy?: boolean }
+  sheet?: {
+    done?: string
+    onDone?: () => void
+    busy?: boolean
+    /** O rótulo de sair; `null` prende a folha (os códigos das duas etapas). */
+    close?: string | null
+    /** Um passo depois do primeiro: a folha já está aberta, não entra de novo. */
+    still?: boolean
+  }
   children: ReactNode
 }) {
   const insets = useSafeAreaInsets()
@@ -1166,6 +1175,7 @@ export function Screen({
   const strip = layout.kind === 'duoClosed' ? NAV.duoRail.width : 0
   const tablet = IS_TABLET_NAV(layout.nav)
   const brandWidth = tablet ? Math.round(layout.width * 0.55) : layout.split
+  const copy = typeof brand === 'object' ? brand : undefined
   const rightWidth = layout.width - brandWidth - layout.gap
   const column = table
     ? Math.min(560, layout.width - 48)
@@ -1213,9 +1223,12 @@ export function Screen({
       ? layout.width - layout.split - layout.gap
       : Math.min(560, layout.width - 120)
     return (
-      <View style={{ flex: 1 }}>
+      // O respiro fica fora do `KeyboardAvoidingView`: nele, o `padding` do
+      // teclado zerava o de baixo, e a folha comprida encostava na borda.
+      <View style={[{ flex: 1 }, !half && { paddingVertical: 60 }]}>
         <Pressable
           accessibilityLabel="Fechar"
+          disabled={sheet.close === null}
           onPress={() => router.back()}
           style={[StyleSheet.absoluteFill, styles.sheetDim]}
         />
@@ -1229,12 +1242,17 @@ export function Screen({
           }
         >
           <Animated.View
-            entering={SHEET_IN}
+            entering={sheet.still ? undefined : SHEET_IN}
             style={[
               styles.sheetCard,
               { width, backgroundColor: background },
               half
-                ? { flex: 1, borderRadius: 0, paddingTop: insets.top }
+                ? {
+                    flex: 1,
+                    borderRadius: 0,
+                    borderWidth: 0,
+                    paddingTop: insets.top
+                  }
                 : // Cabe entre o topo e o teclado: a folha encolhe e rola.
                   { maxHeight: '100%' }
             ]}
@@ -1243,10 +1261,14 @@ export function Screen({
               <Text
                 accessibilityRole="button"
                 suppressHighlighting
+                disabled={sheet.close === null}
                 onPress={() => router.back()}
-                style={[text(15, 'SemiBold'), { color: SUB }]}
+                style={[
+                  text(15, 'SemiBold'),
+                  { color: SUB, opacity: sheet.close === null ? 0 : 1 }
+                ]}
               >
-                Cancelar
+                {sheet.close ?? 'Cancelar'}
               </Text>
               <View style={[styles.grabber, { backgroundColor: LINE }]} />
               <Text
@@ -1324,7 +1346,12 @@ export function Screen({
           style={{ flex: 1, flexDirection: 'row', backgroundColor: background }}
         >
           <View style={{ width: brandWidth }}>
-            <AuthBrand column width={brandWidth} height={layout.height} />
+            <AuthBrand
+              column
+              width={brandWidth}
+              height={layout.height}
+              copy={copy}
+            />
           </View>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -1346,7 +1373,7 @@ export function Screen({
         style={{ flex: 1, backgroundColor: INK }}
       >
         <View style={{ height: band }}>
-          <AuthBrand width={layout.width} height={band} />
+          <AuthBrand width={layout.width} height={band} copy={copy} />
         </View>
         <View
           style={[
@@ -2402,11 +2429,13 @@ const styles = StyleSheet.create({
   sheetCenter: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60
+    justifyContent: 'center'
   },
+  // No escuro a folha tem a cor da página por baixo: sem o filete, ela some.
   sheetCard: {
     borderRadius: 24,
+    borderWidth: 1,
+    borderColor: themed('transparent', 'rgba(241,238,230,.14)'),
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOpacity: 0.35,

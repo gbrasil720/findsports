@@ -17,7 +17,7 @@ import Animated, {
   withDelay,
   withTiming
 } from 'react-native-reanimated'
-import { useLayout } from '@/components/layout'
+import { NAV, useLayout } from '@/components/layout'
 import { Medal3D, useMedalPalette } from '@/components/medal'
 import {
   CoverMedal,
@@ -74,6 +74,12 @@ export default function Medal() {
   const layout = useLayout()
   const window = useWindowDimensions()
   const phone = layout.kind === 'phone' || layout.kind === 'duoClosed'
+  // No Duo, fora da faixa do relógio (em pé e aberto ele fica em cima); o
+  // brilho vai até a borda.
+  const clock =
+    layout.nav === 'duoRail' && layout.kind !== 'stack' ? NAV.duoRail.width : 0
+  const inner = { flex: 1, marginRight: clock }
+  const width = window.width - clock
   useStatusBar('auto')
   const router = useRouter()
   const online = useOnline()
@@ -191,26 +197,28 @@ export default function Medal() {
         rx={fresh ? '60%' : '70%'}
       />
       {fresh ? (
-        <Unlocked
-          medal={medal}
-          list={list}
-          insets={insets}
-          share={share}
-          onSee={() => setFresh(false)}
-          frame={
-            phone
-              ? undefined
-              : {
-                  width: window.width,
-                  height: window.height,
-                  medal: Math.min(250, window.height * 0.32),
-                  top: insets.top + 20
-                }
-          }
-        />
+        <View style={inner}>
+          <Unlocked
+            medal={medal}
+            list={list}
+            insets={insets}
+            share={share}
+            onSee={() => setFresh(false)}
+            frame={
+              phone
+                ? undefined
+                : {
+                    width,
+                    height: window.height,
+                    medal: Math.min(250, window.height * 0.32),
+                    top: insets.top + 20
+                  }
+            }
+          />
+        </View>
       ) : (
         <Animated.View
-          style={{ flex: 1 }}
+          style={inner}
           entering={fromUnlock ? DETAIL_IN : undefined}
         >
           <MedalDetail
@@ -223,8 +231,8 @@ export default function Medal() {
               phone
                 ? undefined
                 : {
-                    width: window.width,
-                    medal: Math.min(window.width - 40, window.height * 0.36),
+                    width,
+                    medal: Math.min(width - 40, window.height * 0.36),
                     title: 48,
                     tiers: 52
                   }

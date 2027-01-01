@@ -26,7 +26,7 @@ import {
 } from '@/components/bar-owner'
 import { askBarTour, FirstSteps } from '@/components/bar-tour'
 import { HardShadow, initials } from '@/components/explore'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
 import { useSoon } from '@/components/soon'
@@ -77,7 +77,7 @@ export default function Casa() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   const reduced = useReducedMotion()
   const soon = useSoon()
   useStatusBar(palette.dark ? 'light' : 'dark')
@@ -153,7 +153,16 @@ export default function Casa() {
 
   if (owner.error)
     return (
-      <View style={[styles.center, { backgroundColor: palette.bg }]}>
+      <View
+        style={[
+          styles.center,
+          {
+            backgroundColor: palette.bg,
+            paddingLeft: 24 + nav.left,
+            paddingRight: 24 + nav.right
+          }
+        ]}
+      >
         <ErrorState
           title="Não deu para abrir o seu bar."
           error={owner.error}
