@@ -1232,7 +1232,7 @@ invente layout que o projeto não tem.
   conta (link do e-mail, 2FA), o cache do React Query volta ao começo (tela à vista sem
   dado, buscando de novo; o resto apagado, mutations também), a conversa
   aberta da busca com IA sai (`lib/ai-recents.ts`), e `onAccountGone` tira os bares da
-  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). **As
+  resposta da IA no mapa (`explore-state`). **As
   conversas guardadas da IA ficam** (dono, 27/12/2026: quem sai e volta encontra as
   suas): um arquivo por conta, com o id da dona dentro (`{ owner, recents }`,
   `recentsStore`), que só abre, para ler e gravar, para a conta da sessão lida ou
@@ -1766,12 +1766,18 @@ invente layout que o projeto não tem.
 - **Abas do torcedor:** a barra é nossa, no desenho do Visor (dono, 28/12/2026):
   `SideNav` (`components/side-nav.tsx`), a mesma do celular, do iPad e do dobrável, sem a
   `NativeTabs`. Cápsula de vidro (`expo-glass-effect`) de 62 pt e o círculo da IA ao lado; a
-  pílula tem a largura exata da aba e esmaece de uma aba para a outra (não desliza). O vidro
-  é `interactive` com o conteúdo dentro dele (irmão por cima não recebe a luz do toque).
-  Arrastar solta a pílula, que vira uma lente do sistema (`Lens`, em `components/glass.tsx`),
-  segue o dedo e assenta na aba com a velocidade dele; o efeito liga e desliga pela UI thread
-  (`useAnimatedProps`), porque estado do React esperava a tela nova montar. A barra do sistema não serviu: no iOS 27
-  a pílula dela é mais larga que a aba e invade o ícone do lado, e nenhuma API muda isso.
+  pílula tem a largura exata da aba. O vidro é `interactive` com o conteúdo dentro dele (irmão
+  por cima não recebe a luz do toque), e a sombra também: por fora ela não crescia com o vidro
+  e, segurando, desenhava uma segunda barra. **Não vibra**, como a do sistema (dono,
+  01/01/2027). A barra do sistema não serviu: no iOS 27 a pílula dela é mais larga que a aba e
+  invade o ícone do lado, e nenhuma API muda isso.
+  **No iPhone com iOS 26 a pílula é a lente do sistema**, por `modules/liquid-tabs` (módulo
+  local do Expo, só em build): um `UISegmentedControl`, que usa a mesma lente da barra de
+  abas. Ela vai ao dedo no toque, estica com a velocidade e assenta; o módulo acende e cresce
+  15% o ícone debaixo dela, como a barra do sistema. A lente anda na thread principal:
+  trabalho pesado na troca de aba vira tranco nela. No Android, no iOS anterior, no Expo Go e
+  com movimento reduzido fica a nossa (`TouchTabs`), que esmaece de uma aba para a outra e,
+  arrastada, segue o dedo.
   Tocar de novo na aba aberta não volta ao topo da lista (a nativa fazia).
   **As telas ficam em `TabScreens`** (`components/tab-screens.tsx`), um navegador pequeno que
   mantém as quatro montadas na mesma ordem e tira da janela as que não estão à vista. Não
@@ -1784,7 +1790,7 @@ invente layout que o projeto não tem.
   na tela (`useNavKind`).
   Ícones em PNG gerados dos nossos (`assets/images/tabs/`, tabela em
   `components/tab-icons.ts`, claro e escuro), por `bun apps/mobile/scripts/tabs/generate.ts`
-  (o Jules não). **Só ícone, sem nome** (dono, 28/12/2026): o nome vai no
+  (o Jules não); o meio-tom sai opaco, senão o ícone escurece quando a lente o copia. **Só ícone, sem nome** (dono, 28/12/2026): o nome vai no
   `accessibilityLabel`; a escolhida troca para `*-on`, do mesmo tamanho, com o acento.
   **São quatro abas**: Explorar, Bares, Minha agenda e Você (dono do bar: Hoje, Jogos,
   Desempenho e Bar). A aba do menu tem setinhas ▲▼ e mostra o ícone da tela aberta nela
@@ -1801,9 +1807,9 @@ invente layout que o projeto não tem.
   folha de vidro vazia, e o conteúdo aparece por cima, porque o `GlassView` não desenha com
   opacidade a meio caminho. O item de agora é acid com texto em tinta. O estado que as abas
   dividem (filtros, folha, localização) fica em `components/explore-state.tsx`. Por baixo do
-  menu vai uma foto dessa aba (`MenuBackdrop`, `react-native-view-shot`, `useShotSource`),
-  tirada meio segundo depois de cada mudança na tela em foco: uma segunda cópia viva montava
-  outro mapa, que recarregava. Ao sair da aba "Você", a pilha dela volta ao menu
+  menu fica a própria aba, viva: `TabScreens` a mantém na janela e a pilha do menu tem o fundo
+  transparente. Uma segunda cópia montava outro mapa, e uma foto dela travava a lente da barra
+  a cada troca. Ao sair da aba "Você", a pilha dela volta ao menu
   (`voce/_layout.tsx`). **Dono do bar:** o mesmo em `app/(bar)/_layout.tsx`, com Validar no
   círculo; a aba "Bar" é a pilha `app/(bar)/(menu)/` (Quem vai, Meu espaço, Fotos, Plano e
   Configurações, com a barra à vista). Validar, Novo jogo e o cadastro cobrem a barra, e
@@ -1880,7 +1886,7 @@ invente layout que o projeto não tem.
   da IA por `useAiButtonCenter`. Há ainda `table` (meio dobrado na mesa: Duo em laptop, Flex
   Mode; `split` é a altura da metade de cima) e `cover` (tela de fora do Z Flip 8, 360 x 400 dp,
   nav `none`); `gap` é a largura da dobra, e o painel da direita começa em `split + gap`. A
-  postura vem de `modules/fold-posture` (módulo local do Expo: `UIHingeInteraction` no iOS
+  postura vem de `modules/fold-posture` (outro módulo local do Expo: `UIHingeInteraction` no iOS
   27.1, Jetpack WindowManager no Android), que só existe no build de desenvolvimento; no Expo
   Go o dobrável aberto é reconhecido pela proporção e `table` não aparece. O navegador DEV
   mostra a classe e a postura no topo. **Build de desenvolvimento:** iOS com

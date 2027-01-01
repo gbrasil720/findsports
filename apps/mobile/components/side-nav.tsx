@@ -1,6 +1,13 @@
 import { useRouter } from 'expo-router'
-import { useEffect, useRef } from 'react'
 import {
+  type Ref,
+  useEffect,
+  useImperativeHandle,
+  useRef,
+  useState
+} from 'react'
+import {
+  AccessibilityInfo,
   Image,
   Platform,
   Pressable,
@@ -15,6 +22,7 @@ import Animated, {
   type SharedValue,
   useAnimatedStyle,
   useDerivedValue,
+  useReducedMotion,
   useSharedValue,
   withSpring,
   withTiming
@@ -22,9 +30,9 @@ import Animated, {
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import { scheduleOnRN } from 'react-native-worklets'
 import { initials } from '@/components/explore'
-import { Glass, Lens, LIQUID } from '@/components/glass'
+import { Glass, LIQUID } from '@/components/glass'
 import { NAV, phoneBarBottom, useLayout, useNavKind } from '@/components/layout'
-import { EASE, haptic, ScalePress } from '@/components/motion'
+import { EASE, ScalePress } from '@/components/motion'
 import {
   MenuContent,
   useLetter,
@@ -39,14 +47,18 @@ import { useWithAccount } from '@/lib/account'
 import { authClient } from '@/lib/auth-client'
 import { useSafeAreaInsets } from '@/lib/insets'
 import type { NavKind } from '@/lib/layout'
+import { LiquidTabs, type LiquidTabsRef } from '@/modules/liquid-tabs'
 
 /*
  * A navegação do app, do torcedor e do dono do bar, no desenho do Visor (dono,
- * 28/12/2026): cápsula de vidro só com ícones, a pílula do tamanho exato da
- * aba e o círculo da IA (ou de Validar) ao lado. Tocar numa aba acende o
- * vidro embaixo do dedo e a pílula esmaece de uma para a outra; arrastar solta
- * a pílula, que vira uma lente de vidro e segue o dedo até a aba em que ele
- * para. A última aba abre o menu: a cápsula cresce e vira ele.
+ * 28/12/2026): cápsula de vidro só com ícones, a pílula na largura da aba e o
+ * círculo da IA (ou de Validar) ao lado. A última aba abre o menu: a cápsula
+ * cresce e vira ele. Não vibra, como a barra do sistema (dono, 01/01/2027).
+ *
+ * No iPhone com iOS 26 a pílula é a lente do sistema (`modules/liquid-tabs`): vai
+ * ao dedo no toque, estica com a velocidade e assenta na aba. No Android, no iOS
+ * anterior, no Expo Go e com movimento reduzido ela é nossa (`TouchTabs`): esmaece
+ * de uma aba para a outra e, arrastada, segue o dedo.
  *
  * Não é a barra do sistema: no iOS 27 a pílula dela é mais larga que a aba
  * (82 pt a cada 62, num iPhone de 390) e nenhuma API muda isso, então ela
@@ -56,6 +68,9 @@ import type { NavKind } from '@/lib/layout'
  * Deitada no pé (celular, iPad, dobrável aberto), em pé na faixa da direita
  * (iPhone Duo) e no rail à esquerda (Galaxy Tab).
  */
+
+/** A lente do sistema só existe no vidro do iOS 26, e só em build. */
+const LensTabs = LIQUID ? LiquidTabs : null
 
 type IconName = Exclude<keyof typeof TAB_ICONS.light, 'qr' | 'jules'>
 export type BarTab<K extends string = string> = {
@@ -77,7 +92,7 @@ export const fanTabs = (you: YouIcon = 'you'): BarTab<NavTab>[] => [
 /**
  * As medidas do Visor num iPhone de 402 pt: a barra a 20 das bordas, cápsula
  * de 292 x 62, círculo de 62 a 8 dela, e a pílula a 4 da borda, com 54 de
- * altura e a largura da aba (71). No celular a cápsula acompanha a tela.
+ * altura e a largura da aba (68 a 71). No celular a cápsula acompanha a tela.
  */
 const BAR = { long: 280, thick: 62, lens: 54, inset: 4, gap: 8, side: 20 }
 const TABS = 4
@@ -153,9 +168,13 @@ export function StackRail({ current }: { current: NavTab }) {
 export function SideNav<K extends string>(props: Props<K>) {
   if (props.kind === 'tabs' || props.kind === 'float')
     return <FloatNav {...props} />
+  // Em pé, o menu abre ao lado da barra: a aba dele fica acesa até ele fechar.
+  const menuTab = props.tabs.find((tab) => tab.menu)
+  const current = (props.menu?.open && menuTab?.key) || props.current
+  const Rail = props.kind === 'rail' ? TabRail : DuoRail
   return (
     <>
-      {props.kind === 'rail' ? <TabRail {...props} /> : <DuoRail {...props} />}
+      <Rail {...props} current={current} />
       {props.menu ? <YouMenu {...props.menu} /> : null}
     </>
   )
@@ -234,57 +253,6 @@ export function useTabCenter(index: number, overMap = true) {
   }
 }
 
-/**
- * Um ícone da barra: apagado e aceso um sobre o outro, com a pílula atrás. A
- * troca sai no toque, sem esperar a tela nova.
- */
-function Slot({
-  tab,
-  k,
-  lit,
-  loose,
-  style
-}: {
-  tab: BarTab
-  k: number
-  lit: SharedValue<number>
-  /** 1 com a pílula solta, seguindo o dedo: a da aba some. */
-  loose: SharedValue<number>
-  style: ViewStyle
-}) {
-  const palette = usePalette()
-  const source = TAB_ICONS[palette.dark ? 'dark' : 'light'][tab.icon]
-  const size = {
-    height: 30,
-    width: 30 * (tab.menu ? TAB_RATIO.menu : TAB_RATIO.icon)
-  }
-  const glow = useDerivedValue(() =>
-    withTiming(lit.get() === k ? 1 : 0, SWITCH)
-  )
-  const on = useAnimatedStyle(() => ({ opacity: glow.get() }))
-  const off = useAnimatedStyle(() => ({ opacity: 1 - glow.get() }))
-  const pill = useAnimatedStyle(() => ({
-    opacity: glow.get() * (1 - loose.get())
-  }))
-  return (
-    <View style={[styles.slot, style]}>
-      <Animated.View
-        style={[
-          StyleSheet.absoluteFill,
-          styles.pill,
-          { backgroundColor: PILL[palette.dark ? 'dark' : 'light'] },
-          pill
-        ]}
-      />
-      <Animated.Image source={source.default} style={[size, off]} />
-      <Animated.Image
-        source={source.selected}
-        style={[styles.over, size, on]}
-      />
-    </View>
-  )
-}
-
 /** A troca de aba: a pílula apaga numa e acende na outra (Visor: 200 ms). */
 const SWITCH = {
   duration: 200,
@@ -296,13 +264,20 @@ const PILL = { light: 'rgba(18,18,15,.08)', dark: 'rgba(255,255,255,.12)' }
 /** A pílula solta alcança o dedo e, ao soltar, assenta na aba. */
 const CATCH = { duration: 220, dampingRatio: 1 }
 const SETTLE = { duration: 300, dampingRatio: 0.8 }
-/**
- * A lente cresce além da cápsula enquanto o dedo a segura, como a do sistema
- * (Tab bar do iOS 26): 1,45 da pílula passa 8 pt acima e abaixo da barra.
- */
-const SWELL = 1.45
-const SWELL_IN = { duration: 280, dampingRatio: 0.6 }
-const SWELL_OUT = { duration: 240, dampingRatio: 1 }
+
+/** O "Reduzir Movimento" de agora: o do Reanimated só lê o ajuste ao abrir o app. */
+function useReduceMotion() {
+  const [on, setOn] = useState(useReducedMotion())
+  useEffect(() => {
+    AccessibilityInfo.isReduceMotionEnabled().then(setOn)
+    const change = AccessibilityInfo.addEventListener(
+      'reduceMotionChanged',
+      setOn
+    )
+    return () => change.remove()
+  }, [])
+  return on
+}
 
 /** A cápsula com as quatro abas; deitada, é ela que cresce e vira o menu. */
 function GlassTabs<K extends string>({
@@ -319,42 +294,178 @@ function GlassTabs<K extends string>({
   const palette = usePalette()
   const tone = palette.dark ? 'dark' : 'light'
   const index = tabs.findIndex((tab) => tab.key === current)
-  const step = vertical ? V_STEP : (along - 2 * BAR.inset) / tabs.length
   const long = vertical ? V_LONG : along
   const open = menu?.open ?? false
   const { at, grown, mounted, tall, setTall } = useMenuGrow(open)
   // Com a letra do sistema grande, o menu passa por cima do círculo.
   const wide = useLetter() > 1.1 ? along + BAR.gap + BAR.thick : along
+  // Com movimento reduzido o sistema não solta a lente, e a pílula dele só anda
+  // quando o dedo sai: fica a nossa, que o segue.
+  const SystemTabs = useReduceMotion() ? null : LensTabs
 
-  const lit = useSharedValue(index)
+  // A aba que não abriu (sem conta, vem o "Entrar"; a do menu): a pílula volta
+  // para a de agora, em vez de ficar na tocada.
+  const row = useRef<LiquidTabsRef>(null)
+  const back = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const choose = (next: number) => {
+    const tab = tabs[next]
+    if (tab) onTab(tab.key)
+    clearTimeout(back.current)
+    back.current = setTimeout(() => row.current?.settle(), 400)
+  }
+
   const pressed = useSharedValue(0)
-  // A pílula solta: onde está, o quanto falta para alcançar o dedo e o quanto
-  // já virou lente.
+  const box = useAnimatedStyle(() => ({
+    width: vertical ? BAR.thick : long + (wide - long) * grown.get(),
+    height: vertical
+      ? long
+      : BAR.thick + Math.max(0, tall - BAR.thick) * grown.get(),
+    // O vidro do sistema cresce sozinho no toque.
+    transform: [{ scale: LIQUID ? 1 : 1 + 0.02 * pressed.get() }]
+  }))
+  const glow = useAnimatedStyle(() => ({ opacity: pressed.get() }))
+  const closed = useAnimatedStyle(() => ({
+    opacity: interpolate(at.get(), [0.05, 0.5], [1, 0], 'clamp')
+  }))
+  const veil = useAnimatedStyle(() => ({ opacity: 0.25 * at.get() }))
+
+  return (
+    <Animated.View style={[LIQUID ? null : styles.shadow, box]}>
+      {/* O conteúdo vai dentro do vidro: é o toque nele que acende a luz
+          embaixo do dedo. Sem recorte no vidro, senão ele não estica. */}
+      <Glass
+        bar
+        interactive
+        tone={tone}
+        style={[StyleSheet.absoluteFill, styles.round]}
+      >
+        {/* A sombra cresce com o vidro; por fora, ficava para trás no toque
+            e desenhava uma segunda barra. */}
+        {LIQUID ? (
+          <View
+            pointerEvents="none"
+            style={[StyleSheet.absoluteFill, styles.shadow]}
+          />
+        ) : null}
+        <View
+          pointerEvents={open ? 'box-none' : 'none'}
+          style={[StyleSheet.absoluteFill, styles.clip]}
+        >
+          {/* O menu é lido por cima de mapa e lista: o vidro fecha com ele. */}
+          <Animated.View
+            pointerEvents="none"
+            style={[
+              StyleSheet.absoluteFill,
+              { backgroundColor: palette.bg },
+              veil
+            ]}
+          />
+          {LIQUID ? null : (
+            <Animated.View
+              pointerEvents="none"
+              style={[StyleSheet.absoluteFill, styles.glow, glow]}
+            />
+          )}
+          {menu && mounted ? (
+            <MenuContent {...menu} at={at} width={wide} onTall={setTall} />
+          ) : null}
+        </View>
+        {/* Fora do recorte: segurada, a lente passa da cápsula. */}
+        <Animated.View
+          pointerEvents={open ? 'none' : 'auto'}
+          // "tabbar" só existe no iOS: no Android derruba o app.
+          accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : undefined}
+          accessibilityElementsHidden={open}
+          importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
+          style={[
+            styles.row,
+            vertical
+              ? { width: BAR.thick, height: long }
+              : { width: long, height: BAR.thick },
+            closed
+          ]}
+        >
+          {SystemTabs ? (
+            <SystemTabs
+              ref={row}
+              tabs={tabs.map((tab) => {
+                const icon = TAB_ICONS[tone][tab.icon]
+                return {
+                  label: tab.label,
+                  off: Image.resolveAssetSource(icon.default),
+                  on: Image.resolveAssetSource(icon.selected)
+                }
+              })}
+              selected={index}
+              covered={open}
+              pill={PILL[tone]}
+              vertical={vertical}
+              onPick={(e) => choose(e.nativeEvent.index)}
+              style={StyleSheet.absoluteFill}
+            />
+          ) : (
+            <TouchTabs
+              ref={row}
+              tabs={tabs}
+              index={index}
+              vertical={vertical}
+              long={long}
+              pressed={pressed}
+              onPick={choose}
+              onTab={(k) => onTab(tabs[k].key)}
+            />
+          )}
+        </Animated.View>
+      </Glass>
+    </Animated.View>
+  )
+}
+
+/**
+ * As abas onde a lente do sistema não existe: a pílula esmaece de uma aba para a
+ * outra e, arrastada, segue o dedo.
+ */
+function TouchTabs({
+  ref,
+  tabs,
+  index,
+  vertical,
+  long,
+  pressed,
+  onPick,
+  onTab
+}: {
+  ref: Ref<LiquidTabsRef>
+  tabs: BarTab[]
+  index: number
+  vertical: boolean
+  long: number
+  /** 1 com o dedo na barra: a cápsula acende e cresce. */
+  pressed: SharedValue<number>
+  onPick: (tab: number) => void
+  onTab: (tab: number) => void
+}) {
+  const tone = usePalette().dark ? 'dark' : 'light'
+  const step = vertical ? V_STEP : (long - 2 * BAR.inset) / tabs.length
+  const lit = useSharedValue(index)
+  // A pílula solta: onde está e o quanto falta para alcançar o dedo.
   const loose = useSharedValue(0)
   const dragging = useSharedValue(false)
   const pos = useSharedValue(0)
   const behind = useSharedValue(0)
-  const lift = useSharedValue(0)
-  const swell = useSharedValue(0)
-  /** A lente à vista: o dedo segura a pílula, parado ou arrastando. */
-  const held = useSharedValue(false)
   /** Onde o dedo pegou a pílula, contado do meio dela. */
   const grab = useSharedValue(0)
   useEffect(() => lit.set(index), [lit, index])
-
-  // A aba que não abriu (sem conta, vem o "Entrar"): a pílula volta para a de
-  // agora, em vez de ficar na tocada.
-  const shown = useRef(index)
-  shown.current = index
-  const choose = (next: number) => {
-    const tab = tabs[next]
-    if (tab) onTab(tab.key)
-    setTimeout(() => {
+  useImperativeHandle(
+    ref,
+    () => ({
       // Pegaram a pílula de novo antes disso: quem manda é o dedo.
-      if (!dragging.get()) lit.set(shown.current)
-    }, 400)
-  }
-  const tick = () => haptic.select()
+      settle: async () => {
+        if (!dragging.get()) lit.set(index)
+      }
+    }),
+    [dragging, lit, index]
+  )
   const menuAt = tabs.findIndex((tab) => tab.menu)
 
   const nearest = (pos: number) => {
@@ -375,13 +486,10 @@ function GlassTabs<K extends string>({
   /** Solta: a pílula assenta na aba `k` com a velocidade do dedo. */
   const land = (k: number, velocity: number) => {
     'worklet'
-    if (!held.get()) return
+    if (!dragging.get()) return
     dragging.set(false)
-    held.set(false)
     pos.set(pos.get() + behind.get())
     behind.set(0)
-    lift.set(withTiming(0, PRESS))
-    swell.set(withSpring(0, SWELL_OUT))
     pos.set(
       withSpring(k * step, { ...SETTLE, velocity }, (finished) => {
         // Pegaram de novo no caminho: quem manda é o arrasto novo.
@@ -390,25 +498,12 @@ function GlassTabs<K extends string>({
     )
   }
   const drag = Gesture.Pan()
-    .enabled(!open)
     .minDistance(0)
     // O segundo dedo puxava a pílula para o meio dos dois.
     .maxPointers(1)
-    .onBegin((e) => {
+    .onBegin(() => {
       grab.set(0)
       pressed.set(withTiming(1, PRESS))
-      // Segurou a pílula: ela já vira lente e cresce, antes de o dedo andar,
-      // como a do sistema.
-      const from = loose.get() ? pos.get() + behind.get() : lit.get() * step
-      const off = (vertical ? e.y : e.x) - (from + BAR.inset + step / 2)
-      if (Math.abs(off) > step / 2) return
-      pos.set(from)
-      behind.set(0)
-      loose.set(1)
-      grab.set(off)
-      held.set(true)
-      lift.set(withTiming(1, PRESS))
-      swell.set(withSpring(1, SWELL_IN))
     })
     .onUpdate((e) => {
       const finger = vertical ? e.y : e.x
@@ -419,7 +514,6 @@ function GlassTabs<K extends string>({
         const from = loose.get() ? pos.get() + behind.get() : lit.get() * step
         const off = finger - moved - (from + BAR.inset + step / 2)
         dragging.set(true)
-        held.set(true)
         if (Math.abs(off) <= step / 2) {
           // Pegou a própria pílula: ela anda junto desde já, presa no ponto em
           // que o dedo a pegou. Centrar no dedo dava um tranco na saída.
@@ -430,14 +524,9 @@ function GlassTabs<K extends string>({
           behind.set(withSpring(0, CATCH))
         }
         loose.set(1)
-        lift.set(withTiming(1, PRESS))
-        swell.set(withSpring(1, SWELL_IN))
       }
-      const next = nearest(finger - grab.get())
+      lit.set(nearest(finger - grab.get()))
       pos.set(follow(finger - grab.get()))
-      if (next === lit.get()) return
-      lit.set(next)
-      scheduleOnRN(tick)
     })
     .onFinalize((e) => {
       pressed.set(withTiming(0, SWITCH))
@@ -454,9 +543,7 @@ function GlassTabs<K extends string>({
         land(index, 0)
         return
       }
-      // Tocada sem arrastar, vale a aba sob o dedo: a pílula ainda assentando
-      // perto dela daria a aba da pílula.
-      const middle = (vertical ? e.y : e.x) - (dragging.get() ? grab.get() : 0)
+      const middle = (vertical ? e.y : e.x) - grab.get()
       const next = nearest(middle)
       // Tocada, a do menu não acende: a cápsula cresce, e a tela é a mesma.
       // Arrastada, a pílula fica onde o dedo a largou, e o menu a cobre.
@@ -466,153 +553,103 @@ function GlassTabs<K extends string>({
       const finger = middle - BAR.inset - step / 2
       const inside = finger >= 0 && finger <= step * (tabs.length - 1)
       land(target, inside ? (vertical ? e.velocityY : e.velocityX) : 0)
-      scheduleOnRN(choose, next)
+      scheduleOnRN(onPick, next)
     })
-
-  const box = useAnimatedStyle(() => ({
-    width: vertical ? BAR.thick : long + (wide - long) * grown.get(),
-    height: vertical
-      ? long
-      : BAR.thick + Math.max(0, tall - BAR.thick) * grown.get(),
-    // O vidro do sistema cresce sozinho no toque.
-    transform: [{ scale: LIQUID ? 1 : 1 + 0.02 * pressed.get() }]
-  }))
-  const glow = useAnimatedStyle(() => ({ opacity: pressed.get() }))
-  const closed = useAnimatedStyle(() => ({
-    opacity: interpolate(at.get(), [0.05, 0.5], [1, 0], 'clamp')
-  }))
   const slide = useAnimatedStyle(() => {
     const to = pos.get() + behind.get()
     return {
-      // Sob a lente a pílula apaga: as duas juntas viravam um borrão.
-      opacity: loose.get() * (LIQUID ? 1 - lift.get() : 1),
+      opacity: loose.get(),
       transform: [vertical ? { translateY: to } : { translateX: to }]
     }
   })
-  const lens = useAnimatedStyle(() => {
-    const to = pos.get() + behind.get()
-    const scale = 1 + (SWELL - 1) * swell.get()
-    return {
-      transform: [vertical ? { translateY: to } : { translateX: to }, { scale }]
-    }
-  })
-  const pill = {
-    left: BAR.inset,
-    top: BAR.inset,
+  /** O lugar da aba `k`; deitada ela vai de ponta a ponta, em pé sobram 8. */
+  const place = (k: number): ViewStyle => ({
+    position: 'absolute',
+    left: BAR.inset + (vertical ? 0 : k * step),
+    top: BAR.inset + (vertical ? k * step : 0),
     width: vertical ? BAR.lens : step,
     height: BAR.lens
-  }
-  const veil = useAnimatedStyle(() => ({ opacity: 0.25 * at.get() }))
+  })
 
   return (
     <GestureDetector gesture={drag}>
-      <Animated.View style={[styles.shadow, box]}>
-        {/* O conteúdo vai dentro do vidro: é o toque nele que acende a luz
-            embaixo do dedo. Sem recorte no vidro, senão ele não estica. */}
-        <Glass
-          bar
-          interactive
-          tone={tone}
-          style={[StyleSheet.absoluteFill, styles.round]}
-        >
-          <View style={[StyleSheet.absoluteFill, styles.clip]}>
-            {/* O menu é lido por cima de mapa e lista: o vidro fecha com ele. */}
-            <Animated.View
-              pointerEvents="none"
-              style={[
-                StyleSheet.absoluteFill,
-                { backgroundColor: palette.bg },
-                veil
-              ]}
-            />
-            {LIQUID ? null : (
-              <Animated.View
-                pointerEvents="none"
-                style={[StyleSheet.absoluteFill, styles.glow, glow]}
-              />
-            )}
-            <Animated.View
-              pointerEvents="none"
-              // "tabbar" só existe no iOS: no Android derruba o app.
-              accessibilityRole={Platform.OS === 'ios' ? 'tabbar' : undefined}
-              accessibilityElementsHidden={open}
-              importantForAccessibility={open ? 'no-hide-descendants' : 'auto'}
-              style={[
-                styles.row,
-                vertical
-                  ? { width: BAR.thick, height: long }
-                  : { width: long, height: BAR.thick },
-                closed
-              ]}
-            >
-              <Animated.View
-                style={[
-                  styles.over,
-                  styles.pill,
-                  pill,
-                  { backgroundColor: PILL[tone] },
-                  slide
-                ]}
-              />
-              {tabs.map((tab, k) => (
-                <View
-                  key={tab.key}
-                  accessible
-                  accessibilityRole="tab"
-                  accessibilityLabel={tab.label}
-                  accessibilityState={{ selected: k === index }}
-                  // O gesto é da cápsula: o toque duplo do VoiceOver vem pelo
-                  // `onAccessibilityTap`, e o do TalkBack, pela ação.
-                  onAccessibilityTap={() => onTab(tab.key)}
-                  accessibilityActions={ACTIVATE}
-                  onAccessibilityAction={() => onTab(tab.key)}
-                  style={
-                    vertical
-                      ? {
-                          position: 'absolute',
-                          left: BAR.inset,
-                          top: BAR.inset + k * step,
-                          width: BAR.lens,
-                          height: BAR.lens
-                        }
-                      : {
-                          position: 'absolute',
-                          left: BAR.inset + k * step,
-                          top: BAR.inset,
-                          width: step,
-                          height: BAR.lens
-                        }
-                  }
-                >
-                  <Slot
-                    tab={tab}
-                    k={k}
-                    lit={lit}
-                    loose={loose}
-                    style={StyleSheet.absoluteFill}
-                  />
-                </View>
-              ))}
-            </Animated.View>
-            {menu && mounted ? (
-              <View
-                pointerEvents={open ? 'box-none' : 'none'}
-                style={StyleSheet.absoluteFill}
-              >
-                <MenuContent {...menu} at={at} width={wide} onTall={setTall} />
-              </View>
-            ) : null}
+      <View style={StyleSheet.absoluteFill}>
+        <Animated.View
+          style={[
+            place(0),
+            styles.pill,
+            { backgroundColor: PILL[tone] },
+            slide
+          ]}
+        />
+        {tabs.map((tab, k) => (
+          <View
+            key={tab.key}
+            accessible
+            accessibilityRole="tab"
+            accessibilityLabel={tab.label}
+            accessibilityState={{ selected: k === index }}
+            // O gesto é da cápsula: o toque duplo do VoiceOver vem pelo
+            // `onAccessibilityTap`, e o do TalkBack, pela ação.
+            onAccessibilityTap={() => onTab(k)}
+            accessibilityActions={ACTIVATE}
+            onAccessibilityAction={() => onTab(k)}
+            style={place(k)}
+          >
+            <Slot tab={tab} k={k} lit={lit} loose={loose} />
           </View>
-        </Glass>
-        <Animated.View pointerEvents="none" style={[styles.over, pill, lens]}>
-          <Lens
-            on={held}
-            tone={tone}
-            style={[StyleSheet.absoluteFill, styles.pill]}
-          />
-        </Animated.View>
-      </Animated.View>
+        ))}
+      </View>
     </GestureDetector>
+  )
+}
+
+/**
+ * Um ícone da barra: apagado e aceso um sobre o outro, com a pílula atrás. A
+ * troca sai no toque, sem esperar a tela nova.
+ */
+function Slot({
+  tab,
+  k,
+  lit,
+  loose
+}: {
+  tab: BarTab
+  k: number
+  lit: SharedValue<number>
+  /** 1 com a pílula solta, seguindo o dedo: a da aba some. */
+  loose: SharedValue<number>
+}) {
+  const tone = usePalette().dark ? 'dark' : 'light'
+  const source = TAB_ICONS[tone][tab.icon]
+  const size = {
+    height: 30,
+    width: 30 * (tab.menu ? TAB_RATIO.menu : TAB_RATIO.icon)
+  }
+  const glow = useDerivedValue(() =>
+    withTiming(lit.get() === k ? 1 : 0, SWITCH)
+  )
+  const on = useAnimatedStyle(() => ({ opacity: glow.get() }))
+  const off = useAnimatedStyle(() => ({ opacity: 1 - glow.get() }))
+  const pill = useAnimatedStyle(() => ({
+    opacity: glow.get() * (1 - loose.get())
+  }))
+  return (
+    <View style={[StyleSheet.absoluteFill, styles.center]}>
+      <Animated.View
+        style={[
+          StyleSheet.absoluteFill,
+          styles.pill,
+          { backgroundColor: PILL[tone] },
+          pill
+        ]}
+      />
+      <Animated.Image source={source.default} style={[size, off]} />
+      <Animated.Image
+        source={source.selected}
+        style={[styles.over, size, on]}
+      />
+    </View>
   )
 }
 
@@ -786,7 +823,6 @@ const styles = StyleSheet.create({
   glow: { backgroundColor: 'rgba(255,255,255,.1)' },
   row: { position: 'absolute', left: 0, bottom: 0 },
   center: { alignItems: 'center', justifyContent: 'center' },
-  slot: { alignItems: 'center', justifyContent: 'center' },
   pill: { borderRadius: BAR.lens / 2 },
   over: { position: 'absolute' },
   mark: { width: 28, height: 28 },

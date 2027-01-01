@@ -38,8 +38,8 @@ const SEEN_KEY = 'onside.passeio'
 
 // As do torcedor ('jogos', 'folha', 'filtros') e as do dono (`bar-tour.tsx`).
 type Target = string
-// O Explorar pode montar mais de uma vez (a cópia da foto do menu Você):
-// cada montagem guarda a sua `ref`, e o passeio usa a que estiver na tela.
+// O Explorar pode estar montado duas vezes (a volta ao app por cima da
+// anterior): cada montagem guarda a sua `ref`.
 const targets = new Map<Target, Set<RefObject<View | null>>>()
 // A montagem mais recente é a que está na tela (vinda do onboarding ou das
 // Configurações, a anterior ainda pode estar montada por baixo).
@@ -47,21 +47,17 @@ export const targetOf = (key: Target) =>
   [...(targets.get(key) ?? [])].reverse().find((ref) => ref.current)?.current ??
   null
 
-/**
- * A peça que o passeio pode cercar; devolve a `ref` para pôr nela. `active`
- * falso é a cópia sob o menu "Você": montada por último, mas fora da vista.
- */
-export function useTourTarget(key: Target, active = true) {
+/** A peça que o passeio pode cercar; devolve a `ref` para pôr nela. */
+export function useTourTarget(key: Target) {
   const ref = useRef<View>(null)
   useEffect(() => {
-    if (!active) return
     const set = targets.get(key) ?? new Set()
     set.add(ref)
     targets.set(key, set)
     return () => {
       set.delete(ref)
     }
-  }, [key, active])
+  }, [key])
   return ref
 }
 

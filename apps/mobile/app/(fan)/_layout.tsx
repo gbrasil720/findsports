@@ -416,7 +416,10 @@ export default function FanTabs() {
 
   return (
     <View style={{ flex: 1 }}>
-      <TabScreens names={['explore', 'favoritos', 'agenda', 'voce']} />
+      <TabScreens
+        names={['explore', 'favoritos', 'agenda', 'voce']}
+        home={!fan}
+      />
       {panelOpen ? (
         <YouPanel
           name={user?.name ?? ''}
@@ -447,16 +450,17 @@ export default function FanTabs() {
                   ? 'agenda'
                   : 'explore'
           }
-          onTab={(tab) =>
-            tab === 'explore'
-              ? router.navigate('/explore')
-              : tab === 'voce'
-                ? pressYou()
-                : withAccount(() => router.navigate(`/${tab}`), {
-                    kind: 'conta',
-                    what: tab === 'agenda' ? 'ver sua agenda' : 'ver seus bares'
-                  })
-          }
+          onTab={(tab) => {
+            if (tab === 'voce') return pressYou()
+            // Em pé, a barra fica à vista com o menu aberto: tocar na aba que
+            // está sob ele também o fecha.
+            setOver(false)
+            if (tab === 'explore') return router.navigate('/explore')
+            withAccount(() => router.navigate(`/${tab}`), {
+              kind: 'conta',
+              what: tab === 'agenda' ? 'ver sua agenda' : 'ver seus bares'
+            })
+          }}
           circle={{
             icon: 'jules',
             label: 'Jules, a IA da Onside',
