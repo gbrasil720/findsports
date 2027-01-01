@@ -7,3 +7,7 @@
 # explicitamente — mantenha os dois alinhados.
 [test]
 preload = ["./test-env.preload.ts"]
+# As pastas nativas geradas na máquina (`expo run:ios`) têm milhares de pastas de
+# dependências: com elas na busca por testes, o `Bun.spawnSync` volta sem o stderr
+# do processo filho e os testes de `packages/env` falham. O CI não as gera.
+pathIgnorePatterns = ["apps/mobile/ios/**", "apps/mobile/android/**"]
