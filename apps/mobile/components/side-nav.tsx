@@ -454,7 +454,9 @@ function GlassTabs<K extends string>({
         land(index, 0)
         return
       }
-      const middle = (vertical ? e.y : e.x) - grab.get()
+      // Tocada sem arrastar, vale a aba sob o dedo: a pílula ainda assentando
+      // perto dela daria a aba da pílula.
+      const middle = (vertical ? e.y : e.x) - (dragging.get() ? grab.get() : 0)
       const next = nearest(middle)
       // Tocada, a do menu não acende: a cápsula cresce, e a tela é a mesma.
       // Arrastada, a pílula fica onde o dedo a largou, e o menu a cobre.
