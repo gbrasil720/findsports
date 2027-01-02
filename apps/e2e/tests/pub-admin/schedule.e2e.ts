@@ -573,10 +573,14 @@ test('jogo com horário diferente do de outro bar avisa antes de publicar', asyn
   await expect(dialog).toBeHidden()
   expect(await games()).toEqual(['16:00'])
 
-  // Mantém o próprio horário: publica assim mesmo.
+  // Mantém o próprio horário: publica assim mesmo. O clique duplo no
+  // "Publicar jogo" para no aviso, e o teclado continua nele.
   dialog = await fillNewGame(page, 'Aviso E2E 2', 15, days)
   await pick(dialog)
-  await press(page, dialog.getByRole('button', { name: 'Publicar jogo' }))
+  await dialog.getByRole('button', { name: 'Publicar jogo' }).dblclick()
+  await expect(dialog.getByRole('alert')).toBeFocused()
+  await expect(dialog.getByText(notice)).toBeVisible()
+  expect(await games()).toEqual(['16:00'])
   await press(
     page,
     dialog.getByRole('button', { name: 'Publicar assim mesmo' })

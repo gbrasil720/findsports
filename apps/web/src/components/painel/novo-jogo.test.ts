@@ -35,10 +35,10 @@ test('aviso do jogo que não bate com a lista ou outro bar (WEB-582)', () => {
     startsAt: '2026-12-16T16:00:00.000Z'
   } as const
   expect(avisoDeConflito(psg, '2026-12-16')).toBe(
-    'A lista da semana tem PSG × Mamelodi Sundowns às 13:00.'
+    'A lista da semana tem PSG × Mamelodi Sundowns às\u00a013:00.'
   )
   expect(avisoDeConflito({ ...psg, source: 'bar' }, '2026-12-17')).toBe(
-    'Outro bar publicou PSG × Mamelodi Sundowns em 16/12 às 13:00.'
+    'Outro bar publicou PSG × Mamelodi Sundowns em 16/12 às\u00a013:00.'
   )
   expect(avisoDeConflito({ ...psg, conflict: 'opponent' }, '2026-12-16')).toBe(
     'A lista da semana tem PSG × Mamelodi Sundowns nesse mesmo horário.'

@@ -92,9 +92,13 @@ export function avisoDeConflito(
   const quando =
     game.conflict === 'opponent'
       ? `nesse mesmo horário`
-      : `${brasiliaDay(start) === day ? '' : `em ${date.slice(0, 5)} `}às ${time}`
+      : `${brasiliaDay(start) === day ? '' : `em ${date.slice(0, 5)} `}às\u00a0${time}`
   return `${quem} ${game.title} ${quando}.`
 }
+
+/** O botão desligado durante a conferência perde o foco: o aviso o recebe. */
+const focar = (aviso: HTMLElement | null) =>
+  aviso?.focus({ preventScroll: true })
 
 /** A conferência não segura o publicar: sem resposta nisto, publica. */
 const CONFLICT_TIMEOUT_MS = 4000
@@ -977,40 +981,44 @@ function Formulario({
               Para salvar, falta preencher: {missing.join(', ')}.
             </p>
           ) : null}
-          <div role="status" className="contents">
-            {conflicts.length && start.value ? (
-              <div className="pn-aviso is-warn">
-                <div className="pn-aviso-t">
-                  <b>Confira o jogo antes de publicar</b>
-                  {conflicts.map((game) => (
-                    <p key={`${game.startsAt}|${game.title}`}>
-                      {avisoDeConflito(
-                        game,
-                        brasiliaDay(brasilia(start.value))
-                      )}
-                    </p>
-                  ))}
-                  <p>
-                    Se o seu está certo, siga assim mesmo. Senão, corrija{' '}
-                    {conflictTimes.length ? 'o horário' : 'os times'} acima.
+          {conflicts.length && start.value ? (
+            <div
+              className="pn-aviso is-warn"
+              role="alert"
+              tabIndex={-1}
+              ref={focar}
+            >
+              <div className="pn-aviso-t">
+                <b>Confira o jogo antes de publicar</b>
+                {conflicts.map((game) => (
+                  <p key={`${game.startsAt}|${game.title}`}>
+                    {avisoDeConflito(game, brasiliaDay(brasilia(start.value)))}
                   </p>
-                </div>
-                {conflictTimes.map((time) => (
-                  <button
-                    key={`${time.date} ${time.time}`}
-                    type="button"
-                    className="pn-btn pn-acid pn-sm"
-                    onClick={() => {
-                      setDateText(time.date)
-                      setTimeText(time.time)
-                    }}
-                  >
-                    Usar {time.time}
-                  </button>
                 ))}
+                <p>
+                  Se o seu está certo, siga assim mesmo. Senão, corrija{' '}
+                  {conflictTimes.length ? 'o horário' : 'os times'} acima.
+                </p>
               </div>
-            ) : null}
-          </div>
+              {conflictTimes.length ? (
+                <div className="pn-acts">
+                  {conflictTimes.map((time) => (
+                    <button
+                      key={`${time.date} ${time.time}`}
+                      type="button"
+                      className="pn-btn pn-acid pn-sm"
+                      onClick={() => {
+                        setDateText(time.date)
+                        setTimeText(time.time)
+                      }}
+                    >
+                      Usar {time.time}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
         </div>
         {/* Com os dois botões, o X do topo é o cancelar. */}
         {comRascunho ? null : (
@@ -1036,7 +1044,10 @@ function Formulario({
         <button
           type="button"
           className={`pn-btn pn-sm ${conflicts.length ? 'pn-ink' : 'pn-acid'}`}
-          onClick={() => void publish()}
+          onClick={(event) => {
+            // O segundo de um clique duplo cairia no "Publicar assim mesmo".
+            if (event.detail < 2) void publish()
+          }}
           disabled={!canSave || saving}
           aria-describedby={missing.length ? missingId : undefined}
         >
