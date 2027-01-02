@@ -9,6 +9,7 @@ import {
 import {
   AccessibilityInfo,
   Image,
+  PixelRatio,
   Platform,
   Pressable,
   StyleSheet,
@@ -17,6 +18,7 @@ import {
 } from 'react-native'
 import { Gesture, GestureDetector, State } from 'react-native-gesture-handler'
 import Animated, {
+  cubicBezier,
   interpolate,
   ReduceMotion,
   type SharedValue,
@@ -118,7 +120,7 @@ type Props<K extends string> = {
   /** Atalhos do rail do torcedor (Galaxy Tab): Conquistas, Avisos, Perfil. */
   onShortcut?: (to: 'conquistas' | 'avisos' | 'perfil') => void
   initials?: string
-  /** No dobrável aberto, a barra fica na metade do mapa. */
+  /** Com a tela dividida, a barra fica sobre o lado direito nas quatro abas. */
   left?: number
   /** Com um bar aberto ao lado da lista (a02), a barra fica sob a lista. */
   right?: number
@@ -198,14 +200,15 @@ function useBarFrame(left = 0, right = 0) {
   const room = width - left - right
   const scale = Math.min(1, (room - 24) / full)
   return {
-    left: left + (room - full * scale) / 2,
+    // Anda por `transform`, que não arredonda ao pixel como o layout.
+    left: PixelRatio.roundToNearestPixel(left + (room - full * scale) / 2),
     bottom: insets.bottom + NAV.float.gap,
     long: BAR.long,
     scale
   }
 }
 
-/** Só o Explorar põe a barra sobre o mapa; o painel do bar a deixa no meio. */
+/** No app do torcedor a barra fica sobre o lado direito; no do bar, no meio. */
 function useMapLeft(overMap: boolean) {
   const { kind, split, gap } = useLayout()
   return overMap && kind === 'split' ? split + gap : 0
@@ -260,6 +263,8 @@ const SWITCH = {
   reduceMotion: ReduceMotion.Never
 }
 const PRESS = { duration: 120, easing: EASE }
+/** A mesma `EASE`, para as transições em estilo. */
+const EASE_OUT = cubicBezier(0.23, 1, 0.32, 1)
 const PILL = { light: 'rgba(18,18,15,.08)', dark: 'rgba(255,255,255,.12)' }
 /** A pílula solta alcança o dedo e, ao soltar, assenta na aba. */
 const CATCH = { duration: 220, dampingRatio: 1 }
@@ -692,6 +697,7 @@ function FloatNav<K extends string>({
   right
 }: Props<K>) {
   const bar = useBarFrame(left, right)
+  const still = useReduceMotion()
   return (
     <>
       {menu?.open ? (
@@ -702,15 +708,18 @@ function FloatNav<K extends string>({
           style={StyleSheet.absoluteFill}
         />
       ) : null}
-      <View
+      <Animated.View
         pointerEvents="box-none"
         style={[
           styles.floatWrap,
           {
-            left: bar.left,
             bottom: bar.bottom,
             width: bar.long + BAR.gap + BAR.thick,
-            transform: [{ scale: bar.scale }]
+            transform: [{ translateX: bar.left }, { scale: bar.scale }],
+            // A tela que muda o lugar da barra a leva deslizando, sem salto.
+            transitionProperty: 'transform',
+            transitionDuration: still ? 0 : 300,
+            transitionTimingFunction: EASE_OUT
           }
         ]}
       >
@@ -724,7 +733,7 @@ function FloatNav<K extends string>({
           long={bar.long}
           menu={menu}
         />
-      </View>
+      </Animated.View>
     </>
   )
 }
@@ -828,6 +837,7 @@ const styles = StyleSheet.create({
   mark: { width: 28, height: 28 },
   floatWrap: {
     position: 'absolute',
+    left: 0,
     alignItems: 'flex-start',
     transformOrigin: 'left bottom'
   },
