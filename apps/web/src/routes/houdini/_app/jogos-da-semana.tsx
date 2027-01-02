@@ -215,7 +215,7 @@ function Ficha({ game }: { game: Game }) {
         <b>{noChannel(game) ? 'Sem canal' : 'Trocar canais'}</b>
         {noChannel(game) ? (
           <p>
-            A busca não achou onde passa. Escreva os canais se souber, e o jogo
+            Ainda não se sabe onde passa. Escreva os canais se souber, e o jogo
             fica conferido.
           </p>
         ) : null}
@@ -692,7 +692,7 @@ function JogosDaSemanaPage() {
             <div className="hd-section-hd">
               <h2 id="ws-runs">Execuções</h2>
               <span className="meta">
-                Cron {data.config.enabled ? 'ligado' : 'desligado'} · seg e qui,
+                Cron {data.config.enabled ? 'ligado' : 'desligado'} · dom e qui,
                 01:00 · teto e cron em{' '}
                 <Link to="/houdini/feiticos" className="hd-link-quiet">
                   Feitiços
