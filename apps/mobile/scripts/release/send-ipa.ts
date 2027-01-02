@@ -9,7 +9,7 @@
  * termina em SIGKILL, que não dá para ignorar. O `alarm` do perl mandava um
  * SIGALRM só para o primeiro e o envio passou do corte (WEB-583).
  */
-import { spawn, spawnSync } from 'node:child_process'
+import { spawn } from 'node:child_process'
 
 /** O normal são 2 min. */
 const CUT_MS = 8 * 60_000
@@ -22,12 +22,15 @@ export type Outcome = { code: number | null; cut: boolean; seconds: number }
 /**
  * O processo e todos os que ele abriu. O sinal ao grupo não basta: o `altool`
  * abre o Transporter por NSTask, que dá a cada filho um grupo só dele.
+ *
+ * Nada de `spawnSync`: até o bun 1.4.2 ele às vezes não vê o processo acabar e
+ * gira para sempre (oven-sh/bun#34069). O fim que se espera aqui é o da saída do
+ * `ps`, não o dele.
  */
-function family(root: number): number[] {
-  const { stdout } = spawnSync('ps', ['-axo', 'pid=', '-o', 'ppid='], {
-    encoding: 'utf8'
-  })
-  const rows = stdout.split('\n').map((line) => line.trim().split(/\s+/))
+async function family(root: number): Promise<number[]> {
+  const ps = Bun.spawn(['ps', '-axo', 'pid=', '-o', 'ppid='])
+  const table = await new Response(ps.stdout).text()
+  const rows = table.split('\n').map((line) => line.trim().split(/\s+/))
   const found = [root]
   for (const parent of found)
     for (const [pid, ppid] of rows)
@@ -50,9 +53,8 @@ export function runWithCut(
     let killer: Timer | undefined
     // Quem perde o pai sai da árvore: os já vistos continuam na conta.
     const seen = new Set<number>()
-    const signal = (name: NodeJS.Signals) => {
+    const kill = (name: NodeJS.Signals) => {
       if (child.pid === undefined) return
-      for (const pid of family(child.pid)) seen.add(pid)
       for (const pid of [-child.pid, ...seen]) {
         try {
           process.kill(pid, name)
@@ -61,15 +63,19 @@ export function runWithCut(
         }
       }
     }
+    const killFamily = async (name: NodeJS.Signals) => {
+      if (child.pid === undefined) return
+      for (const pid of await family(child.pid)) seen.add(pid)
+      kill(name)
+    }
     const timer = setTimeout(() => {
       cut = true
-      signal('SIGTERM')
-      killer = setTimeout(() => signal('SIGKILL'), graceMs)
+      void killFamily('SIGTERM')
+      killer = setTimeout(() => void killFamily('SIGKILL'), graceMs)
     }, cutMs)
     // Grupo próprio não recebe o cancelamento do job: repassa.
     const cancelled = () => {
-      signal('SIGKILL')
-      process.exit(1)
+      void killFamily('SIGKILL').finally(() => process.exit(1))
     }
     process.once('SIGINT', cancelled)
     process.once('SIGTERM', cancelled)
@@ -87,7 +93,7 @@ export function runWithCut(
       finish()
       // O primeiro processo acabou; filho que sobrou não segue enviando junto
       // com a tentativa seguinte.
-      signal('SIGKILL')
+      kill('SIGKILL')
       resolve({ code, cut, seconds: Math.round((Date.now() - started) / 1000) })
     })
   })

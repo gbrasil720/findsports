@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test'
-import { mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { runWithCut, send } from './send-ipa'
@@ -61,6 +61,24 @@ describe('runWithCut', () => {
   test('filho que sobra do primeiro processo também morre', async () => {
     await withFile(async (file) => {
       await runWithCut(sh('sleep 30 & echo $! > "$1"', file), 5000, 100)
+      await Bun.sleep(100)
+      expect(alive(Number(readFileSync(file, 'utf8')))).toBe(false)
+    })
+  })
+
+  test('job cancelado encerra também o filho com grupo próprio', async () => {
+    await withFile(async (file) => {
+      const script = `set -m; trap '' INT TERM; sleep 30 & echo $! > "$1"; while :; do wait; done`
+      const job = Bun.spawn([
+        process.execPath,
+        '-e',
+        `import { runWithCut } from '${import.meta.dir}/send-ipa'
+        await runWithCut(${JSON.stringify(sh(script, file))}, 30_000, 100)`
+      ])
+      while (!existsSync(file) || !readFileSync(file, 'utf8'))
+        await Bun.sleep(20)
+      job.kill('SIGINT')
+      expect(await job.exited).toBe(1)
       await Bun.sleep(100)
       expect(alive(Number(readFileSync(file, 'utf8')))).toBe(false)
     })
