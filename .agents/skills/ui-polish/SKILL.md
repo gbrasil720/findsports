@@ -63,7 +63,7 @@ Estados
 22. Imagem tem `width` e `height` ou `aspect-ratio`, e não estica. No app, `Image` com `width` e `height` explícitos. (`imagem`)
 
 Tema
-23. Toda mudança de cor é conferida no claro e no escuro. Sombra troca com o tema. Diferença entre os temas é token, nunca cor escrita na regra. (`cor fora da paleta`)
+23. Toda mudança de cor é conferida no claro e no escuro. Sombra troca com o tema. Diferença entre os temas é token, nunca cor escrita na regra. (`cor fora da paleta`) Janela e folha têm a cor da página: no escuro, só o fio as separa dela (`--fio` na sombra, transparente no claro).
 
 Movimento
 24. Anime `transform` e `opacity`. Nada de `transition: all`, de `width`, `height`, `top` ou `left` animados, de `ease-in`, nem de nascer de `scale(0)`. (`scan.ts`)
