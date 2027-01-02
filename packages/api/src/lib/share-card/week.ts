@@ -155,13 +155,21 @@ function qrImage(url: string, size: number) {
   )
 }
 
-/** O morro acid em que a torcida pisa. */
+/** Quanto o morro entra por baixo do rodapé, que é da mesma cor. */
+const UNDER = 8
+
+/**
+ * O morro acid em que a torcida pisa. Ele passa por baixo do rodapé: no cartaz
+ * pequeno da tela a emenda cai no meio de um pixel, e a torcida aparecia nela
+ * como um risco.
+ */
 function hill(width: number, height: number) {
+  const full = height + UNDER
   return img(
     svgSrc(
-      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"><path d="M0 ${height}V${height * 0.8}Q${width / 2} ${-height * 0.6} ${width} ${height * 0.8}V${height}z" fill="${ACID}"/></svg>`
+      `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${full}" viewBox="0 0 ${width} ${full}"><path d="M0 ${full}V${height * 0.8}Q${width / 2} ${-height * 0.6} ${width} ${height * 0.8}V${full}z" fill="${ACID}"/></svg>`
     ),
-    { width, height, flexShrink: 0, marginBottom: -1 }
+    { width, height: full, flexShrink: 0, marginBottom: -UNDER }
   )
 }
 

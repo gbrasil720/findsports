@@ -545,7 +545,9 @@ Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
 - **CSS:** classe `pm-` é peça do desenho novo (`mesa.css`, `casca.css`, `hoje.css`,
   `oferta.css`), `pn-` é a das telas de antes, já na mesma pele (`painel*.css`). Tudo sob
   `.pn3`. O `Dialogo` e o aviso do sonner moram no `<body>`: a pele deles no painel é
-  `body:has(.pn3:not(.tc-pn))`, em `painel.css`.
+  `body:has(.pn3:not(.tc-pn))`, em `painel.css`. O painel passa de celular a computador
+  em 700 px, nas duas famílias: tablet em pé (744 a 834) é o computador em colunas
+  estreitas, e quem o confere é `tests/pub-admin/tablet.e2e.ts`.
 - **Hoje** (`hoje.tsx`; contas em `hoje-semana.ts`): os próximos 7 dias numa lista só, os
   jogos do bar e as sugestões. Sem nada no ar, a semana vem marcada e um botão põe tudo no
   ar; com jogo no ar, tocar na bolacha põe ou tira na hora (`hoje-lista.tsx`). O que o

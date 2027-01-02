@@ -26,7 +26,6 @@
 .pn3 .pn-guia-sh {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -59,7 +58,7 @@
   color: #f1eee6;
 }
 
-.pn3 .pn-tkt .mono {
+.pn3 .pn-tkt .pn-k {
   color: #aaa9a4;
   font: 400 13px var(--text);
   font-variant-numeric: tabular-nums;
@@ -271,24 +270,11 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   /* Acima das abas do celular (~68 pt mais a área segura), no mesmo canto. */
   .pn3 .pn-tour-esc {
     right: var(--gr, 16px);
     bottom: calc(84px + env(safe-area-inset-bottom, 0px));
-  }
-
-  .pn3 .pn-guia-l li {
-    grid-template-columns: 30px minmax(0, 1fr);
-  }
-
-  .pn3 .pn-guia-l li > :last-child:not(:nth-child(2)) {
-    grid-column: 2;
-    justify-self: start;
-  }
-
-  .pn3 .pn-guia-sh {
-    justify-content: flex-start;
   }
 
   .pn3 .pn-treino-g {

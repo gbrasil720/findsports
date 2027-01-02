@@ -687,7 +687,8 @@ html[data-theme="dark"] .pn3 .pn-tip {
 
 .pn3 .pn-people {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Em 340 cabem nome, hora e "Validou" sem cortar. */
+  grid-template-columns: repeat(auto-fill, minmax(min(340px, 100%), 1fr));
   gap: 0 28px;
   margin: 10px 0 0;
   padding: 0;
@@ -764,13 +765,21 @@ html[data-theme="dark"] .pn3 .pn-tip {
   margin-top: 18px;
 }
 
-@media (max-width: 1100px) {
-  .pn3 .pn-people {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+/* No tablet o rótulo mais longo quebra em duas linhas: as três colunas dividem
+   as mesmas linhas, e os números seguem na mesma altura. */
+@media (min-width: 701px) and (max-width: 1100px) {
+  .pn3 .pn-big3 > div {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span 4;
+  }
+
+  .pn3 .pn-big3 .pn-l {
+    align-self: end;
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .pn3 .pn-per {
     align-items: stretch;
     width: 100%;
@@ -825,10 +834,6 @@ html[data-theme="dark"] .pn3 .pn-tip {
   }
 
   .pn3 .pn-cmp-duo {
-    grid-template-columns: 1fr;
-  }
-
-  .pn3 .pn-people {
     grid-template-columns: 1fr;
   }
 

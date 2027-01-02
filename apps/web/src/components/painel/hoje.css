@@ -657,14 +657,16 @@
     align-items: center;
     gap: 6px;
     min-height: 44px;
-    max-width: 440px;
+    /* Não conta na largura da caixa do código: nome comprido quebra aqui, em
+       vez de espremer "7 de 12 já chegaram" ao lado. */
+    width: 0;
+    min-width: 100%;
     color: var(--muted);
   }
 
   .pm-codigo-s b {
     color: var(--fg);
     font-weight: 600;
-    /* Nome comprido não alarga a caixa do código. */
     overflow-wrap: anywhere;
   }
 

@@ -450,8 +450,11 @@ function Numeros({
       >
         <div>
           <span className="pn-l">
-            Pessoas que viram seu bar
-            <MetricHint metric="reach" />
+            Pessoas que viram seu{' '}
+            <span className="whitespace-nowrap">
+              bar
+              <MetricHint metric="reach" />
+            </span>
           </span>
           <b>{fmt(d.uniqueVisitors)}</b>
           <p>

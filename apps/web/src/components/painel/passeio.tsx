@@ -375,7 +375,7 @@ const FEITO: Record<ItemDoGuia, string> = {
 
 const celular = () =>
   typeof window !== 'undefined' &&
-  window.matchMedia('(max-width: 860px)').matches
+  window.matchMedia('(max-width: 700px)').matches
 
 /**
  * Monta o passeio no layout do painel: o estado atravessa a troca de rota.

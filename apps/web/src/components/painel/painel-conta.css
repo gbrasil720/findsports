@@ -107,12 +107,17 @@ html:has(.pn3) body {
 }
 
 .pn3 .pn-todo li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 12px;
   padding: 12px 0;
   border-top: 1px solid var(--line);
+}
+
+/* Ação larga (os três botões do link do bar) desce, em vez de espremer o texto. */
+.pn3 .pn-todo li > span:first-child {
+  flex: 1 1 150px;
 }
 
 .pn3 .pn-todo b {
@@ -923,7 +928,7 @@ html:has(.pn3) body {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .pn3 .pn-photos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -950,12 +955,8 @@ html:has(.pn3) body {
     grid-template-columns: 1fr;
   }
 
-  .pn3 .pn-todo li {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pn3 .pn-todo li > :last-child:not(:empty) {
-    justify-self: start;
+  .pn3 .pn-todo li > span:first-child {
+    flex-basis: 100%;
   }
 
   .pn3 .pn-todo li > span:last-child:empty {
@@ -1356,7 +1357,7 @@ html:has(.pn3) body {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .pn3 .pn-planhero h2 {
     font-size: 40px;
   }
@@ -1512,7 +1513,7 @@ html:has(.pn3) body {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .pn3 .pn-ln {
     grid-template-columns: 1fr;
     gap: 10px;
@@ -1678,7 +1679,7 @@ html:has(.pn3) body {
   margin-top: 18px;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .pn3 .pn-slot {
     width: 44px;
     height: 54px;

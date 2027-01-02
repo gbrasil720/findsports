@@ -1303,6 +1303,16 @@ html[data-theme="dark"] .pn3 {
     display: none;
   }
 
+  /* Na mesma linha, a folga é das abas. Quando a busca desce, ela enche a linha. */
+  .pn3 .pn-jbar > .pn-tabs {
+    flex-grow: 99;
+  }
+
+  .pn3 .pn-jbar-r,
+  .pn3 .pn-jbar-r .pn-q {
+    flex-grow: 1;
+  }
+
   .pn3 .pn-week {
     grid-template-columns: repeat(7, minmax(150px, 1fr));
     overflow-x: auto;
@@ -1310,7 +1320,7 @@ html[data-theme="dark"] .pn3 {
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .pn3 .pn-head h1 {
     font-size: 40px;
   }
@@ -1348,6 +1358,7 @@ html[data-theme="dark"] .pn3 {
 
   .pn3 .pn-jbar > .pn-tabs button {
     flex: 1;
+    padding: 0 4px;
   }
 
   .pn3 .pn-row {

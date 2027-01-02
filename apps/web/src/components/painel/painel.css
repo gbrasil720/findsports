@@ -556,7 +556,7 @@ body:has(.pn3:not(.tc-pn))
   color: #f1eee6;
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   .pn3 .pn-val {
     width: 100%;
     max-height: 94dvh;
