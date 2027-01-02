@@ -36,6 +36,7 @@ import {
 } from '../lib/event-deletion'
 import { HIGH_INTENT } from '../lib/event-numbers'
 import { gameTitle, participantNames } from '../lib/game-participants'
+import { readAllGameConflicts } from '../lib/known-games'
 import { assertEventIntervalValid, assertEventStartInRange } from './pub'
 
 const PAGE_SIZE = 25
@@ -104,7 +105,15 @@ const isFreeText = sql<boolean>`(
   AND NOT EXISTS (SELECT 1 FROM event_participants ep WHERE ep.event_id = ${event.id})
 )`
 
-const hasWarning = sql`(${isDuplicate} OR ${isFreeText})`
+/**
+ * Algum aviso. `conflicting` são os jogos que não batem com a lista da semana
+ * ou com outro bar (`readAllGameConflicts`): a comparação de nomes é em
+ * TypeScript, então entram aqui pelo id.
+ */
+const hasWarning = (conflicting: string[]) =>
+  sql`(${isDuplicate} OR ${isFreeText} OR ${
+    conflicting.length ? inArray(event.id, conflicting) : sql`false`
+  })`
 
 /** O jogo que ainda não acabou, pelo fim derivado da ADR 0003. */
 const notEnded = eventNotEndedSql()
@@ -220,6 +229,8 @@ export const adminEventsRouter = router({
       })
     )
     .query(async ({ input }) => {
+      const conflicts = await readAllGameConflicts()
+      const warned = hasWarning([...conflicts.keys()])
       const pattern = input.search ? `%${escapeLike(input.search)}%` : null
       const searched = and(
         listedGames,
@@ -236,7 +247,7 @@ export const adminEventsRouter = router({
           : undefined
       )
       const base = and(searched, PERIOD[input.period])
-      const filtered = input.onlyWarnings ? and(base, hasWarning) : base
+      const filtered = input.onlyWarnings ? and(base, warned) : base
       const [afterAt, afterId] = input.cursor?.split('|') ?? []
       // `starts_at` é UTC sem fuso: a hora ISO volta a ele pelo `AT TIME ZONE`.
       const where =
@@ -293,11 +304,11 @@ export const adminEventsRouter = router({
         db
           .select({
             total: sql<number>`count(*) FILTER (WHERE ${PERIOD[input.period] ?? sql`true`})::int`,
-            warned: sql<number>`count(*) FILTER (WHERE ${PERIOD[input.period] ?? sql`true`} AND ${hasWarning})::int`,
+            warned: sql<number>`count(*) FILTER (WHERE ${PERIOD[input.period] ?? sql`true`} AND ${warned})::int`,
             today: sql<number>`count(*) FILTER (WHERE ${PERIOD.today})::int`,
             week: sql<number>`count(*) FILTER (WHERE ${PERIOD.week})::int`,
             all: count(),
-            allWarned: sql<number>`count(*) FILTER (WHERE ${hasWarning})::int`
+            allWarned: sql<number>`count(*) FILTER (WHERE ${warned})::int`
           })
           .from(event)
           .innerJoin(bar, eq(bar.id, event.barId))
@@ -336,6 +347,10 @@ export const adminEventsRouter = router({
                   catalog.filter((t) => t.sportId === row.sportId)
                 )?.map(({ id, name }) => ({ id, name })) ?? null
             })
+          }
+          const divergent = conflicts.get(row.id)
+          if (divergent) {
+            warnings.push({ kind: 'divergent' as const, games: divergent })
           }
           return { ...row, warnings }
         }),

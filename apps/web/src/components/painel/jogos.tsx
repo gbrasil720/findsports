@@ -57,7 +57,12 @@ import {
   weekDays,
   weekdayShort
 } from './noite'
-import { NovoJogo, type NovoJogoMode } from './novo-jogo'
+import {
+  NovoJogo,
+  type NovoJogoMode,
+  paraConferir,
+  useGameConflicts
+} from './novo-jogo'
 import { DesenhoDaOferta, desenhoDaOferta } from './oferta-desenho'
 import { FolhaDaOferta, jogosDaOferta } from './oferta-folha'
 import { Interruptor, initials, usePainel } from './painel-shell'
@@ -122,6 +127,8 @@ export function JogosPage({
   const [weekOffset, setWeekOffset] = useState(0)
   const [selected, setSelected] = useState<string | null>(initialId ?? null)
   const [sheet, setSheet] = useState<NovoJogoMode | null>(null)
+  const readConflicts = useGameConflicts()
+  const [checkingId, setCheckingId] = useState<string | null>(null)
   const [deletingId, setDeletingId] = useState<string | null>(null)
   const [divulgando, setDivulgando] = useState<string | null>(null)
   const [ofertando, setOfertando] = useState<string | null>(null)
@@ -261,7 +268,10 @@ export function JogosPage({
       row={analytics.byEvent.get(shown.id)}
       interest={interest.ratio.get(shown.id)}
       canCreate={canCreate}
-      saving={patch.isPending && patch.variables?.eventId === shown.id}
+      saving={
+        checkingId === shown.id ||
+        (patch.isPending && patch.variables?.eventId === shown.id)
+      }
       patchError={
         patch.error && patch.variables?.eventId === shown.id
           ? getUserFacingMessage(
@@ -270,8 +280,19 @@ export function JogosPage({
             )
           : null
       }
-      onPatch={(changes) => {
+      onPatch={async (changes) => {
         patch.reset()
+        // O rascunho que vai ao ar com um toque confere antes (WEB-582): com
+        // divergência, abre a edição com o aviso.
+        if (changes.publish) {
+          setCheckingId(shown.id)
+          const conflicts = await readConflicts(paraConferir(shown))
+          setCheckingId(null)
+          if (conflicts.length) {
+            setSheet({ kind: 'edit', event: shown, conflicts })
+            return
+          }
+        }
         patch.mutate(
           { eventId: shown.id, ...changes },
           {

@@ -2,6 +2,8 @@ import { db, inArray } from '@findsports_oficial/db'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { team } from '@findsports_oficial/db/schema/platform'
 import { type Bolacha, bolacha } from '../bolacha'
+import { findConflicts, sidesOf } from '../game-conflicts'
+import { readKnownGames } from '../known-games'
 import { catalogSource } from './catalog'
 import { nearbyBarsSource } from './nearby-bars'
 
@@ -68,6 +70,33 @@ export interface GameSuggestionSource {
 export const GAME_SUGGESTION_LIMIT = 6
 export const GAME_SUGGESTION_MAX = 10
 
+const WINDOW_MS = 8 * 86_400_000
+
+/**
+ * Tira o jogo de bar perto que não bate com a lista da semana (WEB-582): um
+ * toque publicaria o horário errado de outro bar.
+ */
+async function withoutListConflicts(games: GameSuggestion[], now: Date) {
+  if (!games.length) return games
+  const list = await readKnownGames(
+    {
+      from: new Date(now.getTime() - 86_400_000),
+      to: new Date(now.getTime() + WINDOW_MS)
+    },
+    { bars: false }
+  )
+  return games.filter((game) => {
+    const sides = sidesOf(game.title).map((name, i) => ({
+      id: game.participantIds[i] ?? null,
+      name
+    }))
+    return !findConflicts(
+      { ...game, startsAt: new Date(game.startsAt), sides },
+      list
+    ).length
+  })
+}
+
 /**
  * O mesmo jogo nas duas fontes: no mesmo dia, o mesmo título ou um time em
  * comum. A hora de cada bar pode ter minutos de diferença da do catálogo.
@@ -82,13 +111,13 @@ export const gameSuggestionSource: GameSuggestionSource = {
   async suggest(request) {
     const fromCatalog = await catalogSource.suggest(request)
     if (fromCatalog.length >= request.limit) return withBolacha(fromCatalog)
-    const nearby = await nearbyBarsSource.suggest(request)
-    return withBolacha(
-      [
-        ...fromCatalog,
-        ...nearby.filter((s) => !fromCatalog.some((c) => sameSuggestion(c, s)))
-      ].slice(0, request.limit)
+    const nearby = await withoutListConflicts(
+      (await nearbyBarsSource.suggest(request)).filter(
+        (s) => !fromCatalog.some((c) => sameSuggestion(c, s))
+      ),
+      request.now
     )
+    return withBolacha([...fromCatalog, ...nearby].slice(0, request.limit))
   }
 }
 

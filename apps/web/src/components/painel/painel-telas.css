@@ -996,7 +996,7 @@ html[data-theme="dark"] .pn3 {
   display: none;
 }
 
-.pn3 .pn-sheet-msg p {
+.pn3 .pn-sheet-msg > p {
   margin: 0;
 }
 

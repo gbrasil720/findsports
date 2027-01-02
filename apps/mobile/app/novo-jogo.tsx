@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import {
+  Alert,
   Linking,
   Switch as NativeSwitch,
   Platform,
@@ -169,7 +170,8 @@ export default function NovoJogo() {
     offer ?? (editing ? !editing.noHouseOffer : Boolean(bar?.houseOffer))
   const withList = list ?? editing?.attendanceEnabled ?? true
   const draft = editing && !editing.publishedAt
-  const busy = create.isPending || update.isPending
+  const [checking, setChecking] = useState(false)
+  const busy = checking || create.isPending || update.isPending
   const blocked = !id && policy.data && !policy.data.canCreate
   // Os jogos do mês do Starter acabaram: a tela vira o limite e o convite.
   const full =
@@ -183,7 +185,64 @@ export default function NovoJogo() {
     showOptions()
   }, [chosen])
 
-  const submit = () => {
+  /**
+   * Publicar confere antes a lista da semana e os outros bares (WEB-582): com
+   * horário ou adversário diferente, a pessoa escolhe. Avisa, não bloqueia; sem
+   * resposta em 4 s, publica. O jogo da própria lista não precisa.
+   */
+  const submit = async () => {
+    const game = draft
+      ? {
+          sportId: editing.sportId,
+          championship: editing.championship,
+          startsAt: editing.startsAt,
+          participantIds: editing.participants.map((p) => p.team.id),
+          participantFreeText: editing.participantFreeText ?? undefined
+        }
+      : picked && !picked.catalogId
+        ? {
+            sportId: picked.sportId,
+            championship: picked.championship,
+            startsAt: picked.startsAt,
+            participantIds: picked.participantIds,
+            participantFreeText: picked.participantFreeText ?? undefined
+          }
+        : null
+    if (!game) return save()
+    setProblem(null)
+    setChecking(true)
+    const conflicts = await Promise.race([
+      queryClient
+        .fetchQuery({
+          ...trpc.pub.gameConflicts.queryOptions(game),
+          staleTime: 0,
+          retry: false
+        })
+        .catch(() => []),
+      new Promise<[]>((resolve) => setTimeout(resolve, 4000, []))
+    ])
+    setChecking(false)
+    if (!conflicts.length) return save()
+    Alert.alert(
+      'Confira o jogo',
+      `Aqui está às ${formatTime(game.startsAt)}.\n${conflicts
+        .map((other) => {
+          const day = brasiliaDay(other.startsAt)
+          const when =
+            day === brasiliaDay(game.startsAt)
+              ? ''
+              : `em ${day.slice(8)}/${day.slice(5, 7)} `
+          return `${other.source === 'list' ? 'A lista da semana tem' : 'Outro bar publicou'} ${other.title} ${when}às ${formatTime(other.startsAt)}.`
+        })
+        .join('\n')}`,
+      [
+        { text: 'Voltar', style: 'cancel' },
+        { text: 'Publicar assim mesmo', onPress: save }
+      ]
+    )
+  }
+
+  const save = () => {
     setProblem(null)
     const common = {
       onBigScreen: onScreen,

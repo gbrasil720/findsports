@@ -139,6 +139,7 @@ import {
   invoiceFieldProblem,
   normalizeInvoiceField
 } from '../lib/invoice-details'
+import { readGameConflicts } from '../lib/known-games'
 import { readMonthProof } from '../lib/month-proof'
 import { normalizeOpeningHours, openingHoursSchema } from '../lib/opening-hours'
 import { PLAN_NAMES, STARTER_EVENT_LIMIT } from '../lib/plan-limits'
@@ -1291,6 +1292,36 @@ export const pubRouter = router({
         .values({ barId: existingBar.id, weeklyGameId: game.id })
         .onConflictDoNothing()
       return { ok: true as const }
+    }),
+
+  /**
+   * O mesmo jogo, na lista da semana ou em outro bar, com horário ou
+   * adversário diferente (WEB-582): a tela pergunta antes de publicar. Só
+   * avisa; `createEvent` e `updateEvent` não conferem de novo.
+   */
+  gameConflicts: pubProcedure
+    .input(
+      z.object({
+        sportId: z.string().uuid(),
+        championship: z.string().trim().max(EVENT_CHAMPIONSHIP_MAX_LENGTH),
+        startsAt: z.string().datetime(),
+        participantIds: z
+          .array(z.string().uuid())
+          .max(EVENT_PARTICIPANTS_MAX)
+          .optional(),
+        participantFreeText: z
+          .string()
+          .max(EVENT_PARTICIPANT_FREE_TEXT_MAX_LENGTH)
+          .optional()
+      })
+    )
+    .query(async ({ ctx, input }) => {
+      const ownBar = await getOwnBar(ctx.session.user.id)
+      return readGameConflicts({
+        ...input,
+        barId: ownBar.id,
+        startsAt: new Date(input.startsAt)
+      })
     }),
 
   createEvent: pubProcedure
