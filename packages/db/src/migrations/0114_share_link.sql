@@ -22,4 +22,5 @@ ALTER TABLE "share_link" ADD CONSTRAINT "share_link_event_id_event_id_fk" FOREIG
 ALTER TABLE "share_link" ADD CONSTRAINT "share_link_bar_id_bar_id_fk" FOREIGN KEY ("bar_id") REFERENCES "public"."bar"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "share_link" ADD CONSTRAINT "share_link_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "share_link_bar_created_idx" ON "share_link" USING btree ("bar_id","created_at");--> statement-breakpoint
-CREATE INDEX "share_link_user_event_idx" ON "share_link" USING btree ("user_id","event_id");
+CREATE INDEX "share_link_user_event_idx" ON "share_link" USING btree ("user_id","event_id");--> statement-breakpoint
+CREATE INDEX "share_link_event_idx" ON "share_link" USING btree ("event_id");

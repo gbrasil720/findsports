@@ -7535,6 +7535,21 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "share_link_event_idx": {
+          "name": "share_link_event_idx",
+          "columns": [
+            {
+              "expression": "event_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
