@@ -728,7 +728,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
         {
           type: 'p',
           content:
-            'Essas transferências acontecem nas hipóteses do art. 33 da LGPD — principalmente para execução do contrato com você — e são amparadas por cláusulas-padrão contratuais de proteção de dados pessoais aprovadas pela Autoridade Nacional de Proteção de Dados (Resolução CD/ANPD nº 19/2024), firmadas com cada um dos fornecedores listados na seção 9.2, que exigem padrão de proteção compatível com a legislação brasileira.'
+            'Essas transferências acontecem nas hipóteses do art. 33 da LGPD — principalmente para execução do contrato com você — e são amparadas por cláusulas-padrão contratuais de proteção de dados pessoais aprovadas pela Autoridade Nacional de Proteção de Dados (Resolução CD/ANPD nº 19/2024), firmadas, quando a lei exige, com os fornecedores da seção 9.2 que tratam dados fora do Brasil, e que pedem padrão de proteção compatível com a legislação brasileira.'
         },
         {
           type: 'p',
