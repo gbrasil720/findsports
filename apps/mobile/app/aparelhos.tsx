@@ -1,3 +1,4 @@
+import { isTransientError } from '@findsports_oficial/api/lib/transient-error'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { useState } from 'react'
@@ -8,7 +9,7 @@ import {
   AccountPage
 } from '@/components/account-page'
 import { ErrorText, haptic } from '@/components/motion'
-import { Skeleton } from '@/components/states'
+import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import { useTurnstile } from '@/components/turnstile'
 import {
@@ -22,7 +23,7 @@ import {
   text
 } from '@/components/ui'
 import { settleAuth } from '@/lib/auth-attempt'
-import { authClient } from '@/lib/auth-client'
+import { authClient, revokeSessions } from '@/lib/auth-client'
 import { deviceLabel, lastSeen } from '@/lib/settings'
 
 /*
@@ -55,8 +56,7 @@ export default function Devices() {
       const result = await authClient.listSessions()
       if (result.error) throw result.error
       return (result.data ?? []) as Session[]
-    },
-    retry: false
+    }
   })
   const now = Date.now()
   const list = [...(sessions.data ?? [])].sort(
@@ -67,14 +67,14 @@ export default function Devices() {
   const others = list.filter((item) => item.id !== current)
 
   const revoke = async (ids: string[]) => {
-    await Promise.all(
-      ids.map((id) =>
-        authClient
-          .$fetch('/revoke-session-by-id', { method: 'POST', body: { id } })
-          .catch(() => {})
+    const error = await revokeSessions(ids)
+    if (error) {
+      haptic.error()
+      Alert.alert(
+        'Não foi possível sair',
+        authErrorMessage(error, 'Tente de novo.')
       )
-    )
-    haptic.success()
+    } else haptic.success()
     sessions.refetch()
   }
   const askOne = (item: Session) =>
@@ -100,12 +100,15 @@ export default function Devices() {
       ]
     )
 
-  if (sessions.isError) return <Confirm onDone={() => sessions.refetch()} />
+  // Recusa do servidor é a entrada antiga; sem resposta, a senha não resolve.
+  if (sessions.isError && !isTransientError(sessions.error))
+    return <Confirm onDone={() => sessions.refetch()} />
 
   return (
     <AccountPage
       title="Seus "
       accent="aparelhos"
+      close="Fechar"
       cta={
         others.length ? (
           <Pressable
@@ -125,8 +128,12 @@ export default function Devices() {
         ) : null
       }
     >
-      {sessions.isPending ? (
-        <Skeleton count={1} />
+      {!sessions.data ? (
+        <Waiting
+          queries={[sessions]}
+          title="Não deu para abrir seus aparelhos."
+          count={1}
+        />
       ) : (
         <>
           <View

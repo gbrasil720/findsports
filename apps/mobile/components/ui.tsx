@@ -27,7 +27,6 @@ import {
   type StyleProp,
   StyleSheet,
   type TextInputProps,
-  useColorScheme,
   useWindowDimensions,
   View,
   type ViewStyle
@@ -40,9 +39,9 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
-import { AuthBrand } from '@/components/auth-brand'
+import { AuthBrand, type BrandCopy } from '@/components/auth-brand'
 import { Glass } from '@/components/glass'
-import { NAV, useLayout } from '@/components/layout'
+import { useColumn, useLayout } from '@/components/layout'
 import {
   EASE,
   enterAt,
@@ -59,11 +58,13 @@ import {
 } from '@/components/text'
 import {
   ACID,
+  DARK_AT_OPEN,
   INK,
   LIVE,
   PALETTE,
   PAPER,
-  type Palette
+  type Palette,
+  useDark
 } from '@/components/theme'
 import { APP_VERSION, HELP_URL } from '@/lib/env'
 import { useSafeAreaInsets } from '@/lib/insets'
@@ -81,15 +82,15 @@ export { ACCENT, ACID, INK, LIVE, MUTED, PAPER } from '@/components/theme'
  * Cores que seguem o tema do sistema, tiradas da tabela de
  * `components/theme.tsx`. São cores dinâmicas do iOS: trocam sozinhas, então
  * servem no `StyleSheet` de módulo e no SVG. Onde a cor é calculada em JS
- * (`interpolateColor`, gradiente), use `usePalette()`.
- *
- * ponytail: no Android ficam no claro; lá a fonte é `usePalette()`, trocar
- * estas por ela quando o app for testado no Android.
+ * (`interpolateColor`, gradiente), use `usePalette()`. No Android são cores
+ * fixas, as do tema de quando o app abriu (`useDark`).
  */
 export const themed = (light: string, dark: string) =>
   (Platform.OS === 'ios'
     ? DynamicColorIOS({ light, dark })
-    : light) as unknown as string
+    : DARK_AT_OPEN
+      ? dark
+      : light) as unknown as string
 const fromTable = (key: Exclude<keyof Palette, 'dark'>) =>
   themed(PALETTE.light[key], PALETTE.dark[key])
 /** Texto e traço: tinta no claro, papel no escuro. */
@@ -1050,11 +1051,11 @@ export function useStatusBar(asked: 'light' | 'dark' | 'auto') {
   const wanted = useContext(StatusBarOver) ?? asked
   // "auto" resolvido aqui: o do expo-status-bar só olha o tema na hora da
   // chamada, e trocar o tema com a tela aberta deixaria a barra errada.
-  const scheme = useColorScheme()
+  const dark = useDark()
   // Na pele, a barra de status fica sobre a faixa, não sobre a tela.
   const mode = useSkin()?.mode ?? null
   const style = skinBarStyle(
-    wanted === 'auto' ? (scheme === 'dark' ? 'light' : 'dark') : wanted,
+    wanted === 'auto' ? (dark ? 'light' : 'dark') : wanted,
     mode
   )
   useFocusEffect(useCallback(() => setStatusBarStyle(style), [style]))
@@ -1097,8 +1098,9 @@ export function usePullRefresh(refetch: () => Promise<unknown>) {
  * de lado quando isto é verdade.
  */
 export function useBrandFrame() {
-  const { kind } = useLayout()
-  return kind === 'split' || kind === 'stack'
+  const { kind, sheet } = useLayout()
+  // Numa folha, com o teclado aberto, a foto não deixava lugar para o campo.
+  return !sheet && (kind === 'split' || kind === 'stack')
 }
 
 /**
@@ -1143,15 +1145,24 @@ export function Screen({
   footer?: ReactNode
   /**
    * Tela de entrar ou de conta antes do login: fora do celular, ao lado da
-   * marca (ou sob ela) numa coluna de leitura (`useBrandFrame`).
+   * marca (ou sob ela) numa coluna de leitura (`useBrandFrame`). Com a frase
+   * dela, no lugar de "O jogo começa aqui.".
    */
-  brand?: boolean
+  brand?: boolean | BrandCopy
   /**
    * Tela curta da conta (Cidade, Senha, Duas etapas): fora do celular abre
    * como folha no meio, com "Cancelar" e o botão de pronto no topo (sheet8 do
    * design); no dobrável aberto, na metade da direita. O voltar sai.
    */
-  sheet?: { done?: string; onDone?: () => void; busy?: boolean }
+  sheet?: {
+    done?: string
+    onDone?: () => void
+    busy?: boolean
+    /** O rótulo de sair; `null` prende a folha (os códigos das duas etapas). */
+    close?: string | null
+    /** Um passo depois do primeiro: a folha já está aberta, não entra de novo. */
+    still?: boolean
+  }
   children: ReactNode
 }) {
   const insets = useSafeAreaInsets()
@@ -1159,13 +1170,15 @@ export function Screen({
   const router = useRouter()
   const asSheet = useAccountSheet()
   const sheetMode = sheet && asSheet
-  const framed = brand && (layout.kind === 'split' || layout.kind === 'stack')
+  const brandFrame = useBrandFrame()
+  const framed = brand && brandFrame
   // Na mesa (Duo em laptop, Flex Mode), os campos em cima e o teclado embaixo.
   const table = layout.kind === 'table'
-  // A faixa da direita do Duo fechado (status e Dynamic Island).
-  const strip = layout.kind === 'duoClosed' ? NAV.duoRail.width : 0
+  // Fora da faixa da direita do Duo fechado e, numa folha, no meio dela.
+  const margins = useColumn(480)
   const tablet = IS_TABLET_NAV(layout.nav)
   const brandWidth = tablet ? Math.round(layout.width * 0.55) : layout.split
+  const copy = typeof brand === 'object' ? brand : undefined
   const rightWidth = layout.width - brandWidth - layout.gap
   const column = table
     ? Math.min(560, layout.width - 48)
@@ -1213,9 +1226,12 @@ export function Screen({
       ? layout.width - layout.split - layout.gap
       : Math.min(560, layout.width - 120)
     return (
-      <View style={{ flex: 1 }}>
+      // O respiro fica fora do `KeyboardAvoidingView`: nele, o `padding` do
+      // teclado zerava o de baixo, e a folha comprida encostava na borda.
+      <View style={[{ flex: 1 }, !half && { paddingVertical: 60 }]}>
         <Pressable
           accessibilityLabel="Fechar"
+          disabled={sheet.close === null}
           onPress={() => router.back()}
           style={[StyleSheet.absoluteFill, styles.sheetDim]}
         />
@@ -1229,12 +1245,17 @@ export function Screen({
           }
         >
           <Animated.View
-            entering={SHEET_IN}
+            entering={sheet.still ? undefined : SHEET_IN}
             style={[
               styles.sheetCard,
               { width, backgroundColor: background },
               half
-                ? { flex: 1, borderRadius: 0, paddingTop: insets.top }
+                ? {
+                    flex: 1,
+                    borderRadius: 0,
+                    borderWidth: 0,
+                    paddingTop: insets.top
+                  }
                 : // Cabe entre o topo e o teclado: a folha encolhe e rola.
                   { maxHeight: '100%' }
             ]}
@@ -1243,10 +1264,14 @@ export function Screen({
               <Text
                 accessibilityRole="button"
                 suppressHighlighting
+                disabled={sheet.close === null}
                 onPress={() => router.back()}
-                style={[text(15, 'SemiBold'), { color: SUB }]}
+                style={[
+                  text(15, 'SemiBold'),
+                  { color: SUB, opacity: sheet.close === null ? 0 : 1 }
+                ]}
               >
-                Cancelar
+                {sheet.close ?? 'Cancelar'}
               </Text>
               <View style={[styles.grabber, { backgroundColor: LINE }]} />
               <Text
@@ -1324,7 +1349,12 @@ export function Screen({
           style={{ flex: 1, flexDirection: 'row', backgroundColor: background }}
         >
           <View style={{ width: brandWidth }}>
-            <AuthBrand column width={brandWidth} height={layout.height} />
+            <AuthBrand
+              column
+              width={brandWidth}
+              height={layout.height}
+              copy={copy}
+            />
           </View>
           <KeyboardAvoidingView
             behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -1346,7 +1376,7 @@ export function Screen({
         style={{ flex: 1, backgroundColor: INK }}
       >
         <View style={{ height: band }}>
-          <AuthBrand width={layout.width} height={band} />
+          <AuthBrand width={layout.width} height={band} copy={copy} />
         </View>
         <View
           style={[
@@ -1369,10 +1399,9 @@ export function Screen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
+          ...margins(header ? 0 : padding),
           flexGrow: 1,
           paddingTop: header ? 0 : insets.top + top,
-          paddingLeft: header ? 0 : padding,
-          paddingRight: (header ? 0 : padding) + strip,
           paddingBottom: 24,
           gap
         }}
@@ -1384,8 +1413,7 @@ export function Screen({
         <Animated.View
           entering={entering('footer', items.length)}
           style={{
-            paddingLeft: 16,
-            paddingRight: 16 + strip,
+            ...margins(16),
             paddingTop: 12,
             paddingBottom: Math.max(insets.bottom - 4, 16),
             gap: 12
@@ -1447,8 +1475,8 @@ export function BackButton({
   onPress?: () => void
 }) {
   const router = useRouter()
-  const scheme = useColorScheme()
-  const tone = forced ?? (scheme === 'dark' ? 'dark' : 'light')
+  const dark = useDark()
+  const tone = forced ?? (dark ? 'dark' : 'light')
   return (
     <Pressable
       accessibilityRole="button"
@@ -1477,8 +1505,8 @@ export function GlassRound({
   tone?: 'light' | 'dark'
   children: ReactNode
 }) {
-  const scheme = useColorScheme()
-  const tone = forced ?? (scheme === 'dark' ? 'dark' : 'light')
+  const dark = useDark()
+  const tone = forced ?? (dark ? 'dark' : 'light')
   return (
     <View style={forced !== 'dark' && styles.roundBase}>
       <Glass tone={tone} interactive style={styles.round}>
@@ -1725,7 +1753,10 @@ export function errorMessage(error: unknown, fallback: string) {
   if (!onlineManager.isOnline()) return OFFLINE_LINE
   if (isTransientError(error)) return fallback
   const own = error as { message?: string; data?: { httpStatus?: number } }
-  return own?.data?.httpStatus && own.message ? own.message : fallback
+  // Entrada recusada pelo zod chega como o JSON das issues, em inglês.
+  return own?.data?.httpStatus && own.message && !/^\s*[[{]/.test(own.message)
+    ? own.message
+    : fallback
 }
 
 const PHASE_LABELS = {
@@ -1799,12 +1830,6 @@ type ErrorStateProps = {
       title: string
       onCode?: () => void
       /**
-       * "Seus favoritos e o código de hoje continuam no aparelho":
-       * só do torcedor. Fora dele (o bar, o papel desconhecido na abertura),
-       * `false` tira a frase.
-       */
-      fanNote?: boolean
-      /**
        * A lista apagada embaixo do cartão. Só faz sentido no lugar de uma
        * lista (o Explorar); sozinha, parece carregamento travado.
        */
@@ -1826,7 +1851,7 @@ export function ErrorState(props: ErrorStateProps) {
   const line = !onlineManager.isOnline()
     ? OFFLINE_LINE
     : transient
-      ? 'A conexão caiu no meio. O resto da página continua.'
+      ? 'Pode ser a conexão ou o nosso servidor.'
       : errorMessage(error, 'Verifique a sua conta ou volte mais tarde.')
   // Rodada 7 (tela 5): o bloco fica no lugar, num cartão, com o título em
   // Anton, o que deu errado e "Tentar de novo" em tinta.
@@ -1911,7 +1936,6 @@ function SignalLost({
   onRetry,
   retrying,
   onCode,
-  fanNote = true,
   ghosts = true,
   style
 }: Extract<ErrorStateProps, { kind: 'signal' }>) {
@@ -1937,9 +1961,8 @@ function SignalLost({
           ]}
         >
           Pode ser a conexão ou o nosso servidor.
-          {fanNote
-            ? ' Seus favoritos e o código de hoje continuam no aparelho.'
-            : ''}
+          {/* Só o código fica guardado; os favoritos são do servidor. */}
+          {onCode ? ' O código de hoje continua no aparelho.' : ''}
         </Text>
         <View style={styles.signalButtons}>
           <Pressable
@@ -2402,11 +2425,13 @@ const styles = StyleSheet.create({
   sheetCenter: {
     flex: 1,
     alignItems: 'center',
-    justifyContent: 'center',
-    paddingVertical: 60
+    justifyContent: 'center'
   },
+  // No escuro a folha tem a cor da página por baixo: sem o filete, ela some.
   sheetCard: {
     borderRadius: 24,
+    borderWidth: 1,
+    borderColor: themed('transparent', 'rgba(241,238,230,.14)'),
     overflow: 'hidden',
     shadowColor: '#000',
     shadowOpacity: 0.35,

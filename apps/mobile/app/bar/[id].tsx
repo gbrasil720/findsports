@@ -47,7 +47,7 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Line } from 'react-native-svg'
+import { Line } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
 import {
   AttendDock,
@@ -75,7 +75,7 @@ import { CheckInCard, useCheckIn } from '@/components/check-in'
 import { dayLabel, dropBox, MapDrop } from '@/components/explore'
 import { Ambiente } from '@/components/gallery'
 import { Glass } from '@/components/glass'
-import { NAV, useLayout } from '@/components/layout'
+import { FluidSvg, NAV, useColumn, useLayout } from '@/components/layout'
 import {
   EASE,
   haptic,
@@ -83,6 +83,7 @@ import {
   usePress,
   usePressScale
 } from '@/components/motion'
+import { useOnline } from '@/components/offline-banner'
 import { StackRail } from '@/components/side-nav'
 import { useSoon } from '@/components/soon'
 import { Skeleton } from '@/components/states'
@@ -91,6 +92,8 @@ import {
   ACID,
   BackButton,
   DISPLAY_FONT_SCALE,
+  ErrorState,
+  errorMessage,
   Icon,
   INK,
   PAPER,
@@ -249,6 +252,7 @@ const HERO_SHADE = [
   'rgba(12,12,10,0)',
   'rgba(12,12,10,.92)'
 ] as const
+const HERO_STOPS = [0, 0.24, 0.38, 0.86] as const
 
 type BarParams = {
   id: string
@@ -288,6 +292,8 @@ export function BarDetail({
   const insets = useSafeAreaInsets()
   const band = useSkinBand()
   const layout = useLayout()
+  const column = useColumn()
+  const online = useOnline()
   const W = given ?? layout.width
   // Fora do celular a página segue o Adaptativo 02 (WEB-488). A tela de fora
   // do Flip só sai do celular com o código (mais abaixo).
@@ -351,11 +357,13 @@ export function BarDetail({
   const fromAi = (kind: 'going' | 'route' | 'phone' | 'whatsapp') => {
     if (ai) aiAction.mutate({ runId: ai, kind, barId: id })
   }
-  // Barra de status clara sobre a foto; passou dela, segue o papel.
-  const [pastHero, setPastHero] = useState(false)
-  useStatusBar(pastHero && !palette.dark ? 'dark' : 'light')
-
   const bar = useQuery(trpc.pubs.getById.queryOptions({ id }))
+  // Nada para desenhar ainda: nem a página, nem o nome que o Explorar passou.
+  const bare = !bar.data && (bar.isError || !name)
+  // Barra de status clara sobre a foto; passou dela, ou sem ela, segue o papel.
+  const [pastHero, setPastHero] = useState(false)
+  useStatusBar((pastHero || bare) && !palette.dark ? 'dark' : 'light')
+
   const favorites = useFavorites()
   const favorite = favorites.ids.has(id)
   // "Avisar quando marcar" (rodada 8): o aviso que já existe, do bar com os
@@ -422,7 +430,7 @@ export function BarDetail({
   const withAccount = useWithAccount()
 
   // Uma visita por abertura da página, só depois de ela existir.
-  const loaded = bar.isSuccess
+  const loaded = Boolean(bar.data)
   // "Como chegar" conta para o bar como no web (só torcedor) e, vindo da IA,
   // como ação da resposta.
   const onRoute = () => {
@@ -435,29 +443,31 @@ export function BarDetail({
 
   // Enquanto carrega, a mesma página já desenha o topo com o nome e a foto que
   // o Explorar passou; sem eles (link direto), só o indicador.
-  if (!bar.data && (bar.isError || !name)) {
-    return (
-      <View style={[styles.center, { backgroundColor: palette.bg }]}>
-        {bar.isError ? (
-          <>
-            <Text style={[text(15, 'SemiBold'), { color: palette.ink }]}>
-              Não deu para abrir este bar.
-            </Text>
-            <Pressable onPress={() => bar.refetch()} hitSlop={10}>
-              <Text
-                style={[
-                  text(15, 'Bold'),
-                  { color: palette.ink, textDecorationLine: 'underline' }
-                ]}
-              >
-                Tentar de novo
-              </Text>
-            </Pressable>
-            <BackButton tone="light" />
-          </>
-        ) : (
+  if (bare) {
+    if (online && !bar.isError) {
+      return (
+        <View style={[styles.center, { backgroundColor: palette.bg }]}>
           <ActivityIndicator color={palette.ink} />
-        )}
+        </View>
+      )
+    }
+    return (
+      <View style={{ flex: 1, backgroundColor: palette.bg }}>
+        <View
+          style={[
+            column(16),
+            // Sem rede, o voltar desce para a faixa "Sem internet" não o cobrir.
+            { gap: 16, paddingTop: insets.top + (online ? 8 : 72) }
+          ]}
+        >
+          {back ? <BackButton /> : null}
+          <ErrorState
+            title="Não deu para abrir este bar."
+            error={bar.error}
+            onRetry={bar.refetch}
+            retrying={bar.isFetching}
+          />
+        </View>
       </View>
     )
   }
@@ -557,7 +567,8 @@ export function BarDetail({
       : (mySports.data ?? []).slice(0, 1).map((p) => ({ sportId: p.sport.id }))
     if (!targets.length) {
       haptic.warning()
-      router.push('/onboarding/teams?edit=1' as Href)
+      // Sem time e sem esporte: a busca de times pede um esporte antes.
+      router.push('/onboarding/sports?edit=1' as Href)
       return
     }
     try {
@@ -569,8 +580,12 @@ export function BarDetail({
       if (!favorite) favorites.toggle(id)
       haptic.success()
       setAlertOn(true)
-    } catch {
+    } catch (error) {
       haptic.error()
+      Alert.alert(
+        'Não deu para ligar o aviso',
+        errorMessage(error, 'Confira a conexão e tente de novo.')
+      )
     }
   }
   const toggleFavorite = () => {
@@ -597,7 +612,10 @@ export function BarDetail({
                 },
                 onError: (error) => {
                   haptic.error()
-                  Alert.alert('Não deu para enviar', error.message)
+                  Alert.alert(
+                    'Não deu para enviar',
+                    errorMessage(error, 'Confira a conexão e tente de novo.')
+                  )
                 }
               }
             )
@@ -738,6 +756,8 @@ export function BarDetail({
               >
                 <View style={{ width: 64 }}>
                   <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
                     style={[
                       styles.nxTime,
                       { color: live ? palette.live : palette.ink }
@@ -1203,7 +1223,7 @@ export function BarDetail({
         ) : null}
         <LinearGradient
           colors={wide ? COVER_SHADE : HERO_SHADE}
-          locations={wide ? [0, 0.42] : [0, 0.24, 0.38, 0.86]}
+          locations={wide ? [0, 0.42] : HERO_STOPS}
           style={StyleSheet.absoluteFill}
         />
       </Animated.View>
@@ -1425,7 +1445,7 @@ export function BarDetail({
           </View>
           {/* Picote em SVG: borda tracejada de um lado só não desenha no
               Android nem no iOS. */}
-          <Svg height={2} style={styles.coverCut}>
+          <FluidSvg height={2} style={styles.coverCut}>
             <Line
               x1={0}
               y1={1}
@@ -1435,7 +1455,7 @@ export function BarDetail({
               strokeWidth={2}
               strokeDasharray="6,5"
             />
-          </Svg>
+          </FluidSvg>
           <View style={styles.coverFoot}>
             <Text style={styles.coverCode}>{formatCode(mine.code)}</Text>
             <Icon name="qr" size={30} color={INK} accent={LIVE_RED} />
@@ -1465,7 +1485,7 @@ export function BarDetail({
           )}
           <LinearGradient
             colors={HERO_SHADE}
-            locations={[0, 0.5, 1]}
+            locations={HERO_STOPS}
             style={StyleSheet.absoluteFill}
           />
           <PhotoCount total={photos.length} onPress={openGallery} />
@@ -1733,7 +1753,7 @@ export function BarDetail({
               styles.duoControls,
               duoClosed
                 ? { right: 16, top: heroH + 14 }
-                : { right: 13, top: 96 }
+                : { right: 13, top: 96 + band }
             ]}
           >
             {controls(duoClosed ? 50 : 56)}

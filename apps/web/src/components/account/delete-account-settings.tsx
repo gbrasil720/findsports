@@ -29,12 +29,22 @@ export function useDeletionEligibility(surface: 'fan' | 'pub') {
   const eligibility = useQuery({
     ...trpc.pub.getAccountDeletionEligibility.queryOptions(),
     enabled: surface === 'pub',
+    // Cancelou no iPhone com esta tela aberta: o botão libera sozinho.
+    refetchInterval: (query) =>
+      query.state.data?.appStore?.renews ? 10_000 : false,
     meta: { errorToast: false }
   })
   return {
     eligibility,
     endsSubscription:
       surface === 'pub' && eligibility.data?.endsSubscription === true,
+    /** App Store: a exclusão espera a pessoa cancelar no iPhone (WEB-521). */
+    appStore: surface === 'pub' && eligibility.data?.appStore?.renews === true,
+    /** Já cancelada lá: o que resta do período pago se perde. */
+    paidUntil:
+      surface === 'pub' && eligibility.data?.appStore?.renews === false
+        ? eligibility.data.appStore.until
+        : null,
     blocked:
       surface === 'pub' && (eligibility.isLoading || eligibility.isError),
     errorFeedback: eligibility.error
@@ -50,11 +60,15 @@ export function DeleteAccountDialog({
   open,
   onClose,
   endsSubscription,
+  appStore = false,
+  paidUntil = null,
   onFailed
 }: {
   open: boolean
   onClose: () => void
   endsSubscription: boolean
+  appStore?: boolean
+  paidUntil?: Date | string | null
   /** A recusa pode ter mudado a assinatura: quem chama relê a elegibilidade. */
   onFailed: () => void
 }) {
@@ -94,7 +108,8 @@ export function DeleteAccountDialog({
       // Stripe não encerrou a assinatura (WEB-336): a recusa do servidor já
       // diz que a conta ficou e que dá para tentar de novo.
       setError(
-        result.error.code === 'SUBSCRIPTION_CANCEL_FAILED' &&
+        (result.error.code === 'SUBSCRIPTION_CANCEL_FAILED' ||
+          result.error.code === 'APP_STORE_SUBSCRIPTION') &&
           result.error.message
           ? result.error.message
           : getUserFacingMessage(
@@ -126,6 +141,21 @@ export function DeleteAccountDialog({
         <div className="onside-callout onside-callout-danger" role="alert">
           Esta ação não pode ser desfeita. Seus dados locais serão apagados.
         </div>
+        {appStore ? (
+          <div className="onside-callout onside-callout-warn" role="alert">
+            <p>
+              Antes de excluir, cancele a assinatura no iPhone, em Ajustes › seu
+              nome › Assinaturas. Depois, volte aqui.
+            </p>
+          </div>
+        ) : null}
+        {paidUntil ? (
+          <div className="onside-callout onside-callout-warn">
+            <p>
+              {`Sua assinatura já está cancelada e vale até ${new Date(paidUntil).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long', timeZone: 'America/Sao_Paulo' })}. Excluindo agora, você perde esse período.`}
+            </p>
+          </div>
+        ) : null}
         {endsSubscription ? (
           <div className="onside-callout onside-callout-warn">
             <div className="flex flex-col gap-2">
@@ -199,7 +229,7 @@ export function DeleteAccountDialog({
           <button
             type="submit"
             className="pn-btn pn-sm pn-danger"
-            disabled={deleting || confirmation !== CONFIRMATION}
+            disabled={deleting || appStore || confirmation !== CONFIRMATION}
           >
             {deleting ? <Spinner data-icon="inline-start" /> : null}
             {deleting ? 'Excluindo…' : 'Excluir permanentemente'}
@@ -212,8 +242,14 @@ export function DeleteAccountDialog({
 
 export function DeleteAccountSettings({ surface }: { surface: 'fan' | 'pub' }) {
   const [open, setOpen] = useState(false)
-  const { eligibility, endsSubscription, blocked, errorFeedback } =
-    useDeletionEligibility(surface)
+  const {
+    eligibility,
+    endsSubscription,
+    appStore,
+    paidUntil,
+    blocked,
+    errorFeedback
+  } = useDeletionEligibility(surface)
 
   return (
     <section className="border border-[var(--onside-live)] bg-[var(--onside-paper)] p-5 sm:p-6">
@@ -274,6 +310,8 @@ export function DeleteAccountSettings({ surface }: { surface: 'fan' | 'pub' }) {
         open={open}
         onClose={() => setOpen(false)}
         endsSubscription={endsSubscription}
+        appStore={appStore}
+        paidUntil={paidUntil}
         onFailed={() => {
           if (surface === 'pub') void eligibility.refetch()
         }}

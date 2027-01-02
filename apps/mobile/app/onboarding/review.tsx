@@ -11,7 +11,15 @@ import {
   useOnboarding
 } from '@/components/onboarding'
 import { usePalette } from '@/components/theme'
-import { ACID, Icon, INK, LIVE, Text, text } from '@/components/ui'
+import {
+  ACID,
+  errorMessage,
+  Icon,
+  INK,
+  LIVE,
+  Text,
+  text
+} from '@/components/ui'
 import { refreshSession } from '@/lib/auth-client'
 import { queryClient, trpc } from '@/lib/trpc'
 
@@ -138,6 +146,13 @@ export default function Review() {
   const sportNames = choices.sportIds.flatMap(
     (id) => sports.data?.find((sport) => sport.id === id)?.name ?? []
   )
+  // Sem a lista dos esportes, quantos: "Nenhum" seria mentira.
+  const picked = choices.sportIds.length
+  const sportsLine =
+    sportNames.join(' · ') ||
+    (picked
+      ? `${picked} ${picked === 1 ? 'esporte' : 'esportes'}`
+      : 'Nenhum esporte')
   const n = count.data?.bars
 
   return (
@@ -165,7 +180,7 @@ export default function Review() {
         <Row
           first
           icon="tv"
-          title={sportNames.join(' · ') || 'Nenhum esporte'}
+          title={sportsLine}
           sub="os outros esportes aparecem depois"
           right={change('sports')}
         />
@@ -213,7 +228,10 @@ export default function Review() {
       ) : null}
       {complete.error ? (
         <ErrorText style={[text(13.5), { color: LIVE, textAlign: 'center' }]}>
-          {complete.error.message || 'Não foi possível salvar. Tente de novo.'}
+          {errorMessage(
+            complete.error,
+            'Não foi possível salvar. Tente de novo.'
+          )}
         </ErrorText>
       ) : null}
     </ObPage>

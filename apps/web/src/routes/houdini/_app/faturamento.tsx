@@ -676,7 +676,7 @@ function Cobrancas({ list }: { list: Charge[] }) {
               <td>
                 <span className="hd-fat-plan">
                   {PLAN_NAMES[c.plan]} · {c.annual ? 'anual' : 'mensal'} ·{' '}
-                  {c.pix ? 'Pix' : 'cartão'}
+                  {c.via}
                   {c.founder ? <span className="hd-pill">Fundador</span> : null}
                 </span>
               </td>

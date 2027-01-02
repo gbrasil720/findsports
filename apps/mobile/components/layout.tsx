@@ -1,9 +1,16 @@
 import * as ScreenOrientation from 'expo-screen-orientation'
 import * as SystemUI from 'expo-system-ui'
-import { createContext, useContext, useEffect } from 'react'
-import { Platform, useColorScheme, useWindowDimensions } from 'react-native'
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState
+} from 'react'
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
-import { INK, PAPER } from '@/components/theme'
+import Svg, { type SvgProps } from 'react-native-svg'
+import { INK, PAPER, useDark } from '@/components/theme'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { classify, type Layout, locksPortrait } from '@/lib/layout'
 import { usePosture } from '@/modules/fold-posture'
@@ -37,6 +44,46 @@ export function useLayout() {
  * que layout elas estão, para não aplicarem de novo a faixa do Duo ou a mesa.
  */
 export const InnerLayout = createContext<Layout | null>(null)
+
+/**
+ * A tela empilhada sobre um modal: o iPad e o Duo aberto a mostram numa folha
+ * menor que a janela. Ali ela é uma coluna na medida da folha. Pela janela, a
+ * foto das telas de entrar cobria o formulário e a lista de Avisos espremia.
+ */
+export function SheetLayout({ children }: { children: ReactNode }) {
+  const window = useLayout()
+  const [sheet, setSheet] = useState({
+    width: window.width,
+    height: window.height
+  })
+  const wide = window.kind === 'split' || window.kind === 'stack'
+  return (
+    <View
+      style={{ flex: 1 }}
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSheet({ width: layout.width, height: layout.height })
+      }
+    >
+      <InnerLayout.Provider
+        value={
+          wide
+            ? {
+                ...window,
+                ...sheet,
+                kind: 'stack',
+                nav: 'none',
+                split: sheet.width,
+                gap: 0,
+                sheet: true
+              }
+            : null
+        }
+      >
+        {children}
+      </InnerLayout.Provider>
+    </View>
+  )
+}
 
 /** Medidas da navegação de cada aparelho, as do design (gen/adapt-dev.js). */
 export const NAV = {
@@ -97,27 +144,93 @@ export function useNavInsets() {
   }
 }
 
+/** A coluna das telas que são uma lista só, no tablet e no dobrável aberto. */
+const COLUMN = 640
+
+/**
+ * A coluna da tela que é uma lista só. `column(16)` é a margem de 16 no
+ * celular, a coluna no meio do tablet e, no Duo fechado, fora da faixa da
+ * direita (o relógio e a rede). Pela largura de onde a tela está, não da
+ * janela: empilhada num modal, o iPad a mostra numa folha de 700. Vai no
+ * `contentContainerStyle`, para a margem também rolar, e no que é preso por
+ * cima (cabeçalho, rodapé), sem `left` nem `right`, para alinhar.
+ */
+export function useColumn(max = COLUMN) {
+  // Aberto, a coluna fica no meio e não chega ao relógio.
+  const strip = useLayout().kind === 'duoClosed' ? NAV.duoRail.width : 0
+  return (gutter: number) =>
+    ({
+      width: '100%',
+      maxWidth: max + strip,
+      alignSelf: 'center',
+      paddingLeft: gutter,
+      paddingRight: gutter + strip
+    }) as const
+}
+
+/** A mesma coluna, em números, nas telas com a barra à vista: soma a folga da navegação. */
+export function useColumnInsets(max = COLUMN) {
+  const nav = useNavInsets()
+  const { width } = useLayout()
+  const side = Math.max(0, (width - nav.left - nav.right - max) / 2)
+  return { ...nav, left: nav.left + side, right: nav.right + side }
+}
+
+/** Tablet e dobrável aberto: numa tela curta sobra altura. */
+export function useRoomy() {
+  const { kind } = useLayout()
+  return kind === 'stack' || kind === 'split'
+}
+
+/**
+ * Desce o botão até o rodapé no celular. Com altura de sobra não desce: o
+ * botão fica junto do conteúdo, sem um vão de meia tela no meio.
+ */
+export function Push() {
+  return <View style={!useRoomy() && { flex: 1 }} />
+}
+
+/**
+ * O `Svg` com medidas em % (tracejado de lado a lado, trama de pontos). No iOS
+ * o react-native-svg guarda o traçado feito no primeiro tamanho: sem nascer de
+ * novo ao girar o tablet ou abrir o dobrável, ficava na medida antiga. A
+ * janela muda primeiro; as colunas, com a área do app, um instante depois.
+ */
+export function FluidSvg(props: SvgProps) {
+  const window = useWindowDimensions().width
+  const app = useSafeAreaFrame().width
+  return <Svg key={`${window} ${app}`} {...props} />
+}
+
+/** O fundo que enche a tela. */
+export function BackdropSvg({ children }: { children: ReactNode }) {
+  return (
+    <FluidSvg style={StyleSheet.absoluteFill} pointerEvents="none">
+      {children}
+    </FluidSvg>
+  )
+}
+
 /**
  * O fundo da janela na cor do app: no Android em tela grande, a faixa da barra
  * de tarefas fixa mostra a janela, que era cinza.
  */
 export function useWindowBackground() {
-  const dark = useColorScheme() === 'dark'
+  const dark = useDark()
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(dark ? INK : PAPER).catch(() => {})
   }, [dark])
 }
 
 /**
- * Celular e capa em retrato; tablet e dobrável aberto giram (`app.json`). Pela
- * janela, não pela tela: no iPhone Duo aberto, `Dimensions.get('screen')`
- * continua dando a tela de fora.
+ * No Android, o celular e a capa do dobrável ficam em retrato; o tablet e o
+ * dobrável aberto giram. No iPhone quem segura é o Info.plist (`app.json`):
+ * travado daqui, o Duo continuava preso em retrato depois de aberto.
  */
 export function usePortraitLock() {
-  const window = useWindowDimensions()
-  const lock = !IS_PAD && locksPortrait(window)
+  const lock = locksPortrait(useWindowDimensions())
   useEffect(() => {
-    if (IS_PAD) return
+    if (Platform.OS !== 'android') return
     ScreenOrientation.lockAsync(
       lock
         ? ScreenOrientation.OrientationLock.PORTRAIT_UP

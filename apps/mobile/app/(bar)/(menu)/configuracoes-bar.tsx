@@ -10,13 +10,14 @@ import {
 } from 'react-native'
 import {
   alertFailure,
+  BarPending,
   OwnerCard,
   OwnerLabel,
   OwnerRow,
   PlanNudge
 } from '@/components/bar-owner'
 import { askBarTour } from '@/components/bar-tour'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
 import { usePalette } from '@/components/theme'
@@ -53,12 +54,16 @@ export default function ConfiguracoesBar() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   // A barra de abas fica à vista (aba Bar).
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   useStatusBar(palette.dark ? 'light' : 'dark')
-  const profileAlert = useProfileAlert()
   const params = useLocalSearchParams<{ aba?: Tab }>()
   const [tab, setTab] = useState<Tab>(params.aba ?? 'bar')
   const owner = useOwnerBar()
+  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026). Em
+  // Avisos não há convite.
+  const profileAlert = useProfileAlert({
+    enabled: owner.elite || tab === 'avisos'
+  })
   const bar = owner.bar
   const session = authClient.useSession()
   const photos = useQuery(trpc.pub.photos.queryOptions())
@@ -85,6 +90,8 @@ export default function ConfiguracoesBar() {
   const hours = (bar?.openingHours ?? null) as
     | ({ opens: string; closes: string } | null)[]
     | null
+
+  if (!bar) return <BarPending owner={owner} back />
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -150,57 +157,56 @@ export default function ConfiguracoesBar() {
           <>
             <View style={styles.labelRow}>
               <OwnerLabel>Código do balcão</OwnerLabel>
-              <View style={styles.eliteTag}>
-                <Text style={styles.eliteText}>ELITE</Text>
-              </View>
             </View>
-            <View
-              style={[
-                styles.segment,
-                {
-                  backgroundColor: palette.mark,
-                  opacity: owner.elite ? 1 : 0.5
-                }
-              ]}
-            >
-              {(
-                [
-                  [false, 'Na hora'],
-                  [true, 'Depois, pela comanda']
-                ] as const
-              ).map(([later, label]) => {
-                const on = (bar?.confirmsCodesLater ?? false) === later
-                return (
-                  <Pressable
-                    key={label}
-                    accessibilityRole="radio"
-                    accessibilityState={{ checked: on, disabled: !owner.elite }}
-                    disabled={!owner.elite || confirm.isPending}
-                    onPress={() => {
-                      if (on) return
-                      haptic.select()
-                      confirm.mutate({ later })
-                    }}
-                    style={[
-                      styles.segmentItem,
-                      on && { backgroundColor: palette.ink }
-                    ]}
-                  >
-                    <Text
-                      numberOfLines={1}
-                      adjustsFontSizeToFit
-                      minimumFontScale={0.7}
-                      style={[
-                        text(15, 'SemiBold', 1.2),
-                        { color: on ? palette.bg : palette.muted }
-                      ]}
-                    >
-                      {label}
-                    </Text>
-                  </Pressable>
-                )
-              })}
-            </View>
+            {/* Fora do Elite o seletor some: desligado, parecia quebrado (desenho de 17/12). */}
+            {owner.elite ? (
+              <>
+                <View
+                  style={[styles.segment, { backgroundColor: palette.mark }]}
+                >
+                  {(
+                    [
+                      [false, 'Na hora'],
+                      [true, 'Depois, pela comanda']
+                    ] as const
+                  ).map(([later, label]) => {
+                    const on = (bar.confirmsCodesLater ?? false) === later
+                    return (
+                      <Pressable
+                        key={label}
+                        accessibilityRole="radio"
+                        accessibilityState={{
+                          checked: on,
+                          disabled: !owner.elite
+                        }}
+                        disabled={!owner.elite || confirm.isPending}
+                        onPress={() => {
+                          if (on) return
+                          haptic.select()
+                          confirm.mutate({ later })
+                        }}
+                        style={[
+                          styles.segmentItem,
+                          on && { backgroundColor: palette.ink }
+                        ]}
+                      >
+                        <Text
+                          numberOfLines={1}
+                          adjustsFontSizeToFit
+                          minimumFontScale={0.7}
+                          style={[
+                            text(15, 'SemiBold', 1.2),
+                            { color: on ? palette.bg : palette.muted }
+                          ]}
+                        >
+                          {label}
+                        </Text>
+                      </Pressable>
+                    )
+                  })}
+                </View>
+              </>
+            ) : null}
             {owner.elite ? (
               <Text
                 style={[text(14, 'Regular', 1.45), { color: palette.muted }]}
@@ -212,8 +218,8 @@ export default function ConfiguracoesBar() {
             ) : (
               <PlanNudge
                 to="elite"
-                title="O código do balcão"
-                body="Quem marca “Vou assistir aqui” recebe um código; no balcão você valida, libera a oferta da casa e sabe quem veio pela Onside."
+                title="Validar na porta ou pela comanda"
+                body="No Elite, quem marca presença ganha um código."
               />
             )}
 
@@ -233,15 +239,22 @@ export default function ConfiguracoesBar() {
                 icon="ticket"
                 title="Oferta da casa"
                 sub={
-                  bar?.houseOffer ??
-                  (owner.elite ? 'sem oferta' : 'do plano Elite')
+                  owner.elite
+                    ? (bar.houseOffer ?? 'sem oferta')
+                    : 'do plano Elite'
                 }
                 onPress={() => router.push('/meu-espaco')}
               />
               <Link
                 icon="camera"
                 title="Fotos e descrição"
-                sub={inReview ? `${inReview} em revisão` : 'no ar'}
+                sub={
+                  !photos.data
+                    ? ''
+                    : inReview
+                      ? `${inReview} em revisão`
+                      : 'no ar'
+                }
                 onPress={() => router.push('/fotos-do-bar')}
               />
               {/* O passeio do bar (rodada 11), como em Preferências do torcedor. */}
@@ -325,7 +338,7 @@ export default function ConfiguracoesBar() {
                 first
                 title="Resumo da semana"
                 sub="toda segunda, com os jogos e quem foi"
-                on={bar?.noticeWeeklySummary ?? true}
+                on={bar.noticeWeeklySummary ?? true}
                 onChange={(next) =>
                   notices.mutateAsync({ weeklySummary: next })
                 }
@@ -333,13 +346,13 @@ export default function ConfiguracoesBar() {
               <Toggle
                 title="Jogo lotando"
                 sub="quando um jogo passa de 20 pessoas"
-                on={bar?.noticeGameFilling ?? true}
+                on={bar.noticeGameFilling ?? true}
                 onChange={(next) => notices.mutateAsync({ gameFilling: next })}
               />
               <Toggle
                 title="Grade vazia"
                 sub="segunda sem nenhum jogo na semana"
-                on={bar?.noticeEmptySchedule ?? false}
+                on={bar.noticeEmptySchedule ?? false}
                 onChange={(next) =>
                   notices.mutateAsync({ emptySchedule: next })
                 }
@@ -504,19 +517,6 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   labelRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  eliteTag: {
-    height: 22,
-    paddingHorizontal: 7,
-    borderRadius: 5,
-    backgroundColor: ACID,
-    justifyContent: 'center'
-  },
-  eliteText: {
-    fontFamily: 'GeistMono-SemiBold',
-    fontSize: 11,
-    color: INK,
-    letterSpacing: 0.8
-  },
   segment: { flexDirection: 'row', padding: 4, borderRadius: 999 },
   segmentItem: {
     flex: 1,

@@ -1,0 +1,140 @@
+/* Padrões dos elementos e classes comuns a todo paywall, só com os tokens. */
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--color-bg);
+  color: var(--color-fg);
+  font-family: var(--font-sans);
+  font-size: var(--text-base);
+  line-height: var(--leading-normal);
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+h1,
+p,
+ul {
+  margin: 0;
+}
+
+ul {
+  padding: 0;
+  list-style: none;
+}
+
+button,
+label {
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+
+button {
+  border: 0;
+  background: none;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+/* No toque não aparece; com teclado (iPad) mostra onde está. */
+:focus-visible {
+  outline: 2px solid var(--color-fg);
+  outline-offset: 3px;
+}
+
+/* components/BuyButton.tsx: a sombra fica parada e a face afunda nela. */
+.buy {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-full);
+  background: var(--color-accent-shadow);
+  transform: translateY(4px);
+}
+
+.buy-face {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  border-radius: inherit;
+  background: var(--color-accent);
+  padding: var(--space-2) var(--space-4);
+  color: var(--color-accent-ink);
+  font-size: var(--text-button);
+  font-weight: var(--weight-strong);
+  line-height: var(--leading-display);
+  text-align: center;
+  transform: translateY(-4px);
+  transition: transform 200ms var(--ease-out);
+}
+
+.buy:active .buy-face {
+  transform: translateY(-1px);
+  transition-duration: 80ms;
+}
+
+.link {
+  min-height: 44px;
+  padding: 0 var(--space-2);
+  color: var(--color-fg-secondary);
+  font-size: var(--text-fine);
+  transition: transform 200ms var(--ease-out);
+}
+
+.link:active {
+  transform: scale(0.97);
+  transition-duration: 80ms;
+}
+
+.notice {
+  color: var(--color-fg);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+/* components/BarFront.tsx: quem aparece na cena depende do `data-plan` de fora. */
+.bar-front {
+  display: block;
+  width: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.bar-front text {
+  fill: currentColor;
+  stroke: none;
+  font-weight: var(--weight-medium);
+  text-anchor: middle;
+}
+
+.bar-front [data-from] {
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+[data-plan="pro"] .bar-front [data-from="pro"],
+[data-plan="elite"] .bar-front [data-from] {
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    transition-property: opacity !important;
+  }
+}

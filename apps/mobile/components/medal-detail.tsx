@@ -2,9 +2,10 @@ import { useRouter } from 'expo-router'
 import { useRef } from 'react'
 import { Platform, Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { Card } from '@/components/card'
 import { Glass } from '@/components/glass'
+import { BackdropSvg } from '@/components/layout'
 import { Medal3D, MedalImage, useMedalPalette } from '@/components/medal'
 import { haptic, SWAP, usePressScale } from '@/components/motion'
 import { PALETTE, PaletteProvider } from '@/components/theme'
@@ -65,7 +66,7 @@ export function Glow({
 }) {
   const P = useMedalPalette()
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+    <BackdropSvg>
       <Defs>
         <RadialGradient id="glow" cx={cx} cy={cy} rx={rx} ry={ry}>
           <Stop offset="0" stopColor={ACID} stopOpacity={strength} />
@@ -73,7 +74,7 @@ export function Glow({
         </RadialGradient>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#glow)" />
-    </Svg>
+    </BackdropSvg>
   )
 }
 
@@ -182,7 +183,15 @@ export function MedalDetail({
       <Animated.View
         key={medal.id}
         entering={medal.id === firstId ? undefined : SWAP}
-        style={[styles.copy, frame && { paddingHorizontal: side }]}
+        style={[
+          styles.copy,
+          frame && { paddingHorizontal: side },
+          // Tela baixa (Duo fechado, iPhone pequeno): a medalha cede a altura,
+          // e a série não fica embaixo do rodapé.
+          frame?.actions !== false && {
+            paddingBottom: Math.max(insets.bottom, 16) + 64
+          }
+        ]}
       >
         <Title lines={[[medal.name]]} size={frame?.title ?? 48} color={P.ink} />
         <Text
@@ -436,7 +445,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16
   },
-  big: { height: 330, marginHorizontal: 20, marginTop: 4 },
+  big: { height: 330, flexShrink: 1, marginHorizontal: 20, marginTop: 4 },
   hint: {
     flexDirection: 'row',
     justifyContent: 'center',

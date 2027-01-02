@@ -166,7 +166,8 @@ export const CodeBoxes = forwardRef<
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
           caretHidden
-          style={styles.hidden}
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.hidden]}
         />
       </Pressable>
     </Animated.View>
@@ -194,6 +195,7 @@ const styles = StyleSheet.create({
   sheetShadow: { left: 0, right: 0, top: 3, bottom: -3, borderRadius: 16 },
   digit: { fontFamily: 'GeistMono-SemiBold', fontSize: 26 },
   caret: { width: 2, height: 26 },
-  // O teclado digita aqui; as caixas só mostram.
-  hidden: { position: 'absolute', width: 1, height: 1, opacity: 0 }
+  // O teclado digita aqui; as caixas só mostram. Do tamanho delas, com folga
+  // embaixo: é o campo que o iOS rola para acima do teclado.
+  hidden: { bottom: -16, opacity: 0 }
 })

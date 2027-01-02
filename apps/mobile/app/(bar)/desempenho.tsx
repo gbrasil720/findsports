@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import {
+  BarPending,
   DayBoard,
   InkCallout,
   OwnerCard,
@@ -29,10 +30,11 @@ import {
   useMinuteNow
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
-import { useShotSource } from '@/components/explore-state'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
+import { PlanMedal } from '@/components/plan-medal'
 import { useProfileAlert } from '@/components/profile-alert'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -53,24 +55,25 @@ import { trpc } from '@/lib/trpc'
  * Desempenho (rodada 10, tela 4, 30a): o número principal em placar com o
  * gráfico diário logo abaixo (arraste para ver o dia), o funil do perfil ao
  * balcão (viram, se interessaram, marcaram, validaram), os melhores jogos,
- * WhatsApp e rota, e a entrega Elite (aberta no Elite, bloqueada nos outros,
- * no lugar onde o dono sente falta dela).
+ * WhatsApp e rota, e a entrega Elite. Fora do Elite, as duas últimas etapas do
+ * funil ficam trancadas no lugar delas, com o convite dentro do card: um só por
+ * tela (dono, 17/12/2026).
  *
  * Movimento: arrastar o gráfico mostra o dia sob o dedo, 1:1 (marcador e
  * rótulo seguem o x; um toque de seleção por dia). O resto troca seco.
  */
 
 const PERIODS = [7, 30, 90] as const
+// O trilho tracejado das etapas que o plano não mostra (sobra sai no corte).
+const DASHES = Array.from({ length: 60 }, (_, i) => String(i))
 const BAR = LinearTransition.duration(300).easing(EASE)
 
 export default function Desempenho() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
-  const nav = useNavInsets()
-  const shot = useShotSource('desempenho')
+  const nav = useColumnInsets()
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
-  const profileAlert = useProfileAlert()
   const owner = useOwnerBar()
   const entitlements = useQuery(
     trpc.commercialAnalytics.getMyEntitlements.queryOptions()
@@ -96,7 +99,7 @@ export default function Desempenho() {
     .sort((a, b) => (b.interestedPeople ?? 0) - (a.interestedPeople ?? 0))
     .slice(0, 3)
   // Sem resposta ainda (ou com erro nos jogos), "—": zero seria mentira.
-  const gamesIn = games.isSuccess
+  const gamesIn = Boolean(games.data)
   const funnel: { label: string; value: number | null }[] = [
     { label: 'Viram o bar', value: d?.uniqueVisitors ?? null },
     { label: 'Se interessaram', value: d?.interestedPeople ?? null },
@@ -122,20 +125,21 @@ export default function Desempenho() {
     !!d &&
     (d.uniqueVisitors > 0 || d.profileViews > 0 || d.interestedPeople > 0)
   const showNumbers = !early || hasNumbers
+  // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026). Ele mora
+  // no funil: sem números, ou com erro ao lê-los, não aparece.
+  const profileAlert = useProfileAlert({
+    enabled: owner.elite || !showNumbers || isLost(overview)
+  })
   const showChannels =
     !early || (d?.whatsappOpened ?? 0) + (d?.directionsOpened ?? 0) > 0
-  const showElite = !owner.elite || !early || (d?.classicExposures ?? 0) > 0
+  const showElite = owner.elite && (!early || (d?.classicExposures ?? 0) > 0)
   const newGame = () => router.push('/novo-jogo')
 
+  if (!owner.bar) return <BarPending owner={owner} />
+
   return (
-    <View
-      ref={shot.ref}
-      collapsable={false}
-      style={{ flex: 1, backgroundColor: palette.bg }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
-        onScrollEndDrag={shot.again}
-        onMomentumScrollEnd={shot.again}
         contentContainerStyle={{
           paddingTop: insets.top + 10,
           paddingBottom: nav.bottom + 32,
@@ -186,7 +190,7 @@ export default function Desempenho() {
           <FirstGame game={stage.game} now={now} elite={owner.elite} />
         ) : null}
 
-        {overview.isError ? (
+        {isLost(overview) ? (
           <ErrorState
             title="Não deu para carregar os números."
             error={overview.error}
@@ -285,19 +289,64 @@ export default function Desempenho() {
                       </Text>
                     </View>
                   ))}
-                  <View style={{ height: 8 }} />
+                  {owner.elite ? (
+                    <View style={{ height: 8 }} />
+                  ) : (
+                    <>
+                      {['Marcaram que iam', 'Validaram no balcão'].map(
+                        (label) => (
+                          <View
+                            key={label}
+                            accessible
+                            accessibilityLabel={`${label}: do plano Elite`}
+                            style={styles.funnel}
+                          >
+                            <View style={{ flex: 1, gap: 6 }}>
+                              <Text
+                                style={[
+                                  text(15.5, 'SemiBold', 1.2),
+                                  { color: palette.muted }
+                                ]}
+                              >
+                                {label}
+                              </Text>
+                              <View style={styles.dashes}>
+                                {DASHES.map((i) => (
+                                  <View
+                                    key={i}
+                                    style={[
+                                      styles.dash,
+                                      { backgroundColor: palette.mark }
+                                    ]}
+                                  />
+                                ))}
+                              </View>
+                            </View>
+                            <Icon name="lock" size={18} color={palette.muted} />
+                          </View>
+                        )
+                      )}
+                      <View
+                        style={{
+                          marginTop: 8,
+                          borderTopWidth: 1,
+                          borderTopColor: palette.line
+                        }}
+                      >
+                        <PlanNudge
+                          bare
+                          to="elite"
+                          title="O funil até o balcão"
+                          body="No Elite você vê a visita verificada."
+                        />
+                      </View>
+                    </>
+                  )}
                 </OwnerCard>
-                {owner.elite ? null : (
-                  <PlanNudge
-                    to="elite"
-                    title="Do perfil ao balcão, até o fim"
-                    body="No Elite o funil vai até quem marcou que ia e quem validou o código no balcão: a visita verificada."
-                  />
-                )}
               </>
             ) : null}
 
-            {games.isError ? (
+            {isLost(games) ? (
               <ErrorState
                 kind="block"
                 error={games.error}
@@ -357,7 +406,6 @@ export default function Desempenho() {
 
             {showElite ? (
               <EliteCard
-                elite={owner.elite}
                 exposures={d?.classicExposures ?? null}
                 clicks={d?.classicClicks ?? null}
               />
@@ -639,7 +687,13 @@ function Small({
 }) {
   const palette = usePalette()
   return (
-    <View style={{ flex: 1 }}>
+    <View
+      style={{ flex: 1 }}
+      accessible
+      accessibilityLabel={
+        value === null ? `${label}: do plano Pro` : `${label}: ${value ?? '—'}`
+      }
+    >
       <HardShadow color={palette.drop} offset={4} radius={20} />
       <View style={[styles.small, { backgroundColor: palette.card }]}>
         <Text style={[styles.smallValue, { color: palette.ink }]}>
@@ -647,21 +701,41 @@ function Small({
             ? '—'
             : value.toLocaleString('pt-BR')}
         </Text>
-        <Text style={[styles.smallLabel, { color: palette.muted }]}>
-          {value === null ? `${label} · no Pro` : label}
-        </Text>
+        {value === null ? (
+          <View style={styles.smallPlan}>
+            <Text
+              style={[
+                styles.smallLabel,
+                { color: palette.muted, marginTop: 0 }
+              ]}
+            >
+              {`${label} ·`}
+            </Text>
+            <PlanMedal plan="pro" size={18} />
+            <Text
+              style={[
+                styles.smallLabel,
+                { color: palette.muted, marginTop: 0 }
+              ]}
+            >
+              Pro
+            </Text>
+          </View>
+        ) : (
+          <Text style={[styles.smallLabel, { color: palette.muted }]}>
+            {label}
+          </Text>
+        )}
       </View>
     </View>
   )
 }
 
-/** A entrega Elite nos clássicos: os números no Elite, o cadeado nos outros. */
+/** A entrega Elite nos clássicos: só no Elite; fora dele, o convite é o do funil. */
 function EliteCard({
-  elite,
   exposures,
   clicks
 }: {
-  elite: boolean
   exposures: number | null
   clicks: number | null
 }) {
@@ -682,18 +756,10 @@ function EliteCard({
           Entrega Elite nos clássicos
         </Text>
         <Text style={[text(14.5, 'Regular', 1.45), { color: palette.muted }]}>
-          {elite && exposures !== null
-            ? `O bar apareceu no topo da busca dos clássicos ${exposures.toLocaleString('pt-BR')} vezes${clicks ? `, com ${clicks.toLocaleString('pt-BR')} toques` : ''}.`
-            : 'No Elite, o bar vai para o topo da busca nos clássicos, e a entrega aparece aqui.'}
+          {exposures === null
+            ? 'As vezes em que o bar foi para o topo da busca nos clássicos aparecem aqui.'
+            : `O bar apareceu no topo da busca dos clássicos ${exposures.toLocaleString('pt-BR')} vezes${clicks ? `, com ${clicks.toLocaleString('pt-BR')} toques` : ''}.`}
         </Text>
-        {!elite ? (
-          <View style={styles.lock}>
-            <Icon name="lock" size={16} color={palette.ink} />
-            <Text style={[text(13.5, 'SemiBold', 1.2), { color: palette.ink }]}>
-              Do plano Elite
-            </Text>
-          </View>
-        ) : null}
       </View>
     </View>
   )
@@ -844,5 +910,12 @@ const styles = StyleSheet.create({
     letterSpacing: 0.8,
     color: INK
   },
-  lock: { flexDirection: 'row', alignItems: 'center', gap: 6 }
+  dashes: { flexDirection: 'row', gap: 5, overflow: 'hidden', height: 6 },
+  dash: { width: 8, height: 6, borderRadius: 3 },
+  smallPlan: {
+    marginTop: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5
+  }
 })

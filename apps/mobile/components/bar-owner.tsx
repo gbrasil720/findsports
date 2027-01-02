@@ -1,5 +1,6 @@
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRouter, useSegments } from 'expo-router'
+import * as SecureStore from 'expo-secure-store'
 import { type ReactNode, useEffect, useState } from 'react'
 import { Alert, Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
@@ -10,18 +11,24 @@ import Animated, {
 } from 'react-native-reanimated'
 import { HardShadow } from '@/components/explore'
 import { DotField } from '@/components/fan-card'
-import { EASE, haptic } from '@/components/motion'
+import { useColumnInsets } from '@/components/layout'
+import { EASE, haptic, usePressScale } from '@/components/motion'
+import { PlanMedal } from '@/components/plan-medal'
+import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  BackButton,
   DISPLAY_FONT_SCALE,
   errorMessage,
   Icon,
   INK,
   PAPER,
+  PillButton,
   Text,
   text
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 
@@ -38,6 +45,54 @@ import { queryClient, trpc } from '@/lib/trpc'
 export const alertFailure = (title: string) => (error: unknown) => {
   haptic.error()
   Alert.alert(title, errorMessage(error, 'Confira a conexão e tente de novo.'))
+}
+
+type OwnerBar = ReturnType<typeof useOwnerBar>
+
+/**
+ * No lugar do conteúdo enquanto o bar não veio. Sem ele não se sabe o plano, o
+ * horário nem a oferta, e a tela diria "sem horário informado" ou ofereceria o
+ * Elite a quem já o tem.
+ */
+export function BarState({ owner }: { owner: OwnerBar }) {
+  const { error, refetch } = owner
+  return (
+    <Waiting
+      title="Não deu para abrir o seu bar."
+      queries={[{ isLoadingError: Boolean(error), error, refetch }]}
+      count={3}
+    />
+  )
+}
+
+/** A tela inteira à espera do bar, com a barra de abas à vista. */
+export function BarPending({
+  owner,
+  back
+}: {
+  owner: OwnerBar
+  /** As telas do menu do Bar têm o botão de voltar. */
+  back?: boolean
+}) {
+  const palette = usePalette()
+  const insets = useSafeAreaInsets()
+  const nav = useColumnInsets()
+  return (
+    <View
+      style={{
+        flex: 1,
+        gap: 14,
+        backgroundColor: palette.bg,
+        paddingTop: insets.top + 10,
+        paddingBottom: nav.bottom,
+        paddingLeft: 16 + nav.left,
+        paddingRight: 16 + nav.right
+      }}
+    >
+      {back ? <BackButton /> : null}
+      <BarState owner={owner} />
+    </View>
+  )
 }
 
 /** "CHEGARAM AGORA · 14 CÓDIGOS VALIDADOS". */
@@ -242,27 +297,38 @@ export function BoardCell({
   value,
   label,
   hot,
-  grow
+  grow,
+  locked
 }: {
   value: string
   label: string
   /** O número em acid (o interesse acima do normal). */
   hot?: boolean
   grow?: number
+  /** O número é de outro plano: o cadeado no lugar dele. */
+  locked?: boolean
 }) {
   return (
     <View
       accessible
-      accessibilityLabel={`${value} ${label}`}
+      accessibilityLabel={
+        locked ? `${label}, de outro plano` : `${value} ${label}`
+      }
       style={[styles.cell, { flex: grow ?? 1 }]}
     >
-      <Text
-        numberOfLines={1}
-        adjustsFontSizeToFit
-        style={[styles.cellValue, { color: hot ? ACID : PAPER }]}
-      >
-        {value}
-      </Text>
+      {locked ? (
+        <View style={styles.cellLock}>
+          <Icon name="lock" size={28} color="#8a8984" accent="#5f5e58" />
+        </View>
+      ) : (
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.cellValue, { color: hot ? ACID : PAPER }]}
+        >
+          {value}
+        </Text>
+      )}
       {/* Célula estreita: acima de 1,15× "assistir" quebrava no meio da palavra. */}
       <Text maxFontSizeMultiplier={1.15} style={[styles.cellLabel]}>
         {label}
@@ -290,8 +356,7 @@ export function StateTag({
     <View
       style={[
         styles.tag,
-        { backgroundColor: live ? palette.live : palette.mark },
-        live && { minWidth: 92 }
+        { backgroundColor: live ? palette.live : palette.mark }
       ]}
     >
       <Text style={[styles.tagText, { color: live ? INK : palette.ink }]}>
@@ -406,6 +471,8 @@ const styles = StyleSheet.create({
     marginVertical: -9.7,
     fontVariant: ['tabular-nums']
   },
+  // A altura do número em Anton (60,2 pt menos as margens negativas).
+  cellLock: { height: 40.8, justifyContent: 'center' },
   cellLabel: {
     marginTop: 10,
     fontFamily: 'GeistMono-SemiBold',
@@ -536,24 +603,46 @@ const pillStyles = StyleSheet.create({
   }
 })
 
+const DISMISS_DAYS = 3
+const dismissKey = (key: string) => `onside.convite.${key}`
+
 /**
- * O convite no ponto do bloqueio (decisão do dono, 11/11/2026): quem testa
- * outro plano vê o que o Elite (ou o Pro) daria ali e testa com um toque,
- * sem cartão (`pub.changeTrialPlan`, WEB-358; o fim do teste não muda). Fora
- * do teste, leva ao Plano. Nunca bloqueia: o dono testa o plano que quiser.
+ * O X do convite (`dismiss`): some por 3 dias neste aparelho, como o "Agora
+ * não" do alerta do perfil. `undefined` enquanto lê; Hoje só pede o alerta do
+ * perfil depois de saber (um aviso por vez, o convite primeiro: dono, 17/12).
  */
-export function PlanNudge({
-  to,
-  title,
-  body,
-  compact
-}: {
-  to: 'pro' | 'elite'
-  title: string
-  body: string
-  compact?: boolean
-}) {
-  const palette = usePalette()
+export function useNudgeDismissed(key: string | undefined) {
+  // No cache, para o X do convite e a tela que espera por ele lerem o mesmo.
+  const queryKey = ['nudge-dismissed', key]
+  const { data: until } = useQuery({
+    queryKey,
+    enabled: Boolean(key),
+    networkMode: 'always',
+    queryFn: async () =>
+      Number(
+        await SecureStore.getItemAsync(dismissKey(key ?? '')).catch(() => null)
+      )
+  })
+  const dismissed = !key
+    ? false
+    : until === undefined
+      ? undefined
+      : until > Date.now()
+  const dismiss = () => {
+    if (!key) return
+    const next = Date.now() + DISMISS_DAYS * 86_400_000
+    queryClient.setQueryData(queryKey, next)
+    SecureStore.setItemAsync(dismissKey(key), String(next)).catch(() => {})
+  }
+  return { dismissed, dismiss }
+}
+
+/**
+ * A ação dos convites de plano: quem testa outro plano testa este com um
+ * toque, sem cartão (`pub.changeTrialPlan`, WEB-358; o fim do teste não muda).
+ * Fora do teste, leva ao Plano.
+ */
+function usePlanTrial(to: 'pro' | 'elite') {
   const router = useRouter()
   const inTabs = useSegments()[0] === '(bar)'
   const owner = useOwnerBar()
@@ -568,76 +657,191 @@ export function PlanNudge({
       onError: alertFailure('Não deu para trocar o plano do teste')
     })
   )
-  const name = to === 'elite' ? 'Elite' : 'Pro'
-  const label = owner.trial
-    ? change.isPending
-      ? 'Trocando…'
-      : `Testar o ${name} grátis`
-    : 'Ver planos'
+  const end = owner.bar?.subscription?.currentPeriodEnd
+  return {
+    name: to === 'elite' ? 'Elite' : 'Pro',
+    trial: owner.trial,
+    end: owner.trial && end ? new Date(end) : null,
+    pending: change.isPending,
+    done,
+    act: () => {
+      haptic.light()
+      if (owner.trial) change.mutate({ plan: to })
+      else if (inTabs) router.push('/plano')
+      // De fora das abas (Validar, Novo jogo): fecha a tela e abre a
+      // aba Bar que já existe, em vez de empilhar outra barra.
+      else router.dismissTo('/plano')
+    }
+  }
+}
+
+/** O botão cheio do convite, nas telas que só existem no plano de cima. */
+export function PlanCta({
+  to,
+  note = (end) => `Sem cartão até ${end}`
+}: {
+  to: 'pro' | 'elite'
+  /** A linha de baixo, só no teste, com o fim dele por extenso. */
+  note?: (end: string) => string
+}) {
+  const palette = usePalette()
+  const plan = usePlanTrial(to)
   return (
-    <View
-      accessibilityRole="summary"
-      style={[
-        nudgeStyles.box,
-        { backgroundColor: palette.card, borderColor: ACID },
-        compact && { padding: 12 }
-      ]}
-    >
-      <View style={nudgeStyles.tag}>
-        <Text style={nudgeStyles.tagText}>{`NO ${name.toUpperCase()}`}</Text>
-      </View>
-      <Text style={[text(16.5, 'Bold', 1.25), { color: palette.ink }]}>
-        {done ? `Agora você está testando o ${name}` : title}
-      </Text>
-      <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
-        {done ? 'A data do fim do teste não mudou.' : body}
-      </Text>
-      {done ? null : (
-        <Pressable
-          accessibilityRole="button"
-          accessibilityState={{ disabled: change.isPending }}
-          disabled={change.isPending}
-          onPress={() => {
-            if (owner.trial) change.mutate({ plan: to })
-            else if (inTabs) router.push('/plano')
-            // De fora das abas (Validar, Novo jogo): fecha a tela e abre a
-            // aba Bar que já existe, em vez de empilhar outra barra.
-            else router.dismissTo('/plano')
-          }}
-          style={[nudgeStyles.button, { backgroundColor: palette.ink }]}
+    <View style={{ gap: 12 }}>
+      <PillButton
+        label={
+          !plan.trial
+            ? 'Ver planos'
+            : plan.pending
+              ? 'Trocando…'
+              : `Testar o ${plan.name} grátis`
+        }
+        busy={plan.pending || plan.done}
+        onPress={plan.act}
+      />
+      {plan.end ? (
+        <Text
+          style={[
+            text(13, 'Regular', 1.4),
+            { color: palette.muted, textAlign: 'center' }
+          ]}
         >
-          <Text style={[text(15, 'Bold', 1.2), { color: palette.bg }]}>
-            {label}
+          {note(
+            plan.end.toLocaleDateString('pt-BR', {
+              day: 'numeric',
+              month: 'long',
+              timeZone: 'America/Sao_Paulo'
+            })
+          )}
+        </Text>
+      ) : null}
+    </View>
+  )
+}
+
+/**
+ * O convite no ponto do bloqueio (decisão do dono, 11/11/2026; desenho de
+ * 17/12, o do paywall): a medalha do plano, uma frase e a ficha. Nunca
+ * bloqueia: o dono testa o plano que quiser. Com `dismiss`, o X guarda o
+ * convite por 3 dias (só onde a tela funciona sem ele). Com `bare`, vai dentro
+ * de um card que já existe.
+ */
+export function PlanNudge({
+  to,
+  title,
+  body,
+  dismiss,
+  bare
+}: {
+  to: 'pro' | 'elite'
+  title: string
+  body: string
+  bare?: boolean
+  /** Chave do X; sem ela, o convite não tem X. */
+  dismiss?: string
+}) {
+  const palette = usePalette()
+  const hidden = useNudgeDismissed(dismiss)
+  const press = usePressScale(0.96)
+  const { name, trial, pending, done, act } = usePlanTrial(to)
+  if (dismiss && hidden.dismissed !== false) return null
+  const label = trial ? (pending ? 'Trocando…' : 'Testar') : 'Ver planos'
+  return (
+    <View>
+      {bare ? null : <HardShadow color={palette.drop} offset={3} radius={20} />}
+      <View
+        accessibilityRole="summary"
+        style={[
+          nudgeStyles.box,
+          bare ? { paddingHorizontal: 0 } : { backgroundColor: palette.card }
+        ]}
+      >
+        <PlanMedal plan={to} size={46} />
+        <View style={{ flex: 1, minWidth: 0 }}>
+          <Text style={[text(15.5, 'Bold', 1.25), { color: palette.ink }]}>
+            {done ? `Agora você está testando o ${name}` : title}
           </Text>
-        </Pressable>
-      )}
+          <Text
+            style={[
+              text(13.5, 'Regular', 1.35),
+              { color: palette.muted, marginTop: 2 }
+            ]}
+          >
+            {done ? 'A data do fim do teste não mudou.' : body}
+          </Text>
+        </View>
+        {done ? null : (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={
+              trial ? `Testar o ${name} grátis` : 'Ver planos'
+            }
+            accessibilityState={{ disabled: pending }}
+            disabled={pending}
+            onPressIn={press.onPressIn}
+            onPressOut={press.onPressOut}
+            onPress={act}
+          >
+            <Animated.View style={press.style}>
+              <HardShadow color={INK} offset={3} radius={20} />
+              <View style={nudgeStyles.chip}>
+                <Text
+                  numberOfLines={1}
+                  maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+                  style={[text(15, 'Bold', 1.2), { color: INK }]}
+                >
+                  {label}
+                </Text>
+              </View>
+            </Animated.View>
+          </Pressable>
+        )}
+        {dismiss && !done ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={`Agora não (volta em ${DISMISS_DAYS} dias)`}
+            hitSlop={8}
+            onPress={() => {
+              haptic.light()
+              hidden.dismiss()
+            }}
+            style={nudgeStyles.close}
+          >
+            <Icon name="close" size={14} color={palette.muted} />
+          </Pressable>
+        ) : null}
+      </View>
     </View>
   )
 }
 
 const nudgeStyles = StyleSheet.create({
-  box: { borderRadius: 22, borderWidth: 2, padding: 16, gap: 8 },
-  tag: {
-    alignSelf: 'flex-start',
-    height: 22,
-    paddingHorizontal: 7,
-    borderRadius: 5,
+  box: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    borderRadius: 20,
+    paddingVertical: 12,
+    paddingLeft: 10,
+    paddingRight: 12
+  },
+  chip: {
+    height: 40,
+    paddingHorizontal: 16,
+    borderRadius: 20,
     backgroundColor: ACID,
+    alignItems: 'center',
     justifyContent: 'center'
   },
-  tagText: {
-    fontFamily: 'GeistMono-SemiBold',
-    fontSize: 11,
-    letterSpacing: 0.8,
-    color: INK
-  },
-  button: {
+  close: {
     alignSelf: 'flex-start',
-    minHeight: 44,
-    paddingHorizontal: 18,
-    borderRadius: 22,
-    justifyContent: 'center',
-    marginTop: 4
+    width: 28,
+    height: 28,
+    marginTop: -6,
+    marginRight: -6,
+    marginLeft: -6,
+    alignItems: 'center',
+    justifyContent: 'center'
   }
 })
 

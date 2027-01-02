@@ -355,7 +355,7 @@ export function BarTricks({ bar }: { bar: TrickBar }) {
         ) : (
           <small className="hd-small" style={{ fontWeight: 400 }}>
             {bar.subscription?.externalSubscriptionId
-              ? 'Não se aplica: este bar já assina pelo Stripe.'
+              ? 'Não se aplica: este bar já tem assinatura.'
               : 'Não se aplica: este bar não está no teste do cadastro.'}
           </small>
         )}

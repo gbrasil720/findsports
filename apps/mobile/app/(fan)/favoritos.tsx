@@ -16,7 +16,7 @@ import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated'
 import { Card, FilterChip } from '@/components/card'
 import { SavedEmpty, SaveMap } from '@/components/empty-states'
 import { HardShadow, Photo } from '@/components/explore'
-import { useExploreState, useShotSource } from '@/components/explore-state'
+import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
 import {
@@ -166,8 +166,6 @@ export default function YourBars() {
     favorites.toggle(barId)
   }
   const { device } = useExploreState()
-  // A aba "Você" mostra esta tela sob o menu quando se vem daqui.
-  const shotSource = useShotSource('bars')
   const city = useQuery({
     ...trpc.pubs.getMyCity.queryOptions(),
     enabled: useFan()
@@ -175,6 +173,8 @@ export default function YourBars() {
   const from = searchCenter(device, city.data)
   const mine = yourBars(visits.data ?? [], saved.data ?? [], from, distanceKm)
   const barRows = mine.bars.filter((b) => hit(b.name, b.neighborhood))
+  // As duas leituras na mão: antes disso a conta de bares sairia menor.
+  const known = Boolean(visits.data && saved.data)
   // "Bares" junta as duas leituras; as outras abas dependem de uma só.
   const queryOf = (which: Tab) =>
     which === 'visits'
@@ -206,13 +206,24 @@ export default function YourBars() {
       : undefined
   // No lado a lado, tocar numa linha de qualquer aba escolhe o bar dela
   // (`key` é a linha, para só ela ganhar o contorno); de início, a visita
-  // mais recente.
+  // mais recente. No dobrável a metade da direita é só a lembrança: sem
+  // visita, abre na primeira linha dos salvos, e não vazia.
   const [chosen, setChosen] = useState<{ barId: string; key: string } | null>(
     null
   )
   const all = visits.data ?? []
+  const week = fold && !all[0] ? savedWeek(saved.data ?? [], now) : null
+  const next = week?.groups[0]?.games[0]
+  const idle = week?.idle[0]
   const pick =
-    chosen ?? (all[0] ? { barId: all[0].barId, key: all[0].eventId } : null)
+    chosen ??
+    (all[0]
+      ? { barId: all[0].barId, key: all[0].eventId }
+      : next
+        ? { barId: next.saved.barId, key: next.game.id }
+        : idle
+          ? { barId: idle.barId, key: `idle:${idle.barId}` }
+          : null)
   const memory = pick ? memoryBar(pick.barId, all, saved.data ?? []) : null
   const here = memory ? all.filter((v) => v.barId === memory.barId) : []
   const choose = aside
@@ -365,9 +376,9 @@ export default function YourBars() {
   const segments = (
     <Segments
       tab={tab}
-      visits={visits.data?.length ?? 0}
-      saved={saved.data?.length ?? 0}
-      bars={mine.bars.length}
+      visits={visits.data?.length}
+      saved={saved.data?.length}
+      bars={known ? mine.bars.length : undefined}
       onPick={(next) => {
         if (next === tab) return
         haptic.select()
@@ -451,10 +462,8 @@ export default function YourBars() {
   const nothing =
     (wide || layout.kind === 'phone' || layout.kind === 'duoClosed') &&
     search === null &&
-    visits.isSuccess &&
-    saved.isSuccess &&
-    !visits.data.length &&
-    !saved.data.length
+    visits.data?.length === 0 &&
+    saved.data?.length === 0
   if (nothing) {
     const column = (
       <ScrollView
@@ -481,11 +490,7 @@ export default function YourBars() {
     )
     if (!wide)
       return (
-        <View
-          ref={shotSource.ref}
-          collapsable={false}
-          style={[styles.screen, { backgroundColor: palette.bg }]}
-        >
+        <View style={[styles.screen, { backgroundColor: palette.bg }]}>
           {column}
         </View>
       )
@@ -493,11 +498,7 @@ export default function YourBars() {
     if (layout.kind === 'stack') {
       const width = Math.min(560, usable - 80)
       return (
-        <View
-          ref={shotSource.ref}
-          collapsable={false}
-          style={[styles.screen, { backgroundColor: palette.bg }]}
-        >
+        <View style={[styles.screen, { backgroundColor: palette.bg }]}>
           <View style={{ height: 520, marginLeft: nav.left }}>{map}</View>
           <View
             style={[
@@ -517,8 +518,6 @@ export default function YourBars() {
     const listWidth = layout.gap ? layout.split : Math.round(usable * 0.42)
     return (
       <View
-        ref={shotSource.ref}
-        collapsable={false}
         style={[
           styles.screen,
           {
@@ -543,8 +542,6 @@ export default function YourBars() {
   if (layout.kind === 'cover')
     return (
       <View
-        ref={shotSource.ref}
-        collapsable={false}
         style={[styles.cover, { paddingTop: Math.max(insets.top + 6, 30) }]}
       >
         {all[0] ? <LastBar visit={all[0]} onOpen={openBar} /> : null}
@@ -555,7 +552,7 @@ export default function YourBars() {
   // visitas em cards embaixo, com a rolagem de lado.
   if (layout.kind === 'table')
     return (
-      <View ref={shotSource.ref} collapsable={false} style={root}>
+      <View style={root}>
         <View style={{ height: layout.split }}>
           <VisitsMap
             visits={all}
@@ -619,7 +616,7 @@ export default function YourBars() {
 
   if (columns)
     return (
-      <View ref={shotSource.ref} collapsable={false} style={root}>
+      <View style={root}>
         <View style={[styles.wideTop, { paddingTop: insets.top + 28 }]}>
           <Title lines={[['Seus bares']]} size={48} color={palette.ink} />
           <View style={styles.wideSearch}>{openSearch}</View>
@@ -630,10 +627,14 @@ export default function YourBars() {
               [
                 'visits',
                 'Já fui',
-                `${new Set(all.map((v) => v.barId)).size} bares`
+                visits.data && `${new Set(all.map((v) => v.barId)).size} bares`
               ],
-              ['saved', 'Salvos', `${saved.data?.length ?? 0} bares`],
-              ['bars', 'Bares', `${mine.bars.length} no total`]
+              ['saved', 'Salvos', saved.data && `${saved.data.length} bares`],
+              [
+                'bars',
+                'Bares',
+                known ? `${mine.bars.length} no total` : undefined
+              ]
             ] as const
           ).map(([which, title, sub]) => (
             <View key={which} style={styles.wideColumn}>
@@ -644,7 +645,7 @@ export default function YourBars() {
                   {title}
                 </Text>
                 <Text style={[styles.columnSub, { color: palette.muted }]}>
-                  {sub}
+                  {sub ?? ' '}
                 </Text>
               </View>
               <ScrollView
@@ -666,7 +667,7 @@ export default function YourBars() {
 
   if (aside)
     return (
-      <View ref={shotSource.ref} collapsable={false} style={root}>
+      <View style={root}>
         <View style={styles.sideBySide}>
           <ScrollView
             style={{ width: fold ? layout.split : 400, flexGrow: 0 }}
@@ -765,11 +766,9 @@ export default function YourBars() {
     )
 
   return (
-    <View ref={shotSource.ref} collapsable={false} style={root}>
+    <View style={root}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        onScrollEndDrag={shotSource.again}
-        onMomentumScrollEnd={shotSource.again}
         contentContainerStyle={[
           styles.body,
           board ? styles.boardBody : null,
@@ -872,13 +871,14 @@ function Segments({
   onPick
 }: {
   tab: Tab
-  visits: number
-  saved: number
-  bars: number
+  /** As contagens, só com a leitura na mão. */
+  visits?: number
+  saved?: number
+  bars?: number
   onPick: (tab: Tab) => void
 }) {
   const palette = usePalette()
-  const options: [Tab, string, number][] = [
+  const options: [Tab, string, number | undefined][] = [
     ['visits', 'Já fui', visits],
     ['saved', 'Salvos', saved],
     ['bars', 'Bares', bars]
@@ -892,7 +892,9 @@ function Segments({
             key={key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${label}, ${count}`}
+            accessibilityLabel={
+              count === undefined ? label : `${label}, ${count}`
+            }
             onPress={() => onPick(key)}
             style={[
               styles.segment,
@@ -934,7 +936,7 @@ function Segments({
                   }
                 ]}
               >
-                {count}
+                {count ?? '—'}
               </Text>
             </View>
           </Pressable>

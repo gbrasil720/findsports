@@ -471,6 +471,136 @@ integrationTest(
   }
 )
 
+for (const [name, days] of [
+  ['vencido', -1],
+  ['com mês pago', 20]
+] as const) {
+  integrationTest(
+    `compra na App Store no meio do aviso de Pix cancelado (${name}): a compra fica`,
+    async () => {
+      const { applyPixSubscription, createPixBar, stateOf } = ready()
+      const { db, eq } = await import('@findsports_oficial/db')
+      const { subscription } = await import(
+        '@findsports_oficial/db/schema/platform'
+      )
+      const bar = await createPixBar({
+        paidUntil: new Date(Date.now() + days * DAY)
+      })
+      const pixSub = abacate.subs.get(bar.pixId)
+      if (pixSub) pixSub.status = 'CANCELLED'
+      const table = db.query.subscription
+      const read = table.findFirst.bind(table)
+      // O aviso lê a linha ainda no Pix; a compra grava antes de ele escrever.
+      const spy = spyOn(table, 'findFirst').mockImplementationOnce(((
+        config: Parameters<typeof read>[0]
+      ) =>
+        read(config).then(async (row) => {
+          await db
+            .update(subscription)
+            .set({
+              provider: 'app_store',
+              externalSubscriptionId: `otxn_${bar.barId}`
+            })
+            .where(eq(subscription.barId, bar.barId))
+          return row
+        })) as never)
+      try {
+        await applyPixSubscription(
+          bar.pixId,
+          bar.externalId,
+          'subscription.cancelled'
+        )
+        expect(spy).toHaveBeenCalledTimes(1)
+      } finally {
+        spy.mockRestore()
+      }
+      expect(await stateOf(bar.barId)).toMatchObject({
+        isActive: true,
+        status: 'active',
+        provider: 'app_store',
+        cancelAt: null
+      })
+    }
+  )
+}
+
+for (const provider of ['abacatepay', 'stripe'] as const) {
+  integrationTest(
+    `fim da assinatura (${provider}) com a compra da App Store gravando: o bar fica no ar`,
+    async () => {
+      const {
+        applyPixSubscription,
+        applyStripeSubscription,
+        createPixBar,
+        stateOf
+      } = ready()
+      const { db, eq } = await import('@findsports_oficial/db')
+      const tables = await import('@findsports_oficial/db/schema/platform')
+      const paidUntil = new Date(Date.now() - DAY)
+      const bar = await createPixBar({ paidUntil })
+      const card = cardSubscription({
+        id: `sub_${bar.barId}`,
+        customerId: bar.customerId,
+        userId: bar.userId,
+        trialEnd: paidUntil,
+        status: 'canceled'
+      })
+      const pixSub = abacate.subs.get(bar.pixId)
+      if (pixSub) pixSub.status = 'CANCELLED'
+      if (provider === 'stripe') {
+        await db
+          .update(tables.subscription)
+          .set({ provider, externalSubscriptionId: card.id })
+          .where(eq(tables.subscription.barId, bar.barId))
+      }
+      // A compra trava o bar antes de gravar; o fim chega nesse meio.
+      let ending: Promise<unknown> = Promise.resolve()
+      await db.transaction(async (tx) => {
+        await tx
+          .select({ id: tables.bar.id })
+          .from(tables.bar)
+          .where(eq(tables.bar.id, bar.barId))
+          .for('update')
+        ending = (
+          provider === 'stripe'
+            ? applyStripeSubscription(card)
+            : applyPixSubscription(
+                bar.pixId,
+                bar.externalId,
+                'subscription.cancelled'
+              )
+        ).catch((error: unknown) => error)
+        await Bun.sleep(150)
+        // Sem o bar na mão, o fim não gravou nem travou a assinatura.
+        const [untouched] = await tx
+          .select({ status: tables.subscription.status })
+          .from(tables.subscription)
+          .where(eq(tables.subscription.barId, bar.barId))
+          .for('update', { noWait: true })
+        expect(untouched?.status).toBe('active')
+        await tx
+          .update(tables.subscription)
+          .set({
+            status: 'active',
+            provider: 'app_store',
+            externalSubscriptionId: `otxn_${bar.barId}`
+          })
+          .where(eq(tables.subscription.barId, bar.barId))
+        await tx
+          .update(tables.bar)
+          .set({ isActive: true })
+          .where(eq(tables.bar.id, bar.barId))
+      })
+      await ending
+      expect(await stateOf(bar.barId)).toMatchObject({
+        isActive: true,
+        status: 'active',
+        provider: 'app_store'
+      })
+    }
+  )
+}
+
 /** Stripe que guarda as chamadas de assinatura e de checkout. */
 function recordingStripe() {
   const calls: { op: string; args: unknown[] }[] = []

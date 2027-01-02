@@ -2,7 +2,6 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { File, Paths } from 'expo-file-system'
 import {
   type Href,
-  Stack,
   useGlobalSearchParams,
   useLocalSearchParams,
   useNavigation,
@@ -16,10 +15,12 @@ import {
   useEffect,
   useState
 } from 'react'
+import { Alert } from 'react-native'
 import { useExploreState } from '@/components/explore-state'
 import { type CardField, FanCard } from '@/components/fan-card'
 import { haptic } from '@/components/motion'
-import { BackButton } from '@/components/ui'
+import { Waiting } from '@/components/states'
+import { errorMessage } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
 import { FLOW, type Frame, PROGRESS_KEYS, stepOf } from '@/lib/onboarding'
 import { trpc } from '@/lib/trpc'
@@ -198,8 +199,17 @@ export function useEditing() {
   const savePrefs = useMutation(trpc.pubs.updateMyPreferences.mutationOptions())
   const saveTeams = useMutation(trpc.pubs.updateMyTeams.mutationOptions())
   const save = async () => {
-    await savePrefs.mutateAsync({ sportIds: choices.sportIds })
-    await saveTeams.mutateAsync({ teamIds: choices.teams.map((t) => t.id) })
+    try {
+      await savePrefs.mutateAsync({ sportIds: choices.sportIds })
+      await saveTeams.mutateAsync({ teamIds: choices.teams.map((t) => t.id) })
+    } catch (error) {
+      haptic.error()
+      Alert.alert(
+        'Não foi possível salvar',
+        errorMessage(error, 'Confira a conexão e tente de novo.')
+      )
+      return
+    }
     haptic.success()
     for (const key of [
       trpc.pubs.getMyPreferences.queryKey(),
@@ -210,23 +220,23 @@ export function useEditing() {
     // Quem saiu enquanto salvava já está em outra tela: não a feche.
     if (screen.isFocused()) exit()
   }
-  // Por baixo da primeira tela da edição o expo-router põe as boas-vindas:
-  // voltar (botão ou gesto) sai da edição, menos dos times para os esportes.
-  const { from } = useLocalSearchParams<{ from?: string }>()
-  const leave = () => (from === 'sports' ? router.back() : exit())
-  const back = editing ? (
-    <>
-      <Stack.Screen options={{ gestureEnabled: from === 'sports' }} />
-      <BackButton onPress={leave} />
-    </>
-  ) : null
   return {
     editing,
-    back,
     ready: !editing || filled,
+    /**
+     * No lugar das escolhas até chegar o que a pessoa já tem: escolher sobre o
+     * vazio e salvar apagaria os esportes e times dela.
+     */
+    waiting:
+      editing && !ready ? (
+        <Waiting
+          queries={[sports, teams]}
+          title="Não deu para abrir seus esportes e times."
+          count={3}
+        />
+      ) : null,
     save,
-    saving: savePrefs.isPending || saveTeams.isPending,
-    failed: savePrefs.isError || saveTeams.isError
+    saving: savePrefs.isPending || saveTeams.isPending
   }
 }
 

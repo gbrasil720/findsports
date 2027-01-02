@@ -5,6 +5,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { haptic, SWAP, usePressScale } from '@/components/motion'
 import { ObTitle } from '@/components/ob-frame'
+import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, LIVE, Text, text } from '@/components/ui'
 import { AXES, axisLine, axisTag } from '@/lib/suggestions'
@@ -45,7 +46,22 @@ export default function WhyThisBar() {
     trpc.recommendations.undo.mutationOptions({ onSettled: settle })
   )
 
-  if (!item) return <View style={{ flex: 1 }} />
+  if (!item)
+    return (
+      <View style={[styles.body, { flex: 1, backgroundColor: palette.bg }]}>
+        {today.data ? (
+          // A rodada virou (10:00) com o baralho aberto.
+          <Text style={[text(15, 'Regular', 1.45), { color: palette.muted }]}>
+            Esse bar não está mais na rodada de hoje.
+          </Text>
+        ) : (
+          <Waiting
+            queries={[today]}
+            title="Não deu para abrir os bares de hoje."
+          />
+        )}
+      </View>
+    )
   const decided =
     picked ??
     (item.decision === 'liked'

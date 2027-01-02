@@ -9,6 +9,7 @@ import {
   useEditing,
   useOnboarding
 } from '@/components/onboarding'
+import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, Text, text } from '@/components/ui'
 import { trpc } from '@/lib/trpc'
@@ -133,12 +134,7 @@ export default function Sports() {
     volta
       ? router.back()
       : router.push(
-          edit.editing
-            ? {
-                pathname: '/onboarding/teams',
-                params: { edit: '1', from: 'sports' }
-              }
-            : '/onboarding/teams'
+          edit.editing ? '/onboarding/teams?edit=1' : '/onboarding/teams'
         )
 
   return (
@@ -157,34 +153,48 @@ export default function Sports() {
       cta={
         <AcidButton
           label="Continuar"
-          disabled={choices.sportIds.length === 0}
+          disabled={!edit.ready || choices.sportIds.length === 0}
           onPress={next}
         />
       }
     >
       {edit.editing ? null : <OnboardingCard lit="sports" />}
       <ObTitle plain="O que mais" hot="assiste?" size={32} />
-      <View style={styles.grid}>
-        {sports.map((sport) => {
-          const hint = week(sport.id)
-          return (
-            <View key={sport.id} style={styles.cell}>
-              <SportBlock
-                mark={sportMark(sport.name)}
-                name={sport.name}
-                line={weekLine(
-                  sport.slug,
-                  hint?.games ?? 0,
-                  hint?.next ?? null
-                )}
-                quiet={!hint?.games}
-                on={choices.sportIds.includes(sport.id)}
-                onPress={() => toggle(sport.id)}
-              />
-            </View>
-          )
-        })}
-      </View>
+      {edit.waiting ??
+        (query.data ? (
+          <View style={styles.grid}>
+            {sports.map((sport) => {
+              const hint = week(sport.id)
+              return (
+                <View key={sport.id} style={styles.cell}>
+                  <SportBlock
+                    mark={sportMark(sport.name)}
+                    name={sport.name}
+                    // Sem a contagem, nada: "sem jogo" seria palpite.
+                    line={
+                      hints.data
+                        ? weekLine(
+                            sport.slug,
+                            hint?.games ?? 0,
+                            hint?.next ?? null
+                          )
+                        : ' '
+                    }
+                    quiet={!hint?.games}
+                    on={choices.sportIds.includes(sport.id)}
+                    onPress={() => toggle(sport.id)}
+                  />
+                </View>
+              )
+            })}
+          </View>
+        ) : (
+          <Waiting
+            queries={[query]}
+            title="Não deu para carregar os esportes."
+            count={3}
+          />
+        ))}
     </ObPage>
   )
 }

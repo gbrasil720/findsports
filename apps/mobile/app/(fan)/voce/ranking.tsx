@@ -39,7 +39,7 @@ import {
 } from '@/components/ranking-race'
 import { Segmented } from '@/components/segmented'
 import { useSoon } from '@/components/soon'
-import { Skeleton } from '@/components/states'
+import { LoadFailed, Skeleton } from '@/components/states'
 import { useTabBarSpace } from '@/components/tab-bar'
 import { type Palette, usePalette } from '@/components/theme'
 import {
@@ -452,7 +452,7 @@ export default function Ranking() {
         >
           <View style={styles.stackTop}>
             <Title lines={[['Ranking']]} size={52} color={palette.ink} />
-            <View style={{ width: Math.min(440, content - 280) }}>
+            <View style={{ width: Math.min(440, content - 200) }}>
               <Segments tab={tab} onPick={pick} />
             </View>
           </View>
@@ -633,6 +633,7 @@ export default function Ranking() {
                 onPress={() => setTab('global')}
               />
             ) : null}
+            <LoadFailed queries={[city]} />
           </Animated.View>
         ) : (
           <>
@@ -1010,7 +1011,13 @@ function Step({
             <Text
               style={[
                 styles.place,
-                { fontSize: Math.round(30 * k), color: block.fg }
+                // 30/1 do desenho: margem negativa no lugar do entrelinha, senão
+                // o 3º degrau, de 44, corta o número.
+                {
+                  fontSize: Math.round(30 * k),
+                  marginVertical: -7.5 * k,
+                  color: block.fg
+                }
               ]}
             >
               {place}
@@ -1772,7 +1779,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingTop: 8
   },
-  place: { fontFamily: 'Anton', fontSize: 30 },
+  place: { fontFamily: 'Anton', fontSize: 30, includeFontPadding: false },
   ghostFace: {
     width: 48,
     height: 48,

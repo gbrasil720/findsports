@@ -58,6 +58,7 @@ import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as ApiBarCommercialEventRouteImport } from './routes/api/bar/commercial-event'
 import { Route as ApiBarPhotoRouteImport } from './routes/api/bar/photo'
 import { Route as ApiHoudiniAgendaDoticsRouteImport } from './routes/api/houdini/agenda[.ics]'
+import { Route as ApiSuperwallWebhookRouteImport } from './routes/api/superwall/webhook'
 import { Route as ApiTrpcSplatRouteImport } from './routes/api/trpc/$'
 import { Route as ApiUserAvatarRouteImport } from './routes/api/user/avatar'
 import { Route as HoudiniAppIndexRouteImport } from './routes/houdini/_app/index'
@@ -335,6 +336,11 @@ const ApiHoudiniAgendaDoticsRoute = ApiHoudiniAgendaDoticsRouteImport.update({
   path: '/api/houdini/agenda.ics',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSuperwallWebhookRoute = ApiSuperwallWebhookRouteImport.update({
+  id: '/api/superwall/webhook',
+  path: '/api/superwall/webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiTrpcSplatRoute = ApiTrpcSplatRouteImport.update({
   id: '/api/trpc/$',
   path: '/api/trpc/$',
@@ -523,6 +529,7 @@ export interface FileRoutesByFullPath {
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
   '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
+  '/api/superwall/webhook': typeof ApiSuperwallWebhookRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/agenda': typeof HoudiniAppAgendaRoute
@@ -599,6 +606,7 @@ export interface FileRoutesByTo {
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
   '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
+  '/api/superwall/webhook': typeof ApiSuperwallWebhookRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/agenda': typeof HoudiniAppAgendaRoute
@@ -677,6 +685,7 @@ export interface FileRoutesById {
   '/api/bar/commercial-event': typeof ApiBarCommercialEventRoute
   '/api/bar/photo': typeof ApiBarPhotoRoute
   '/api/houdini/agenda.ics': typeof ApiHoudiniAgendaDoticsRoute
+  '/api/superwall/webhook': typeof ApiSuperwallWebhookRoute
   '/api/trpc/$': typeof ApiTrpcSplatRoute
   '/api/user/avatar': typeof ApiUserAvatarRoute
   '/houdini/_app/agenda': typeof HoudiniAppAgendaRoute
@@ -756,6 +765,7 @@ export interface FileRouteTypes {
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
     | '/api/houdini/agenda.ics'
+    | '/api/superwall/webhook'
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/agenda'
@@ -832,6 +842,7 @@ export interface FileRouteTypes {
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
     | '/api/houdini/agenda.ics'
+    | '/api/superwall/webhook'
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/agenda'
@@ -909,6 +920,7 @@ export interface FileRouteTypes {
     | '/api/bar/commercial-event'
     | '/api/bar/photo'
     | '/api/houdini/agenda.ics'
+    | '/api/superwall/webhook'
     | '/api/trpc/$'
     | '/api/user/avatar'
     | '/houdini/_app/agenda'
@@ -977,6 +989,7 @@ export interface RootRouteChildren {
   ApiBarCommercialEventRoute: typeof ApiBarCommercialEventRoute
   ApiBarPhotoRoute: typeof ApiBarPhotoRoute
   ApiHoudiniAgendaDoticsRoute: typeof ApiHoudiniAgendaDoticsRoute
+  ApiSuperwallWebhookRoute: typeof ApiSuperwallWebhookRoute
   ApiTrpcSplatRoute: typeof ApiTrpcSplatRoute
   ApiUserAvatarRoute: typeof ApiUserAvatarRoute
   dashboardDashboardAvaliarEventIdRoute: typeof dashboardDashboardAvaliarEventIdRoute
@@ -1329,6 +1342,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiHoudiniAgendaDoticsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/superwall/webhook': {
+      id: '/api/superwall/webhook'
+      path: '/api/superwall/webhook'
+      fullPath: '/api/superwall/webhook'
+      preLoaderRoute: typeof ApiSuperwallWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/trpc/$': {
       id: '/api/trpc/$'
       path: '/api/trpc/$'
@@ -1653,6 +1673,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiBarCommercialEventRoute: ApiBarCommercialEventRoute,
   ApiBarPhotoRoute: ApiBarPhotoRoute,
   ApiHoudiniAgendaDoticsRoute: ApiHoudiniAgendaDoticsRoute,
+  ApiSuperwallWebhookRoute: ApiSuperwallWebhookRoute,
   ApiTrpcSplatRoute: ApiTrpcSplatRoute,
   ApiUserAvatarRoute: ApiUserAvatarRoute,
   dashboardDashboardAvaliarEventIdRoute: dashboardDashboardAvaliarEventIdRoute,

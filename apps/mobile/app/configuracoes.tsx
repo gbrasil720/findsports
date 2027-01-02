@@ -1,6 +1,7 @@
 import { isTransientError } from '@findsports_oficial/api/lib/transient-error'
 import {
   keepPreviousData,
+  onlineManager,
   useMutation,
   useQuery,
   useQueryClient
@@ -8,10 +9,12 @@ import {
 import {
   type Href,
   Redirect,
+  useFocusEffect,
   useLocalSearchParams,
-  useRouter
+  useRouter,
+  useSegments
 } from 'expo-router'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -34,11 +37,13 @@ import { haptic, ScalePress } from '@/components/motion'
 import { MyFanCard } from '@/components/my-fan-card'
 import { Segmented } from '@/components/segmented'
 import { useSoon } from '@/components/soon'
+import { isLost, LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACCENT,
   ACID,
   authErrorMessage,
+  errorMessage,
   Icon,
   INK,
   LIVE,
@@ -48,12 +53,14 @@ import {
   text,
   useStatusBar
 } from '@/components/ui'
+import { useAccountKind } from '@/lib/account'
 import { deleteAiRecents } from '@/lib/ai-recents'
 import { settleAuth } from '@/lib/auth-attempt'
 import {
   accountGeneration,
   authClient,
-  refreshSession
+  refreshSession,
+  revokeSessions
 } from '@/lib/auth-client'
 import {
   AvatarError,
@@ -61,6 +68,7 @@ import {
   removeAvatar,
   uploadAvatar
 } from '@/lib/avatar'
+import { dayMonth } from '@/lib/bar-owner'
 import { HELP_URL } from '@/lib/env'
 import { searchCenter, teamMark } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
@@ -68,7 +76,7 @@ import { MAP_STYLE } from '@/lib/map-style'
 import { applyOptimistic, undoOptimistic } from '@/lib/optimistic'
 import { deviceLabel, lastSeen, preferenceSummary } from '@/lib/settings'
 import { leaveSkin, useSkin } from '@/lib/skin'
-import { trpc } from '@/lib/trpc'
+import { queryClient as appQueryClient, trpc } from '@/lib/trpc'
 
 /*
  * Configurações (11f–11i do design, escolhidas pelo dono em 20/10/2026):
@@ -89,6 +97,13 @@ export const TABS: [Tab, string][] = [
   ['conta', 'Conta'],
   ['privacidade', 'Privacidade']
 ]
+/**
+ * As do dono do bar (Configurações do bar › Conta): o resto é do torcedor, e o
+ * servidor recusa dele.
+ */
+const OWNER_TABS = TABS.filter(
+  ([key]) => key === 'conta' || key === 'privacidade'
+)
 const RADII = [1, 3, 5, 10]
 /** Acima disso, Preferências e Privacidade em duas colunas (regra 05 da T5). */
 const TWO_COLUMNS = 620
@@ -139,6 +154,20 @@ export default function Settings() {
   return <SettingsScreen />
 }
 
+/**
+ * Aberta por cima das abas: fecha o que as cobre e mostra a seção nelas. Um
+ * `Redirect` criava outra cópia das abas dentro da folha, cortada no iPad.
+ */
+function BesideYou({ tab }: { tab: Tab }) {
+  const router = useRouter()
+  useFocusEffect(
+    useCallback(() => {
+      router.dismissTo({ pathname: '/voce', params: { aba: tab } })
+    }, [router, tab])
+  )
+  return null
+}
+
 /** Por cima de tudo (`/configuracoes`) ou na aba "Você" (`inTabs`). */
 export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
   const router = useRouter()
@@ -147,19 +176,32 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
   const palette = usePalette()
   useStatusBar('auto')
   const { aba } = useLocalSearchParams<{ aba?: Tab }>()
+  const pub = useAccountKind() === 'pub'
+  const tabs = pub ? OWNER_TABS : TABS
   // A seção mora só no endereço: o menu "Você" e a engrenagem a trocam com a
   // tela já aberta, mesmo depois de a pessoa mudar de seção aqui.
-  const tab: Tab = TABS.some(([key]) => key === aba)
+  const tab: Tab = tabs.some(([key]) => key === aba)
     ? (aba as Tab)
-    : 'preferencias'
+    : (tabs[0]?.[0] ?? 'conta')
   // Fora do celular, uma coluna centrada; no tablet deitado e no dobrável
   // aberto, as seções ficam à direita do menu "Você" (regra 02 da T5).
   const { kind, width } = useLayout()
-  const room =
-    width - (kind === 'duoClosed' ? NAV.duoRail.width : inTabs ? nav.left : 0)
+  // A faixa da direita do Duo: a barra, aqui dentro das abas; por cima delas, só
+  // o relógio e a Dynamic Island, que aberto ficam acima da coluna.
+  const strip = inTabs
+    ? nav.right
+    : kind === 'duoClosed'
+      ? NAV.duoRail.width
+      : 0
+  const room = width - strip - (inTabs ? nav.left : 0)
   const column = Math.min(room, COLUMN)
-  if (kind === 'split')
-    return <Redirect href={{ pathname: '/voce', params: { aba: tab } }} />
+  // O dono do bar não tem o menu "Você": para ele a tela é esta, em coluna.
+  if (kind === 'split' && !pub)
+    return inTabs ? (
+      <Redirect href={{ pathname: '/voce', params: { aba: tab } }} />
+    ) : (
+      <BesideYou tab={tab} />
+    )
 
   return (
     <View
@@ -177,8 +219,7 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
             paddingTop: insets.top + 12,
             paddingBottom: (inTabs ? nav.bottom : insets.bottom) + 32
           },
-          // A faixa da direita do Duo fechado (status e Dynamic Island).
-          kind === 'duoClosed' && { paddingRight: 16 + NAV.duoRail.width },
+          strip > 0 && { paddingRight: 16 + strip },
           room > COLUMN && { width: COLUMN, alignSelf: 'center' }
         ]}
       >
@@ -203,7 +244,7 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
         </Text>
         <Segmented
           small
-          items={TABS.map(([key, label]) => ({ key, label }))}
+          items={tabs.map(([key, label]) => ({ key, label }))}
           value={tab}
           onChange={(key) => router.setParams({ aba: key })}
         />
@@ -239,8 +280,11 @@ function Preferences({
     ...trpc.pubs.search.queryOptions({ ...center, radiusKm, limit: 50 }),
     placeholderData: keepPreviousData
   })
+  // "12 bares", só com a resposta: zero é um número de verdade.
   const count = inRadius.data?.bars.length ?? 0
-  const more = Boolean(inRadius.data?.nextCursor)
+  const bars =
+    inRadius.data &&
+    `${count}${inRadius.data.nextCursor ? '+' : ''} ${count === 1 ? 'bar' : 'bares'}`
 
   const pickRadius = async (km: number) => {
     if (km === radiusKm) return
@@ -268,28 +312,40 @@ function Preferences({
   const radii = RADII.includes(saved) ? RADII : [...RADII, saved].sort()
   const editSports = () =>
     router.push({ pathname: '/onboarding/sports', params: { edit: '1' } })
+  // Sem esporte escolhido a busca de times não acha nada: ele vem antes.
   const editTeams = () =>
-    router.push({ pathname: '/onboarding/teams', params: { edit: '1' } })
+    sports.data?.length === 0
+      ? editSports()
+      : router.push({ pathname: '/onboarding/teams', params: { edit: '1' } })
+  // Por cima das abas, `navigate` abriria outra cópia delas.
+  const inTabs = useSegments()[0] === '(fan)'
+  const seeTour = () =>
+    (inTabs ? router.navigate : router.dismissTo)({
+      pathname: '/explore',
+      params: { passeio: '1' }
+    })
 
   // Celular (rodada 6): a carteirinha e o que ela mostra, campo a campo.
   if (!wide) {
-    const teamNames = (teams.data ?? []).map((team) => team.name)
-    const sportNames = (sports.data ?? []).map((p) => p.sport.name)
+    // Sem a resposta, a linha fica sem valor: "Escolher" diria que falta.
+    const teamNames = teams.data?.map((team) => team.name).join(' · ')
+    const sportNames = sports.data?.map((p) => p.sport.name).join(', ')
     return (
       <>
         <MyFanCard />
+        <LoadFailed queries={[teams, sports, city]} />
         <MenuBox>
           <MenuRow
             first
             icon="fan"
             title="Times"
-            value={teamNames.length ? teamNames.join(' · ') : 'Escolher'}
+            value={teamNames === '' ? 'Escolher' : teamNames}
             onPress={editTeams}
           />
           <MenuRow
             icon="futebol"
             title="Esportes"
-            value={sportNames.length ? sportNames.join(', ') : 'Escolher'}
+            value={sportNames === '' ? 'Escolher' : sportNames}
             onPress={editSports}
           />
           <MenuRow
@@ -299,7 +355,7 @@ function Preferences({
             onPress={() =>
               Alert.alert(
                 'Raio de busca',
-                `${count}${more ? '+' : ''} ${count === 1 ? 'bar' : 'bares'} em ${radiusKm} km`,
+                bars && `${bars} em ${radiusKm} km`,
                 [
                   ...radii.map((km) => ({
                     text: `${km} km`,
@@ -313,9 +369,7 @@ function Preferences({
           <MenuRow
             icon="pin"
             title="Base"
-            value={
-              (state.device && state.district) || city.data?.name || 'Escolher'
-            }
+            value={(state.device && state.district) || cityValue(city.data)}
             onPress={() => router.push('/cidade' as Href)}
           />
         </MenuBox>
@@ -325,12 +379,7 @@ function Preferences({
             icon="you"
             title="Rever o passeio"
             value="30 s"
-            onPress={() =>
-              router.navigate({
-                pathname: '/explore',
-                params: { passeio: '1' }
-              })
-            }
+            onPress={seeTour}
           />
         </MenuBox>
       </>
@@ -385,6 +434,11 @@ function Preferences({
                   Editar
                 </Text>
               </View>
+              <LoadFailed
+                bare
+                queries={[sports, teams, city]}
+                style={{ marginTop: 11 }}
+              />
               <View style={styles.chips}>
                 {(sports.data ?? []).map((p) => (
                   <View key={p.sport.id} style={styles.sportChip}>
@@ -431,8 +485,7 @@ function Preferences({
                   Raio de busca
                 </Text>
                 <Text style={[text(12.5), { color: palette.muted }]}>
-                  {count}
-                  {more ? '+' : ''} {count === 1 ? 'bar' : 'bares'} no raio
+                  {bars ? `${bars} no raio` : ' '}
                 </Text>
               </View>
               <View style={[styles.radiusMap, { height: mapHeight }]}>
@@ -512,9 +565,7 @@ function Preferences({
         <Row
           title="Rever o passeio"
           sub="Cinco passos pelo Explorar · 30 s"
-          onPress={() =>
-            router.navigate({ pathname: '/explore', params: { passeio: '1' } })
-          }
+          onPress={seeTour}
           chevron
         />
       </Section>
@@ -828,9 +879,14 @@ function Account({ leave = true }: { leave?: boolean }) {
   const router = useRouter()
   const session = authClient.useSession()
   const user = session.data?.user
-  const city = useQuery(trpc.pubs.getMyCity.queryOptions())
+  // O @ e a cidade são do torcedor.
+  const pub = useAccountKind() === 'pub'
+  const city = useQuery({
+    ...trpc.pubs.getMyCity.queryOptions(),
+    enabled: !pub
+  })
   const queryClient = useQueryClient()
-  const me = useQuery(trpc.friends.me.queryOptions())
+  const me = useQuery({ ...trpc.friends.me.queryOptions(), enabled: !pub })
   const username = useMutation(
     trpc.friends.updateUsername.mutationOptions({
       onSuccess: () => {
@@ -839,7 +895,10 @@ function Account({ leave = true }: { leave?: boolean }) {
       },
       onError: (error) => {
         haptic.error()
-        Alert.alert('Não foi possível trocar o @', error.message)
+        Alert.alert(
+          'Não foi possível trocar o @',
+          errorMessage(error, 'Confira a conexão e tente de novo.')
+        )
       }
     })
   )
@@ -970,6 +1029,7 @@ function Account({ leave = true }: { leave?: boolean }) {
         </ScalePress>
       </View>
 
+      <LoadFailed queries={[me, city]} />
       <MenuBox>
         <MenuRow
           first
@@ -978,18 +1038,22 @@ function Account({ leave = true }: { leave?: boolean }) {
           value={user?.name}
           onPress={rename}
         />
-        <MenuRow
-          icon="link"
-          title="@usuário"
-          value={me.data?.username}
-          onPress={editUsername}
-        />
-        <MenuRow
-          icon="pin"
-          title="Cidade"
-          value={city.data?.name ?? 'Escolher'}
-          onPress={() => router.push('/cidade' as Href)}
-        />
+        {pub ? null : (
+          <>
+            <MenuRow
+              icon="link"
+              title="@usuário"
+              value={me.data?.username}
+              onPress={editUsername}
+            />
+            <MenuRow
+              icon="pin"
+              title="Cidade"
+              value={cityValue(city.data)}
+              onPress={() => router.push('/cidade' as Href)}
+            />
+          </>
+        )}
       </MenuBox>
 
       <MenuBox>
@@ -1074,6 +1138,8 @@ export function Sessions() {
   const sessions = useSessions()
   const now = Date.now()
   const current = session.data?.session.id
+  // Sem resposta é a rede; recusa é a entrada antiga (`freshAge`, um dia).
+  const stale = sessions.isError && !isTransientError(sessions.error)
   const revoke = (id: string, name: string) =>
     Alert.alert(
       `Sair do ${name}?`,
@@ -1084,21 +1150,24 @@ export function Sessions() {
           text: 'Sair',
           style: 'destructive',
           onPress: async () => {
-            await authClient
-              .$fetch('/revoke-session-by-id', { method: 'POST', body: { id } })
-              .catch(() => {})
+            const error = await revokeSessions([id])
+            if (error)
+              Alert.alert(
+                'Não foi possível sair',
+                authErrorMessage(error, 'Tente de novo.')
+              )
             sessions.refetch()
           }
         }
       ]
     )
 
+  if (isLost(sessions) && !stale) return <LoadFailed queries={[sessions]} />
   return (
     <Section icon="lock" title="Sessões ativas">
       {sessions.isPending ? (
         <ActivityIndicator style={{ padding: 18 }} color={palette.muted} />
-      ) : sessions.isError ? (
-        // A lista pede login recente (`freshAge` do better-auth, um dia).
+      ) : stale ? (
         <Row
           title="Entre de novo para ver"
           sub="Por segurança, a lista dos aparelhos pede um login recente."
@@ -1182,6 +1251,7 @@ function useLeaveActions() {
   const router = useRouter()
   const skin = useSkin() !== null
   const userId = authClient.useSession().data?.user.id
+  const kind = useAccountKind()
   const signOut = () =>
     Alert.alert('Sair da conta?', undefined, [
       { text: 'Cancelar', style: 'cancel' },
@@ -1194,41 +1264,61 @@ function useLeaveActions() {
         }
       }
     ])
-  const deleteAccount = () =>
-    Alert.alert(
-      'Excluir a conta?',
-      'Sua agenda, conquistas, favoritos e avaliações somem e não voltam.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Continuar',
-          style: 'destructive',
-          onPress: () =>
-            Alert.prompt(
-              'Confirme com a senha',
-              undefined,
-              async (password) => {
-                if (!password) return
-                const result = await settleAuth(
-                  authClient.deleteUser({ password })
-                )
-                // Sem rede, a frase de conexão; recusa, a do servidor.
-                if (result.error)
-                  return Alert.alert(
-                    'Não foi possível excluir',
-                    authErrorMessage(
-                      result.error,
-                      result.error.message ?? 'Confira a senha e tente de novo.'
-                    )
+  // Assinatura da App Store: só a pessoa cancela, e antes (WEB-521).
+  const cancelFirst = () => router.push('/cancelar-assinatura')
+  const deleteAccount = async () => {
+    // Sem rede a consulta espera calada, e excluir também não vai.
+    if (!onlineManager.isOnline())
+      return Alert.alert('Sem conexão', 'Conecte e tente de novo.')
+    let warning =
+      'Sua agenda, conquistas, favoritos e avaliações somem e não voltam.'
+    if (kind === 'pub') {
+      warning = 'Seu bar, jogos, fotos e avaliações somem e não voltam.'
+      // Sem resposta, segue: o servidor recusa do mesmo jeito.
+      const check = await appQueryClient
+        .fetchQuery({
+          ...trpc.pub.getAccountDeletionEligibility.queryOptions(),
+          staleTime: 0
+        })
+        .catch(() => null)
+      if (check?.appStore?.renews) return cancelFirst()
+      const until = check?.appStore?.until
+      if (until)
+        warning += ` O período pago até ${dayMonth(new Date(until))} se perde.`
+    }
+    Alert.alert('Excluir a conta?', warning, [
+      { text: 'Cancelar', style: 'cancel' },
+      {
+        text: 'Continuar',
+        style: 'destructive',
+        onPress: () =>
+          Alert.prompt(
+            'Confirme com a senha',
+            undefined,
+            async (password) => {
+              if (!password) return
+              const result = await settleAuth(
+                authClient.deleteUser({ password })
+              )
+              if (result.error?.code === 'APP_STORE_SUBSCRIPTION')
+                return cancelFirst()
+              // Sem rede, a frase de conexão; recusa, a do servidor.
+              if (result.error)
+                return Alert.alert(
+                  'Não foi possível excluir',
+                  authErrorMessage(
+                    result.error,
+                    result.error.message ?? 'Confira a senha e tente de novo.'
                   )
-                if (userId) deleteAiRecents(userId)
-                router.replace('/explore')
-              },
-              'secure-text'
-            )
-        }
-      ]
-    )
+                )
+              if (userId) deleteAiRecents(userId)
+              router.replace('/explore')
+            },
+            'secure-text'
+          )
+      }
+    ])
+  }
   return { signOut, deleteAccount }
 }
 
@@ -1284,10 +1374,19 @@ function Privacy({
   const palette = usePalette()
   const queryClient = useQueryClient()
   const session = authClient.useSession()
-  const me = useQuery(trpc.friends.me.queryOptions())
-  // "Me encontrar pelo e-mail" nasce ligado; resposta antiga sem o campo, também.
-  const findable = me.data?.findableByEmail ?? true
-  const board = useQuery(trpc.ranking.friends.queryOptions({ metric: 'bars' }))
+  const pub = useAccountKind() === 'pub'
+  const me = useQuery({ ...trpc.friends.me.queryOptions(), enabled: !pub })
+  // Sem a resposta, nenhuma opção marcada nem interruptor: o padrão passaria
+  // pela escolha salva da pessoa. "Me encontrar pelo e-mail" nasce ligado;
+  // resposta antiga sem o campo, também.
+  const sees = me.data && SEES[me.data.activityVisibility]
+  const adds = me.data && ADDS[me.data.friendRequestsFrom]
+  const findable = me.data && (me.data.findableByEmail ?? true)
+  const listed = me.data && !!me.data.rankingGlobal
+  const board = useQuery({
+    ...trpc.ranking.friends.queryOptions({ metric: 'bars' }),
+    enabled: !pub
+  })
   const monthBars = board.data?.rows.find(
     (row) => row.id === session.data?.user.id
   )?.value
@@ -1339,6 +1438,19 @@ function Privacy({
       }
     })
   )
+  const download = (
+    <MenuRow
+      first
+      icon="doc"
+      title="Baixar meus dados"
+      value={exportData.isPending ? 'enviando…' : 'por e-mail'}
+      onPress={() => {
+        if (!exportData.isPending) exportData.mutate()
+      }}
+    />
+  )
+  // Amigos, ranking e sugestões são do torcedor.
+  if (pub) return <MenuBox>{download}</MenuBox>
   const where = (
     <Section icon="pin" title="Onde você foi">
       <Row
@@ -1347,9 +1459,12 @@ function Privacy({
         extra={
           <Choice
             options={Object.values(SEES)}
-            on={SEES[me.data?.activityVisibility ?? 'friends']}
-            onPick={(label) =>
-              save.mutate({ activityVisibility: keyOf(SEES, label) })
+            on={sees}
+            onPick={
+              me.data
+                ? (label) =>
+                    save.mutate({ activityVisibility: keyOf(SEES, label) })
+                : undefined
             }
           />
         }
@@ -1360,9 +1475,12 @@ function Privacy({
         extra={
           <Choice
             options={Object.values(ADDS)}
-            on={ADDS[me.data?.friendRequestsFrom ?? 'everyone']}
-            onPick={(label) =>
-              save.mutate({ friendRequestsFrom: keyOf(ADDS, label) })
+            on={adds}
+            onPick={
+              me.data
+                ? (label) =>
+                    save.mutate({ friendRequestsFrom: keyOf(ADDS, label) })
+                : undefined
             }
           />
         }
@@ -1371,7 +1489,7 @@ function Privacy({
         title="Me encontrar pelo e-mail"
         sub="Quem tem seu e-mail na agenda te acha em Contatos"
         divided
-        right={<Toggle on={findable} />}
+        right={findable === undefined ? null : <Toggle on={findable} />}
         checked={findable}
         onPress={
           me.data
@@ -1390,13 +1508,13 @@ function Privacy({
         <Row
           title="Aparecer no ranking global"
           sub="Só nome, @usuário e número"
-          right={<Toggle on={!!me.data?.rankingGlobal} />}
-          checked={!!me.data?.rankingGlobal}
+          right={listed === undefined ? null : <Toggle on={listed} />}
+          checked={listed}
           onPress={
             me.data
               ? () => {
                   haptic.select()
-                  save.mutate({ rankingGlobal: !me.data.rankingGlobal })
+                  save.mutate({ rankingGlobal: !listed })
                 }
               : undefined
           }
@@ -1431,13 +1549,18 @@ function Privacy({
   // Largo: a frase de quem vê no lugar do aviso, os grupos em duas colunas
   // (regra 05 da T5) e, no tablet deitado, as sessões. Bloqueados do design
   // não existem no produto.
+  const whoSees = me.data ? (
+    <WhoSees
+      visibility={me.data.activityVisibility}
+      ranking={me.data.rankingGlobal}
+    />
+  ) : (
+    <LoadFailed queries={[me]} />
+  )
   if (wide)
     return (
       <>
-        <WhoSees
-          visibility={me.data?.activityVisibility}
-          ranking={!!me.data?.rankingGlobal}
-        />
+        {whoSees}
         <View style={styles.columns}>
           <View style={styles.column}>{where}</View>
           <View style={styles.column}>{rest}</View>
@@ -1452,13 +1575,7 @@ function Privacy({
         ) : null}
       </>
     )
-  const whoSees = (
-    <WhoSees
-      visibility={me.data?.activityVisibility}
-      ranking={!!me.data?.rankingGlobal}
-    />
-  )
-  if (intro && !wide)
+  if (intro)
     return (
       <>
         {whoSees}
@@ -1471,6 +1588,7 @@ function Privacy({
     map: T,
     apply: (key: keyof T) => void
   ) =>
+    me.data &&
     Alert.alert(title, undefined, [
       ...Object.entries(map).map(([key, label]) => ({
         text: label,
@@ -1481,15 +1599,15 @@ function Privacy({
       })),
       { text: 'Cancelar', style: 'cancel' as const }
     ])
-  const listed = !!me.data?.rankingGlobal
   return (
     <>
+      <LoadFailed queries={[me]} />
       <MenuBox>
         <MenuRow
           first
           icon="eye"
           title="Onde você foi"
-          value={SEES[me.data?.activityVisibility ?? 'friends']}
+          value={sees}
           onPress={() =>
             pick('Quem vê onde você foi e o que assistiu', SEES, (key) =>
               save.mutate({ activityVisibility: key })
@@ -1499,7 +1617,7 @@ function Privacy({
         <MenuRow
           icon="userplus"
           title="Quem pode te adicionar"
-          value={ADDS[me.data?.friendRequestsFrom ?? 'everyone']}
+          value={adds}
           onPress={() =>
             pick('Quem pode te adicionar', ADDS, (key) =>
               save.mutate({ friendRequestsFrom: key })
@@ -1509,7 +1627,13 @@ function Privacy({
         <MenuRow
           icon="people"
           title="Me encontrar pelo e-mail"
-          value={findable ? 'ligado' : 'desligado'}
+          value={
+            findable === undefined
+              ? undefined
+              : findable
+                ? 'ligado'
+                : 'desligado'
+          }
           onPress={() => {
             if (!me.data) return
             haptic.select()
@@ -1545,25 +1669,19 @@ function Privacy({
                 : ' '}
             </Text>
           </View>
-          <Switch6
-            on={listed}
-            onChange={(next) => {
-              haptic.select()
-              save.mutate({ rankingGlobal: next })
-            }}
-          />
+          {listed === undefined ? null : (
+            <Switch6
+              on={listed}
+              onChange={(next) => {
+                haptic.select()
+                save.mutate({ rankingGlobal: next })
+              }}
+            />
+          )}
         </View>
       </ScalePress>
       <MenuBox>
-        <MenuRow
-          first
-          icon="doc"
-          title="Baixar meus dados"
-          value={exportData.isPending ? 'enviando…' : 'por e-mail'}
-          onPress={() => {
-            if (!exportData.isPending) exportData.mutate()
-          }}
-        />
+        {download}
         <MenuRow
           icon="crew"
           title="Comunidades"
@@ -1657,6 +1775,10 @@ function SoonNote({
     </Card>
   )
 }
+
+/** A cidade na linha: "Escolher" só quando o servidor disse que não há. */
+const cityValue = (city: { name: string } | null | undefined) =>
+  city === null ? 'Escolher' : city?.name
 
 /** O cartão das linhas de menu (`.box6`). */
 function MenuBox({ children }: { children: ReactNode }) {
@@ -1872,8 +1994,9 @@ function Choice({
   onPick
 }: {
   options: string[]
-  on: string
-  /** Sem ele, só desenha (o que ainda não existe). */
+  /** Sem ele (a resposta não chegou), nenhuma marcada. */
+  on?: string
+  /** Sem ele, só desenha. */
   onPick?: (option: string) => void
 }) {
   const palette = usePalette()
