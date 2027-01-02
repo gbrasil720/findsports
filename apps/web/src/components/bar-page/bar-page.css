@@ -1433,6 +1433,12 @@ dialog.bp-layer::backdrop {
   background: #12120f;
   display: block;
 }
+/* Bar sem foto: o chopp, como na folha de entrar do torcedor (`.ctx-h`). */
+.bp-layer .ctx .ph.vazio {
+  color: #c9f135;
+  display: grid;
+  place-items: center;
+}
 /* A confirmação da `?acao=` (`ConfirmSheet`): o ícone da ação no lugar da foto. */
 .bp-layer .ctx .ph.acao {
   --spark: #e8320c;
@@ -1625,6 +1631,8 @@ dialog.bp-layer::backdrop {
   font-size: 13.5px;
   color: var(--muted);
   line-height: 1.35;
+  /* A mensagem sai em linhas (`gameShareMessage`); a prévia também. */
+  white-space: pre-line;
 }
 .bp-layer .preview .u {
   font: 500 12px var(--mono);

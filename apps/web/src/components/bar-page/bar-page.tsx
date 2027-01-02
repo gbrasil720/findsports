@@ -490,7 +490,7 @@ export function BarPage({
               <h1>
                 <span className="disp">{bar.name}</span>
                 <span className="wh">
-                  Bar na {bar.neighborhood}, {bar.city}
+                  Bar em {bar.neighborhood}, {bar.city}
                 </span>
               </h1>
               <div className="meta">
