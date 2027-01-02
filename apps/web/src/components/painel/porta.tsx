@@ -27,6 +27,7 @@ import {
   getUndoErrorMessage,
   wasAnsweredByServer
 } from '@/domain/reservation-validation'
+import { plural } from '@/lib/plural'
 import { useTRPC, useTRPCClient } from '@/utils/trpc'
 import type { GoingGame } from './dados'
 import { FolhaNativa } from './folha-nativa'
@@ -118,7 +119,7 @@ export function Porta({
         </p>
         <h1 id="pm-porta-t">
           {!poucos
-            ? `${chegaram.length} de ${pessoas.length} já chegaram`
+            ? `${chegaram.length} de ${pessoas.length} já ${plural(chegaram.length, 'chegou', 'chegaram')}`
             : chegaram.length
               ? quemChegou(chegaram.map((p) => p.name))
               : quemMarcou(faltam.map((p) => p.name))}

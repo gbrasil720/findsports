@@ -4,8 +4,8 @@ import { EVENT_CHANNEL_MAX_LENGTH } from '@findsports_oficial/db/event-limits'
 import {
   brasiliaDay,
   brasiliaDayStart,
-  DEFAULT_EVENT_DURATION_MS,
-  fromBrasiliaLocal
+  fromBrasiliaLocal,
+  hasEventEnded
 } from '@findsports_oficial/db/event-window'
 import type { AdminEvent } from '@/components/admin/admin-model'
 import { plural } from '@/lib/plural'
@@ -26,7 +26,7 @@ const SEMANA = 6
 export type Ajuste = { startsAt: string; canal: string }
 
 export type JogoDaSemana = {
-  /** Início e título: a sugestão que vai ao ar continua a mesma linha. */
+  /** Dia e título: a hora corrigida e a ida ao ar continuam a mesma linha. */
   chave: string
   /** O jogo do bar; a sugestão não tem. */
   evento: AdminEvent | null
@@ -50,6 +50,9 @@ function canalDaSugestao(s: SugestaoDeJogo) {
     : (s.channels[0] ?? '').slice(0, EVENT_CHANNEL_MAX_LENGTH)
 }
 
+const chaveDe = (startsAt: string, titulo: string) =>
+  `${brasiliaDay(startsAt)}|${titulo}`
+
 /** Quando acaba a janela da semana, a mesma do cartaz. */
 export const fimDaSemana = (now: number) =>
   brasiliaDayStart(brasiliaDay(now, WEEK_DAYS)).getTime()
@@ -63,25 +66,25 @@ export function montarSemana(
   foco?: string
 ): JogoDaSemana[] {
   const fim = fimDaSemana(now)
-  const cabe = (startsAt: string, desde: number) => {
-    const inicio = Date.parse(startsAt)
-    return inicio >= desde && inicio < fim
-  }
+  const comecou = (startsAt: string) => Date.parse(startsAt) < now
+  const naSemana = (jogo: Pick<AdminEvent, 'startsAt' | 'endsAt'>) =>
+    Date.parse(jogo.startsAt) < fim && !hasEventEnded(jogo, now)
   const vistas = new Set<string>()
+  // O mesmo título duas vezes no dia: o id separa as linhas.
+  const unica = (chave: string, id: string) => {
+    const livre = vistas.has(chave) ? `${chave}|${id}` : chave
+    vistas.add(livre)
+    return livre
+  }
   const doBar = eventos
-    .filter((evento) =>
-      cabe(
-        evento.startsAt,
-        isDraft(evento) ? now : now - DEFAULT_EVENT_DURATION_MS
-      )
+    .filter(
+      (evento) =>
+        naSemana(evento) && !(isDraft(evento) && comecou(evento.startsAt))
     )
     .map((evento, i): JogoDaSemana => {
       const titulo = eventTitle(evento)
-      const chave = `${new Date(evento.startsAt).toISOString()}|${titulo}`
-      const repetida = vistas.has(chave)
-      vistas.add(chave)
       return {
-        chave: repetida ? `${chave}|${evento.id}` : chave,
+        chave: unica(chaveDe(evento.startsAt, titulo), evento.id),
         evento,
         sugestao: null,
         noAr: !isDraft(evento),
@@ -93,15 +96,26 @@ export function montarSemana(
         canal: evento.channel ?? ''
       }
     })
-  const cabem = sugestoes.filter(
-    (s) => cabe(s.startsAt, now) && !vistas.has(s.key)
-  )
-  const pedida = cabem.filter((s) => foco && s.catalogId === foco)
+  const cabem = sugestoes
+    .filter((s) => !vistas.has(chaveDe(s.startsAt, s.title)))
+    .map((sugestao) => {
+      const { startsAt, title, key } = sugestao
+      const chave = unica(chaveDe(startsAt, title), key)
+      const ajuste = ajustes[chave]
+      const canal = canalDaSugestao(sugestao)
+      return { chave, sugestao, ajuste, ...(ajuste ?? { startsAt, canal }) }
+    })
+    // A hora que o dono corrigiu pode ser a de um jogo que já começou.
+    .filter(
+      ({ ajuste, startsAt }) =>
+        naSemana({ startsAt, endsAt: null }) && (ajuste || !comecou(startsAt))
+    )
+  const pedida = cabem.filter((s) => foco && s.sugestao.catalogId === foco)
   const novas = [...pedida, ...cabem.filter((s) => !pedida.includes(s))]
     .slice(0, Math.max(pedida.length, SEMANA - doBar.length))
     .map(
-      (sugestao, i): JogoDaSemana => ({
-        chave: sugestao.key,
+      ({ chave, sugestao, startsAt, canal }, i): JogoDaSemana => ({
+        chave,
         evento: null,
         sugestao,
         noAr: false,
@@ -109,10 +123,8 @@ export function montarSemana(
         titulo: sugestao.title,
         campeonato: sugestao.championship,
         bolacha: sugestao.bolacha,
-        ...(ajustes[sugestao.key] ?? {
-          startsAt: sugestao.startsAt,
-          canal: canalDaSugestao(sugestao)
-        })
+        startsAt,
+        canal
       })
     )
   return [...doBar, ...novas].sort(

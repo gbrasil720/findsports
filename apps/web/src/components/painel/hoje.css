@@ -110,6 +110,10 @@
     text-underline-offset: 4px;
   }
 
+  .pm-falhou button:disabled {
+    color: inherit;
+  }
+
   .pm-esq > .sem-attr {
     margin: 34px 0 0;
     color: var(--muted);
@@ -168,7 +172,7 @@
     cursor: pointer;
   }
 
-  .pm-jogo-b input:disabled {
+  .pm-jogo-b input:is(:disabled, [aria-busy="true"]) {
     cursor: default;
   }
 
@@ -178,7 +182,7 @@
       filter 0.2s;
   }
 
-  .pm-jogo-b:active:not(:has(:disabled)) {
+  .pm-jogo-b:active:not(:has(:disabled, [aria-busy="true"])) {
     transform: scale(0.94);
   }
 
@@ -204,6 +208,8 @@
   .pm-jogo-t {
     min-width: 0;
     padding-top: 3px;
+    /* Título, canal e oferta são texto livre, e dois deles são botões. */
+    overflow-wrap: anywhere;
   }
 
   .pm-jogo-n {
@@ -212,7 +218,6 @@
     font-size: 17px;
     line-height: 1.3;
     letter-spacing: -0.01em;
-    overflow-wrap: anywhere;
   }
 
   label.pm-jogo-n {
@@ -361,6 +366,8 @@
     bottom: 0;
     left: 18px;
     width: 84px;
+    /* As ondas do megafone e do sino param antes do texto. */
+    clip-path: inset(-999px -12px -999px -999px);
   }
 
   .pm-recado h2 {
@@ -657,6 +664,8 @@
   .pm-codigo-s b {
     color: var(--fg);
     font-weight: 600;
+    /* Nome comprido não alarga a caixa do código. */
+    overflow-wrap: anywhere;
   }
 
   .pm-codigo-s .is-aviso {
@@ -872,7 +881,9 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    .pm-jogo:has(input:not(:disabled)):has(:is(.pm-jogo-b, .pm-jogo-n):hover)
+    .pm-jogo:has(input:not(:disabled, [aria-busy="true"])):has(
+        :is(.pm-jogo-b, .pm-jogo-n):hover
+      )
       .pm-jogo-b,
     .is-outro button:hover .pm-jogo-b {
       transform: rotate(-7deg);

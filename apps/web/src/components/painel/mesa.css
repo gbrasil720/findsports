@@ -63,7 +63,7 @@
     width: 100%;
     height: auto;
     overflow: visible;
-    clip-path: inset(-60px 0 0);
+    clip-path: inset(-60px -60px 0);
   }
 
   .pm-torcida .chegou {

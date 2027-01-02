@@ -23,7 +23,7 @@ import {
   Sound,
   Tv
 } from '@/components/landing/v3/icons'
-import { countLabel } from '@/lib/plural'
+import { countLabel, plural } from '@/lib/plural'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 import { Avisos } from './avisos'
@@ -44,7 +44,7 @@ import {
 import { Divulgar, type JogoParaDivulgar } from './divulgar'
 import { numerosDoJogo } from './faixa-do-jogo'
 import { FolhaNativa } from './folha-nativa'
-import { diaCurto } from './hoje-semana'
+import { diaCurto, fimDaSemana } from './hoje-semana'
 import {
   brasiliaDay,
   brasiliaTime,
@@ -154,7 +154,6 @@ export function JogosPage({
   ).filter((event) => matchesSearch(event, query))
   const goingById = new Map((going.data ?? []).map((g) => [g.id, g]))
   const today = brasiliaDay(now)
-  const week = weekDays(today)
 
   // Sem vaga ou sem plano, o "Novo jogo" da casca diz o motivo.
   const canCreate = policy.data?.canCreate === true
@@ -171,10 +170,11 @@ export function JogosPage({
   )
 
   const subtitle = (() => {
-    if (!policy.data) return null
-    if (policy.data.status === 'inactive') return 'Seu bar está fora do ar.'
-    const inWeek = upcoming.filter((event) =>
-      week.includes(brasiliaDay(event.startsAt))
+    if (policy.data?.status === 'inactive') return 'Seu bar está fora do ar.'
+    if (!policy.data || !events.data) return null
+    // A mesma janela de Hoje: no sábado, o jogo de domingo também conta.
+    const inWeek = upcoming.filter(
+      (event) => Date.parse(event.startsAt) < fimDaSemana(now)
     ).length
     const weekText = inWeek
       ? `${countLabel(inWeek, 'jogo no ar', 'jogos no ar')} nesta semana.`
@@ -243,13 +243,12 @@ export function JogosPage({
     all.find((event) => event.id === selected) ??
     (wide && mode === 'lista' ? list[0] : undefined)
   // Jogo encerrado sai de `useGoing` quando a validação fecha: lê à parte.
-  const closedGame = useGoingForGame(
-    shown?.id,
+  const fechado =
     elite &&
-      shown !== undefined &&
-      !goingById.has(shown.id) &&
-      eventState(shown, now) === 'past'
-  )
+    shown !== undefined &&
+    !goingById.has(shown.id) &&
+    eventState(shown, now) === 'past'
+  const closedGame = useGoingForGame(shown?.id, fechado)
 
   const detail = shown ? (
     <Detalhe
@@ -257,8 +256,8 @@ export function JogosPage({
       now={now}
       bar={bar}
       elite={elite}
-      showsGoing={showsGoing}
       game={goingById.get(shown.id) ?? closedGame.data ?? undefined}
+      quemVai={fechado ? closedGame : going}
       row={analytics.byEvent.get(shown.id)}
       interest={interest.ratio.get(shown.id)}
       canCreate={canCreate}
@@ -284,7 +283,7 @@ export function JogosPage({
         )
       }}
       onDivulgar={
-        !isDraft(shown) && !hasEventEnded(shown, now)
+        bar?.isActive && !isDraft(shown) && !hasEventEnded(shown, now)
           ? () => setDivulgando(shown.id)
           : undefined
       }
@@ -373,14 +372,14 @@ export function JogosPage({
         </div>
       </div>
 
-      {events.isLoading ? (
+      {events.isPending ? (
         <div className="pn-skel pn-rows-skel" role="status" aria-busy="true">
           <span className="sr-only">Carregando sua grade…</span>
           <i />
           <i />
           <i />
         </div>
-      ) : events.isError ? (
+      ) : events.isLoadingError ? (
         <div className="pn-aviso is-error" role="alert">
           <div className="pn-aviso-t">
             <b>Não foi possível carregar a grade.</b>
@@ -731,8 +730,8 @@ function Detalhe({
   now,
   bar,
   elite,
-  showsGoing,
   game,
+  quemVai,
   row,
   interest,
   canCreate,
@@ -749,8 +748,12 @@ function Detalhe({
   now: number
   bar: ReturnType<typeof useMyBar>['data']
   elite: boolean
-  showsGoing: boolean
   game: GoingGame | undefined
+  /** A leitura de onde `game` vem: sem ela, ninguém sabe se marcaram. */
+  quemVai: Pick<
+    ReturnType<typeof useGoingForGame>,
+    'error' | 'isPending' | 'isLoadingError'
+  > & { refetch: () => unknown }
   row: { uniqueVisitors: number; arrivals: number | null } | undefined
   interest: number | undefined
   canCreate: boolean
@@ -763,7 +766,7 @@ function Detalhe({
     noHouseOffer?: boolean
     publish?: true
   }) => void
-  /** Só com o jogo no ar e ainda por acabar. */
+  /** Só com o bar e o jogo no ar, e o jogo ainda por acabar. */
   onDivulgar?: () => void
   onOferta: () => void
   onEdit: () => void
@@ -787,9 +790,11 @@ function Detalhe({
       new Date(a.markedAt).getTime() - new Date(b.markedAt).getTime()
   )
   const numeros = [
-    [counts.going, state === 'past' ? 'marcaram' : 'vão assistir'],
-    [counts.arrived, 'chegaram'],
-    [row?.uniqueVisitors ?? 0, 'viram o jogo']
+    state === 'past'
+      ? ([counts.going, 'marcou', 'marcaram'] as const)
+      : ([counts.going, 'vai assistir', 'vão assistir'] as const),
+    [counts.arrived, 'chegou', 'chegaram'] as const,
+    [row?.uniqueVisitors ?? 0, 'viu o jogo', 'viram o jogo'] as const
   ].filter(([valor]) => valor)
   return (
     <>
@@ -835,10 +840,10 @@ function Detalhe({
 
       {numeros.length ? (
         <div className="pn-trio">
-          {numeros.map(([valor, rotulo]) => (
-            <div key={rotulo}>
+          {numeros.map(([valor, um, varios]) => (
+            <div key={varios}>
               <b>{valor}</b>
-              <span>{rotulo}</span>
+              <span>{plural(valor, um, varios)}</span>
             </div>
           ))}
         </div>
@@ -921,7 +926,8 @@ function Detalhe({
         </p>
       ) : null}
 
-      {showsGoing && !draft && event.attendanceEnabled ? (
+      {/* Sem Elite a lista só traz quem tem código a honrar: vazia, não diz nada. */}
+      {(elite || people.length) && !draft && event.attendanceEnabled ? (
         <>
           <div className="pn-chd pn-det-who">
             <h3>Quem vai</h3>
@@ -974,9 +980,27 @@ function Detalhe({
                 hash={`jogo-${event.id}`}
                 className="pn-go"
               >
-                Ver os {counts.going} <Arrow size={16} />
+                {counts.going > 1 ? `Ver os ${counts.going}` : 'Ver quem vai'}{' '}
+                <Arrow size={16} />
               </Link>
             </>
+          ) : quemVai.isPending ? (
+            <p className="pn-note" role="status">
+              Carregando quem vai…
+            </p>
+          ) : quemVai.isLoadingError ? (
+            <div className="pn-err" role="alert">
+              <p>Não foi possível carregar quem vai.</p>
+              {isRetryableError(quemVai.error) ? (
+                <button
+                  type="button"
+                  className="pn-btn pn-ghost pn-sm"
+                  onClick={() => void quemVai.refetch()}
+                >
+                  Tentar de novo
+                </button>
+              ) : null}
+            </div>
           ) : (
             <p className="pn-note">
               {state === 'past'

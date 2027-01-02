@@ -27,10 +27,26 @@ export type Envio = {
   texto: (url: string) => string
 }
 
-const DICA: Partial<Record<Destino, string>> = {
-  stories: 'No Instagram, crie um story com ela e cole o link no adesivo.',
-  feed: 'No Instagram, poste a imagem e cole o link na bio.',
-  tiktok: 'Agora é só postar no TikTok.'
+/** O que fazer com a imagem e, com o link copiado, onde colar. */
+const DICA: Partial<Record<Destino, [string, string?]>> = {
+  stories: ['No Instagram, crie um story com ela', ' e cole o link no adesivo'],
+  feed: ['No Instagram, poste a imagem', ' e cole o link na bio'],
+  tiktok: ['Agora é só postar no TikTok']
+}
+
+/**
+ * O link vem do servidor, e o Safari recusa a cópia que chega tarde (com 3 s ele
+ * copia, com 7 s não): a área de transferência recebe a promessa dele no toque.
+ */
+async function copiar(link: Promise<string>) {
+  if (typeof ClipboardItem === 'undefined')
+    return navigator.clipboard.writeText(await link)
+  const texto = link.then((url) => new Blob([url], { type: 'text/plain' }))
+  // O erro do link vem antes do da área de transferência, que só diz que falhou.
+  await Promise.all([
+    link,
+    navigator.clipboard.write([new ClipboardItem({ 'text/plain': texto })])
+  ])
 }
 
 async function lerArquivo({ imagem, arquivo }: Envio) {
@@ -101,7 +117,7 @@ export function useEnviarCartaz(onMandou?: () => void) {
         return
       }
       case 'link':
-        await navigator.clipboard.writeText(await envio.link())
+        await copiar(envio.link())
         toast.success('Link copiado')
         return
       case 'baixar':
@@ -110,17 +126,11 @@ export function useEnviarCartaz(onMandou?: () => void) {
         return
       case 'imprimir':
         return imprimir(await lerArquivo(envio))
-      case 'mais': {
-        const url = await envio.link()
-        if (typeof navigator.share === 'function') {
-          // O texto já traz o endereço.
-          await navigator.share({ text: envio.texto(url) })
-          return
-        }
-        await navigator.clipboard.writeText(url)
-        toast.success('Link copiado')
-        return
-      }
+      case 'mais':
+        if (typeof navigator.share !== 'function')
+          return executar('link', envio, aba)
+        // O texto já traz o endereço.
+        return navigator.share({ text: envio.texto(await envio.link()) })
       default: {
         const [arquivo, url] = await Promise.all([
           lerArquivo(envio),
@@ -140,8 +150,11 @@ export function useEnviarCartaz(onMandou?: () => void) {
           () => true,
           () => false
         )
+        const [dica, comLink = ''] = DICA[destino] ?? []
         toast.success(
-          `${copiou ? 'Imagem salva e link copiado' : 'Imagem salva'}. ${DICA[destino]}`
+          copiou
+            ? `Imagem salva e link copiado. ${dica}${comLink}.`
+            : `Imagem salva. ${dica}.`
         )
       }
     }
@@ -152,6 +165,8 @@ export function useEnviarCartaz(onMandou?: () => void) {
     // A aba abre no clique (depois de um `await` o navegador a bloqueia); o
     // endereço chega quando o link existe.
     const aba = destino === 'whatsapp' ? window.open('', '_blank') : null
+    // A página do WhatsApp não precisa alcançar o painel.
+    if (aba) aba.opener = null
     setOcupado(destino)
     try {
       await executar(destino, envio, aba)

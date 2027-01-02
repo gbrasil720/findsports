@@ -25,7 +25,6 @@
   /* Vermelho de texto sobre `--sub` (4,5:1 lá também). */
   --live-on-sub: #b3260a;
   --spark: #e8320c;
-  /* Alerta de perfil: a única cor amarela do painel. */
   --shadow: 0 3px 0 var(--drop), 0 24px 40px -32px rgba(18, 18, 15, 0.45);
   /* Desenhos: lugar vazio na torcida, miolo das ofertas e o fundo atrás. */
   --falta: #c4bdac;
@@ -43,6 +42,8 @@
   background: var(--bg);
   color: var(--fg);
   font: 400 16px / 1.5 var(--text);
+  /* Nome, canal e oferta são texto livre: palavra sem fim quebra, não vaza. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
 }

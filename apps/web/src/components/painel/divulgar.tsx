@@ -526,7 +526,8 @@ export function EscolheFormato({
   onChange: (formato: Formato) => void
 }) {
   return (
-    <div className="pm-formato">
+    // biome-ignore lint/a11y/useSemanticElements: como a tira acima
+    <div className="pm-formato" role="group" aria-label="Formato do cartaz">
       {(['story', 'feed'] as const).map((item) => (
         <button
           key={item}

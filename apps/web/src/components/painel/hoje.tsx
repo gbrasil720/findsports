@@ -93,21 +93,12 @@ export function HojePage({
   const events = useMyEvents()
   const sugestoes = useSugestoesDaSemana()
   if (!bar) return null
-  if (events.isLoading || sugestoes.isLoading)
-    return (
-      <div className="pm-hoje is-carregando" aria-busy="true">
-        <span className="sr-only" role="status">
-          Carregando a semana…
-        </span>
-        <div aria-hidden="true">
-          <i />
-          <i />
-          <i />
-        </div>
-        <i aria-hidden="true" />
-      </div>
-    )
-  if (events.isError)
+  // As sugestões falharam uma vez: os jogos do bar não esperam as outras, nem
+  // somem quando o dono tenta de novo.
+  const falharam = sugestoes.failureCount || sugestoes.errorUpdateCount
+  if (events.isPending || (sugestoes.isLoading && !falharam))
+    return <Carregando />
+  if (events.isLoadingError)
     return (
       <>
         <Avisos />
@@ -137,11 +128,25 @@ export function HojePage({
       key={bar.id}
       bar={bar}
       foco={foco}
-      eventos={events.data ?? []}
+      eventos={events.data}
       sugestoes={sugestoes}
     />
   )
 }
+
+const Carregando = () => (
+  <div className="pm-hoje is-carregando" aria-busy="true">
+    <span className="sr-only" role="status">
+      Carregando a semana…
+    </span>
+    <div aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </div>
+    <i aria-hidden="true" />
+  </div>
+)
 
 function Semana({
   bar,
@@ -190,19 +195,27 @@ function Semana({
     now,
     foco
   )
-  const ar = jogos.some((jogo) => jogo.noAr)
+  // Com o bar fora do ar nenhum jogo aparece, nem o que já foi publicado.
+  const ar =
+    bar.isActive &&
+    jogos.some((jogo) => jogo.noAr && pendentes[jogo.chave] !== false)
   const limite =
     policy.data?.status === 'limited' ? policy.data.remaining : null
-  const naMesa = ar
-    ? new Set(
-        jogos
-          .filter((jogo) => pendentes[jogo.chave] ?? jogo.noAr)
-          .map((jogo) => jogo.chave)
-      )
+  const prontos = ar
+    ? null
     : marcados(jogos, local.escolhas, local.nada ? 0 : limite)
+  const naMesa = new Set(
+    jogos
+      .filter(
+        (jogo) =>
+          pendentes[jogo.chave] ?? (jogo.noAr || prontos?.has(jogo.chave))
+      )
+      .map((jogo) => jogo.chave)
+  )
   const escolhidos = jogos.filter((jogo) => naMesa.has(jogo.chave))
   const n = escolhidos.length
-  const publicando = !ar && Object.keys(pendentes).length > 0
+  const gravando = Object.keys(pendentes).length > 0
+  const publicando = !ar && Object.values(pendentes).some(Boolean)
   const vazio = jogos.length === 0
   const comecou = (jogo: JogoDaSemana) => Date.parse(jogo.startsAt) <= now
   const aoVivo = (jogo: JogoDaSemana) =>
@@ -229,7 +242,7 @@ function Semana({
     (jogo) =>
       !comecou(jogo) && jogo.evento && diaDoJogo(jogo.startsAt, now) !== 'Hoje'
   )
-  const convidar = !naPorta.length && vivo && !temGente(vivo) && proximo
+  const convidar = ar && !naPorta.length && vivo && !temGente(vivo) && proximo
   const porta = naPorta.length ? (
     <Porta jogos={naPorta} eventos={eventos} now={now} />
   ) : convidar ? (
@@ -291,7 +304,7 @@ function Semana({
     mudarLocal(({ escolhas }) => ({
       escolhas: { ...escolhas, [jogo.chave]: liga }
     }))
-    if (!ar) return
+    if (!ar && !jogo.noAr) return
     const avisa = !liga && temGente(jogo)
     if ((await alternar(jogo, liga)) && avisa)
       toast.success('Tirado do ar. Quem ia já está sendo avisado.')
@@ -456,7 +469,7 @@ function Semana({
       <button
         type="button"
         className="pm-vai"
-        disabled={publicando || !policy.data}
+        disabled={gravando || !policy.data}
         aria-busy={publicando}
         onClick={() => void porNoAr()}
       >
@@ -542,17 +555,19 @@ function Semana({
     </>
   )
 
+  if (vazio && sugestoes.isPending && !sugestoes.errorUpdateCount)
+    return <Carregando />
   if (vazio)
     return (
       <>
         <Avisos />
         <SemJogo
-          falhou={sugestoes.isError}
+          falhou={!sugestoes.data}
           tentando={sugestoes.isFetching}
           onTentar={() => void sugestoes.refetch()}
           onNovo={novoJogo}
           cartaz={<CartazDaSemana dados={semana.dados} formato="story" />}
-          botoes={botoesDoCartaz}
+          botoes={bar.isActive ? botoesDoCartaz : null}
         />
         {folhas}
       </>
@@ -613,6 +628,14 @@ function Semana({
           </p>
 
           {recado}
+          {going.isLoadingError ? (
+            <p className="pm-falhou" role="alert">
+              Não foi possível carregar quem vai.{' '}
+              <button type="button" onClick={() => void going.refetch()}>
+                Tentar de novo
+              </button>
+            </p>
+          ) : null}
 
           <ul className="pm-jogos" data-passeio="hoje">
             {jogos.map((jogo) => {
@@ -640,7 +663,7 @@ function Semana({
                     </Link>{' '}
                     e ponha todos.
                   </span>
-                ) : !ar ? (
+                ) : !ar && !jogo.noAr ? (
                   (porque ?? 'Você deixou em rascunho.')
                 ) : !ligado ? (
                   <>Fora do ar. {porque}</>
@@ -674,19 +697,19 @@ function Semana({
                   jogo={jogo}
                   now={now}
                   ligado={ligado}
-                  travado={ar && jogo.noAr && comecou(jogo)}
+                  travado={jogo.noAr && comecou(jogo)}
                   ocupado={jogo.chave in pendentes}
                   emFoco={Boolean(foco) && sugestao?.catalogId === foco}
                   selo={
                     aoVivo(jogo) ? (
                       <span className="pm-selo is-vivo">Ao vivo</span>
-                    ) : ar && marcaram.length > COM_NOME ? (
+                    ) : jogo.noAr && marcaram.length > COM_NOME ? (
                       <span className="pm-selo">{marcaram.length} vão</span>
                     ) : undefined
                   }
                   nota={nota}
                   onAlternar={() =>
-                    ar && ligado && temGente(jogo)
+                    jogo.noAr && ligado && temGente(jogo)
                       ? setTirando(jogo)
                       : void trocar(jogo)
                   }
@@ -737,20 +760,24 @@ function Semana({
             ) : null}
           </ul>
 
-          {!ar && n ? (
+          {!ar && n && !jogos.some((jogo) => jogo.noAr) ? (
             <button
               type="button"
               className="pm-lk pm-nada"
-              disabled={publicando}
+              disabled={gravando}
               onClick={() => mudarLocal(() => ({ nada: true, escolhas: {} }))}
             >
               Não vou passar nada esta semana
             </button>
           ) : null}
-          {sugestoes.isError ? (
+          {!sugestoes.data ? (
             <p className="pm-falhou">
               As sugestões não carregaram.{' '}
-              <button type="button" onClick={() => void sugestoes.refetch()}>
+              <button
+                type="button"
+                disabled={sugestoes.isFetching}
+                onClick={() => void sugestoes.refetch()}
+              >
                 Tentar de novo
               </button>
             </p>
@@ -783,7 +810,7 @@ function Semana({
                   : 'Este serve o ano todo: o QR abre a sua página, com o que estiver no ar.'}
               </p>
             )}
-            {ar || !n ? botoesDoCartaz : null}
+            {ar || (!n && bar.isActive) ? botoesDoCartaz : null}
           </div>
         </aside>
         {ar ? (
@@ -858,6 +885,7 @@ function SemJogo({
   onTentar: () => void
   onNovo: () => void
   cartaz: ReactNode
+  /** Com o bar fora do ar não há cartaz para mandar. */
   botoes: ReactNode
 }) {
   const estreita = useTelaEstreita()
@@ -916,14 +944,16 @@ function SemJogo({
         <PrimeirosPassos />
         <TimesDaCasaEmHoje />
       </div>
-      <aside className="pm-perm" aria-label="Cartaz permanente">
-        {cartaz}
-        <div>
-          <h2>Um cartaz que serve o ano todo</h2>
-          <p>O QR abre a sua página, com o que estiver no ar.</p>
-          {botoes}
-        </div>
-      </aside>
+      {botoes ? (
+        <aside className="pm-perm" aria-label="Cartaz permanente">
+          {cartaz}
+          <div>
+            <h2>Um cartaz que serve o ano todo</h2>
+            <p>O QR abre a sua página, com o que estiver no ar.</p>
+            {botoes}
+          </div>
+        </aside>
+      ) : null}
       <div className="pm-pe">{principal}</div>
     </div>
   )

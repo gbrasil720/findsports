@@ -1,10 +1,12 @@
+import { EVENT_CHANNEL_MAX_LENGTH } from '@findsports_oficial/db/event-limits'
 import {
   EVENT_START_PROBLEM_MESSAGE,
   getEventStartProblem
 } from '@findsports_oficial/db/event-window'
 import { useMutation } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import { type ReactNode, useId, useState } from 'react'
+import { type ReactNode, useId, useRef, useState } from 'react'
+import { flushSync } from 'react-dom'
 import Loader from 'reicon-react/icons/Loader'
 import { toast } from 'sonner'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
@@ -77,6 +79,9 @@ export function useJogosNoAr() {
             : `${jogo.titulo} continua no ar. Tente de novo.`
         )
       )
+      // A resposta pode ter se perdido depois de gravar: sem reler, o segundo
+      // toque criaria o mesmo jogo outra vez.
+      void reler()
       return false
     } finally {
       setPendentes(({ [jogo.chave]: _, ...resto }) => resto)
@@ -194,7 +199,7 @@ function Corrigir({
         defaultValue={jogo.canal}
         placeholder="Canal"
         aria-label="Canal"
-        maxLength={40}
+        maxLength={EVENT_CHANNEL_MAX_LENGTH}
         autoComplete="off"
       />
       <button
@@ -253,7 +258,13 @@ export function LinhaDoJogo({
 }) {
   const id = useId()
   const [corrigindo, setCorrigindo] = useState(false)
+  const hora = useRef<HTMLButtonElement>(null)
   const quando = quandoEOnde(jogo, now)
+  const fechar = () => {
+    flushSync(() => setCorrigindo(false))
+    // Os campos saem da tela com o foco: ele volta para a hora.
+    if (document.activeElement === document.body) hora.current?.focus()
+  }
   return (
     <li className={`pm-jogo${ligado ? '' : ' is-fora'}`}>
       <span className="pm-jogo-b">
@@ -261,10 +272,13 @@ export function LinhaDoJogo({
           type="checkbox"
           id={id}
           checked={ligado}
-          disabled={travado || ocupado}
+          disabled={travado}
           aria-busy={ocupado}
           aria-label={`${jogo.titulo}, ${quando}`}
-          onChange={onAlternar}
+          // Desligado durante o envio, perderia o foco do teclado.
+          onChange={() => {
+            if (!ocupado) onAlternar()
+          }}
           // biome-ignore lint/a11y/noAutofocus: o link do e-mail pede este jogo
           autoFocus={emFoco}
         />
@@ -290,15 +304,12 @@ export function LinhaDoJogo({
           {jogo.titulo}
         </label>
         {corrigindo && !travado ? (
-          <Corrigir
-            jogo={jogo}
-            onSalvar={onCorrigir}
-            onFechar={() => setCorrigindo(false)}
-          />
+          <Corrigir jogo={jogo} onSalvar={onCorrigir} onFechar={fechar} />
         ) : travado ? (
           <p className="pm-jogo-q is-fixo">{quando}</p>
         ) : (
           <button
+            ref={hora}
             type="button"
             className="pm-jogo-q"
             aria-label={`Corrigir horário e canal: ${quando}`}

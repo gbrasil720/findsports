@@ -13,10 +13,11 @@ import type { SugestaoDeJogo } from './sugestoes-de-jogo'
 // Terça, 3/11/2026, 12:00 em Brasília.
 const NOW = Date.parse('2026-11-03T15:00:00Z')
 
-const evento = (id: string, startsAt: string, noAr = true) =>
+const evento = (id: string, startsAt: string, noAr = true, endsAt?: string) =>
   ({
     id,
     startsAt,
+    endsAt: endsAt ?? null,
     championship: 'Brasileirão',
     participantFreeText: null,
     participants: [
@@ -71,23 +72,73 @@ describe('a semana de Hoje', () => {
       ['Milan × Inter', false, ''],
       ['Cruzeiro × Flamengo', true, 'Premiere']
     ])
-    // A sugestão que vai ao ar fica na mesma linha.
-    expect(lista[0]?.chave).toBe('2026-11-03T22:30:00.000Z|Cruzeiro × Flamengo')
+  })
+
+  test('a hora corrigida e a ida ao ar continuam a mesma linha', () => {
+    const jogo = sugestao('Cruzeiro × Flamengo', '2026-11-05T22:30:00Z')
+    const chaves = (
+      eventos: AdminEvent[],
+      sugestoes: SugestaoDeJogo[],
+      ajustes: Parameters<typeof montarSemana>[2] = {}
+    ) => montarSemana(eventos, sugestoes, ajustes, NOW).map((j) => j.chave)
+    const [chave = ''] = chaves([], [jogo])
+    const depois = '2026-11-05T19:00:00.000Z'
+    expect(
+      chaves([], [jogo], { [chave]: { startsAt: depois, canal: '' } })
+    ).toEqual([chave])
+    // Foi ao ar com a outra hora: nem linha nova, nem a sugestão de volta.
+    expect(chaves([evento('a', depois)], [jogo])).toEqual([chave])
+    expect(chaves([evento('a', depois, false)], [jogo])).toEqual([chave])
+    // Dois jogos com o mesmo título no dia são duas linhas.
+    expect(
+      new Set(chaves([evento('a', depois), evento('b', jogo.startsAt)], [jogo]))
+        .size
+    ).toBe(2)
+  })
+
+  test('o jogo sai da semana quando acaba, não três horas depois do começo', () => {
+    const ids = (...eventos: AdminEvent[]) =>
+      montarSemana(eventos, [], {}, NOW).map((j) => j.evento?.id)
+    expect(
+      ids(
+        evento('curto', '2026-11-03T13:00:00Z', true, '2026-11-03T14:30:00Z'),
+        evento('longo', '2026-11-03T11:00:00Z', true, '2026-11-03T16:00:00Z'),
+        evento('sem-fim', '2026-11-03T12:30:00Z'),
+        evento('rascunho', '2026-11-03T14:30:00Z', false)
+      )
+    ).toEqual(['longo', 'sem-fim'])
   })
 
   test('completa até seis e guarda a correção da sugestão', () => {
     const muitas = Array.from({ length: 10 }, (_, i) =>
       sugestao(`Jogo ${i}`, `2026-11-05T${10 + i}:00:00Z`)
     )
-    const chave = muitas[0]?.key ?? ''
-    const lista = montarSemana(
-      [evento('a', '2026-11-03T22:30:00Z', false)],
-      muitas,
-      { [chave]: { startsAt: '2026-11-05T23:00:00.000Z', canal: 'Globo' } },
-      NOW
-    )
+    const semana = (ajustes: Parameters<typeof montarSemana>[2]) =>
+      montarSemana(
+        [evento('a', '2026-11-03T22:30:00Z', false)],
+        muitas,
+        ajustes,
+        NOW
+      )
+    const chave = semana({})[1]?.chave ?? ''
+    const lista = semana({
+      [chave]: { startsAt: '2026-11-05T23:00:00.000Z', canal: 'Globo' }
+    })
     expect(lista).toHaveLength(6)
-    expect(lista.at(-1)).toMatchObject({ chave, canal: 'Globo' })
+    expect(lista.at(-1)).toMatchObject({
+      chave,
+      titulo: 'Jogo 0',
+      canal: 'Globo'
+    })
+  })
+
+  test('a hora corrigida para um jogo que já começou continua na lista', () => {
+    const jogo = sugestao('Milan × Inter', '2026-11-03T20:00:00Z')
+    const chave = montarSemana([], [jogo], {}, NOW)[0]?.chave ?? ''
+    const com = (startsAt: string) =>
+      montarSemana([], [jogo], { [chave]: { startsAt, canal: '' } }, NOW)
+    expect(com('2026-11-03T14:30:00.000Z')).toHaveLength(1)
+    expect(com('2026-11-03T11:30:00.000Z')).toHaveLength(0)
   })
 
   test('o jogo do e-mail entra na frente, mesmo com a semana cheia', () => {
