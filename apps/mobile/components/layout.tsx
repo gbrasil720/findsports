@@ -177,15 +177,14 @@ export function useWindowBackground() {
 }
 
 /**
- * Celular e capa em retrato; tablet e dobrável aberto giram (`app.json`). Pela
- * janela, não pela tela: no iPhone Duo aberto, `Dimensions.get('screen')`
- * continua dando a tela de fora.
+ * No Android, o celular e a capa do dobrável ficam em retrato; o tablet e o
+ * dobrável aberto giram. No iPhone quem segura é o Info.plist (`app.json`):
+ * travado daqui, o Duo continuava preso em retrato depois de aberto.
  */
 export function usePortraitLock() {
-  const window = useWindowDimensions()
-  const lock = !IS_PAD && locksPortrait(window)
+  const lock = locksPortrait(useWindowDimensions())
   useEffect(() => {
-    if (IS_PAD) return
+    if (Platform.OS !== 'android') return
     ScreenOrientation.lockAsync(
       lock
         ? ScreenOrientation.OrientationLock.PORTRAIT_UP

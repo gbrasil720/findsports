@@ -1877,8 +1877,11 @@ invente layout que o projeto não tem.
   (e `PORTRAIT`) gira o iPad. Em alguns aparelhos `simctl io screenshot` falha
   ("Invalid argument"); `idb screenshot --udid <udid> <arquivo>` funciona.
 - **Tablet e dobrável (WEB-483, base no WEB-486):** o app abre em tela cheia no iPad
-  (`supportsTablet`) e gira; celular e capa de dobrável ficam em retrato
-  (`usePortraitLock`, pela menor medida da tela, abaixo de 600). O layout vem de
+  (`supportsTablet`) e gira; celular e capa de dobrável ficam em retrato. No iPhone é o
+  `UISupportedInterfaceOrientations` do `app.json`, nunca o `lockAsync`: travado em tempo
+  de execução, o Duo seguia preso em retrato depois de aberto, e o app aberto com o celular
+  deitado mostrava a splash de lado. No Android é `usePortraitLock` (menor medida da janela
+  abaixo de 600). O layout vem de
   `useLayout()` (`components/layout.tsx`, contas em `lib/layout.ts`), pela largura da janela e
   pelo sistema, nunca pelo modelo: `phone`, `duoClosed` (iPhone com mais de 460 pt),
   `split` (lista e detalhe lado a lado: tablet deitado e dobrável aberto; `split` é a largura
