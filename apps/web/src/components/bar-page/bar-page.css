@@ -1759,6 +1759,7 @@ dialog.bp-layer::backdrop {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--gl);
     margin: 14px calc(-1 * var(--gr)) 0 calc(-1 * var(--gl));
     padding: 0 var(--gr) 4px var(--gl);
     scrollbar-width: none;
@@ -1819,6 +1820,7 @@ dialog.bp-layer::backdrop {
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--gl);
     margin: 20px calc(-1 * var(--gr)) 0 calc(-1 * var(--gl));
     padding: 0 var(--gr) 6px var(--gl);
     scrollbar-width: none;

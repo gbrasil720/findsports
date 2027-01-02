@@ -341,6 +341,11 @@ test('jogo que passa da meia-noite segue na régua do dia seguinte', async ({
   const jogo = page.locator('.gm:visible', { hasText: 'Santos × Vasco' })
   await expect(jogo).toContainText('AO VIVO')
   await expect(jogo).toContainText('22:30')
+  // O campeonato aparece com espaço para se ler ou sai inteiro: nada de "· …".
+  const [largura = 0, inteira = 0] = await jogo
+    .locator('.ch')
+    .evaluate((e) => [e.clientWidth, e.scrollWidth])
+  expect(largura === 0 || largura >= Math.min(inteira, 48)).toBe(true)
   await expect(
     page.locator('article:visible', { hasText: bar.name })
   ).toHaveCount(1)

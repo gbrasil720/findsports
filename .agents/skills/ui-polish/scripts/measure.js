@@ -80,13 +80,9 @@
     const r = el.getBoundingClientRect()
     return r.right > 0 && r.left < vw && r.bottom + scrollY > 0
   }
-  const interactive = all.filter(
-    (el) =>
-      onPage(el) &&
-      el.matches(
-        'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=link], [role=menuitem]'
-      )
-  )
+  const CONTROL =
+    'a[href], button, input:not([type=hidden]), select, textarea, summary, [role=button], [role=tab], [role=switch], [role=checkbox], [role=radio], [role=link], [role=menuitem]'
+  const interactive = all.filter((el) => onPage(el) && el.matches(CONTROL))
   const plated = (el) => {
     const s = css.get(el)
     const bg = s.backgroundColor
@@ -141,34 +137,61 @@
   }
   if (edge === 'bottom') return finish()
 
-  /* Rolagem lateral da página. */
-  const de = document.documentElement
-  if (de.scrollWidth > de.clientWidth + 1) {
-    const clipped = (el) => {
-      for (let p = el.parentElement; p && p !== de; p = p.parentElement)
-        if (css.get(p) && css.get(p).overflowX !== 'visible') return true
-      return false
-    }
-    const off = all.filter((el) => {
-      const r = el.getBoundingClientRect()
-      return (r.right > de.clientWidth + 1 || r.left < -1) && !clipped(el)
-    })
-    const set = new Set(off)
-    for (const el of off)
-      if (!set.has(el.parentElement))
-        add(
-          'rolagem-lateral',
-          'erro',
-          el,
-          `passa da tela em ${Math.round(el.getBoundingClientRect().right - de.clientWidth)} px`
-        )
-    if (!off.length)
-      add(
-        'rolagem-lateral',
-        'erro',
-        null,
-        `a página rola ${de.scrollWidth - de.clientWidth} px de lado`
+  /*
+   * O que sai da tela de lado, pela posição de cada peça e da letra dela: o
+   * `html` tem `overflow-x: clip` (globals.css), então a página corta em vez de
+   * rolar e o `scrollWidth` dela não acusa nada. Mexeu aqui, rode o
+   * `measure-check.ts`.
+   */
+  const inside = (el) => {
+    for (let p = el; p !== document.body; p = p.parentElement) {
+      // Faixa que anda sem parar entra e sai da tela de propósito.
+      if (
+        p
+          .getAnimations()
+          .some((a) => a.effect?.getTiming().iterations === Infinity)
       )
+        return true
+      const s = css.get(p) ?? getComputedStyle(p)
+      const r = p.getBoundingClientRect()
+      // Gaveta fechada: a própria caixa presa à janela está inteira fora.
+      if (s.position === 'fixed' && r.left >= vw) return true
+      // Recorte próprio: o campo do código tem 40 px a mais, sem aparecer, para
+      // o ícone do gerenciador de senhas. Conta o que sobra à vista.
+      if (p === el && s.clipPath !== 'none') {
+        const cut = px(s.clipPath.split(' ')[1])
+        if (!cut || r.right - cut <= vw + 1) return true
+      }
+      if (p === el || s.overflowX === 'visible') continue
+      // Dá para rolar até lá, ou a caixa corta por dentro (carrossel,
+      // reticências, enfeite). Não vale se é ela que não cabe na tela.
+      if (
+        r.left >= -1 &&
+        r.right <= vw + 1 &&
+        (/auto|scroll/.test(s.overflowX) || r.width < vw - 1)
+      )
+        return true
+    }
+    return false
+  }
+  const range = document.createRange()
+  for (const el of all) {
+    const text = ownText(el)
+    if (!text && !el.matches(CONTROL)) continue
+    let { left, right, bottom } = el.getBoundingClientRect()
+    // Letra que não quebra passa da caixa dela sem a alargar.
+    if (text && css.get(el).overflowX === 'visible')
+      for (const n of el.childNodes) {
+        if (n.nodeType !== 3 || !n.textContent.trim()) continue
+        range.selectNodeContents(n)
+        const t = range.getBoundingClientRect()
+        left = Math.min(left, t.left)
+        right = Math.max(right, t.right)
+      }
+    const off = Math.round(Math.max(right - vw, -left))
+    // Inteiro à esquerda ou acima da página: link de pular, até o foco.
+    if (off <= 1 || right <= 0 || bottom + scrollY <= 0 || inside(el)) continue
+    add('rolagem-lateral', 'erro', el, `passa da tela em ${off} px`)
   }
 
   const canvas = document.createElement('canvas').getContext('2d', {
@@ -443,7 +466,6 @@
     }
   }
 
-  const range = document.createRange()
   for (const el of buttons) {
     const s = css.get(el)
     const r = el.getBoundingClientRect()
