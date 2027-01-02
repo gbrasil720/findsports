@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router'
 import { type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
-import { useExploreState } from '@/components/explore-state'
+import { useExploreState, useSearchOrigin } from '@/components/explore-state'
 import { useColumn } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
 import { LoadFailed } from '@/components/states'
@@ -13,7 +13,6 @@ import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, PillButton, Text, text } from '@/components/ui'
 import { useFan } from '@/lib/account'
 import { authClient } from '@/lib/auth-client'
-import { searchCenter } from '@/lib/explore'
 import { barCount, gameRow } from '@/lib/explore-board'
 import {
   changeSummary,
@@ -55,14 +54,12 @@ export default function FiltersSheet() {
   const state = useExploreState()
   const session = authClient.useSession()
   const sports = useQuery(trpc.pubs.getSports.queryOptions())
-  // Sem conta (o Explorar abre aberto): sem preferências nem cidade do
-  // perfil; a cidade é a escolhida no aparelho.
+  // Sem conta (o Explorar abre aberto): sem preferências.
   const fan = useFan()
   const prefs = useQuery({
     ...trpc.pubs.getMyPreferences.queryOptions(),
     enabled: fan
   })
-  const city = useQuery({ ...trpc.pubs.getMyCity.queryOptions(), enabled: fan })
   const mine = (prefs.data ?? []).map((p) => p.sportId)
   const sportList = sportsMineFirst(sports.data ?? [], mine)
   const [draft, setDraft] = useState<Filters>(state.filters)
@@ -80,7 +77,7 @@ export default function FiltersSheet() {
     setSeen(state.shortcuts)
     setEdited(null)
   }
-  const center = searchCenter(state.device, fan ? city.data : state.localCity)
+  const { center, known } = useSearchOrigin()
   const profileKm = session.data?.user.searchRadiusKm ?? 3
   const radiusKm = searchRadius(draft, profileKm)
 
@@ -92,6 +89,7 @@ export default function FiltersSheet() {
       championship: draft.league ?? undefined,
       amenities: draft.amenities.length ? draft.amenities : undefined
     }),
+    enabled: known,
     placeholderData: keepPreviousData
   })
   // Quantos bares o rascunho traria: os que passam algum jogo do dia na
@@ -102,6 +100,7 @@ export default function FiltersSheet() {
       radiusKm,
       day: draft.date ?? brasiliaDay(Date.now())
     }),
+    enabled: known,
     placeholderData: keepPreviousData
   })
   const sportSlug =

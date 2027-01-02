@@ -13,7 +13,6 @@ import { useColumn, useRoomy } from '@/components/layout'
 import { Ladder } from '@/components/levels'
 import { MedalImage } from '@/components/medal'
 import { EASE, haptic } from '@/components/motion'
-import { useOnline } from '@/components/offline-banner'
 import {
   ACID,
   ErrorState,
@@ -28,6 +27,7 @@ import {
 import { amountLine } from '@/lib/achievements'
 import { useSafeAreaInsets } from '@/lib/insets'
 import type { MedalId } from '@/lib/medals'
+import { useOnline } from '@/lib/query-client'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -85,14 +85,7 @@ export default function LevelUp() {
     if (!failed) return <View style={styles.screen} />
     return (
       <View
-        style={[
-          styles.screen,
-          // Sem rede, o X desce para a faixa "Sem internet" não o cobrir.
-          {
-            ...column(20),
-            paddingTop: insets.top + (online ? 8 : 72)
-          }
-        ]}
+        style={[styles.screen, { ...column(20), paddingTop: insets.top + 8 }]}
       >
         <View style={styles.top}>{closeButton}</View>
         <ErrorState

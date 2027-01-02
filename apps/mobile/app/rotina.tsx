@@ -198,9 +198,10 @@ export default function Rotina() {
           accessibilityRole="button"
           disabled={save.isPending}
           onPress={() => save.mutate({ games, spend, wants: wants as never })}
+          style={save.isPending && { opacity: 0.55 }}
         >
           <HardShadow color="#7f9a12" offset={4} radius={999} />
-          <View style={[styles.cta, save.isPending && { opacity: 0.55 }]}>
+          <View style={styles.cta}>
             <Text style={[text(18, 'Bold', 1.2), { color: INK }]}>
               {save.isPending ? 'Calculando…' : 'Ver o plano indicado'}
             </Text>

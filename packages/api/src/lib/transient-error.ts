@@ -93,9 +93,14 @@ export function isTransientError(error: unknown): boolean {
 /** Tentativas além da primeira, nas consultas e nas mutations seguras. */
 export const MAX_RETRIES = 3
 
-/** `retry` do React Query: só a falha passageira, até `MAX_RETRIES`. */
+/**
+ * `retry` do React Query: só a falha passageira, até `MAX_RETRIES`. A que
+ * estourou o tempo já custou a espera inteira (15 s no app): uma vez mais, e a
+ * tela diz que falhou.
+ */
 export function retryTransient(failures: number, error: unknown): boolean {
-  return failures < MAX_RETRIES && isTransientError(error)
+  const max = /timed out/i.test(getErrorText(error)) ? 1 : MAX_RETRIES
+  return failures < max && isTransientError(error)
 }
 
 /** Espera crescente entre as tentativas: 1 s, 2 s, 4 s (teto de 8 s). */

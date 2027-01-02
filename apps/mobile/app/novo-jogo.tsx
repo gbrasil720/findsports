@@ -7,7 +7,6 @@ import {
   Alert,
   Linking,
   Switch as NativeSwitch,
-  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -51,7 +50,7 @@ import {
 import { dayKicker } from '@/lib/bar-owner'
 import { env } from '@/lib/env'
 import { formatTime } from '@/lib/explore'
-import { useSafeAreaInsets, useSkinBand } from '@/lib/insets'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 
@@ -78,7 +77,6 @@ export default function NovoJogo() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   const column = useColumn()
-  const band = useSkinBand()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const { id, primeiro, sugestao } = useLocalSearchParams<{
     id?: string
@@ -173,6 +171,7 @@ export default function NovoJogo() {
   const [checking, setChecking] = useState(false)
   const busy = checking || create.isPending || update.isPending
   const blocked = !id && policy.data && !policy.data.canCreate
+  const off = busy || (!editing && (!picked || blocked === true))
   // Os jogos do mês do Starter acabaram: a tela vira o limite e o convite.
   const full =
     !id && policy.data?.status === 'limited' && !policy.data.canCreate
@@ -296,9 +295,7 @@ export default function NovoJogo() {
       </Pressable>
     </View>
   )
-  // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
-  // cobre o topo dele); no Android é a tela inteira.
-  const top = first || Platform.OS === 'android' ? insets.top + 12 : 22 + band
+  const top = insets.top + 12
   // Sem o bar não se sabem as características, a oferta nem o plano, e com
   // `?id=`, sem os jogos, a tela seria a de criar: o padrão iria gravado.
   const waiting = !bar ? (
@@ -477,7 +474,7 @@ export default function NovoJogo() {
               <Note>
                 {suggestions.isPending
                   ? 'Buscando os jogos…'
-                  : 'Nenhum jogo da lista com esse nome. Jogo fora da lista se monta no painel do bar em onside.sh.'}
+                  : `${query.trim() ? 'Nenhum jogo da lista com esse nome.' : 'Nenhum jogo para sugerir agora.'} Jogo fora da lista se monta no painel do bar em onside.sh.`}
               </Note>
             )}
           </>
@@ -593,18 +590,12 @@ export default function NovoJogo() {
                   ? 'Escolha um jogo da lista'
                   : undefined
             }
-            disabled={busy || (!editing && (!picked || blocked === true))}
+            disabled={off}
             onPress={submit}
+            style={off && { opacity: 0.55 }}
           >
             <HardShadow color="#7f9a12" offset={4} radius={999} />
-            <View
-              style={[
-                styles.publish,
-                (busy || (!editing && (!picked || blocked === true))) && {
-                  opacity: 0.55
-                }
-              ]}
-            >
+            <View style={styles.publish}>
               <Text style={[text(18, 'Bold', 1.2), { color: INK }]}>
                 {busy
                   ? editing && !draft

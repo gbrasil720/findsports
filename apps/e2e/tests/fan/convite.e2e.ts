@@ -29,7 +29,7 @@ test('o convite de amigo abre o app no celular e mostra o QR no computador', asy
   ).toBeVisible()
   await expect(
     page
-      .getByText('Abra no app para aceitar o convite.')
+      .getByText('Abra no app para pedir amizade a quem te chamou.')
       .filter({ visible: true })
   ).toHaveCount(1)
   await expect(

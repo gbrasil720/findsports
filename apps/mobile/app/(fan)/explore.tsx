@@ -62,11 +62,10 @@ import {
   sheetLine,
   WidenBlock
 } from '@/components/explore-board'
-import { useExploreState } from '@/components/explore-state'
+import { useExploreState, useSearchOrigin } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { EASE, haptic, ScalePress, SWAP } from '@/components/motion'
-import { useOnline } from '@/components/offline-banner'
 import { OnsideMark } from '@/components/onside-mark'
 import { useSoon } from '@/components/soon'
 import { isLost } from '@/components/states'
@@ -89,7 +88,7 @@ import { useFan, useWithAccount } from '@/lib/account'
 import { answerPins } from '@/lib/ai-chat'
 import type { ChatBar } from '@/lib/ai-events'
 import { authClient } from '@/lib/auth-client'
-import { formatTime, searchCenter } from '@/lib/explore'
+import { formatTime } from '@/lib/explore'
 import {
   type BoardBar,
   barCount,
@@ -129,6 +128,7 @@ import {
   type Region
 } from '@/lib/map-layers'
 import { MAP_STYLE } from '@/lib/map-style'
+import { useOnline } from '@/lib/query-client'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -202,10 +202,7 @@ export default function Explore() {
   // Sem conta: sem cidade do perfil nem preferências (o app abre aberto).
   const fan = useFan()
   const withAccount = useWithAccount()
-  const city = useQuery({ ...trpc.pubs.getMyCity.queryOptions(), enabled: fan })
-  // Sem conta, a cidade escolhida no aparelho (O jogo de hoje).
-  const cityData = fan ? city.data : state.localCity
-  const center = searchCenter(device, cityData)
+  const { center, city: cityData, known, reading: city } = useSearchOrigin()
   const radiusKm = searchRadius(filters, session.data?.user.searchRadiusKm ?? 3)
   // "Ampliar" dobra o raio só nesta visita; o do perfil não muda.
   const wider = Math.min(radiusKm * 2, SEARCH_RADIUS_MAX_KM)
@@ -226,24 +223,21 @@ export default function Explore() {
   // jogos perto e os bares de cada um, como no web do torcedor
   // (`lib/explore-board.ts`). O dia vem dos filtros; sem dia, hoje.
   const day = filters.date ?? today()
-  const ready = device !== null || !fan || !city.isPending
   const boardInput = { ...center, radiusKm, day }
   const board = useQuery({
     ...trpc.pubs.gameBoard.queryOptions(boardInput),
-    enabled: ready,
+    enabled: known,
     // Trocar um filtro mantém a lista e os pinos de antes até chegar a nova,
     // em vez de piscar "Buscando bares…".
     placeholderData: keepPreviousData
   })
   // "Ver meu código" (26a): o código de hoje guardado no aparelho, o mesmo da
   // manutenção; sem ele, o botão sai.
-  // Sem rede e sem a cidade, a régua nem chega a ser pedida.
-  const failed = isLost(board) || (!ready && isLost(city))
-  // A cidade primeiro: sem ela a régua voltaria em São Paulo.
-  const retry = async () => {
-    if (isLost(city)) await city.refetch()
-    return board.refetch()
-  }
+  // Sem a cidade a régua nem chega a ser pedida: a falha dela já é a da tela, e
+  // com ela de volta a régua sai sozinha.
+  const origin = known ? board : city
+  const failed = isLost(origin)
+  const retry = () => origin.refetch()
   const retrying = board.isFetching || city.isFetching
   const saved = failed ? readTodayCode(session.data?.user.id) : null
   const codeOnDevice = saved
@@ -275,7 +269,7 @@ export default function Explore() {
   const widest = radii[radii.length - 1] ?? radiusKm
   const rulerBoard = useQuery({
     ...trpc.pubs.gameBoard.queryOptions({ ...boardInput, radiusKm: widest }),
-    enabled: ready && (ruler || state.game !== null)
+    enabled: known && (ruler || state.game !== null)
   })
   const rulerRow = gameRow(
     rulerBoard.data?.games ?? [],
@@ -322,7 +316,7 @@ export default function Explore() {
   const withQuiet = few || (all && !filters.gamesOnly)
   const nearby = useQuery({
     ...trpc.pubs.barsWithoutGame.queryOptions(boardInput),
-    enabled: ready && withQuiet,
+    enabled: known && withQuiet,
     placeholderData: keepPreviousData
   })
   const quiet = withQuiet
@@ -334,7 +328,7 @@ export default function Explore() {
   // O ganho do "Ampliar", em número: quantos bares a mais passam o jogo.
   const widerBoard = useQuery({
     ...trpc.pubs.gameBoard.queryOptions({ ...boardInput, radiusKm: wider }),
-    enabled: ready && (few || noGames) && wider > radiusKm
+    enabled: known && (few || noGames) && wider > radiusKm
   })
   // Pela mesma regra da lista, que é a que a folha mostra depois do toque.
   const widerGain =
@@ -376,7 +370,7 @@ export default function Explore() {
       amenities: filters.amenities.length ? filters.amenities : undefined
     }),
     // A lista do dia mostra a semana com os números: no celular, sempre.
-    enabled: ready && (noGames || phone)
+    enabled: known && (noGames || phone)
   })
   const nextDay = gameDays.data ? nextGameDay(gameDays.data, day) : null
 
@@ -502,8 +496,10 @@ export default function Explore() {
     height - top - 150 - tabSpace
   ]
   // A parada vale na altura em que foi medida: dobrar o aparelho volta ao meio.
-  const resting =
-    state.resting?.height === height ? state.resting.top : snaps[1]
+  // Se só o cabeçalho mudou (a faixa "Sem internet"), a folha fica onde estava
+  // na tela; aberta, acompanha.
+  const rest = state.resting?.height === height ? state.resting : null
+  const resting = rest ? rest.top && rest.top + rest.head - top : snaps[1]
   const { setResting } = state
   const expanded = resting === 0
   const reduced = useReducedMotion()
@@ -799,7 +795,7 @@ export default function Explore() {
   // mexe 1 pt na lista, fora da tela, para a barra recalcular.
   const [rests, setRests] = useState(0)
   const rested = (to: number) => {
-    setResting({ top: to, height })
+    setResting({ top: to, head: top, height })
     setRests((count) => count + 1)
   }
   /** A mola da folha; quando assenta, a tela fica sabendo onde parou. */
@@ -1254,7 +1250,7 @@ export default function Explore() {
       {device ? null : (
         <SheetChip
           icon="map"
-          label={`${place} · trocar`}
+          label={known ? `${place} · trocar` : 'Trocar cidade'}
           on={false}
           onPress={() => router.push('/cidade')}
         />
@@ -1305,7 +1301,7 @@ export default function Explore() {
           <ErrorState
             kind="signal"
             title="Não deu pra carregar os bares."
-            error={board.error}
+            error={origin.error}
             onRetry={retry}
             retrying={retrying}
             onCode={codeOnDevice}
@@ -1777,6 +1773,10 @@ export default function Explore() {
                   // O porquê do vazio só aparece aqui: quebra a linha em vez de
                   // cortar com a fonte grande, e a folha sobe o que ela crescer.
                   numberOfLines={blank ? undefined : 1}
+                  // "ao vivo · começou 16:00 · só 2 bares até 3 km" não cabe
+                  // em 390.
+                  adjustsFontSizeToFit={!blank}
+                  minimumFontScale={0.8}
                   style={[
                     styles.sheetLine,
                     { color: palette.muted, paddingHorizontal: 16 }
@@ -1929,7 +1929,7 @@ export default function Explore() {
             failed ? (
               <ErrorState
                 title="Não deu pra carregar os bares."
-                error={board.error}
+                error={origin.error}
                 onRetry={retry}
                 retrying={retrying}
               />

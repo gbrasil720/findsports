@@ -1240,7 +1240,8 @@ invente layout que o projeto não tem.
   não são gravadas. **Leitura que grava** (query que cria linha no primeiro acesso) passa pela
   trava de "Só olhar", que só vê mutation: trate `impersonatedBy` nela, como
   `recommendations.today`, que não cria a rodada na pele. **Tela lê `useSafeAreaInsets` de `@/lib/insets`**, nunca do pacote, senão
-  o topo fica sob a faixa (36 pt; `useSkinBand` para o que é fixo). Mutation que grava sozinha
+  o topo fica sob a faixa da pele (36 pt) ou a de "Sem internet" (64 pt), que se somam ali
+  (`useTopBand` para o que tem altura fixa). Mutation que grava sozinha
   ao abrir a tela leva `meta: { quiet: true }`, senão mostra "Você está só olhando" sem toque.
   Recarregar a quente `lib/skin.ts` deixa dois ouvintes: reabra o app para testar a volta.
 - **Sessão:** `@better-auth/expo` guarda a sessão no SecureStore e a manda como cabeçalho
@@ -1492,7 +1493,9 @@ invente layout que o projeto não tem.
   folha (3b), com os outros pinos a 45%; grupo com Elite dentro vai em acid. A folha de
   filtros conta pela mesma régua. A régua parte
   do aparelho, senão da cidade do perfil (`pubs.getMyCity`; sem conta, a escolhida no
-  aparelho), senão São Paulo; o fim do jogo
+  aparelho), senão São Paulo: toda busca por perto sai de `useSearchOrigin`
+  (`components/explore-state.tsx`) e espera o `known` dele, senão quem mora em outra cidade
+  recebe São Paulo enquanto a dele não chega. O fim do jogo
   ("ao vivo") vem de `@findsports_oficial/db/event-window`, a mesma fonte do servidor. A
   página do bar registra `profile_view` em `/api/bar/commercial-event`, como o web. No
   celular, a página é a 2g da rodada 1 do redesign (`components/bar-page.tsx`): foto com o
@@ -1979,10 +1982,14 @@ invente layout que o projeto não tem.
   e no Duo aberto ("Esqueci a senha" em "Trocar a senha", o bar na busca). Ali `useLayout()` é
   `stack` com `sheet: true`, na medida da folha (`SheetLayout`, também pelo `OwnFrame`), e as
   telas de entrar vão sem a foto. Tela que pode abrir assim lê a largura de `useLayout()`, não
-  da janela. A apresentação de fato só existe no `ScreenPresentationContext`, importado de
-  dentro do expo-router: confira o caminho ao subir a versão.
+  da janela. O topo dela já começa abaixo da barra de status: ali o `top` da área segura é 10
+  (`SheetLayout`), sem caso especial na tela. A apresentação de fato só existe no
+  `ScreenPresentationContext`, importado de dentro do expo-router: confira o caminho ao subir
+  a versão.
 - **De uma tela por cima das abas para uma aba:** `router.dismissTo`. `navigate`, `replace` e
-  `<Redirect>` abrem outra cópia das abas dentro da folha.
+  `<Redirect>` abrem outra cópia das abas dentro da folha. Para recomeçar do zero (entrar,
+  sair, trocar de conta, fim do onboarding), `startOver` (`lib/start-over.ts`): fecha tudo e
+  troca a primeira tela.
 - **Liquid glass:** o que o design faz em vidro (botão "Pular", card sobre mapa ou foto) usa
   `Glass` (`components/glass.tsx`), que é o `GlassView` do `expo-glass-effect` no iOS 26 e
   cor translúcida mais opaca onde o vidro do sistema não existe (Android, iOS anterior).
@@ -2124,13 +2131,18 @@ invente layout que o projeto não tem.
 
 Uma regra só para o painel e o app, em `packages/api/src/lib/transient-error.ts`: falha
 passageira (sem rede, timeout, 5xx, página de gateway que não é JSON; 429 não, que repetir gasta a cota) tenta de novo
-com espera crescente (1 s, 2 s, 4 s); recusa da regra não repete. Mutation só repete
+com espera crescente (1 s, 2 s, 4 s); recusa da regra não repete. No app, leitura sem
+resposta é cortada em 15 s (`fetchWithin`, `apps/mobile/lib/fetch-within.ts`, corpo
+incluído), e a que estourou o tempo tenta só mais uma vez; escrita não tem corte, porque
+pode ter chegado. Mutation só repete
 sozinha se estiver em `IDEMPOTENT_MUTATIONS` (mandar duas vezes dá no mesmo; o porquê das
 que ficaram de fora está no comentário): mutation nova entra lá só depois de conferir no
 servidor. O resto volta ao botão como "Tentar de novo", com o que a pessoa digitou. O botão
 conta a fase (`actionPhase`): no painel, `BotaoAcao` (rótulos na mesma célula, largura
 fixa); no app, `phaseLabel` com `busy` no `PillButton`. Bloco que não carregou é
-`ErroBloco` (painel) ou `ErrorState` (app), nunca some. Releitura que falha com o dado
+`ErroBloco` (painel) ou `ErrorState` (app), nunca some. No app, ação sem botão que conte a
+fase (Curti, Passo, o coração, "Recomeçar") avisa pelo `alertFailure` (`components/ui.tsx`)
+e volta ao que era. Releitura que falha com o dado
 na mão não o troca pelo erro: o `ErrorState` só entra sem dado (`isError && !data`), e a
 faixa de sem conexão avisa da queda. No app (WEB-485), o
 `ErrorState` tem três formas: a da tela (padrão, com título), `kind="block"` para a

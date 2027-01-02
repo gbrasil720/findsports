@@ -584,7 +584,9 @@ const styles = StyleSheet.create({
   cellLabel: {
     fontFamily: 'GeistMono-SemiBold',
     fontSize: 11,
-    lineHeight: 11.5,
+    // Margem negativa no lugar do entrelinha curto, que cortava o acento de
+    // "ATÉ QUINTA".
+    marginVertical: -1.4,
     letterSpacing: 0.85,
     textTransform: 'uppercase',
     color: '#aaa9a4'

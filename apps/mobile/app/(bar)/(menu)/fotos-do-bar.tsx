@@ -16,7 +16,7 @@ import {
   useWindowDimensions,
   View
 } from 'react-native'
-import { alertFailure, BarPending, PlanNudge } from '@/components/bar-owner'
+import { BarPending, PlanNudge } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
 import { useColumnInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
@@ -24,6 +24,7 @@ import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  alertFailure,
   BackButton,
   errorMessage,
   Icon,

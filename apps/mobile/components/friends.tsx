@@ -1,3 +1,4 @@
+import { isTransientError } from '@findsports_oficial/api/lib/transient-error'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { type Href, useRouter } from 'expo-router'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -415,7 +416,15 @@ export function usePendingInvite() {
           onSuccess: ({ inviterId }) => {
             haptic.success()
             router.push(`/amigo/${inviterId}?via=link` as Href)
-          }
+          },
+          // O convite já saiu do aparelho: pedir de novo é pelo link.
+          onError: (error) =>
+            Alert.alert(
+              'O pedido de amizade não foi enviado',
+              isTransientError(error)
+                ? 'Abra o link do convite e peça de novo.'
+                : errorMessage(error, 'Esse convite não vale mais.')
+            )
         }
       )
     })

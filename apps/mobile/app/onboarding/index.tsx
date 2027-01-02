@@ -4,8 +4,9 @@ import { StyleSheet, View } from 'react-native'
 import { AcidButton, ObPage, ObTitle } from '@/components/ob-frame'
 import { clearDraft, OnboardingCard } from '@/components/onboarding'
 import { usePalette } from '@/components/theme'
-import { Icon, Text, text } from '@/components/ui'
+import { alertFailure, Icon, Text, text } from '@/components/ui'
 import { refreshSession } from '@/lib/auth-client'
+import { startOver } from '@/lib/start-over'
 import { queryClient, trpc } from '@/lib/trpc'
 
 /*
@@ -29,9 +30,9 @@ export default function Welcome() {
         clearDraft()
         await refreshSession()
         await queryClient.invalidateQueries()
-        router.dismissAll()
-        router.replace('/explore')
-      }
+        startOver('/explore')
+      },
+      onError: alertFailure('Não deu para pular')
     })
   )
   return (

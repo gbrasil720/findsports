@@ -7,7 +7,15 @@ import { haptic, SWAP, usePressScale } from '@/components/motion'
 import { ObTitle } from '@/components/ob-frame'
 import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
-import { ACID, Icon, INK, LIVE, Text, text } from '@/components/ui'
+import {
+  ACID,
+  alertFailure,
+  Icon,
+  INK,
+  LIVE,
+  Text,
+  text
+} from '@/components/ui'
 import { AXES, axisLine, axisTag } from '@/lib/suggestions'
 import { trpc } from '@/lib/trpc'
 
@@ -32,19 +40,22 @@ export default function WhyThisBar() {
   const item = today.data?.round?.items.find((i) => i.barId === barId)
   const radius = today.data?.userRadiusKm ?? 3
   const [picked, setPicked] = useState<'like' | 'pass' | null>(null)
-  const settle = () =>
-    queryClient.invalidateQueries({
-      queryKey: trpc.recommendations.today.queryKey()
-    })
-  const like = useMutation(
-    trpc.recommendations.like.mutationOptions({ onSettled: settle })
-  )
+  const settled = {
+    onSettled: () =>
+      queryClient.invalidateQueries({
+        queryKey: trpc.recommendations.today.queryKey()
+      }),
+    // A marca volta ao que o servidor tem.
+    onError: (error: unknown) => {
+      setPicked(null)
+      alertFailure('Não deu para salvar')(error)
+    }
+  }
+  const like = useMutation(trpc.recommendations.like.mutationOptions(settled))
   const pass = useMutation(
-    trpc.recommendations.dismiss.mutationOptions({ onSettled: settle })
+    trpc.recommendations.dismiss.mutationOptions(settled)
   )
-  const undo = useMutation(
-    trpc.recommendations.undo.mutationOptions({ onSettled: settle })
-  )
+  const undo = useMutation(trpc.recommendations.undo.mutationOptions(settled))
 
   if (!item)
     return (

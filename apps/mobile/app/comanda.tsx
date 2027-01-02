@@ -73,6 +73,7 @@ export default function Comanda() {
   )
   const codes = splitLateCodes(draft)
   const over = codes.length > MAX_CODES
+  const off = !codes.length || over || log.isPending
   const logged = results?.filter((r) => r.status === 'logged') ?? []
   const problems = results?.filter((r) => r.status !== 'logged') ?? []
   const now = Date.now()
@@ -196,19 +197,13 @@ export default function Comanda() {
         ) : null}
         <Pressable
           accessibilityRole="button"
-          accessibilityState={{
-            disabled: !codes.length || over || log.isPending
-          }}
-          disabled={!codes.length || over || log.isPending}
+          accessibilityState={{ disabled: off }}
+          disabled={off}
           onPress={() => log.mutate({ codes })}
+          style={off && { opacity: 0.55 }}
         >
           <HardShadow color="#7f9a12" offset={4} radius={999} />
-          <View
-            style={[
-              styles.cta,
-              (!codes.length || over || log.isPending) && { opacity: 0.55 }
-            ]}
-          >
+          <View style={styles.cta}>
             <Text style={[text(17, 'Bold', 1.2), { color: INK }]}>
               {log.isPending
                 ? 'Lançando…'

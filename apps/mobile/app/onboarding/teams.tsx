@@ -342,27 +342,33 @@ export default function Teams() {
       <ObTitle plain="E pra quem" hot="torce?" size={32} />
       {edit.waiting ?? (
         <>
-          <View
-            style={[
-              styles.search,
-              { backgroundColor: palette.card, borderColor: palette.line }
-            ]}
-          >
-            <Icon name="search" size={20} color={palette.muted} />
-            <TextInput
-              value={search}
-              onChangeText={setSearch}
-              placeholder={
-                f1 && choices.sportIds.includes(f1.id)
-                  ? 'Time, seleção ou GP'
-                  : 'Time ou seleção'
-              }
-              placeholderTextColor={palette.muted}
-              autoCorrect={false}
-              returnKeyType="search"
-              style={[styles.searchInput, { color: palette.ink }]}
-            />
-          </View>
+          {choices.sportIds.length ? (
+            <View
+              style={[
+                styles.search,
+                { backgroundColor: palette.card, borderColor: palette.line }
+              ]}
+            >
+              <Icon name="search" size={20} color={palette.muted} />
+              <TextInput
+                value={search}
+                onChangeText={setSearch}
+                placeholder={
+                  f1 && choices.sportIds.includes(f1.id)
+                    ? 'Time, seleção ou GP'
+                    : 'Time ou seleção'
+                }
+                placeholderTextColor={palette.muted}
+                autoCorrect={false}
+                returnKeyType="search"
+                style={[styles.searchInput, { color: palette.ink }]}
+              />
+            </View>
+          ) : (
+            <Text style={[text(15, 'Regular', 1.45), { color: palette.muted }]}>
+              Escolha um esporte para ver os times.
+            </Text>
+          )}
           <LoadFailed queries={searching ? [results] : [sports, ...featured]} />
           {rows.length ? (
             <View

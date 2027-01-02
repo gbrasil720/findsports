@@ -1,4 +1,3 @@
-import { useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
@@ -27,6 +26,7 @@ import {
 } from '@/components/ui'
 import { attemptPhase, retryable, settleAuth } from '@/lib/auth-attempt'
 import { authClient } from '@/lib/auth-client'
+import { startOver } from '@/lib/start-over'
 import { queryClient } from '@/lib/trpc'
 
 /*
@@ -62,7 +62,6 @@ function Toggle({ on }: { on: boolean }) {
 }
 
 export default function TwoFactor() {
-  const router = useRouter()
   const input = useRef<TextInput>(null)
   const [backup, setBackup] = useState(false)
   const [code, setCode] = useState('')
@@ -111,7 +110,7 @@ export default function TwoFactor() {
     }
     haptic.success()
     await queryClient.invalidateQueries()
-    router.replace('/')
+    startOver('/')
   }
 
   const onDigits = (digits: string) => {

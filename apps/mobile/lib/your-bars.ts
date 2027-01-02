@@ -215,11 +215,11 @@ export function yourBars(
     barActive: boolean
   })[],
   saved: { barId: string; bar: BarInfo }[],
-  from: Coords,
+  from: Coords | null,
   distance: (a: Coords, b: Coords) => number
 ) {
   const km = (b: Pick<BarInfo, 'latitude' | 'longitude'>) =>
-    b.latitude === null || b.longitude === null
+    !from || b.latitude === null || b.longitude === null
       ? null
       : distance(from, { lat: Number(b.latitude), lng: Number(b.longitude) })
   const bars = new Map<string, YourBar>()

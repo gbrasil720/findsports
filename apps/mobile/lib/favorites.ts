@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
+import { alertFailure } from '@/components/ui'
 import { useFan, useWithAccount } from './account'
 import { accountGeneration } from './auth-client'
 import { applyOptimistic, undoOptimistic } from './optimistic'
@@ -37,6 +38,7 @@ export function useFavorites() {
   const add = useMutation(
     trpc.pubs.favorite.mutationOptions({
       onMutate: ({ barId }) => adjust(barId, true),
+      onError: alertFailure('Não deu para salvar o bar'),
       onSettled: async (_data, _error, { barId }) => {
         await refresh()
         adjust(barId, false)
@@ -58,8 +60,10 @@ export function useFavorites() {
         )
       },
       // Desfaz só na mesma conta: a lista é da conta que tirou o bar.
-      onError: (_error, _input, context) =>
-        undoOptimistic(queryClient, key, context, accountGeneration),
+      onError: (error, _input, context) => {
+        undoOptimistic(queryClient, key, context, accountGeneration)
+        alertFailure('Não deu para tirar o bar')(error)
+      },
       onSettled: refresh
     })
   )

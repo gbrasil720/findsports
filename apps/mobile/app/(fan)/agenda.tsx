@@ -13,7 +13,7 @@ import {
 import { CheckInCard } from '@/components/check-in'
 import { MyGamesEmpty } from '@/components/empty-states'
 import { BarRow, dayLabel } from '@/components/explore'
-import { useExploreState } from '@/components/explore-state'
+import { useSearchOrigin } from '@/components/explore-state'
 import {
   GameLine,
   GroupLabel,
@@ -43,7 +43,7 @@ import {
 } from '@/components/ui'
 import { useFan } from '@/lib/account'
 import { authClient } from '@/lib/auth-client'
-import { formatTime, searchCenter } from '@/lib/explore'
+import { formatTime } from '@/lib/explore'
 import { dayKey, NO_FILTERS, searchInput } from '@/lib/filters'
 import { useSafeAreaInsets } from '@/lib/insets'
 import {
@@ -325,17 +325,16 @@ export default function MyGames() {
  */
 function useGamesNear(date?: string) {
   const session = authClient.useSession()
-  const { device } = useExploreState()
-  const city = useQuery(trpc.pubs.getMyCity.queryOptions())
+  const { center, known } = useSearchOrigin()
   const search = useQuery({
     ...trpc.pubs.search.queryOptions(
       searchInput(
         { ...NO_FILTERS, date: date ?? null },
-        searchCenter(device, city.data),
+        center,
         session.data?.user.searchRadiusKm ?? 3
       )
     ),
-    enabled: device !== null || !city.isPending
+    enabled: known
   })
   return {
     search,

@@ -14,7 +14,6 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import {
-  alertFailure,
   BarPending,
   OwnerCard,
   OwnerLabel,
@@ -30,6 +29,7 @@ import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  alertFailure,
   BackButton,
   Icon,
   PAPER,

@@ -9,7 +9,6 @@ import {
   View
 } from 'react-native'
 import {
-  alertFailure,
   BarPending,
   OwnerCard,
   OwnerLabel,
@@ -23,6 +22,7 @@ import { useProfileAlert } from '@/components/profile-alert'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  alertFailure,
   BackButton,
   Icon,
   INK,

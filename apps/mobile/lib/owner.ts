@@ -90,6 +90,8 @@ export function useOwnerBar() {
     elite: plan === 'elite',
     /** No teste, ainda em vigor: vencido, não há o que testar. */
     trial: bar?.subscription?.status === 'trialing' && plan !== null,
+    /** Sem horário da semana: o "Completar o perfil" só o pede a quem não tem. */
+    askHours: !((bar?.openingHours ?? []) as unknown[]).some(Boolean),
     // Só sem o bar na mão: releitura que falha não troca a tela pelo erro.
     error: query.isLoadingError ? query.error : null,
     /** A conta é de bar, mas o bar ainda não existe: falta o cadastro. */

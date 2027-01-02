@@ -25,7 +25,7 @@ import {
   Title,
   text
 } from '@/components/ui'
-import { useSafeAreaInsets, useSkinBand } from '@/lib/insets'
+import { useSafeAreaInsets, useTopBand } from '@/lib/insets'
 import { coverNote, FLOW, frameOf, stepOf, twoDigits } from '@/lib/onboarding'
 import { trpc } from '@/lib/trpc'
 
@@ -349,7 +349,7 @@ function Cover({ step, onContinue }: { step: number; onContinue: () => void }) {
 export function OnboardingFrame({ children }: { children: ReactNode }) {
   const layout = useLayout()
   const insets = useSafeAreaInsets()
-  const band = useSkinBand()
+  const band = useTopBand()
   const step = stepOf(usePathname())
   // A edição pelas Configurações (esportes e times) não é o caminho do
   // cadastro: só a coluna, sem o entorno.
@@ -424,7 +424,7 @@ export function OnboardingFrame({ children }: { children: ReactNode }) {
     column = width >= 540 + 48 ? 540 : width
   }
   // Dentro do quadro do passo, a barra de status só conta onde ele encosta.
-  // O passo lê pelo `lib/insets`, que soma a faixa da pele de novo.
+  // O passo lê pelo `lib/insets`, que soma as faixas do topo de novo.
   const paneInsets = { ...insets, top: top - band }
   const side = (pane.width - Math.min(column, pane.width)) / 2
 

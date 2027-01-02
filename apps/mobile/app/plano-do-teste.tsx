@@ -6,12 +6,13 @@ import { useMutation } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { alertFailure, BarState } from '@/components/bar-owner'
+import { BarState } from '@/components/bar-owner'
 import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanOffer } from '@/components/plan-offer'
 import { usePalette } from '@/components/theme'
 import {
+  alertFailure,
   BackButton,
   PillButton,
   Text,

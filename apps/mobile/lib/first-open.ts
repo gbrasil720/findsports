@@ -1,5 +1,5 @@
-import { router } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
+import { startOver } from './start-over'
 
 /*
  * "O jogo de hoje" (rodada 1 do redesign) aparece só na primeira abertura,
@@ -18,7 +18,6 @@ export const firstOpenSeen = () =>
 /** A primeira escolha: marca como visto e troca para o Explorar, sem volta. */
 export function leaveFirstOpen(params?: Record<string, string>) {
   SecureStore.setItemAsync(KEY, '1').catch(() => {})
-  if (router.canDismiss()) router.dismissAll()
   // `de=hoje`: o Explorar faz a folha subir de baixo, na chegada.
-  router.replace({ pathname: '/explore', params: { ...params, de: 'hoje' } })
+  startOver({ pathname: '/explore', params: { ...params, de: 'hoje' } })
 }

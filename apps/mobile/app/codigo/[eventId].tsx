@@ -29,7 +29,6 @@ import { dayLabel } from '@/components/explore'
 import { Seal, useStamp } from '@/components/fan-card'
 import { useColumn, useRoomy } from '@/components/layout'
 import { EASE, SWAP } from '@/components/motion'
-import { useOnline } from '@/components/offline-banner'
 import { OnsideMark } from '@/components/onside-mark'
 import {
   ACID,
@@ -47,6 +46,7 @@ import { formatTime, isLive } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { readTodayCode } from '@/lib/maintenance'
 import { formatCode } from '@/lib/my-games'
+import { useOnline } from '@/lib/query-client'
 import { trpc } from '@/lib/trpc'
 import { canUnmark, useUnmark } from '@/lib/unmark'
 
@@ -227,9 +227,7 @@ export default function CounterCode() {
 
   if (!game?.code) {
     return (
-      <View
-        style={[styles.screen, { paddingTop: insets.top + (online ? 12 : 72) }]}
-      >
+      <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>
         {top}
         <View style={[styles.center, column(18)]}>
           {/* Vindo de marcar agora, a lista em cache ainda não tem o jogo:
@@ -270,9 +268,7 @@ export default function CounterCode() {
       : (list[0]?.first ?? '')
 
   return (
-    <View
-      style={[styles.screen, { paddingTop: insets.top + (online ? 12 : 72) }]}
-    >
+    <View style={[styles.screen, { paddingTop: insets.top + 12 }]}>
       {top}
       <ScrollView
         contentContainerStyle={[

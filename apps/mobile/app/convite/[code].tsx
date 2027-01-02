@@ -46,6 +46,7 @@ import { formatTime } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { clearPendingInvite, savePendingInvite } from '@/lib/invite'
 import { firstName, monthLabel } from '@/lib/ranking'
+import { startOver } from '@/lib/start-over'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -148,9 +149,11 @@ export default function Invite() {
           <InvalidInvite
             ready={ready}
             onSearch={() =>
-              router.replace((ready ? '/amigos-busca' : '/') as Href)
+              ready ? router.replace('/amigos-busca') : startOver('/')
             }
-            onScan={() => router.replace((ready ? '/meu-codigo' : '/') as Href)}
+            onScan={() =>
+              ready ? router.replace('/meu-codigo') : startOver('/')
+            }
           />
         ) : friends ? (
           <Accepted
@@ -494,6 +497,7 @@ function Accepted({
   animate: boolean
   onBar: (barId: string) => void
 }) {
+  const router = useRouter()
   const palette = usePalette()
   const reduced = useReducedMotion()
   const me = authClient.useSession().data?.user
@@ -503,7 +507,6 @@ function Accepted({
   )
   const actions = useFriendActions()
   const [kept, setKept] = useState<Record<string, Relation>>({})
-  const going = useMutation(trpc.attendance.set.mutationOptions())
   const near = useSharedValue(animate && !reduced ? 0 : 1)
   const check = useSharedValue(animate ? 0 : 1)
   useEffect(() => {
@@ -540,11 +543,11 @@ function Accepted({
           <Icon name="check" size={18} color={ACID} />
         </Animated.View>
         <Animated.View style={right}>
-          <Face label={initials} bg={PAPER} fg={INK} />
+          <Face label={initials} bg={palette.ink} fg={palette.bg} />
         </Animated.View>
       </View>
       <View style={{ alignItems: 'center' }}>
-        <Title lines={[['Vocês são'], ['', 'amigos']]} size={48} />
+        <Title lines={[['Vocês são'], ['', 'amigos']]} size={48} center />
       </View>
       <Text
         style={[
@@ -575,10 +578,12 @@ function Accepted({
           name={first}
           game={game}
           onOpen={() => onBar(game.barId)}
-          onGo={() => {
-            haptic.success()
-            going.mutate({ eventId: game.eventId, attending: true })
-          }}
+          onGo={() =>
+            router.push({
+              pathname: '/vou/[barId]',
+              params: { barId: game.barId, eventId: game.eventId }
+            })
+          }
         />
       ) : null}
       {person.theirFriends.length ? (

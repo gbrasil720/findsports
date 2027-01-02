@@ -9,7 +9,7 @@ import { MascotStill } from '@/components/ai/mascot'
 import { useAiReady } from '@/components/ai/ready'
 import { SearchEmpty } from '@/components/empty-states'
 import { Photo } from '@/components/explore'
-import { useExploreState } from '@/components/explore-state'
+import { useExploreState, useSearchOrigin } from '@/components/explore-state'
 import { GroupLabel, LineList } from '@/components/game-line'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
@@ -27,7 +27,7 @@ import {
 } from '@/components/ui'
 import { useWithAccount } from '@/lib/account'
 import { authClient } from '@/lib/auth-client'
-import { formatKm, formatTime, searchCenter } from '@/lib/explore'
+import { formatKm, formatTime } from '@/lib/explore'
 import { gameRow, type RowGame } from '@/lib/explore-board'
 import { dayKey, searchRadius } from '@/lib/filters'
 import { useSafeAreaInsets } from '@/lib/insets'
@@ -85,8 +85,7 @@ export default function Search() {
   }
   const remember = (value: string) => saveRecent(rememberSearch(recent, value))
 
-  const city = useQuery(trpc.pubs.getMyCity.queryOptions())
-  const center = searchCenter(state.device, city.data)
+  const { center, known, reading: city } = useSearchOrigin()
   const now = Date.now()
   const today = dayKey(now)
   // Os jogos usam o raio do Explorar: tocar num deles abre a mesma régua.
@@ -101,11 +100,17 @@ export default function Search() {
       radiusKm: gameKm,
       day: today
     }),
+    enabled: known,
     placeholderData: keepPreviousData
   })
-  const near = useQuery(
-    trpc.pubs.search.queryOptions({ ...center, radiusKm: NEAR_KM, limit: 50 })
-  )
+  const near = useQuery({
+    ...trpc.pubs.search.queryOptions({
+      ...center,
+      radiusKm: NEAR_KM,
+      limit: 50
+    }),
+    enabled: known
+  })
   // Nome do bar e campeonato também no servidor, num raio maior.
   const remote = useQuery({
     ...trpc.pubs.search.queryOptions({
@@ -114,7 +119,7 @@ export default function Search() {
       championship: deferred,
       limit: 20
     }),
-    enabled: deferred.length >= 2,
+    enabled: known && deferred.length >= 2,
     placeholderData: keepPreviousData
   })
   const row = gameRow(board.data?.games ?? [], null, now)
@@ -123,7 +128,7 @@ export default function Search() {
   // os jogos de outro dia entram na busca com a mesma chave do Explorar.
   const days = useQuery({
     ...trpc.pubs.gameDays.queryOptions({ ...center, radiusKm: gameKm }),
-    enabled: deferred.length > 0
+    enabled: known && deferred.length > 0
   })
   const laterDays = (days.data ?? [])
     .filter((d) => d.day !== today && d.games > 0)
@@ -193,7 +198,8 @@ export default function Search() {
     !foundBars.length &&
     !foundHoods.length
   // "Nada com x" só com as respostas na mão: o que não chegou não é vazio.
-  const lists = [board, near, remote]
+  // Sem a cidade nenhuma das três sai: a falha dela é a da tela.
+  const lists = known ? [board, near, remote] : [city]
   const failed = lists.some(isLost)
   const answered =
     !remote.isFetching &&

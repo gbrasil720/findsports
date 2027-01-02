@@ -1533,13 +1533,16 @@ export function Title({
   lines,
   size: own,
   color = FG,
-  accentColor = HOT
+  accentColor = HOT,
+  center
 }: {
   /** Cada linha: texto, trecho em destaque e, se houver, o que vem depois. */
   lines: [string, string?, string?][]
   size: number
   color?: string
   accentColor?: string
+  /** Em coluna centrada: as linhas também, não só o bloco. */
+  center?: boolean
 }) {
   const size = useContext(TitleSize) ?? own
   const style = {
@@ -1548,6 +1551,7 @@ export function Title({
     letterSpacing: -0.02 * size,
     marginVertical: -0.2425 * size,
     textTransform: 'uppercase' as const,
+    textAlign: center ? ('center' as const) : undefined,
     color
   }
   return (
@@ -1757,6 +1761,15 @@ export function errorMessage(error: unknown, fallback: string) {
   return own?.data?.httpStatus && own.message && !/^\s*[[{]/.test(own.message)
     ? own.message
     : fallback
+}
+
+/**
+ * O `onError` de uma mudança: nenhuma falha passa calada (WEB-460). Vibra o
+ * erro e mostra a frase do servidor, ou a de reserva.
+ */
+export const alertFailure = (title: string) => (error: unknown) => {
+  haptic.error()
+  Alert.alert(title, errorMessage(error, 'Confira a conexão e tente de novo.'))
 }
 
 const PHASE_LABELS = {

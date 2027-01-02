@@ -193,7 +193,12 @@ export function MedalDetail({
           }
         ]}
       >
-        <Title lines={[[medal.name]]} size={frame?.title ?? 48} color={P.ink} />
+        <Title
+          center
+          lines={[[medal.name]]}
+          size={frame?.title ?? 48}
+          color={P.ink}
+        />
         <Text
           style={[text(15, 'Regular', 1.45), styles.lead, { color: P.body }]}
         >

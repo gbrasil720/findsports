@@ -19,7 +19,7 @@ import {
 } from 'react-native'
 import Animated from 'react-native-reanimated'
 import { NoticesEmpty } from '@/components/empty-states'
-import { useExploreState } from '@/components/explore-state'
+import { useSearchOrigin } from '@/components/explore-state'
 import { AddButton, useFriendActions, useKept } from '@/components/friends'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
@@ -50,7 +50,7 @@ import {
   useStatusBar
 } from '@/components/ui'
 import { type Achievement, unit } from '@/lib/achievements'
-import { firstName, formatTime, searchCenter } from '@/lib/explore'
+import { firstName, formatTime } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
 import type { MedalId } from '@/lib/medals'
 import { formatCode } from '@/lib/my-games'
@@ -88,7 +88,6 @@ export default function Notices() {
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   const soon = useSoon()
-  const state = useExploreState()
   useStatusBar('auto')
   const [tab, setTab] = useState<NoticeTab>('all')
   const [read, setRead] = useState<string[]>([])
@@ -98,7 +97,6 @@ export default function Notices() {
       .catch(() => {})
   }, [])
 
-  const city = useQuery(trpc.pubs.getMyCity.queryOptions())
   const mine = useQuery(trpc.attendance.mine.queryOptions())
   const medals = useQuery(trpc.achievements.mine.queryOptions())
   const teams = useQuery(trpc.pubs.getMyTeams.queryOptions())
@@ -149,7 +147,7 @@ export default function Notices() {
   )
   // Avisar e Lembrar, de "Bares pra você" (WEB-425).
   const asked = useQuery(trpc.recommendations.notices.queryOptions())
-  const center = searchCenter(state.device, city.data)
+  const { center, known } = useSearchOrigin()
   const teamIds = (teams.data ?? []).map((t) => t.id)
   const teamBars = useQuery({
     ...trpc.pubs.search.queryOptions({
@@ -158,7 +156,7 @@ export default function Notices() {
       teamIds,
       limit: 50
     }),
-    enabled: teamIds.length > 0
+    enabled: known && teamIds.length > 0
   })
   const now = Date.now()
   const list = medals.data?.achievements ?? []

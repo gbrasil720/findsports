@@ -9,6 +9,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native'
 import QRCode from 'react-qr-code'
+import { BarState } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
 import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
@@ -23,7 +24,7 @@ import { useOwnerBar } from '@/lib/owner'
 /*
  * O primeiro jogo no ar (rodada 10, tela 6): como o torcedor vê o bar, com o
  * selo do plano, e o QR e o link da página pública para chamar os clientes
- * (WhatsApp, copiar). Depois, completar o perfil em três passos.
+ * (WhatsApp, copiar). Depois, completar o perfil em dois ou três passos.
  */
 
 export default function JogoNoAr() {
@@ -72,7 +73,9 @@ export default function JogoNoAr() {
               numberOfLines={1}
               adjustsFontSizeToFit
               minimumFontScale={0.5}
-              style={[styles.title, { color: palette.ink }]}
+              // A linha encolhe para caber, a margem não: com ela embaixo, o
+              // acento do "ESTÁ" subia nas letras.
+              style={[styles.title, { color: palette.ink, marginBottom: 0 }]}
             >
               {title}
             </Text>
@@ -95,126 +98,137 @@ export default function JogoNoAr() {
           </View>
         </View>
 
-        <View style={[styles.preview, { backgroundColor: palette.mark }]}>
-          <Text style={[styles.kicker, { color: palette.muted }]}>
-            ASSIM O TORCEDOR VÊ
-          </Text>
-          <View>
-            <HardShadow color={palette.drop} offset={4} radius={20} />
-            <View style={[styles.card, { backgroundColor: palette.card }]}>
-              <Photo
-                uri={bar?.photoUrl ?? null}
-                name={bar?.name ?? ''}
-                style={styles.photo}
-              />
-              <View style={{ flex: 1, gap: 4 }}>
-                {owner.planName ? (
-                  <View style={styles.plan}>
-                    <Text style={styles.planText}>
-                      {owner.planName.toUpperCase()}
+        {bar ? (
+          <>
+            <View style={[styles.preview, { backgroundColor: palette.mark }]}>
+              <Text style={[styles.kicker, { color: palette.muted }]}>
+                ASSIM O TORCEDOR VÊ
+              </Text>
+              <View>
+                <HardShadow color={palette.drop} offset={4} radius={20} />
+                <View style={[styles.card, { backgroundColor: palette.card }]}>
+                  <Photo
+                    uri={bar.photoUrl}
+                    name={bar.name}
+                    style={styles.photo}
+                  />
+                  <View style={{ flex: 1, gap: 4 }}>
+                    {owner.planName ? (
+                      <View style={styles.plan}>
+                        <Text style={styles.planText}>
+                          {owner.planName.toUpperCase()}
+                        </Text>
+                      </View>
+                    ) : null}
+                    <Text
+                      numberOfLines={1}
+                      style={[text(18, 'Bold', 1.2), { color: palette.ink }]}
+                    >
+                      {bar.name}
+                    </Text>
+                    <Text
+                      numberOfLines={2}
+                      style={[
+                        text(14, 'Regular', 1.3),
+                        { color: palette.muted }
+                      ]}
+                    >
+                      {[title, when.replace(' ', '\u00a0')]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </Text>
                   </View>
-                ) : null}
-                <Text
-                  numberOfLines={1}
-                  style={[text(18, 'Bold', 1.2), { color: palette.ink }]}
-                >
-                  {bar?.name}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  style={[text(14, 'Regular', 1.3), { color: palette.muted }]}
-                >
-                  {[title, when].filter(Boolean).join(' · ')}
-                </Text>
+                </View>
               </View>
             </View>
-          </View>
-        </View>
 
-        <View>
-          <HardShadow color={palette.drop} offset={4} radius={22} />
-          <View style={[styles.share, { backgroundColor: palette.card }]}>
-            <View style={styles.qr}>
-              {link ? (
-                <QRCode
-                  value={link}
-                  size={104}
-                  bgColor="#ffffff"
-                  fgColor={INK}
-                />
-              ) : null}
+            <View>
+              <HardShadow color={palette.drop} offset={4} radius={22} />
+              <View style={[styles.share, { backgroundColor: palette.card }]}>
+                <View style={styles.qr}>
+                  <QRCode
+                    value={link}
+                    size={104}
+                    bgColor="#ffffff"
+                    fgColor={INK}
+                  />
+                </View>
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Text
+                    style={[text(17, 'Bold', 1.25), { color: palette.ink }]}
+                  >
+                    Chame seus clientes
+                  </Text>
+                  <Text
+                    style={[text(14, 'Regular', 1.4), { color: palette.muted }]}
+                  >
+                    Quem escanear marca que vai
+                    {owner.elite ? ' e já recebe o código do balcão' : ''}.
+                  </Text>
+                  <Text
+                    numberOfLines={2}
+                    style={[styles.link, { color: palette.ink }]}
+                  >
+                    {shown}
+                  </Text>
+                </View>
+              </View>
             </View>
-            <View style={{ flex: 1, gap: 6 }}>
-              <Text style={[text(17, 'Bold', 1.25), { color: palette.ink }]}>
-                Chame seus clientes
-              </Text>
-              <Text
-                style={[text(14, 'Regular', 1.4), { color: palette.muted }]}
-              >
-                Quem escanear marca que vai
-                {owner.elite ? ' e já recebe o código do balcão' : ''}.
-              </Text>
-              <Text
-                numberOfLines={2}
-                style={[styles.link, { color: palette.ink }]}
-              >
-                {shown}
-              </Text>
-            </View>
-          </View>
-        </View>
 
-        <View style={styles.actions}>
-          <Pressable
-            accessibilityRole="button"
-            style={{ flex: 1 }}
-            onPress={() =>
-              Share.share({
-                message:
-                  title && startsAt
-                    ? gameShareMessage({
-                        title,
-                        barName: bar?.name ?? '',
-                        neighborhood: bar?.neighborhood,
-                        startsAt,
-                        url: link
-                      })
-                    : barShareMessage({
-                        barName: bar?.name ?? '',
-                        neighborhood: bar?.neighborhood,
-                        url: link
-                      })
-              })
-            }
-          >
-            <HardShadow color="#7f9a12" offset={4} radius={999} />
-            <View style={[styles.button, { backgroundColor: ACID }]}>
-              <Icon name="share" size={18} color={INK} />
-              <Text style={[text(16, 'Bold', 1.2), { color: INK }]}>
-                WhatsApp
-              </Text>
+            <View style={styles.actions}>
+              <Pressable
+                accessibilityRole="button"
+                style={{ flex: 1 }}
+                onPress={() =>
+                  Share.share({
+                    message:
+                      title && startsAt
+                        ? gameShareMessage({
+                            title,
+                            barName: bar.name,
+                            neighborhood: bar.neighborhood,
+                            startsAt,
+                            url: link
+                          })
+                        : barShareMessage({
+                            barName: bar.name,
+                            neighborhood: bar.neighborhood,
+                            url: link
+                          })
+                  })
+                }
+              >
+                <HardShadow color="#7f9a12" offset={4} radius={999} />
+                <View style={[styles.button, { backgroundColor: ACID }]}>
+                  <Icon name="share" size={18} color={INK} />
+                  <Text style={[text(16, 'Bold', 1.2), { color: INK }]}>
+                    WhatsApp
+                  </Text>
+                </View>
+              </Pressable>
+              <Pressable
+                accessibilityRole="button"
+                style={[
+                  styles.button,
+                  styles.outline,
+                  { borderColor: palette.line, flex: 1 }
+                ]}
+                onPress={async () => {
+                  await Clipboard.setStringAsync(link)
+                  haptic.success()
+                  setCopied(true)
+                }}
+              >
+                <Icon name="link" size={18} color={palette.ink} />
+                <Text style={[text(16, 'Bold', 1.2), { color: palette.ink }]}>
+                  {copied ? 'Copiado' : 'Copiar link'}
+                </Text>
+              </Pressable>
             </View>
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            style={[
-              styles.button,
-              styles.outline,
-              { borderColor: palette.line, flex: 1 }
-            ]}
-            onPress={async () => {
-              await Clipboard.setStringAsync(link)
-              haptic.success()
-              setCopied(true)
-            }}
-          >
-            <Icon name="link" size={18} color={palette.ink} />
-            <Text style={[text(16, 'Bold', 1.2), { color: palette.ink }]}>
-              {copied ? 'Copiado' : 'Copiar link'}
-            </Text>
-          </Pressable>
-        </View>
+          </>
+        ) : (
+          <BarState owner={owner} />
+        )}
       </ScrollView>
       <View
         style={[
@@ -232,7 +246,8 @@ export default function JogoNoAr() {
         >
           <View style={[styles.cta, { backgroundColor: palette.ink }]}>
             <Text style={[text(18, 'Bold', 1.2), { color: palette.bg }]}>
-              Completar o perfil · 3 passos
+              Completar o perfil
+              {bar ? ` · ${owner.askHours || owner.elite ? 3 : 2} passos` : ''}
             </Text>
           </View>
         </Pressable>

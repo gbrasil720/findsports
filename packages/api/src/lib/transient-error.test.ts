@@ -77,6 +77,12 @@ test('nova tentativa: só a passageira, até três, com espera crescente', () =>
   expect(retryTransient(2, rede)).toBe(true)
   expect(retryTransient(3, rede)).toBe(false)
   expect(retryTransient(0, trpcError('FORBIDDEN', 403))).toBe(false)
+  // Estourar o tempo já custou 15 s de espera: uma vez mais, e só.
+  const demora = TRPCClientError.from(
+    new TypeError('Network request timed out')
+  )
+  expect(retryTransient(0, demora)).toBe(true)
+  expect(retryTransient(1, demora)).toBe(false)
   expect([0, 1, 2, 3, 4].map(retryDelay)).toEqual([
     1000, 2000, 4000, 8000, 8000
   ])

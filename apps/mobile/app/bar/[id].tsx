@@ -83,7 +83,6 @@ import {
   usePress,
   usePressScale
 } from '@/components/motion'
-import { useOnline } from '@/components/offline-banner'
 import { StackRail } from '@/components/side-nav'
 import { useSoon } from '@/components/soon'
 import { Skeleton } from '@/components/states'
@@ -110,11 +109,12 @@ import { env } from '@/lib/env'
 import { formatKm, formatTime, isLive } from '@/lib/explore'
 import { distance } from '@/lib/explore-board'
 import { useFavorites } from '@/lib/favorites'
-import { useSafeAreaInsets, useSkinBand } from '@/lib/insets'
+import { useSafeAreaInsets, useTopBand } from '@/lib/insets'
 import { byHeight } from '@/lib/layout'
 import { shortTitle } from '@/lib/maintenance-ticker'
 import { MAP_STYLE } from '@/lib/map-style'
 import { formatCode } from '@/lib/my-games'
+import { useOnline } from '@/lib/query-client'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -290,7 +290,7 @@ export function BarDetail({
   back = true
 }: BarParams & { width?: number; back?: boolean }) {
   const insets = useSafeAreaInsets()
-  const band = useSkinBand()
+  const band = useTopBand()
   const layout = useLayout()
   const column = useColumn()
   const online = useOnline()
@@ -318,7 +318,7 @@ export function BarDetail({
   const cols = wide && !halves && !duoClosed && pageW >= 700
   const leftW = halves ? layout.split : pageW
   const portrait = layout.height > layout.width
-  // Na pele, a capa cresce o que a faixa cobre dela.
+  // A capa cresce o que as faixas do topo cobrem dela.
   const heroH = !wide
     ? HERO + band
     : duoClosed
@@ -453,13 +453,7 @@ export function BarDetail({
     }
     return (
       <View style={{ flex: 1, backgroundColor: palette.bg }}>
-        <View
-          style={[
-            column(16),
-            // Sem rede, o voltar desce para a faixa "Sem internet" não o cobrir.
-            { gap: 16, paddingTop: insets.top + (online ? 8 : 72) }
-          ]}
-        >
+        <View style={[column(16), { gap: 16, paddingTop: insets.top + 8 }]}>
           {back ? <BackButton /> : null}
           <ErrorState
             title="Não deu para abrir este bar."
