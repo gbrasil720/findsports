@@ -1,4 +1,5 @@
 import { eventWords } from '@findsports_oficial/db/event-noun'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { brasiliaDay, brasiliaTime, dayLabel } from '@/components/painel/noite'
@@ -8,7 +9,6 @@ import { Ic } from '@/components/torcedor/icones'
 import { TorcedorShell } from '@/components/torcedor/shell'
 import { baixarAgenda } from '@/domain/agenda'
 import { formatCode, getOffAirNotice } from '@/domain/my-games'
-import { getGameTitle } from '@/domain/reservation-validation'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
@@ -79,7 +79,7 @@ function Ticket() {
     )
   }
 
-  const titulo = getGameTitle(game)
+  const titulo = gameTitle(game)
   const w = eventWords(game.sportSlug)
   const hoje = brasiliaDay(game.startsAt) === brasiliaDay(new Date())
   const quando = `${hoje ? 'hoje' : dayLabel(brasiliaDay(game.startsAt))} ${brasiliaTime(game.startsAt)}`

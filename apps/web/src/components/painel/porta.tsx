@@ -5,6 +5,7 @@ import {
   isEventLive,
   isWithinValidationWindow
 } from '@findsports_oficial/db/event-window'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import {
   ARRIVAL_UNDO_WINDOW_MS,
   CODE_ALPHABET,
@@ -22,7 +23,6 @@ import {
   getAllValidatedMessage,
   getArrivalBlocker,
   getArrivalErrorMessage,
-  getGameTitle,
   getLookupErrorMessage,
   getUndoErrorMessage,
   wasAnsweredByServer
@@ -115,7 +115,7 @@ export function Porta({
           ) : (
             <b>Começa às {brasiliaTime(jogos[0]?.startsAt ?? new Date(now))}</b>
           )}{' '}
-          {juntar(jogos.map(getGameTitle))}
+          {juntar(jogos.map(gameTitle))}
         </p>
         <h1 id="pm-porta-t">
           {!poucos

@@ -1,3 +1,4 @@
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { ARRIVAL_UNDO_WINDOW_MS } from '@findsports_oficial/db/reservation-code'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
@@ -7,10 +8,7 @@ import { ArrivalConfirmDialog } from '@/components/admin/arrival-confirm-dialog'
 import { useUndoCountdown } from '@/components/admin/use-undo-countdown'
 import { useMinuteNow } from '@/components/app/minute-tick'
 import { Check, Qr, Search } from '@/components/landing/v3/icons'
-import {
-  getGameTitle,
-  getUndoErrorMessage
-} from '@/domain/reservation-validation'
+import { getUndoErrorMessage } from '@/domain/reservation-validation'
 import { isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC, useTRPCClient } from '@/utils/trpc'
 import { Comanda } from './comanda'
@@ -192,7 +190,7 @@ function Jogo({
   const [query, setQuery] = useState('')
   const { going, arrived } = goingCount(game)
   const [todos, setTodos] = useState(false)
-  const title = getGameTitle(game)
+  const title = gameTitle(game)
   const started = new Date(game.startsAt).getTime() <= now
   const titleId = `qv-${game.id}`
   const q = query.trim().toLocaleLowerCase('pt-BR')

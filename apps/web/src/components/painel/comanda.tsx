@@ -1,3 +1,4 @@
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation } from '@tanstack/react-query'
 import { type FormEvent, useId, useState } from 'react'
 import {
@@ -83,8 +84,7 @@ export function Comanda({ logLate, missing = [], onLogged, today }: Props) {
             {missing.map((game) => (
               <li key={game.id}>
                 <b>
-                  {game.participantFreeText ?? game.championship} ·{' '}
-                  {when(game.startsAt, today)}
+                  {gameTitle(game)} · {when(game.startsAt, today)}
                 </b>
                 <span className="pn-faltou-n">{game.names.join(', ')}</span>
                 <span className="pn-hint">
@@ -191,8 +191,7 @@ function Resultados({
             </span>
             {item.guestName && item.event ? (
               <span className="pn-hint">
-                {item.guestName} ·{' '}
-                {item.event.participantFreeText ?? item.event.championship} ·{' '}
+                {item.guestName} · {gameTitle(item.event)} ·{' '}
                 {when(item.event.startsAt, today)}
               </span>
             ) : null}
