@@ -44,7 +44,7 @@ import {
   SWAP
 } from '@/components/motion'
 import { useSoon } from '@/components/soon'
-import { Skeleton } from '@/components/states'
+import { Waiting } from '@/components/states'
 import {
   CARD_H,
   CARD_W,
@@ -348,7 +348,8 @@ export default function SuggestionsScreen() {
   } else if (
     demo === 'sem-local' ||
     picking ||
-    (!round && !where && !today.isPending)
+    // Só com a resposta: servidor fora do ar não é falta de localização.
+    (today.data && !round && !where)
   ) {
     subtitle = 'Precisamos saber onde você está'
     body = (
@@ -363,7 +364,14 @@ export default function SuggestionsScreen() {
       />
     )
   } else if (!merged) {
-    body = <Skeleton />
+    body = (
+      <View style={{ flex: 1, paddingHorizontal: 20 }}>
+        <Waiting
+          queries={[today]}
+          title="Não deu para abrir os bares de hoje."
+        />
+      </View>
+    )
   } else if (demo === 'vazio' || merged.items.length === 0) {
     subtitle = 'Nada por aqui ainda'
     body = (

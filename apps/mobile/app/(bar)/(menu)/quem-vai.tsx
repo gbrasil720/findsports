@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Svg, { Circle, Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
 import {
+  BarPending,
   DayBoard,
   OkPill,
   OwnerCard,
@@ -19,6 +20,7 @@ import { FluidSvg, useColumnInsets, useRoomy } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { useProfileAlert } from '@/components/profile-alert'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -108,7 +110,8 @@ export default function QuemVai() {
       (gameState(g, now) === 'upcoming' || gameState(g, now) === 'live')
   )
 
-  if (owner.bar && !owner.elite) return <Preview />
+  if (!owner.bar) return <BarPending owner={owner} back />
+  if (!owner.elite) return <Preview />
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -148,7 +151,7 @@ export default function QuemVai() {
           </Text>
         </View>
 
-        {going.isError ? (
+        {isLost(going) ? (
           <ErrorState
             title="Não deu para carregar quem vai."
             error={going.error}
@@ -162,7 +165,7 @@ export default function QuemVai() {
               : 'Ninguém marcou presença nos próximos jogos ainda.'}
           </Text>
         ) : null}
-        {owner.elite && off.length ? (
+        {off.length ? (
           <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
             {`Lista desligada em ${off
               .slice(0, 3)
@@ -172,7 +175,7 @@ export default function QuemVai() {
               )}${off.length > 3 ? ` e mais ${off.length - 3}` : ''}: quem já marcou continua com o código. Religue no jogo, em Jogos.`}
           </Text>
         ) : null}
-        {!owner.elite || going.isError || !game ? null : (
+        {!game ? null : (
           <>
             {games.length > 1 ? (
               <ScrollView

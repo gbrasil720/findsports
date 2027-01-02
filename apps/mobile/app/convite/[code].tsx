@@ -30,6 +30,7 @@ import { usePalette } from '@/components/theme'
 import {
   ACID,
   ErrorState,
+  errorMessage,
   Icon,
   INK,
   LIVE,
@@ -136,7 +137,7 @@ export default function Invite() {
 
         {preview.isPending ? (
           <Skeleton />
-        ) : preview.isError ? (
+        ) : preview.isLoadingError ? (
           <ErrorState
             title="Não deu para abrir o convite."
             error={preview.error}
@@ -271,7 +272,10 @@ export default function Invite() {
                           { color: palette.muted, textAlign: 'center' }
                         ]}
                       >
-                        {join.error.message}
+                        {errorMessage(
+                          join.error,
+                          'Não deu para enviar. Tente de novo.'
+                        )}
                       </Text>
                     ) : null}
                   </>

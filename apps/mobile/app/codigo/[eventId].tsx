@@ -33,6 +33,7 @@ import { useOnline } from '@/components/offline-banner'
 import { OnsideMark } from '@/components/onside-mark'
 import {
   ACID,
+  ErrorState,
   Icon,
   INK,
   PAPER,
@@ -140,14 +141,13 @@ export default function CounterCode() {
   })
   // Enquanto o código espera o balcão, a tela pergunta de 5 em 5 s:
   // validado, ela troca para "Validado" e a conquista nova (se houver) abre.
-  // Sem jogo, sem código ou com erro não há o que esperar.
+  // Sem jogo ou sem código não há o que esperar. Uma leitura que falhou não
+  // para a pergunta: o servidor volta com a pessoa ainda no balcão.
   const mine = useQuery({
     ...trpc.attendance.mine.queryOptions(),
     refetchInterval: (query) => {
       const item = query.state.data?.find((each) => each.eventId === eventId)
-      return query.state.status !== 'error' && item?.code && !item.validated
-        ? 5000
-        : false
+      return item?.code && !item.validated ? 5000 : false
     }
   })
   const calls = useQuery({
@@ -231,16 +231,22 @@ export default function CounterCode() {
         style={[styles.screen, { paddingTop: insets.top + (online ? 12 : 72) }]}
       >
         {top}
-        <View style={styles.center}>
+        <View style={[styles.center, column(18)]}>
           {/* Vindo de marcar agora, a lista em cache ainda não tem o jogo:
               espera a releitura em vez de dizer que não há código. */}
-          {mine.isPending || mine.isFetching ? (
+          {mine.isError || mine.isPaused ? (
+            <ErrorState
+              title="Não deu para abrir o código."
+              error={mine.error}
+              onRetry={mine.refetch}
+              retrying={mine.isFetching}
+              style={{ alignSelf: 'stretch' }}
+            />
+          ) : mine.isPending || mine.isFetching ? (
             <ActivityIndicator color={PAPER} />
           ) : (
             <Text style={[text(15, 'SemiBold'), { color: PAPER }]}>
-              {mine.isError
-                ? 'Não deu para abrir o código.'
-                : 'Não tem código para mostrar aqui.'}
+              Não tem código para mostrar aqui.
             </Text>
           )}
         </View>

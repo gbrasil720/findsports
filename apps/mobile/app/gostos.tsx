@@ -1,14 +1,16 @@
 import { useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { DayRow } from '@/components/explore-board'
 import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { AcidButton } from '@/components/ob-frame'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  errorMessage,
   Icon,
   INK,
   Text,
@@ -60,7 +62,8 @@ export default function Gostos() {
   })
   const found = useQuery({
     ...trpc.pubs.searchTeams.queryOptions({ sportIds, query }),
-    enabled: searching && query.length >= 2
+    // Sem esporte escolhido o servidor recusa a busca.
+    enabled: searching && query.length >= 2 && sportIds.length > 0
   })
   // A lista não muda de ordem ao escolher (dezenas de toques: só a cor);
   // o escolhido que veio da busca entra no fim.
@@ -81,6 +84,13 @@ export default function Gostos() {
         await refreshSession()
         await queryClient.invalidateQueries()
         router.back()
+      },
+      onError: (error) => {
+        haptic.error()
+        Alert.alert(
+          'Não foi possível salvar',
+          errorMessage(error, 'Confira a conexão e tente de novo.')
+        )
       }
     })
   )
@@ -154,6 +164,7 @@ export default function Gostos() {
             )
           })}
         </View>
+        <LoadFailed bare queries={[sports]} />
       </View>
 
       <View
@@ -219,6 +230,7 @@ export default function Gostos() {
             </Pressable>
           )}
         </View>
+        <LoadFailed bare queries={[...featured, found]} />
       </View>
 
       <View

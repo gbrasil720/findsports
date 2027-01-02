@@ -151,7 +151,8 @@ export function useBarGuide() {
     owner,
     name: bar?.name ?? 'seu bar',
     novo,
-    ready: ready && events.isSuccess && Boolean(bar),
+    // Sem as fotos, "capa" sairia como por fazer.
+    ready: ready && Boolean(bar && events.data && (!novo || photos.data)),
     facts,
     items: guideItems(facts, local),
     local,

@@ -13,6 +13,7 @@ import { useExploreState } from '@/components/explore-state'
 import { GroupLabel, LineList } from '@/components/game-line'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
+import { isLost, LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -191,6 +192,12 @@ export default function Search() {
     !games.length &&
     !foundBars.length &&
     !foundHoods.length
+  // "Nada com x" só com as respostas na mão: o que não chegou não é vazio.
+  const lists = [board, near, remote]
+  const failed = lists.some(isLost)
+  const answered =
+    !remote.isFetching &&
+    Boolean(board.data && near.data && (remote.data || deferred.length < 2))
 
   // Fora do celular a busca fica numa coluna de até 560 no meio (Adaptativo
   // 10), fora da faixa do Duo.
@@ -339,8 +346,8 @@ export default function Search() {
                 ))}
               </Section>
             ) : null}
-            {empty ? (
-              !remote.isFetching ? (
+            {empty && !failed ? (
+              answered ? (
                 // O vazio do design (Rodada 14), em todo aparelho (WEB-494).
                 <SearchEmpty
                   query={query.trim()}
@@ -366,8 +373,9 @@ export default function Search() {
                 </Text>
               )
             ) : null}
+            <LoadFailed queries={lists} />
             {/* Com o vazio do design, o atalho da IA já está nele. */}
-            {empty && !remote.isFetching ? null : (
+            {empty && !failed && answered ? null : (
               <AskAi
                 onPress={() =>
                   withAccount(() => router.push('/busca-ia'), {
@@ -432,6 +440,7 @@ export default function Search() {
                 </View>
               </>
             ) : null}
+            <LoadFailed queries={[board, near]} />
           </>
         )}
       </ScrollView>

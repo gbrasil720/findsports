@@ -1753,7 +1753,10 @@ export function errorMessage(error: unknown, fallback: string) {
   if (!onlineManager.isOnline()) return OFFLINE_LINE
   if (isTransientError(error)) return fallback
   const own = error as { message?: string; data?: { httpStatus?: number } }
-  return own?.data?.httpStatus && own.message ? own.message : fallback
+  // Entrada recusada pelo zod chega como o JSON das issues, em inglês.
+  return own?.data?.httpStatus && own.message && !/^\s*[[{]/.test(own.message)
+    ? own.message
+    : fallback
 }
 
 const PHASE_LABELS = {
@@ -1854,7 +1857,7 @@ export function ErrorState(props: ErrorStateProps) {
   const line = !onlineManager.isOnline()
     ? OFFLINE_LINE
     : transient
-      ? 'A conexão caiu no meio. O resto da página continua.'
+      ? 'Pode ser a conexão ou o nosso servidor.'
       : errorMessage(error, 'Verifique a sua conta ou volte mais tarde.')
   // Rodada 7 (tela 5): o bloco fica no lugar, num cartão, com o título em
   // Anton, o que deu errado e "Tentar de novo" em tinta.

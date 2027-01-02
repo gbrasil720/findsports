@@ -19,11 +19,10 @@ import { useColumn } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
 import { ScalePress } from '@/components/motion'
 import { useSoon } from '@/components/soon'
-import { Skeleton } from '@/components/states'
+import { Waiting } from '@/components/states'
 import { INK_ON_DARK, usePalette } from '@/components/theme'
 import {
   ACID,
-  ErrorState,
   Icon,
   INK,
   LIVE,
@@ -151,14 +150,10 @@ export function FriendPage({
           ) : null}
         </View>
 
-        {profile.isPending ? (
-          <Skeleton />
-        ) : profile.isError || !person ? (
-          <ErrorState
+        {!person ? (
+          <Waiting
+            queries={[profile]}
             title="Não deu para abrir esse perfil."
-            error={profile.error}
-            onRetry={profile.refetch}
-            retrying={profile.isFetching}
           />
         ) : (
           <>

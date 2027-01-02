@@ -14,6 +14,7 @@ import * as SecureStore from 'expo-secure-store'
 import { useRef } from 'react'
 import { roleToStore } from './account-role'
 import { forgetOpenConversation, setAiRecentsAccount } from './ai-recents'
+import { settleAuth } from './auth-attempt'
 import { env } from './env'
 import { queryClient } from './query-client'
 import {
@@ -220,4 +221,22 @@ export async function refreshSession() {
   // Nome, foto e raio mudam por aqui, fora das mutations do tRPC: o cache
   // vence do mesmo jeito (ver `lib/query-client.ts`).
   queryClient.invalidateQueries({ refetchType: 'none' })
+}
+
+/**
+ * Tira outros aparelhos da conta. Devolve o erro do primeiro que não saiu, ou
+ * nulo: sem resposta ele continua conectado, e quem chamou precisa dizer.
+ */
+export async function revokeSessions(ids: string[]) {
+  const results = await Promise.all(
+    ids.map((id) =>
+      settleAuth(
+        authClient.$fetch('/revoke-session-by-id', {
+          method: 'POST',
+          body: { id }
+        })
+      )
+    )
+  )
+  return results.find((result) => result.error)?.error ?? null
 }

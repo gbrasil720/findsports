@@ -7,6 +7,7 @@ import { GroupLabel, LineList } from '@/components/game-line'
 import { useColumnInsets } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
 import { MyFanCard } from '@/components/my-fan-card'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -157,6 +158,8 @@ export default function Profile() {
             </View>
           ))}
         </View>
+
+        <LoadFailed queries={[visits, achievements, ranking]} />
 
         {unlocked.length ? (
           <>

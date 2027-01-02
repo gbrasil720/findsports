@@ -8,6 +8,7 @@ import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useExploreState } from '@/components/explore-state'
 import { useColumn } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, PillButton, Text, text } from '@/components/ui'
 import { useFan } from '@/lib/account'
@@ -119,11 +120,18 @@ export default function FiltersSheet() {
   // O que mudou (TestFlight 14, 5A): ponto no grupo e "Aplicar" no botão.
   const changes = filterChanges(state.filters, draft, profileKm, pinsBase, pins)
   const summary = changeSummary(changes, state.filters, draft, profileKm)
-  const bars = preview.isFetching
-    ? null
-    : count || !preview.isFetched
-      ? `${count} ${count === 1 ? 'bar' : 'bares'}`
-      : 'nenhum bar'
+  // Sem a contagem o botão aplica, sem prometer número nem dizer "nenhum".
+  const bars =
+    preview.isFetching || !preview.data
+      ? null
+      : count
+        ? `${count} ${count === 1 ? 'bar' : 'bares'}`
+        : 'nenhum bar'
+  const applyLabel = bars
+    ? `Aplicar · ${bars}`
+    : preview.isFetching
+      ? 'Contando…'
+      : 'Aplicar'
 
   const pin = (key: Shortcut) => {
     haptic.select()
@@ -302,6 +310,7 @@ export default function FiltersSheet() {
               )
             })}
           </View>
+          <LoadFailed queries={[days]} style={{ width: '100%' }} />
         </Group>
 
         <Group title="Distância" changed={changes.radius}>
@@ -400,6 +409,7 @@ export default function FiltersSheet() {
               />
             ]
           })}
+          <LoadFailed queries={[sports]} style={{ width: '100%' }} />
         </Group>
 
         {FILTER_GROUPS.map((group) => (
@@ -485,9 +495,7 @@ export default function FiltersSheet() {
             {/* Sem mudança o botão só fecha; com mudança diz que aplica e
                 quantos bares vêm (TestFlight 14, 5A). */}
             <PillButton
-              label={
-                summary ? (bars ? `Aplicar · ${bars}` : 'Contando…') : 'Fechar'
-              }
+              label={summary ? applyLabel : 'Fechar'}
               height={52}
               onPress={summary ? apply : () => router.back()}
             />

@@ -16,6 +16,7 @@ import { EASE } from '@/components/motion'
 import { AcidButton } from '@/components/ob-frame'
 import { OnsideMark } from '@/components/onside-mark'
 import { SplashDone } from '@/components/splash'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ErrorState,
@@ -135,7 +136,7 @@ export default function Today() {
   )
   const list = (
     <>
-      {board.isError ? (
+      {isLost(board) ? (
         <ErrorState
           kind="signal"
           title="Não deu pra carregar o que passa hoje."
