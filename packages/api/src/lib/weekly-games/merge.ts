@@ -118,7 +118,14 @@ export function splitSides(name: string): [string, string] | null {
 }
 
 /** Palavras que não dizem qual é o time ("FC", "Clube"). */
-const NOISE = new Set(['afc', 'club', 'clube', 'esporte', 'sport', 'futebol'])
+export const NOISE = new Set([
+  'afc',
+  'club',
+  'clube',
+  'esporte',
+  'sport',
+  'futebol'
+])
 
 /**
  * Os 32 times da NFL pelo apelido, que não se repete na liga. A cidade não

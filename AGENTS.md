@@ -1004,6 +1004,28 @@ navegável). Duas partes:
   completar ou com "Esconder". O código de exemplo ("Treine o balcão", em Quem vai) é
   só na tela: não grava código nem visita.
 
+### Jogo que não bate com a lista ou com outro bar (WEB-582)
+
+O mesmo jogo com outro horário ou adversário é erro de digitação de alguém. A regra é
+uma só, `packages/api/src/lib/game-conflicts.ts` (conta pura): mesmo esporte, mesmo dia
+de Brasília (ou inícios a até 6 h, para o jogo que vira o dia), um time em comum e outro
+início ou outro adversário. A mais de 12 h no mesmo dia, só o mesmo confronto: na NBA o
+time joga à 00:30 e de novo às 22:00. Feminino e base (a Copinha inclusive) não se
+comparam com o principal, nem prova sem confronto (sessões da F1). O time casa pelo id; o
+texto livre passa pelo catálogo (`weekly-games/match-teams.ts`, o mesmo da lista: apelido
+de dois times, como "Athletic", é o do país do adversário) e, sem ele, pelo nome contido
+("Sundowns FC").
+**Avisa, nunca bloqueia nem corrige sozinha**: a lista da semana também erra. Se a lista
+tem o jogo igual, os outros bares não contam. `known-games.ts` lê o banco:
+
+- **Ao publicar ou editar**, o web (`novo-jogo.tsx`, e o "Publicar" do rascunho em
+  `jogos.tsx`) e o app perguntam a `pub.gameConflicts`, mostram o outro jogo (sem dizer
+  de que bar) e deixam publicar assim mesmo. Sem resposta em 4 s, publica. Editar sem
+  mexer em times nem horário não pergunta.
+- **Jogos do Houdini**: aviso `divergent` ("não bate com outro"), sem conserto
+  automático, nos jogos de ontem em diante.
+- **Sugestões**: o jogo de bar perto que não bate com a lista não é sugerido.
+
 ### Jogos da semana com onde passa (WEB-433)
 
 Catálogo único da semana (segunda a domingo de Brasília) em `weekly_game`, montado pela

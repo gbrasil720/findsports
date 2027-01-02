@@ -15,6 +15,7 @@ import { readUsage, runAi } from '../ai/run'
 import { getAppConfig } from '../app-config'
 import { ALWAYS_CHAMPIONSHIPS } from './always'
 import { championshipKey } from './championship'
+import { matchTeams } from './match-teams'
 import {
   BudgetStop,
   brasiliaStart,
@@ -29,8 +30,7 @@ import {
   markConfirmation,
   mergeChampionships,
   mergeGames,
-  splitSides,
-  withoutClubAffixes
+  splitSides
 } from './merge'
 import {
   BROWSER_USD_PER_MS,
@@ -173,34 +173,6 @@ export async function weeklyGamesMonthUsd(now: Date) {
   return Number(rows[0]?.usd ?? 0)
 }
 
-/**
- * O time do catálogo (`team`) de cada nome, pelo nome ou por um apelido
- * exato, sem acento; no empate, o mais relevante. Nome sem par fica de fora.
- */
-async function matchTeams(sportId: string, names: string[]) {
-  const folded = [...new Set(names.map((n) => fold(n)))]
-  if (!folded.length) return new Map<string, { id: string; name: string }>()
-  const { rows } = await db.execute<{
-    q: string
-    id: string
-    name: string
-  }>(sql`
-    SELECT q.q, t.id, t.name
-    FROM unnest(ARRAY[${sql.join(
-      folded.map((n) => sql`${n}`),
-      sql`, `
-    )}]::text[]) AS q(q)
-    JOIN LATERAL (
-      SELECT t.id, t.name FROM team t
-      WHERE t.sport_id = ${sportId}
-        AND (' | ' || t.search_text || ' | ') LIKE '% | ' || q.q || ' | %'
-      ORDER BY (search_normalize(t.name) = q.q) DESC, t.relevance DESC
-      LIMIT 1
-    ) t ON true
-  `)
-  return new Map(rows.map((r) => [r.q, { id: r.id, name: r.name }]))
-}
-
 /** O jogo tem a fonte `houdini`: canal conferido à mão, que a rotina não regrava. */
 const checkedByHand = sql`${weeklyGame.sources} @> '[{"kind":"houdini"}]'::jsonb`
 
@@ -211,15 +183,10 @@ export async function saveCatalog(weekStart: string, games: MergedGame[]) {
     const ofSport = games.filter((g) => g.sportId === sportId)
     const teams = await matchTeams(
       sportId,
-      ofSport.flatMap((g) =>
-        (g.sides ?? []).flatMap((side) => [side, withoutClubAffixes(side)])
-      )
+      ofSport.map((g) => g.sides ?? [])
     )
-    const teamOf = (side: string) =>
-      teams.get(fold(side)) ?? teams.get(withoutClubAffixes(side))
-    const values = ofSport.map((game) => {
-      const home = game.sides ? teamOf(game.sides[0]) : undefined
-      const away = game.sides ? teamOf(game.sides[1]) : undefined
+    const values = ofSport.map((game, i) => {
+      const [home, away] = teams[i] ?? []
       // A regra de `gameTitle`: "A × B" com os nomes do catálogo quando os
       // dois casaram, que é o que um bar que publicou o jogo mostra.
       const title = game.sides

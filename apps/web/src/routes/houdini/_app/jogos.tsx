@@ -68,7 +68,8 @@ export const Route = createFileRoute('/houdini/_app/jogos')({
 
 const WARN_SHORT: Record<Warning['kind'], string> = {
   duplicate: 'duplicado',
-  free_text: 'time fora do catálogo'
+  free_text: 'time fora do catálogo',
+  divergent: 'não bate com outro'
 }
 
 /** Dia e hora em Brasília, no formato dos campos `date` e `time`. */
@@ -406,6 +407,22 @@ function warningCopy(
         fix: names ? `Ligar a ${names}` : null
       }
     }
+    case 'divergent': {
+      const others = warning.games.map((other) => {
+        const { day, time } = brt(other.startsAt)
+        const near =
+          day === brt(game.startsAt).day
+            ? ''
+            : ` de ${day.slice(8, 10)}/${day.slice(5, 7)}`
+        const who = other.source === 'list' ? 'a lista da semana' : 'outro bar'
+        return `${who} tem ${other.title} às ${time}${near}`
+      })
+      return {
+        title: 'Horário ou adversário diferente',
+        text: `Aqui está ${gameTitle(game)} às ${brt(game.startsAt).time}, mas ${others.join('; ')}. Confira qual vale e corrija abaixo, se for o caso.`,
+        fix: null
+      }
+    }
   }
 }
 
@@ -513,7 +530,7 @@ function GamePanel({ game }: { game: Game }) {
           <div key={warning.kind} className="hd-jg-warn" role="alert">
             <b>{copy.title}</b>
             <p>{copy.text}</p>
-            {copy.fix ? (
+            {copy.fix && warning.kind !== 'divergent' ? (
               <button
                 type="button"
                 className="hd-btn hd-btn-ink"
