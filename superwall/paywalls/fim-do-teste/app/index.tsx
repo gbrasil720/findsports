@@ -92,6 +92,8 @@ export default function Index() {
 
   const buy = async () => {
     haptics.light()
+    // Sem preço, a loja não entregou o produto, e o SDK não responde à compra.
+    if (!price) return setNotice(t('buy.failed'))
     setNotice(undefined)
     const result = await purchase(productFor(choice, founder), {
       origin: 'sticky_footer'
