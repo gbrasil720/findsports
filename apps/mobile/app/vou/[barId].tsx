@@ -106,10 +106,11 @@ export default function GoingSheet() {
   const data = bar.data
   // Só os jogos em que o botão cabe: o servidor manda `attendance` neles (a
   // lista desligada pelo bar, WEB-437, não vem).
-  const games = (data?.events ?? [])
-    .filter((game) => game.attendance)
-    // O jogo pedido ("Vou também", lembrete) entra mesmo depois do sexto.
-    .filter((game, n) => n < MAX_GAMES || game.id === eventId)
+  const open = (data?.events ?? []).filter((game) => game.attendance)
+  // O jogo pedido ("Vou também", lembrete) depois do sexto vem na frente:
+  // escolhido fora da vista, a pessoa confirmaria sem ver qual é.
+  const asked = open.slice(MAX_GAMES).filter((game) => game.id === eventId)
+  const games = [...asked, ...open].slice(0, MAX_GAMES)
   const [picked, setPicked] = useState(eventId)
   const [calling, setCalling] = useState<string[]>([])
   const game = games.find((item) => item.id === picked) ?? games[0]
