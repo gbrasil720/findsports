@@ -1039,6 +1039,20 @@ html.vt-theme::view-transition-new(root) {
   }
 }
 
+/* O logo e a chamada têm de caber: em tela estreita o tema fica só no rodapé. */
+@media (max-width: 389px) {
+  .lp3 .nav .theme-flip {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .lp3 .nav .btn {
+    padding: 0 10px;
+    font-size: 13.5px;
+  }
+}
+
 /*
  * Área de toque: a peça fica do tamanho do desenho e o alvo passa dela, para o
  * dedo acertar (36 de altura com palavra, 44 só com ícone).

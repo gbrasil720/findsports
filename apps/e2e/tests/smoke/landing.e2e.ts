@@ -8,7 +8,7 @@ import { expect, test } from '../../fixtures/test'
 const hasLed = (page: Page) =>
   page.locator('.lp3 canvas[data-led]').evaluateAll((list) => list.length)
 
-test('celular: sem rolagem lateral e com o telão no topo', async ({
+test('celular: o topo cabe na tela, com o telão atrás', async ({
   page,
   isMobile
 }) => {
@@ -20,9 +20,19 @@ test('celular: sem rolagem lateral e com o telão no topo', async ({
   // lista do computador fica escondida.
   await expect(page.locator('#lp3-pile .evt').first()).toBeVisible()
   await expect(page.locator('.lp3 .pains')).toBeHidden()
-  expect(
-    await page.evaluate<number>('document.documentElement.scrollWidth')
-  ).toBeLessThanOrEqual(page.viewportSize()?.width ?? 0)
+  // O topo cabe na tela, com o logo numa linha só. Pela posição das peças: o
+  // `html` corta o que passa de lado, e a largura da página nunca acusa.
+  for (const width of [360, 390]) {
+    await page.setViewportSize({ width, height: 800 })
+    const [barra, botao, logo] = await Promise.all(
+      ['.nav', '.nav .btn-acid', '.nav .logo b'].map((peca) =>
+        page.locator(`.lp3 ${peca}`).boundingBox()
+      )
+    )
+    if (!barra || !botao || !logo) throw new Error('falta uma peça do topo')
+    expect(botao.x + botao.width).toBeLessThanOrEqual(barra.x + barra.width)
+    expect(logo.height).toBeLessThan(40)
+  }
 })
 
 // O hero tem uma entrada só, ao Explorar, e a do bar ao lado (08/12/2026: o

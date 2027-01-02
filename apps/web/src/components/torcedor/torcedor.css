@@ -469,8 +469,9 @@ html[data-theme="dark"] .tc {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* Um milhão, e não mil: uma fração de pixel tirada do "começou" já o corta. */
 .tc .gm .t1 .ch {
-  flex-shrink: 1000;
+  flex-shrink: 1000000;
 }
 .tc .gm .t1 > span:last-child {
   flex-shrink: 0;
@@ -1650,6 +1651,10 @@ html[data-theme="dark"] .tc .m-d {
   .tc .hdr nav .lnk,
   .tc .hdr .sp {
     display: none;
+  }
+  /* Sem o espaçador, e em tela sem busca, a conta ficaria colada no logo. */
+  .tc .hdr nav {
+    margin-left: auto;
   }
   .tc .chips {
     flex-wrap: nowrap;
