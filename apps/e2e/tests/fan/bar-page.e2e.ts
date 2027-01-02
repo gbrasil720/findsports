@@ -113,6 +113,10 @@ test.describe('deslogado', () => {
     })
     await expect(sheet).toBeVisible()
     await expect(sheet).toContainText(freeText)
+    // Folha mais alta que a janela: quem encolhe é o conteúdo, não o X.
+    expect(
+      await sheet.getByRole('button', { name: 'Fechar' }).boundingBox()
+    ).toMatchObject({ width: 44, height: 44 })
     // Criar conta leva a ação junto, para a volta do cadastro.
     await expect(
       sheet.getByRole('link', { name: 'Criar conta grátis' })
@@ -144,6 +148,22 @@ test.describe('deslogado', () => {
       .click()
     const modal = page.getByRole('dialog', { name: 'Mostre no balcão' })
     await expect(modal).toContainText('Porção de fritas no intervalo')
+    // No meio da janela: o Tailwind zera a margem que centra o `<dialog>`.
+    const { width, height } = page.viewportSize() as {
+      width: number
+      height: number
+    }
+    await expect
+      .poll(async () => {
+        const box = await modal.boundingBox()
+        return box
+          ? Math.max(
+              Math.abs(box.x * 2 + box.width - width),
+              Math.abs(box.y * 2 + box.height - height)
+            )
+          : Number.POSITIVE_INFINITY
+      })
+      .toBeLessThanOrEqual(2)
     await page.keyboard.press('Escape')
     await expect(modal).toHaveCount(0)
 

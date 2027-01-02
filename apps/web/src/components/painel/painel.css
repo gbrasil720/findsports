@@ -36,6 +36,8 @@
   --rail-mute: #aaa9a4;
   --rail-on: #26261f;
   --shadow: 0 3px 0 var(--drop), 0 24px 40px -32px rgba(18, 18, 15, 0.45);
+  /* Janela e folha têm a cor da página: no escuro, o fio as separa do fundo. */
+  --fio: transparent;
   --display: "Anton", "Impact", "Arial Narrow", sans-serif;
   --text: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, monospace;
@@ -73,6 +75,7 @@ html[data-theme="dark"] .pn3 {
   --rail: #0b0b09;
   --rail-on: #1c1c18;
   --shadow: 0 3px 0 #000, 0 24px 40px -30px rgba(0, 0, 0, 0.8);
+  --fio: var(--line2);
   color-scheme: dark;
 }
 
@@ -665,7 +668,9 @@ html[data-theme="dark"]:has(.pn3) body {
   border-radius: 28px;
   background: var(--bg);
   color: var(--fg);
-  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.5);
+  box-shadow:
+    inset 0 0 0 1px var(--fio),
+    0 40px 80px -20px rgba(0, 0, 0, 0.5);
 }
 
 .pn3 .pn-val[open] {
