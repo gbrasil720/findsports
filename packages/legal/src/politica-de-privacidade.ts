@@ -5,7 +5,7 @@ import type { LegalDocument } from './legal-types'
 export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
   kicker: 'Legal · Política de Privacidade',
   title: 'Política de privacidade',
-  updated: '29 de dezembro de 2026',
+  updated: '2 de janeiro de 2027',
   reading: '17 seções · ~18 min',
   intro: [
     'Privacidade não é página de rodapé para a gente. Esta Política explica, em português claro, quais dados a plataforma Onside coleta, por que coleta, com quem compartilha, por quanto tempo guarda e o que você pode exigir de nós a qualquer momento. Ela integra os nossos Termos de Uso e segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).',
@@ -205,7 +205,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
             'Não pedimos CPF, RG ou qualquer documento do torcedor.',
             'Não coletamos dados sensíveis na acepção do art. 5º, II da LGPD — origem racial ou étnica, convicção religiosa, opinião política, filiação sindical, dado de saúde, vida sexual, dado genético ou biométrico. Time de futebol não é dado sensível, mas tratamos com o mesmo cuidado.',
             'Não gravamos a sua tela: a gravação de sessão (session replay) está desligada.',
-            'Não guardamos dados de cartão. Quando houver pagamento de plano, ele é processado pelo provedor de pagamento, que recebe os dados diretamente de você.'
+            'Não guardamos dados de cartão. Quando houver pagamento de plano, ele é processado pela Stripe (cartão), pela AbacatePay (Pix) ou pela Apple (assinatura no app do iPhone), que recebem os dados diretamente de você.'
           ]
         }
       ]
@@ -590,11 +590,31 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
               'Estados Unidos'
             ],
             [
+              'Stripe',
+              'Cobrança do plano no cartão, só para o estabelecimento: o nome e o e-mail do responsável e o nome, o endereço e os dados da nota do bar. O cartão é digitado direto na página da Stripe',
+              'Estados Unidos, entre outros países em que a Stripe opera'
+            ],
+            [
+              'AbacatePay (AbacatePay LLC)',
+              'Cobrança do plano no Pix, só para o estabelecimento: o e-mail de acesso e o nome do responsável ou a razão social do bar. O CPF ou o CNPJ de quem paga é digitado direto na página da AbacatePay',
+              'Empresa com CNPJ no Brasil, que não informa o país dos servidores'
+            ],
+            [
+              'Expo (650 Industries, Inc.)',
+              'Entrega das notificações do app no celular, pela Apple ou pelo Google: o código do aparelho e o texto do aviso, que pode trazer o jogo, o bar e o nome de um amigo',
+              'Estados Unidos'
+            ],
+            [
               'Google, OpenAI e TypeSafe, via Cloudflare',
               'Modelos de IA da busca com IA e das sugestões de bares do app (seção 9.5)',
               'Estados Unidos'
             ]
           ]
+        },
+        {
+          type: 'p',
+          content:
+            'Quem processa pagamento também responde por parte desses dados por conta própria, como a prevenção a fraudes e os registros que a lei exige. Nesse ponto vale a política de privacidade da Stripe, da AbacatePay ou da Apple.'
         },
         {
           type: 'h3',
