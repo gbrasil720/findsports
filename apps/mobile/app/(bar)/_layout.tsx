@@ -216,9 +216,11 @@ export default function OwnerTabs() {
           ]}
           current={under}
           onTab={(tab) => {
-            if (tab !== '/menu') router.navigate(tab)
-            else if (menuOpen) closeMenu()
-            else setOver(true)
+            if (tab === '/menu') return menuOpen ? closeMenu() : setOver(true)
+            // Em pé, a barra fica à vista com o menu aberto: tocar na aba que
+            // está sob ele também o fecha.
+            setOver(false)
+            router.navigate(tab)
           }}
           circle={{
             icon: 'qr',

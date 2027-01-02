@@ -304,8 +304,7 @@ export function StateTag({
     <View
       style={[
         styles.tag,
-        { backgroundColor: live ? palette.live : palette.mark },
-        live && { minWidth: 92 }
+        { backgroundColor: live ? palette.live : palette.mark }
       ]}
     >
       <Text style={[styles.tagText, { color: live ? INK : palette.ink }]}>

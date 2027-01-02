@@ -13,7 +13,7 @@ import {
 import { CheckInCard } from '@/components/check-in'
 import { MyGamesEmpty } from '@/components/empty-states'
 import { BarRow, dayLabel } from '@/components/explore'
-import { useExploreState, useShotSource } from '@/components/explore-state'
+import { useExploreState } from '@/components/explore-state'
 import {
   GameLine,
   GroupLabel,
@@ -71,7 +71,6 @@ import { canUnmark, useUnmark } from '@/lib/unmark'
  */
 
 export default function MyGames() {
-  const shot = useShotSource('agenda')
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const tabBar = useTabBarSpace()
@@ -156,8 +155,6 @@ export default function MyGames() {
 
   return (
     <View
-      ref={shot.ref}
-      collapsable={false}
       style={[
         styles.screen,
         { backgroundColor: palette.bg },

@@ -23,7 +23,7 @@ import {
 import Animated from 'react-native-reanimated'
 import { BarFront } from '@/components/bar-front'
 import { OwnerLabel } from '@/components/bar-owner'
-import { useNavInsets } from '@/components/layout'
+import { Push, useColumnInsets } from '@/components/layout'
 import { haptic, usePressScale } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { PlanOffer, PlanTitle } from '@/components/plan-offer'
@@ -90,7 +90,7 @@ export default function Plano() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   // A barra de abas fica à vista (aba Bar).
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   const soon = useSoon()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
@@ -360,10 +360,13 @@ function Active({
           </View>
         )}
         {STOPPED[plan].length ? (
-          <View style={styles.pair}>
-            <Column title="PARADO" icon="lock" items={STOPPED[plan]} />
-            <Column title="CONTINUA" icon="check" items={KEEPS} />
-          </View>
+          <>
+            <View style={styles.pair}>
+              <Column title="PARADO" icon="lock" items={STOPPED[plan]} />
+              <Column title="CONTINUA" icon="check" items={KEEPS} />
+            </View>
+            <Push />
+          </>
         ) : null}
         <Text style={[styles.fine, { color: palette.muted }]}>
           Jogos, fotos e avaliações ficam guardados.
@@ -454,6 +457,7 @@ function Active({
           </Text>
         </View>
       ) : null}
+      <Push />
       {plan === 'elite' ? null : (
         <View accessible style={styles.calm}>
           <PlanMedal plan="elite" size={34} />
@@ -635,7 +639,7 @@ function Trial({
           >{`até ${until}`}</Text>
         </View>
       </View>
-      <View style={{ marginTop: 20, marginBottom: 'auto' }}>
+      <View style={{ marginTop: 20 }}>
         {steps.map(([when, what], index) => (
           <View key={when} style={styles.step}>
             <View style={styles.rail}>
@@ -661,6 +665,7 @@ function Trial({
           </View>
         ))}
       </View>
+      <Push />
       {SELLS_ON_SITE ? (
         <View
           accessible
@@ -801,11 +806,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    marginTop: 'auto',
     paddingHorizontal: 4,
     paddingTop: 16
   },
-  pair: { flexDirection: 'row', gap: 10, marginTop: 12, marginBottom: 'auto' },
+  pair: { flexDirection: 'row', gap: 10, marginTop: 12 },
   pairRow: { flexDirection: 'row', gap: 8 },
   col: { flex: 1, borderRadius: 20, padding: 14, gap: 4 },
   colHead: {

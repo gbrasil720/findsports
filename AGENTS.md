@@ -1287,7 +1287,7 @@ invente layout que o projeto não tem.
   conta (link do e-mail, 2FA), o cache do React Query volta ao começo (tela à vista sem
   dado, buscando de novo; o resto apagado, mutations também), a conversa
   aberta da busca com IA sai (`lib/ai-recents.ts`), e `onAccountGone` tira os bares da
-  resposta da IA no mapa e a foto da aba sob o menu Você (`explore-state`). **As
+  resposta da IA no mapa (`explore-state`). **As
   conversas guardadas da IA ficam** (dono, 27/12/2026: quem sai e volta encontra as
   suas): um arquivo por conta, com o id da dona dentro (`{ owner, recents }`,
   `recentsStore`), que só abre, para ler e gravar, para a conta da sessão lida ou
@@ -1362,6 +1362,13 @@ invente layout que o projeto não tem.
   põe na `NativeTabs` ficou sem uso: a barra é nossa.) Vale só para essa versão exata:
   ao subir o expo-router, refaça com `bunx bun@1.3.1 patch expo-router` ou apague (o 58
   já lê o estado inicial sem promessa).
+- **Patch do Reanimated** (`patches/react-native-reanimated@4.5.1.patch`): traz da 4.6 a
+  correção do último quadro perdido nas animações de layout (software-mansion #10171). Sem
+  ela, girar o iPad com a thread principal ocupada deixava o mapa e a lista do Explorar no
+  tamanho antigo, com metade da tela vazia. A 4.6 pede worklets 0.12, que o SDK 57 não
+  aceita: apague o patch quando o SDK trouxer a 4.6. Mudou, precisa de build nativo. O
+  `bun@1.3.1 patch` refaz o `node_modules` inteiro no formato isolado e quebra o build do
+  iOS: escreva o patch por `git diff --no-index` e rode `bun install`.
 - **React próprio:** o app usa o React que o Expo exige (19.2.3), separado do web. Não suba a
   versão à mão: `bunx expo install --check` diz o que o SDK aceita.
 - `EXPO_PUBLIC_*` vai embutida no bundle: nunca é lugar de segredo.
@@ -1400,6 +1407,8 @@ invente layout que o projeto não tem.
   `searchCities`, `countTodayNear`) são abertas; `getById` trata o visitante como torcedor sem
   presença. O que é só do torcedor espera `useFan()`, e o que grava passa por
   `useWithAccount()` (`lib/account.ts`). As quatro páginas da apresentação antiga saíram.
+  Fora do celular, `hoje` usa a moldura das telas de entrar (`Screen brand`, a08): a
+  pergunta sobre a foto e os jogos ao lado, ou embaixo no tablet em pé.
 - **Folha de entrar (rodada 2):** sem conta, `useWithAccount(acao, contexto)` guarda a ação
   (`lib/pending-action.ts`, no SecureStore: vou, fav, checkin, conta) e abre `app/entrar.tsx`,
   uma `formSheet` por cima de onde a pessoa estava, com o bar e o jogo no topo e o título da
@@ -1415,7 +1424,9 @@ invente layout que o projeto não tem.
   a Apple" espera a conta de desenvolvedor paga.
 - **Conta ("04 Conta"):** `profile` (torcedor ou bar, vira `role` no cadastro), `sign-up`,
   `verify-email`, `sign-in`, `forgot-password`, `reset-sent`, `two-factor`;
-  peças em `components/ui.tsx`. O link de confirmação abre no navegador; o servidor confirma
+  peças em `components/ui.tsx`. Fora do celular, `AuthShell` cai na mesma moldura (`Screen
+  brand`) e as telas de dentro da Conta (`AccountPage`) viram folha no meio (`Screen
+  sheet`). O link de confirmação abre no navegador; o servidor confirma
   e redireciona para o app (`verifiedCallbackURL`, `lib/verify-link.ts`: `onside://verified`
   ou `exp://…/--/verified` com `?c=<desafio>`). **A sessão nunca vai na URL**, porque
   qualquer app pode registrar `onside://`. É um PKCE: o cadastro e o reenvio guardam um
@@ -1610,7 +1621,8 @@ invente layout que o projeto não tem.
   na aba "Você" por `app/(fan)/voce/configuracoes.tsx`, com a barra (na raiz, para os links)
   (`?aba=preferencias|avisos|conta|privacidade`), pela engrenagem do menu "Você" e do
   Perfil, por "Preferências" no menu e pelo sino de Avisos. Contas puras em
-  `lib/settings.ts`. Preferências: a frase do perfil, "Recomeçar sugestões"
+  `lib/settings.ts`. No lado a lado a seção abre ao lado do menu "Você"; o dono do bar, que
+  não o tem, fica na tela em coluna. Preferências: a frase do perfil, "Recomeçar sugestões"
   (`recommendations.reset`), esportes e times ("Editar" abre `onboarding/sports` e
   `teams` com `?edit=1`, que começam do que a pessoa tem e salvam no fim por
   `updateMyPreferences` e `updateMyTeams`; voltar sai da edição, porque o expo-router
@@ -1821,12 +1833,18 @@ invente layout que o projeto não tem.
 - **Abas do torcedor:** a barra é nossa, no desenho do Visor (dono, 28/12/2026):
   `SideNav` (`components/side-nav.tsx`), a mesma do celular, do iPad e do dobrável, sem a
   `NativeTabs`. Cápsula de vidro (`expo-glass-effect`) de 62 pt e o círculo da IA ao lado; a
-  pílula tem a largura exata da aba e esmaece de uma aba para a outra (não desliza). O vidro
-  é `interactive` com o conteúdo dentro dele (irmão por cima não recebe a luz do toque).
-  Arrastar solta a pílula, que vira uma lente do sistema (`Lens`, em `components/glass.tsx`),
-  segue o dedo e assenta na aba com a velocidade dele; o efeito liga e desliga pela UI thread
-  (`useAnimatedProps`), porque estado do React esperava a tela nova montar. A barra do sistema não serviu: no iOS 27
-  a pílula dela é mais larga que a aba e invade o ícone do lado, e nenhuma API muda isso.
+  pílula tem a largura exata da aba. O vidro é `interactive` com o conteúdo dentro dele (irmão
+  por cima não recebe a luz do toque), e a sombra também: por fora ela não crescia com o vidro
+  e, segurando, desenhava uma segunda barra. **Não vibra**, como a do sistema (dono,
+  01/01/2027). A barra do sistema não serviu: no iOS 27 a pílula dela é mais larga que a aba e
+  invade o ícone do lado, e nenhuma API muda isso.
+  **No iPhone com iOS 26 a pílula é a lente do sistema**, por `modules/liquid-tabs` (módulo
+  local do Expo, só em build): um `UISegmentedControl`, que usa a mesma lente da barra de
+  abas. Ela vai ao dedo no toque, estica com a velocidade e assenta; o módulo acende e cresce
+  15% o ícone debaixo dela, como a barra do sistema. A lente anda na thread principal:
+  trabalho pesado na troca de aba vira tranco nela. No Android, no iOS anterior, no Expo Go e
+  com movimento reduzido fica a nossa (`TouchTabs`), que esmaece de uma aba para a outra e,
+  arrastada, segue o dedo.
   Tocar de novo na aba aberta não volta ao topo da lista (a nativa fazia).
   **As telas ficam em `TabScreens`** (`components/tab-screens.tsx`), um navegador pequeno que
   mantém as quatro montadas na mesma ordem e tira da janela as que não estão à vista. Não
@@ -1839,7 +1857,7 @@ invente layout que o projeto não tem.
   na tela (`useNavKind`).
   Ícones em PNG gerados dos nossos (`assets/images/tabs/`, tabela em
   `components/tab-icons.ts`, claro e escuro), por `bun apps/mobile/scripts/tabs/generate.ts`
-  (o Jules não). **Só ícone, sem nome** (dono, 28/12/2026): o nome vai no
+  (o Jules não); o meio-tom sai opaco, senão o ícone escurece quando a lente o copia. **Só ícone, sem nome** (dono, 28/12/2026): o nome vai no
   `accessibilityLabel`; a escolhida troca para `*-on`, do mesmo tamanho, com o acento.
   **São quatro abas**: Explorar, Bares, Minha agenda e Você (dono do bar: Hoje, Jogos,
   Desempenho e Bar). A aba do menu tem setinhas ▲▼ e mostra o ícone da tela aberta nela
@@ -1856,9 +1874,9 @@ invente layout que o projeto não tem.
   folha de vidro vazia, e o conteúdo aparece por cima, porque o `GlassView` não desenha com
   opacidade a meio caminho. O item de agora é acid com texto em tinta. O estado que as abas
   dividem (filtros, folha, localização) fica em `components/explore-state.tsx`. Por baixo do
-  menu vai uma foto dessa aba (`MenuBackdrop`, `react-native-view-shot`, `useShotSource`),
-  tirada meio segundo depois de cada mudança na tela em foco: uma segunda cópia viva montava
-  outro mapa, que recarregava. Ao sair da aba "Você", a pilha dela volta ao menu
+  menu fica a própria aba, viva: `TabScreens` a mantém na janela e a pilha do menu tem o fundo
+  transparente. Uma segunda cópia montava outro mapa, e uma foto dela travava a lente da barra
+  a cada troca. Ao sair da aba "Você", a pilha dela volta ao menu
   (`voce/_layout.tsx`). **Dono do bar:** o mesmo em `app/(bar)/_layout.tsx`, com Validar no
   círculo; a aba "Bar" é a pilha `app/(bar)/(menu)/` (Quem vai, Meu espaço, Fotos, Plano e
   Configurações, com a barra à vista). Validar, Novo jogo e o cadastro cobrem a barra, e
@@ -1874,9 +1892,9 @@ invente layout que o projeto não tem.
   as mesmas formas com tinta e papel trocados e o acid no lugar do vermelho. **Uma tabela de
   cores só**, `PALETTE` em `components/theme.tsx` (claro e escuro), lida de dois jeitos:
   `usePalette()`, que lê o `PaletteProvider` montado em `app/_layout` (cor calculada em JS:
-  `palette.dark ? … : …`, `interpolateColor`, gradiente, tom do `Glass`; é a forma que vale
-  no Android), e as constantes de `components/ui.tsx` (`FG`, `BG`, `SUB`, `HOT`, `CARD`,
-  `LINE`, `DROP`, `EDGE`, `SPARK`…), que saem da mesma tabela como `DynamicColorIOS`: trocam
+  `palette.dark ? … : …`, `interpolateColor`, gradiente, tom do `Glass`), e as constantes de
+  `components/ui.tsx` (`FG`, `BG`, `SUB`, `HOT`, `CARD`, `LINE`, `DROP`, `EDGE`, `SPARK`…),
+  que saem da mesma tabela como `DynamicColorIOS`: trocam
   sozinhas e servem no `StyleSheet` de módulo e no SVG, sem hook. Cor nova que mais de uma
   peça usa entra na tabela; `themed(claro, escuro)` fica para um valor avulso de um lugar
   só. Peça não recebe a paleta por prop: chama `usePalette()`. Trocar uma cor de uma peça
@@ -1884,8 +1902,10 @@ invente layout que o projeto não tem.
   tela escura) vai dentro de `<PaletteProvider value={…}>`, que vale para tudo dentro dele.
   A IA (`components/ai/theme.ts`) e a medalha (`useMedalPalette`) estendem a tabela com as
   cores só delas. Texto sem `color` sai preto: passe `FG`. `INK`/`PAPER` são as cores
-  fixas (texto e ícone sobre acid ficam `INK`, com `accent={LIVE}`). No Android as
-  constantes dinâmicas ficam no claro.
+  fixas (texto e ícone sobre acid ficam `INK`, com `accent={LIVE}`). **No Android o tema é
+  o de quando o app abriu** (`DARK_AT_OPEN`), nas constantes e na paleta, até ele abrir de
+  novo: lá não há cor dinâmica. Tema em JS é `useDark()`, nunca o `useColorScheme` do
+  react-native, que misturaria os dois.
 - **Fonte grande do iOS:** o `Text` de `components/ui.tsx` acompanha o "Texto maior" até
   `MAX_FONT_SCALE` (1,35×, o maior tamanho fora dos de acessibilidade); acima disso,
   chips, botões e cards de altura fixa cortavam o rótulo (nos de acessibilidade a letra
@@ -1919,14 +1939,19 @@ invente layout que o projeto não tem.
   (e `PORTRAIT`) gira o iPad. Em alguns aparelhos `simctl io screenshot` falha
   ("Invalid argument"); `idb screenshot --udid <udid> <arquivo>` funciona.
 - **Tablet e dobrável (WEB-483, base no WEB-486):** o app abre em tela cheia no iPad
-  (`supportsTablet`) e gira; celular e capa de dobrável ficam em retrato
-  (`usePortraitLock`, pela menor medida da tela, abaixo de 600). O layout vem de
+  (`supportsTablet`) e gira; celular e capa de dobrável ficam em retrato. No iPhone é o
+  `UISupportedInterfaceOrientations` do `app.json`, nunca o `lockAsync`: travado em tempo
+  de execução, o Duo seguia preso em retrato depois de aberto, e o app aberto com o celular
+  deitado mostrava a splash de lado. No Android é `usePortraitLock` (menor medida da janela
+  abaixo de 600). O layout vem de
   `useLayout()` (`components/layout.tsx`, contas em `lib/layout.ts`), pela largura da janela e
   pelo sistema, nunca pelo modelo: `phone`, `duoClosed` (iPhone com mais de 460 pt),
   `split` (lista e detalhe lado a lado: tablet deitado e dobrável aberto; `split` é a largura
   da lista, ou a metade no dobrável) e `stack` (tablet em pé); `wide` marca a terceira coluna
   (13″ e Tab S11 Ultra deitados). A navegação também: `tabs` (a barra no pé do
-  celular), `float` (barra flutuante embaixo: iPad e dobrável aberto, sobre a metade do mapa),
+  celular), `float` (barra flutuante embaixo: iPad e dobrável aberto; com a tela dividida, no
+  meio do lado direito nas quatro abas, para não pular de lugar na troca; nas páginas de uma
+  coluna só do Você, como Conquistas, ela desliza até o meio da tela),
   `duoRail` (faixa da direita do Duo) e `rail` (Galaxy Tab, com a IA no topo e os atalhos),
   em `components/side-nav.tsx`. Em todos, a barra é a do celular (o dono pediu, o design tinha a
   antiga); em pé (Duo, rail) a cápsula fica de pé. As telas moram em `TabScreens`, fora da
@@ -1935,7 +1960,7 @@ invente layout que o projeto não tem.
   da IA por `useAiButtonCenter`. Há ainda `table` (meio dobrado na mesa: Duo em laptop, Flex
   Mode; `split` é a altura da metade de cima) e `cover` (tela de fora do Z Flip 8, 360 x 400 dp,
   nav `none`); `gap` é a largura da dobra, e o painel da direita começa em `split + gap`. A
-  postura vem de `modules/fold-posture` (módulo local do Expo: `UIHingeInteraction` no iOS
+  postura vem de `modules/fold-posture` (outro módulo local do Expo: `UIHingeInteraction` no iOS
   27.1, Jetpack WindowManager no Android), que só existe no build de desenvolvimento; no Expo
   Go o dobrável aberto é reconhecido pela proporção e `table` não aparece. O navegador DEV
   mostra a classe e a postura no topo. **Build de desenvolvimento:** iOS com
@@ -1946,14 +1971,40 @@ invente layout que o projeto não tem.
   o CMake falha em "A restricted method in java.lang.System has been called"; o build Android
   ainda fecha no mapa sem a chave do Maps SDK (`com.google.android.geo.API_KEY`), então abra
   `onside://dev` para conferir postura. **Dobrar no simulador:** o iPhone Duo dobra pelos três
-  botões da barra de baixo da janela dele no DeviceHub (fechado, livro, aberto) e gira por
-  `idb ui rotate`; a tela aberta é o display `primary-1` do `simctl io screenshot`. O AVD do
+  botões da barra de baixo da janela dele no DeviceHub (fechado, livro, aberto) e gira pelo
+  "Rotate Right" da mesma barra; a tela aberta é o display `primary-1` do `simctl io screenshot`. O AVD do
   Fold dobra por `adb emu posture 2` (meio) e `3` (aberto) e gira por `adb emu rotate`; a
   tela de fora do Flip se imita com `adb shell wm size 720x800` e `wm density 320`. iPad e
   Android também rodam no Expo Go em tela cheia. No Android: `adb reverse tcp:8081 tcp:8081` e
   `tcp:3001`, e `adb shell am start -a android.intent.action.VIEW -d exp://localhost:8081`.
   O web do `vite dev` escuta só em `::1`: para o simulador alcançar, suba com
   `bun run dev -- --host 127.0.0.1`.
+- **Tela de uma coluna no tablet e no dobrável:** nunca esticada. `useColumn()`
+  (`components/layout.tsx`) devolve `column(margem)`, que vai no `contentContainerStyle` e em
+  tudo que é preso por cima (cabeçalho, rodapé, folha), **sem `left` nem `right`**; ela já tira
+  a faixa do relógio no Duo fechado. Mede onde a tela está, não a janela: aberta por cima de
+  um modal, a tela vira folha de ~700 no iPad. Tela com a barra à vista usa
+  `useColumnInsets()`; aviso, cartão flutuante e comemoração, `useColumn(460)`. Em tela curta,
+  `<Push />` no lugar de `flex: 1` e `useRoomy()` deixam o botão junto do conteúdo no tablet,
+  sem meia tela vazia no meio; o passo a passo (cadastro do bar, completar perfil, rotina,
+  onboarding) mantém o botão no rodapé. Desenho com peças à esquerda e à direita (os círculos do
+  "Combinou!", o convite rasgado) tem a largura fixa do design (358). Confira em pé, deitado e
+  nos dois dobráveis antes do "pronto".
+- **Girar e dobrar com a tela aberta:** `Svg` com medida em % é `FluidSvg`, e o fundo de tela
+  inteira, `BackdropSvg`: no iOS o react-native-svg guarda o traçado do primeiro tamanho. Cada
+  `fullScreenModal` mede a própria área segura (`OwnFrame`, no `screenLayout` da raiz), porque
+  ele tira a raiz do app da janela. No Duo, o mapa do Explorar é outro em cada tela (o "pronto"
+  é de cada um) e a parada da folha só vale na altura em que foi medida. Dentro de um `Modal`
+  do RN, nada de `entering` em peça que depende do tamanho dele, que o RN supõe antes de medir:
+  anime `transform`, como a folha do dia em `opening-hours.tsx`.
+- **Tela aberta por cima de um modal:** no iOS o cartão vira folha, menor que a janela no iPad
+  e no Duo aberto ("Esqueci a senha" em "Trocar a senha", o bar na busca). Ali `useLayout()` é
+  `stack` com `sheet: true`, na medida da folha (`SheetLayout`, também pelo `OwnFrame`), e as
+  telas de entrar vão sem a foto. Tela que pode abrir assim lê a largura de `useLayout()`, não
+  da janela. A apresentação de fato só existe no `ScreenPresentationContext`, importado de
+  dentro do expo-router: confira o caminho ao subir a versão.
+- **De uma tela por cima das abas para uma aba:** `router.dismissTo`. `navigate`, `replace` e
+  `<Redirect>` abrem outra cópia das abas dentro da folha.
 - **Liquid glass:** o que o design faz em vidro (botão "Pular", card sobre mapa ou foto) usa
   `Glass` (`components/glass.tsx`), que é o `GlassView` do `expo-glass-effect` no iOS 26 e
   cor translúcida mais opaca onde o vidro do sistema não existe (Android, iOS anterior).
@@ -2031,8 +2082,10 @@ invente layout que o projeto não tem.
   Configurações › Preferências › "Rever o passeio" (fora do menu Você, dono) e no convite do topo do Explorar a partir da segunda abertura
   (`TourInvite`, até tocar ou dispensar; visto ou dispensado fica em `onside.passeio`).
   Cinco passos sobre as peças de verdade: o Explorar registra a fileira de jogos, a folha e
-  os filtros com `useTourTarget` (mede na janela); a IA vem de `useAiButtonCenter` e a aba
-  Você de `useTabCenter`. Recorte em máscara SVG que anda
+  os filtros com `useTourTarget` (mede na janela), em todo layout; a IA vem de
+  `useAiButtonCenter` e a aba Você de `useTabCenter`. O cartão tem até 420 e fica no eixo da
+  peça (`useCardSpot`, também no passeio do bar); `wide` é a frase do passo onde a lista não
+  é folha de puxar. Recorte em máscara SVG que anda
   numa mola de 300 ms sem balanço (com menos movimento, pula); só "Pular" fecha. Sem conta,
   o último passo termina em "Criar conta grátis".
 - **Fontes:** `apps/mobile/assets/fonts/*.ttf`, convertidas dos `.woff2` do web (React Native
@@ -2041,7 +2094,8 @@ invente layout que o projeto não tem.
   da fonte variável, e o iOS registra uma só das instâncias com nome repetido (os pesos
   saem todos iguais). Texto em Anton ou Geist Mono não leva `lineHeight` menor que a altura
   natural da fonte (1,505em e 1,3em), senão o iOS corta o topo das letras: use margem
-  vertical negativa (ver `title` em `app/intro.tsx`).
+  vertical negativa (ver `Title` em `components/ui.tsx`). Em caixa de altura justa, o Android
+  pede também `includeFontPadding: false`.
 - **Duas versões de React no repositório:** o Expo traz `react` e `react-dom` 19.2.3 próprios.
   Pacote de `packages/*` que dependa de biblioteca de React **declara `react` e `react-dom`
   na faixa do web** (`^19.2.5`), senão o bun liga a biblioteca à versão do Expo e o web quebra

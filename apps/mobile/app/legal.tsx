@@ -8,6 +8,7 @@ import { TERMOS_DE_USO } from '@findsports_oficial/legal/termos-de-uso'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useRef, useState } from 'react'
 import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { useColumn } from '@/components/layout'
 import { Segmented } from '@/components/segmented'
 import { usePalette } from '@/components/theme'
 import {
@@ -169,6 +170,8 @@ const indexLabel = ({ num, title }: { num: string; title: string }) =>
 
 export default function Legal() {
   const insets = useSafeAreaInsets()
+  // No iPad, a linha de leitura não passa de ~62 caracteres.
+  const column = useColumn(592)
   const router = useRouter()
   const palette = usePalette()
   const params = useLocalSearchParams<{ doc?: string }>()
@@ -201,14 +204,10 @@ export default function Legal() {
       <ScrollView
         ref={scroller}
         contentContainerStyle={{
+          ...column(16),
           paddingTop: insets.top + 8,
-          paddingHorizontal: 16,
           paddingBottom: insets.bottom + 40,
-          gap: 14,
-          // No iPad, a linha de leitura não passa de ~62 caracteres.
-          width: '100%',
-          maxWidth: 592,
-          alignSelf: 'center'
+          gap: 14
         }}
       >
         <View style={styles.top}>

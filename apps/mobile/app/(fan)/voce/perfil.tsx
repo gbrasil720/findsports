@@ -4,10 +4,9 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { Photo } from '@/components/explore'
 import { DashedNote, emptyCard } from '@/components/friends-empty'
 import { GroupLabel, LineList } from '@/components/game-line'
-import { useLayout } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
 import { MyFanCard } from '@/components/my-fan-card'
-import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -42,9 +41,8 @@ const NEXT_MEDALS: [MedalId, string][] = [
 export default function Profile() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const tabBar = useTabBarSpace()
+  const nav = useColumnInsets(560)
   const palette = usePalette()
-  const layout = useLayout()
   useStatusBar('auto')
   const session = authClient.useSession()
   const user = session.data?.user
@@ -89,8 +87,6 @@ export default function Profile() {
     ],
     [position ? `${position.position}º` : '—', 'no mês']
   ]
-  // Fora do celular, a mesma coluna no meio (até 560).
-  const column = layout.kind === 'phone' ? undefined : 560
 
   return (
     // Dentro de uma View, como Conquistas: a ScrollView na raiz da tela
@@ -99,8 +95,12 @@ export default function Profile() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingTop: insets.top + 8, paddingBottom: tabBar + 32 },
-          column ? { width: column, alignSelf: 'center' } : null
+          {
+            paddingTop: insets.top + 8,
+            paddingBottom: nav.bottom + 32,
+            paddingLeft: 16 + nav.left,
+            paddingRight: 16 + nav.right
+          }
         ]}
       >
         <View style={styles.head}>
@@ -309,7 +309,7 @@ export default function Profile() {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 16, gap: 14 },
+  body: { gap: 14 },
   head: {
     flexDirection: 'row',
     justifyContent: 'space-between',

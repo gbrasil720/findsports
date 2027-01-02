@@ -18,7 +18,7 @@ import {
 } from 'react-native'
 import { alertFailure, PlanNudge } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -77,7 +77,7 @@ export default function FotosDoBar() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   // A barra de abas fica à vista (aba Bar).
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   const { width } = useWindowDimensions()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()

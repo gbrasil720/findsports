@@ -23,7 +23,8 @@ import Animated, {
   withRepeat,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { Defs, LinearGradient, Rect, Stop } from 'react-native-svg'
+import { BackdropSvg, useColumn, useLayout } from '@/components/layout'
 import { haptic, usePressScale } from '@/components/motion'
 import { OnsideMark } from '@/components/onside-mark'
 import {
@@ -64,16 +65,16 @@ const LINE = '#34342d'
 /** A faixa de placar anda a 40 pt/s (os quatro jogos do desenho: ~18 s). */
 const SPEED = 40
 
-/** O telão de LED da landing, parado, com o degradê que o apaga. */
-function LedBackdrop() {
+/** O telão de LED da landing, parado, com o degradê que o apaga (também no 404). */
+export function LedBackdrop({ opacity }: { opacity: number }) {
   return (
     <View style={StyleSheet.absoluteFill} pointerEvents="none">
       <Image
         source={require('@/assets/images/splash/led.webp')}
-        style={[StyleSheet.absoluteFill, { opacity: 0.32 }]}
+        style={[styles.led, { opacity }]}
         resizeMode="cover"
       />
-      <Svg style={StyleSheet.absoluteFill}>
+      <BackdropSvg>
         <Defs>
           <LinearGradient id="apaga" x1="0" y1="0" x2="0" y2="1">
             <Stop offset="0.04" stopColor={INK} stopOpacity={1} />
@@ -83,7 +84,7 @@ function LedBackdrop() {
           </LinearGradient>
         </Defs>
         <Rect width="100%" height="100%" fill="url(#apaga)" />
-      </Svg>
+      </BackdropSvg>
     </View>
   )
 }
@@ -227,6 +228,8 @@ export function MaintenanceScreen({
   maintenance: Maintenance
 }) {
   const insets = useSafeAreaInsets()
+  const column = useColumn()
+  const wide = useLayout().kind !== 'phone'
   const router = useRouter()
   const press = usePressScale(0.97)
   const now = useNow()
@@ -241,7 +244,7 @@ export function MaintenanceScreen({
 
   return (
     <View style={styles.screen}>
-      <LedBackdrop />
+      <LedBackdrop opacity={0.32} />
       <ScrollView
         contentContainerStyle={[
           styles.scroll,
@@ -254,125 +257,135 @@ export function MaintenanceScreen({
         bounces={false}
       >
         <Ticker />
-        <Text style={styles.eyebrow}>INTERVALO TÉCNICO</Text>
-        <View accessible accessibilityRole="header" style={styles.titleBox}>
-          <Text style={[styles.title, { color: PAPER }]}>Já já</Text>
-          <Text style={[styles.title, { color: ACID }]}>volta o jogo</Text>
-        </View>
-        {forecast ? (
-          <>
-            {/* A previsão em dígitos de placar; troca seca se o servidor mudar. */}
-            <View
-              style={styles.score}
-              accessible
-              accessibilityLabel={`Previsão de volta ${forecast.time}`}
-            >
-              {forecast.time.split('').map((char, index) =>
-                char === ':' ? (
-                  <Text
-                    // biome-ignore lint/suspicious/noArrayIndexKey: posição fixa do relógio
-                    key={index}
-                    maxFontSizeMultiplier={1}
-                    style={styles.colon}
-                  >
-                    :
-                  </Text>
+        <View
+          style={[
+            styles.body,
+            column(18),
+            // Na tela alta do tablet, no meio, como no 404.
+            wide && { justifyContent: 'center' }
+          ]}
+        >
+          <Text style={styles.eyebrow}>INTERVALO TÉCNICO</Text>
+          <View accessible accessibilityRole="header" style={styles.titleBox}>
+            <Text style={[styles.title, { color: PAPER }]}>Já já</Text>
+            <Text style={[styles.title, { color: ACID }]}>volta o jogo</Text>
+          </View>
+          {forecast ? (
+            <>
+              {/* A previsão em dígitos de placar; troca seca se o servidor mudar. */}
+              <View
+                style={styles.score}
+                accessible
+                accessibilityLabel={`Previsão de volta ${forecast.time}`}
+              >
+                {forecast.time.split('').map((char, index) =>
+                  char === ':' ? (
+                    <Text
+                      // biome-ignore lint/suspicious/noArrayIndexKey: posição fixa do relógio
+                      key={index}
+                      maxFontSizeMultiplier={1}
+                      style={styles.colon}
+                    >
+                      :
+                    </Text>
+                  ) : (
+                    <View
+                      // biome-ignore lint/suspicious/noArrayIndexKey: posição fixa do relógio
+                      key={index}
+                      style={styles.key}
+                    >
+                      <Text maxFontSizeMultiplier={1} style={styles.keyText}>
+                        {char}
+                      </Text>
+                    </View>
+                  )
+                )}
+              </View>
+              <Text style={[text(12.5), { color: GREY }]}>
+                previsão de volta · hoje
+              </Text>
+            </>
+          ) : (
+            <Text style={[text(15, 'Regular', 1.45), styles.lead]}>
+              Estamos fazendo uma manutenção no app. Avisamos aqui quando
+              voltar.
+            </Text>
+          )}
+
+          <View style={styles.status}>
+            {STATUS.map(([label, value, ok], index) => (
+              <View
+                key={label}
+                style={[styles.statusRow, index > 0 && styles.statusLine]}
+              >
+                {ok ? (
+                  <View style={[styles.dot, { backgroundColor: ACID }]} />
                 ) : (
-                  <View
-                    // biome-ignore lint/suspicious/noArrayIndexKey: posição fixa do relógio
-                    key={index}
-                    style={styles.key}
-                  >
-                    <Text maxFontSizeMultiplier={1} style={styles.keyText}>
-                      {char}
+                  <Waiting />
+                )}
+                <Text style={[text(13.5, 'SemiBold', 1.2), { color: PAPER }]}>
+                  {label}
+                </Text>
+                <Text style={styles.statusValue}>{value}</Text>
+              </View>
+            ))}
+          </View>
+
+          {code ? (
+            <>
+              <View style={styles.ticket}>
+                <View style={styles.ticketTop}>
+                  <View style={styles.ticketBrand}>
+                    <Mark />
+                    <Text style={styles.ticketLogo}>ONSIDE</Text>
+                    <Text style={styles.ticketKicker}>CÓDIGO DO BALCÃO</Text>
+                  </View>
+                  <View style={styles.saved}>
+                    <Text style={styles.savedText}>guardado</Text>
+                  </View>
+                </View>
+                <View style={styles.ticketBottom}>
+                  <View style={{ flex: 1, minWidth: 0 }}>
+                    <Text
+                      numberOfLines={1}
+                      style={[text(15, 'Bold', 1.25), { color: INK }]}
+                    >
+                      {code.barName}
+                    </Text>
+                    <Text numberOfLines={1} style={styles.ticketLine}>
+                      {shortTitle(gameTitle(code))} · hoje{' '}
+                      {formatTime(code.startsAt)}
                     </Text>
                   </View>
-                )
-              )}
-            </View>
-            <Text style={[text(12.5), { color: GREY }]}>
-              previsão de volta · hoje
-            </Text>
-          </>
-        ) : (
-          <Text style={[text(15, 'Regular', 1.45), styles.lead]}>
-            Estamos fazendo uma manutenção no app. Avisamos aqui quando voltar.
-          </Text>
-        )}
-
-        <View style={styles.status}>
-          {STATUS.map(([label, value, ok], index) => (
-            <View
-              key={label}
-              style={[styles.statusRow, index > 0 && styles.statusLine]}
-            >
-              {ok ? (
-                <View style={[styles.dot, { backgroundColor: ACID }]} />
-              ) : (
-                <Waiting />
-              )}
-              <Text style={[text(13.5, 'SemiBold', 1.2), { color: PAPER }]}>
-                {label}
-              </Text>
-              <Text style={styles.statusValue}>{value}</Text>
-            </View>
-          ))}
-        </View>
-
-        {code ? (
-          <>
-            <View style={styles.ticket}>
-              <View style={styles.ticketTop}>
-                <View style={styles.ticketBrand}>
-                  <Mark />
-                  <Text style={styles.ticketLogo}>ONSIDE</Text>
-                  <Text style={styles.ticketKicker}>CÓDIGO DO BALCÃO</Text>
-                </View>
-                <View style={styles.saved}>
-                  <Text style={styles.savedText}>guardado</Text>
+                  <Text style={styles.code}>{code.code}</Text>
                 </View>
               </View>
-              <View style={styles.ticketBottom}>
-                <View style={{ flex: 1, minWidth: 0 }}>
+              <Pressable
+                accessibilityRole="button"
+                onPressIn={press.onPressIn}
+                onPressOut={press.onPressOut}
+                onPress={() =>
+                  router.push({
+                    pathname: '/codigo/[eventId]',
+                    params: { eventId: code.eventId }
+                  })
+                }
+                style={{ alignSelf: 'stretch' }}
+              >
+                <Animated.View style={[styles.button, press.style]}>
+                  <Icon name="qr" size={20} color={INK} accent={INK} />
                   <Text
+                    maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
                     numberOfLines={1}
-                    style={[text(15, 'Bold', 1.25), { color: INK }]}
+                    style={[text(16, 'Bold'), { color: INK }]}
                   >
-                    {code.barName}
+                    Abrir meu código
                   </Text>
-                  <Text numberOfLines={1} style={styles.ticketLine}>
-                    {shortTitle(gameTitle(code))} · hoje{' '}
-                    {formatTime(code.startsAt)}
-                  </Text>
-                </View>
-                <Text style={styles.code}>{code.code}</Text>
-              </View>
-            </View>
-            <Pressable
-              accessibilityRole="button"
-              onPressIn={press.onPressIn}
-              onPressOut={press.onPressOut}
-              onPress={() =>
-                router.push({
-                  pathname: '/codigo/[eventId]',
-                  params: { eventId: code.eventId }
-                })
-              }
-              style={{ alignSelf: 'stretch' }}
-            >
-              <Animated.View style={[styles.button, press.style]}>
-                <Icon name="qr" size={20} color={INK} accent={INK} />
-                <Text
-                  maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
-                  numberOfLines={1}
-                  style={[text(16, 'Bold'), { color: INK }]}
-                >
-                  Abrir meu código
-                </Text>
-              </Animated.View>
-            </Pressable>
-          </>
-        ) : null}
+                </Animated.View>
+              </Pressable>
+            </>
+          ) : null}
+        </View>
       </ScrollView>
     </View>
   )
@@ -412,16 +425,11 @@ export function MaintenanceGate() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: INK, overflow: 'hidden' },
-  scroll: {
-    flexGrow: 1,
-    paddingHorizontal: 18,
-    alignItems: 'center',
-    gap: 12
-  },
+  // Sem a medida, a imagem sai no tamanho dela e acaba antes da borda do iPad.
+  led: { position: 'absolute', width: '100%', height: '100%' },
+  scroll: { flexGrow: 1, gap: 16 },
+  body: { flexGrow: 1, alignItems: 'center', gap: 12 },
   ticker: {
-    alignSelf: 'stretch',
-    marginHorizontal: -18,
-    marginBottom: 4,
     overflow: 'hidden',
     backgroundColor: '#1c1c18',
     borderTopWidth: 1,

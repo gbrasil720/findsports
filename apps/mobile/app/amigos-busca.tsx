@@ -17,6 +17,7 @@ import {
 } from '@/components/friends'
 import { DashedNote, shareInvite } from '@/components/friends-empty'
 import { GroupLabel, LineList } from '@/components/game-line'
+import { useColumn } from '@/components/layout'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -44,6 +45,7 @@ import { trpc } from '@/lib/trpc'
 export default function FriendSearch() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   useStatusBar('auto')
   const [query, setQuery] = useState('')
@@ -70,7 +72,7 @@ export default function FriendSearch() {
 
   return (
     <View style={[styles.screen, { backgroundColor: palette.bg }]}>
-      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.top, column(16), { paddingTop: insets.top + 8 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Fechar"
@@ -93,6 +95,7 @@ export default function FriendSearch() {
         keyboardDismissMode="on-drag"
         contentContainerStyle={[
           styles.body,
+          column(16),
           { paddingBottom: insets.bottom + 32 }
         ]}
       >
@@ -333,7 +336,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
-    paddingHorizontal: 16,
     paddingBottom: 12
   },
   round: {
@@ -365,7 +367,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16
   },
   input: { flex: 1, height: 48 },
-  body: { paddingHorizontal: 16, gap: 16, paddingTop: 4 },
+  body: { gap: 16, paddingTop: 4 },
   shortcuts: { flexDirection: 'row', gap: 12 },
   shortcut: {
     flex: 1,

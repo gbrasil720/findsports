@@ -10,18 +10,30 @@ import {
   ThemeProvider,
   usePathname
 } from 'expo-router'
+// A apresentação de fato: cartão aberto sobre um modal vira 'modal'. O
+// expo-router não a exporta.
+import { ScreenPresentationContext } from 'expo-router/build/react-navigation/native-stack/utils/ScreenPresentationContext'
 import * as SplashScreen from 'expo-splash-screen'
-import { type ReactNode, useCallback, useMemo, useState } from 'react'
+import {
+  type ReactElement,
+  type ReactNode,
+  useCallback,
+  useContext,
+  useMemo,
+  useState
+} from 'react'
 import { Platform } from 'react-native'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import Animated, {
   useAnimatedStyle,
   useSharedValue
 } from 'react-native-reanimated'
+import { SafeAreaProvider } from 'react-native-safe-area-context'
 import { ActionDone } from '@/components/action-done'
 import { DevTab } from '@/components/dev-tab'
 import { ExploreStateProvider } from '@/components/explore-state'
 import {
+  SheetLayout,
   useLayout,
   usePortraitLock,
   useWindowBackground
@@ -30,7 +42,7 @@ import { MaintenanceGate } from '@/components/maintenance'
 import { OfflineBanner } from '@/components/offline-banner'
 import { Skin } from '@/components/skin'
 import { Splash, SplashDone } from '@/components/splash'
-import { PaletteProvider, usePalette } from '@/components/theme'
+import { INK, PaletteProvider, usePalette } from '@/components/theme'
 import { useAccountSheet } from '@/components/ui'
 import { useOfflineRouteGuard } from '@/lib/account'
 import { PushResponder } from '@/lib/push'
@@ -56,6 +68,25 @@ function NavigationTheme({ children }: { children: ReactNode }) {
     return { ...base, colors: { ...base.colors, background: palette.bg } }
   }, [palette])
   return <ThemeProvider value={theme}>{children}</ThemeProvider>
+}
+
+/**
+ * No iOS, a tela aberta por cima das outras mede a própria área.
+ * - Tela cheia: tira a raiz do app da janela, e é na raiz que a área segura é
+ *   medida. Dobrar ou girar com ela aberta a deixava com as margens e a forma
+ *   de antes.
+ * - Empilhada sobre um modal: sai numa folha menor que a janela.
+ *
+ * No Android não: a apresentação muda com a tela aberta (a medalha vira cartão
+ * ao redimensionar), e envolver a tela no meio do caminho a montava de novo.
+ */
+function OwnFrame({ children }: { children: ReactElement }) {
+  const presentation = useContext(ScreenPresentationContext)
+  if (Platform.OS !== 'ios') return children
+  if (presentation === 'fullScreenModal')
+    return <SafeAreaProvider>{children}</SafeAreaProvider>
+  if (presentation === 'modal') return <SheetLayout>{children}</SheetLayout>
+  return children
 }
 
 export default function Layout() {
@@ -105,7 +136,12 @@ export default function Layout() {
             <ExploreStateProvider>
               <NavigationTheme>
                 <Animated.View style={[{ flex: 1 }, appStyle]}>
-                  <Stack screenOptions={{ headerShown: false }}>
+                  <Stack
+                    screenOptions={{ headerShown: false }}
+                    screenLayout={({ children }) => (
+                      <OwnFrame>{children}</OwnFrame>
+                    )}
+                  >
                     {/* "O jogo de hoje" troca para o Explorar sem volta: é troca,
                 não avanço, então fade em vez de deslizar (rodada 1). */}
                     <Stack.Screen name="hoje" options={{ animation: 'fade' }} />
@@ -216,7 +252,10 @@ export default function Layout() {
                     {/* Subiu de nível (rodada 6): o momento raro, tela cheia. */}
                     <Stack.Screen
                       name="nivel"
-                      options={{ presentation: 'fullScreenModal' }}
+                      options={{
+                        presentation: 'fullScreenModal',
+                        contentStyle: { backgroundColor: INK }
+                      }}
                     />
                     {/* Todos os filtros (19d): folha alta sobre o Explorar. */}
                     <Stack.Screen

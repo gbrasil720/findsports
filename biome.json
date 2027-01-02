@@ -26,6 +26,8 @@
       "!**/wrangler.jsonc",
       "!**/worker-configuration.d.ts",
       "!apps/web/public/map",
+      "!apps/mobile/ios",
+      "!apps/mobile/android",
       "!apps/mobile/assets/medal",
       "!apps/mobile/assets/mascot",
       "!apps/web/public/jules",

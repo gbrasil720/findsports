@@ -7,6 +7,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
 import { alertFailure } from '@/components/bar-owner'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanOffer } from '@/components/plan-offer'
 import { usePalette } from '@/components/theme'
@@ -33,6 +34,7 @@ import { queryClient, trpc } from '@/lib/trpc'
 export default function PlanoDoTeste() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn(600)
   const palette = usePalette()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const { indicado, atual } = useLocalSearchParams<{
@@ -87,11 +89,10 @@ export default function PlanoDoTeste() {
           flexGrow: 1,
           paddingTop: insets.top + 8,
           paddingBottom: insets.bottom + 12,
-          paddingLeft: insets.left + 20,
-          paddingRight: insets.right + 20
+          ...column(20)
         }}
       >
-        <View style={styles.column}>
+        <View style={{ flexGrow: 1 }}>
           <View style={styles.top}>
             <BackButton
               icon="close"
@@ -149,12 +150,6 @@ export default function PlanoDoTeste() {
 }
 
 const styles = StyleSheet.create({
-  column: {
-    flexGrow: 1,
-    width: '100%',
-    maxWidth: 560,
-    alignSelf: 'center'
-  },
   top: {
     flexDirection: 'row',
     justifyContent: 'space-between',

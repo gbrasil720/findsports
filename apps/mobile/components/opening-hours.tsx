@@ -1,8 +1,13 @@
 import { groupOpeningHours } from '@findsports_oficial/api/lib/opening-hours'
 import { useEffect, useRef, useState } from 'react'
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import Animated, { SlideInDown } from 'react-native-reanimated'
+import Animated, {
+  useAnimatedStyle,
+  useSharedValue,
+  withTiming
+} from 'react-native-reanimated'
 import { HardShadow } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import { ACID, INK, PAPER, Text, text } from '@/components/ui'
@@ -38,7 +43,6 @@ const TIMES = Array.from(
     `${String(Math.floor(i / 2)).padStart(2, '0')}:${i % 2 ? '30' : '00'}`
 )
 const ROW = 44
-const RISE = SlideInDown.duration(320).easing(EASE)
 
 const all = (day: DayHours): Week => Array.from({ length: 7 }, () => day)
 
@@ -269,12 +273,24 @@ function DaySheet({
 }) {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const slot = week[day] ?? { opens: '17:00', closes: '00:00' }
   const [opens, setOpens] = useState(slot.opens)
   const [closes, setCloses] = useState(slot.closes)
   const [also, setAlso] = useState<number[]>([])
   const name = FULL[day] ?? ''
   const valid = opens !== closes
+  // Sobe por `transform`, não por `entering`: o RN monta o Modal primeiro na
+  // medida que supõe pelo sensor (o Duo fechado e o iPad deitado na mesa saem
+  // trocados) e só depois na da janela, e o `entering` prende a folha na
+  // primeira, com um vão embaixo.
+  const up = useSharedValue(0)
+  useEffect(() => {
+    up.set(withTiming(1, { duration: 320, easing: EASE }))
+  }, [up])
+  const rise = useAnimatedStyle(() => ({
+    transform: [{ translateY: `${(1 - up.get()) * 100}%` }]
+  }))
   return (
     <Modal
       transparent
@@ -289,12 +305,13 @@ function DaySheet({
         onPress={onClose}
       />
       <Animated.View
-        entering={RISE}
         accessibilityViewIsModal
         onAccessibilityEscape={onClose}
         style={[
           styles.sheet,
-          { backgroundColor: palette.card, paddingBottom: insets.bottom + 16 }
+          column(20),
+          { backgroundColor: palette.card, paddingBottom: insets.bottom + 16 },
+          rise
         ]}
       >
         <View style={[styles.grab, { backgroundColor: palette.grabber }]} />
@@ -494,13 +511,10 @@ const styles = StyleSheet.create({
   scrim: { backgroundColor: 'rgba(18,18,15,.45)' },
   sheet: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
     borderTopLeftRadius: 28,
     borderTopRightRadius: 28,
     paddingTop: 10,
-    paddingHorizontal: 20,
     gap: 16
   },
   grab: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center' },

@@ -7,10 +7,11 @@ import Animated, {
   LinearTransition,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Circle, Defs, Line, Pattern, Rect } from 'react-native-svg'
+import { Circle, Defs, Line, Pattern, Rect } from 'react-native-svg'
 import type { CityBoard } from '@/components/city-ranking'
 import { initials } from '@/components/explore'
 import { GroupLabel, LineList } from '@/components/game-line'
+import { FluidSvg } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
 import { EASE, haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
@@ -77,14 +78,14 @@ function Scoreboard({ children }: { children: ReactNode }) {
   return (
     <View style={[styles.board, palette.dark && styles.boardDark]}>
       <View style={styles.dots} pointerEvents="none">
-        <Svg style={StyleSheet.absoluteFill}>
+        <FluidSvg style={StyleSheet.absoluteFill}>
           <Defs>
             <Pattern id="rk" width={7} height={7} patternUnits="userSpaceOnUse">
               <Circle cx={3.5} cy={3.5} r={1.2} fill="rgba(241,238,230,.09)" />
             </Pattern>
           </Defs>
           <Rect width="100%" height="100%" fill="url(#rk)" />
-        </Svg>
+        </FluidSvg>
       </View>
       {children}
     </View>
@@ -366,6 +367,8 @@ function Step({
         ? { height: 72, backgroundColor: PAPER }
         : {
             height: 56,
+            // O contorno do desenho entra por dentro, sem empurrar o número.
+            paddingTop: 6,
             backgroundColor: '#34342d',
             borderWidth: 2,
             borderColor: ACID
@@ -412,8 +415,19 @@ function Step({
         entering={STEP_RISE[row.position as 1 | 2 | 3]}
         style={[styles.block, block]}
       >
-        <Text style={[styles.blockPlace, { color: ink }]}>{row.position}º</Text>
-        <Text style={[styles.blockValue, { color: ink }]}>{row.value}</Text>
+        {/* O degrau tem altura fixa: o número não acompanha a letra grande. */}
+        <Text
+          maxFontSizeMultiplier={1}
+          style={[styles.blockPlace, { color: ink }]}
+        >
+          {row.position}º
+        </Text>
+        <Text
+          maxFontSizeMultiplier={1}
+          style={[styles.blockValue, { color: ink }]}
+        >
+          {row.value}
+        </Text>
       </Animated.View>
     </Pressable>
   )
@@ -691,7 +705,7 @@ export function CityRace({
         >
           {/* Borda tracejada de um lado só não aparece no iOS: SVG. */}
           {(['top', 'bottom'] as const).map((side) => (
-            <Svg
+            <FluidSvg
               key={side}
               height={2}
               style={[
@@ -708,7 +722,7 @@ export function CityRace({
                 strokeWidth={1.5}
                 strokeDasharray="5,4"
               />
-            </Svg>
+            </FluidSvg>
           ))}
           <Icon name="ranking" size={16} color={palette.muted} />
           <Text style={[styles.cutText, { color: palette.muted }]}>
@@ -906,7 +920,7 @@ const styles = StyleSheet.create({
   blockValue: {
     fontFamily: 'GeistMono-SemiBold',
     fontSize: 26,
-    marginTop: 6
+    marginVertical: -3.9
   },
   chase: {
     flexDirection: 'row',

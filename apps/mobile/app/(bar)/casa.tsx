@@ -26,8 +26,7 @@ import {
 } from '@/components/bar-owner'
 import { askBarTour, FirstSteps } from '@/components/bar-tour'
 import { HardShadow, initials } from '@/components/explore'
-import { useShotSource } from '@/components/explore-state'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
 import { useSoon } from '@/components/soon'
@@ -78,9 +77,7 @@ export default function Casa() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
-  const nav = useNavInsets()
-  // A foto que vai sob o menu do Bar (`(menu)/menu.tsx`).
-  const shot = useShotSource('casa')
+  const nav = useColumnInsets()
   const reduced = useReducedMotion()
   const soon = useSoon()
   useStatusBar(palette.dark ? 'light' : 'dark')
@@ -156,7 +153,16 @@ export default function Casa() {
 
   if (owner.error)
     return (
-      <View style={[styles.center, { backgroundColor: palette.bg }]}>
+      <View
+        style={[
+          styles.center,
+          {
+            backgroundColor: palette.bg,
+            paddingLeft: 24 + nav.left,
+            paddingRight: 24 + nav.right
+          }
+        ]}
+      >
         <ErrorState
           title="Não deu para abrir o seu bar."
           error={owner.error}
@@ -166,14 +172,8 @@ export default function Casa() {
     )
 
   return (
-    <View
-      ref={shot.ref}
-      collapsable={false}
-      style={{ flex: 1, backgroundColor: palette.bg }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
-        onScrollEndDrag={shot.again}
-        onMomentumScrollEnd={shot.again}
         style={{ flex: 1 }}
         contentContainerStyle={{
           paddingTop: insets.top + 18,

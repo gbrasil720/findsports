@@ -3,6 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { HardShadow, Photo } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -56,6 +57,7 @@ export default function CompletarPerfil() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
   const bar = owner.bar
@@ -160,7 +162,7 @@ export default function CompletarPerfil() {
         contentContainerStyle={{
           paddingTop: insets.top + 8,
           paddingBottom: insets.bottom + 150,
-          paddingHorizontal: 20,
+          ...column(20),
           gap: 16
         }}
       >
@@ -490,7 +492,11 @@ export default function CompletarPerfil() {
       <View
         style={[
           styles.foot,
-          { paddingBottom: insets.bottom + 10, backgroundColor: palette.bg }
+          {
+            paddingBottom: insets.bottom + 10,
+            ...column(20),
+            backgroundColor: palette.bg
+          }
         ]}
       >
         {primary ? (
@@ -669,10 +675,7 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 20,
     paddingTop: 12,
     gap: 12
   },

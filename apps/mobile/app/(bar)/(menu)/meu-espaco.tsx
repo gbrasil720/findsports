@@ -28,7 +28,7 @@ import {
 } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
 import { HouseTeams } from '@/components/house-teams'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { useSoon } from '@/components/soon'
 import { usePalette } from '@/components/theme'
@@ -68,7 +68,7 @@ export default function MeuEspaco() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   // A barra de abas fica à vista (aba Bar).
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   const soon = useSoon()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
@@ -95,7 +95,14 @@ export default function MeuEspaco() {
   if (!bar)
     return (
       <View
-        style={[styles.center, { backgroundColor: palette.bg }]}
+        style={[
+          styles.center,
+          {
+            backgroundColor: palette.bg,
+            paddingLeft: 24 + nav.left,
+            paddingRight: 24 + nav.right
+          }
+        ]}
         accessibilityLabel="Carregando o bar"
       >
         {owner.error ? (
@@ -642,12 +649,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     textAlign: 'center'
   },
-  center: {
-    flex: 1,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 24
-  },
+  center: { flex: 1, justifyContent: 'center', padding: 24 },
   choices: { flexDirection: 'row', gap: 10 },
   choice: { borderRadius: 20, borderWidth: 2.5, padding: 14, gap: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

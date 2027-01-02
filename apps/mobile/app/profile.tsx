@@ -1,20 +1,16 @@
 import { useRouter } from 'expo-router'
 import { useEffect, useState } from 'react'
-import {
-  Image,
-  Pressable,
-  StyleSheet,
-  useColorScheme,
-  View
-} from 'react-native'
+import { Image, Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
   interpolateColor,
   useAnimatedStyle,
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Defs, Line, Pattern, Rect } from 'react-native-svg'
+import { Defs, Line, Pattern, Rect } from 'react-native-svg'
+import { BackdropSvg } from '@/components/layout'
 import { EASE, haptic, POP } from '@/components/motion'
+import { useDark } from '@/components/theme'
 import {
   ACID,
   BackButton,
@@ -61,7 +57,7 @@ const OPTIONS: {
 /** O fundo do cartão do bar: tinta com riscos finos em diagonal. */
 function BarPattern() {
   return (
-    <Svg style={StyleSheet.absoluteFill}>
+    <BackdropSvg>
       <Defs>
         <Pattern id="a" width={92} height={72} patternUnits="userSpaceOnUse">
           <Line
@@ -87,7 +83,7 @@ function BarPattern() {
       <Rect width="100%" height="100%" fill={INK} />
       <Rect width="100%" height="100%" fill="url(#a)" />
       <Rect width="100%" height="100%" fill="url(#b)" />
-    </Svg>
+    </BackdropSvg>
   )
 }
 
@@ -104,10 +100,9 @@ function Option({
   // escurece; o outro cartão faz o caminho de volta. Tocar afunda um pouco.
   const on = useSharedValue(selected ? 1 : 0)
   // Cor calculada no quadro: a dinâmica do tema não entra no `interpolateColor`.
-  const [rest, lit] =
-    useColorScheme() === 'dark'
-      ? ['#1c1c18', '#26261f']
-      : ['#faf8f3', '#ffffff']
+  const [rest, lit] = useDark()
+    ? ['#1c1c18', '#26261f']
+    : ['#faf8f3', '#ffffff']
   const down = useSharedValue(0)
   useEffect(() => {
     // Troca de estado curta: tempo fixo, sem mola (escolher não quica).
@@ -194,7 +189,7 @@ function Option({
 export default function Profile() {
   const router = useRouter()
   const [role, setRole] = useState<Role>('fan')
-  const dark = useColorScheme() === 'dark'
+  const dark = useDark()
 
   return (
     <Screen

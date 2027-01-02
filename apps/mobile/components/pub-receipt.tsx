@@ -13,10 +13,11 @@ import Animated, {
 } from 'react-native-reanimated'
 import Svg, { Path } from 'react-native-svg'
 import { HardShadow } from '@/components/explore'
-import { MarkSmall } from '@/components/fan-card'
+import { useColumn } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
+import { OnsideMark } from '@/components/onside-mark'
 import { usePalette } from '@/components/theme'
-import { ACID, Icon, INK, Text, text } from '@/components/ui'
+import { ACID, Icon, INK, LIVE, Text, text } from '@/components/ui'
 import { useSafeAreaInsets } from '@/lib/insets'
 
 /*
@@ -92,6 +93,7 @@ export function PubReceipt({
 }) {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const reduced = useReducedMotion()
   const [run, setRun] = useState(0)
   // O rodapé (dois botões e a nota) cobre o fim da rolagem: a folga é a
@@ -151,7 +153,7 @@ export function PubReceipt({
         contentContainerStyle={{
           paddingTop: insets.top + 28,
           paddingBottom: foot + 24,
-          paddingHorizontal: 16,
+          ...column(16),
           alignItems: 'center'
         }}
       >
@@ -200,6 +202,7 @@ export function PubReceipt({
         onLayout={(e) => setFoot(e.nativeEvent.layout.height)}
         style={[
           styles.foot,
+          column(18),
           { paddingBottom: insets.bottom + 10, backgroundColor: palette.bg }
         ]}
       >
@@ -247,7 +250,7 @@ function Line({
   if (kind === 'logo')
     return (
       <View style={styles.logo}>
-        <MarkSmall />
+        <OnsideMark size={18} color={INK} dot={LIVE} />
         <Text style={styles.logoText}>ONSIDE</Text>
       </View>
     )
@@ -415,10 +418,7 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 18,
     paddingTop: 12,
     gap: 10
   },

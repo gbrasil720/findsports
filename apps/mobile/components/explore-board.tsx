@@ -13,6 +13,7 @@ import { scheduleOnRN } from 'react-native-worklets'
 import { AiIcon } from '@/components/ai/icons'
 import { MascotStill } from '@/components/ai/mascot'
 import { HardShadow, Photo, Tag } from '@/components/explore'
+import { FluidSvg } from '@/components/layout'
 import { EASE, haptic, usePressScale } from '@/components/motion'
 import { PillMenu, usePillMenu } from '@/components/pill-menu'
 import { usePalette } from '@/components/theme'
@@ -214,11 +215,14 @@ export function DayRow({
 /** A fileira dos jogos do dia: o escolhido em tinta, o ao vivo em vermelho. */
 export function GameRow({
   games,
+  gutter = 16,
   chosen,
   onChoose,
   all
 }: {
   games: RowGame[]
+  /** A margem da tela: a fileira rola por baixo dela. */
+  gutter?: number
   chosen: string | undefined
   /** `null` volta ao "Todos". */
   onChoose: (key: string | null) => void
@@ -238,16 +242,16 @@ export function GameRow({
   const view = useRef({ x: 0, width: 0 })
   useEffect(() => {
     const { x, width } = view.current
-    // As bordas do chip: a margem da fileira (16) e a largura sem o vão (8).
-    const from = 16 + (at < 0 ? 0 : lead + at * GAME_STEP)
+    // As bordas do chip: a margem da fileira e a largura sem o vão (8).
+    const from = gutter + (at < 0 ? 0 : lead + at * GAME_STEP)
     const to = from + (at < 0 ? ALL_STEP : GAME_STEP) - 8
     if (at < 0 && !lead) return
     if (from >= x && to <= x + width) return
     // O primeiro jogo cabe ao lado do "Todos": os dois à vista. Numa tela
     // estreita (320 pt) não cabe, e o zero o deixava cortado.
     const start = at < 0 || (at === 0 && (!width || to <= width))
-    scroller.current?.scrollTo({ x: start ? 0 : from - 16, animated: true })
-  }, [at, lead])
+    scroller.current?.scrollTo({ x: start ? 0 : from - gutter, animated: true })
+  }, [at, lead, gutter])
   if (!games.length) return null
   return (
     <ScrollView
@@ -257,7 +261,7 @@ export function GameRow({
       // A sombra dura (4 pt) passava da caixa e a rolagem a cortava: folga
       // embaixo, devolvida na margem para o espaço em volta não mudar.
       style={{ flexGrow: 0, marginBottom: -SHADOW_ROOM }}
-      contentContainerStyle={styles.gameRow}
+      contentContainerStyle={[styles.gameRow, { paddingHorizontal: gutter }]}
       onLayout={(e) => {
         view.current.width = e.nativeEvent.layout.width
       }}
@@ -1041,7 +1045,7 @@ export function LiveGroupHead({
  * aparece tracejada no iOS, então é SVG. */
 function DashLine({ color }: { color: string }) {
   return (
-    <Svg height={1} style={styles.dash}>
+    <FluidSvg height={1} style={styles.dash}>
       <Line
         x1="0"
         y1="0.5"
@@ -1051,7 +1055,7 @@ function DashLine({ color }: { color: string }) {
         strokeWidth={1}
         strokeDasharray="3,3"
       />
-    </Svg>
+    </FluidSvg>
   )
 }
 
@@ -1773,7 +1777,7 @@ const styles = StyleSheet.create({
   day: { height: 34, paddingHorizontal: 13, justifyContent: 'center' },
   daysStretch: { alignSelf: 'stretch', padding: 4, borderRadius: 999 },
   dayStretch: { flex: 1, alignItems: 'center' },
-  gameRow: { gap: 8, paddingHorizontal: 16, paddingBottom: SHADOW_ROOM },
+  gameRow: { gap: 8, paddingBottom: SHADOW_ROOM },
   game: {
     width: 208,
     height: 64,

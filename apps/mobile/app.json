@@ -11,6 +11,9 @@
       "supportsTablet": true,
       "bundleIdentifier": "sh.onside.app",
       "icon": "./assets/images/onside.icon",
+      "infoPlist": {
+        "UISupportedInterfaceOrientations": ["UIInterfaceOrientationPortrait"]
+      },
       "config": {
         "usesNonExemptEncryption": false
       }
