@@ -464,6 +464,9 @@ html[data-theme="dark"] .tc {
 .tc .gm .t1 > span:first-child > span {
   flex-shrink: 0;
   overflow: hidden;
+  /* Com a linha da altura da letra, o recorte comia a cedilha de "começou". */
+  padding-block: 2px;
+  margin-block: -2px;
 }
 .tc .gm .t1 > span:first-child > .ch {
   flex-shrink: 1;
