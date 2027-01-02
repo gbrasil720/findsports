@@ -194,7 +194,7 @@ export function FotosDoBar({
         {fotosQuery.data ? <small>{resumo}</small> : null}
       </div>
 
-      {fotosQuery.isError ? (
+      {fotosQuery.isLoadingError ? (
         <div className="pn-err" role="alert">
           <p>
             {getUserFacingMessage(
@@ -212,7 +212,7 @@ export function FotosDoBar({
             </button>
           ) : null}
         </div>
-      ) : fotosQuery.isLoading ? (
+      ) : fotosQuery.isPending ? (
         <p className="pn-note" role="status">
           Carregando as fotos…
         </p>

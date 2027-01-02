@@ -72,9 +72,10 @@ function ValidatePage() {
 
       <CodeValidation
         access={
-          subscriptionQuery.isLoading || (!elite && openQuery.isLoading)
+          subscriptionQuery.isPending || (!elite && openQuery.isPending)
             ? { status: 'loading' }
-            : subscriptionQuery.isError || (!elite && openQuery.isError)
+            : subscriptionQuery.isLoadingError ||
+                (!elite && openQuery.isLoadingError)
               ? {
                   status: 'error',
                   retry: () => {

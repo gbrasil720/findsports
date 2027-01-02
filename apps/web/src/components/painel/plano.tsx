@@ -265,12 +265,12 @@ export function PlanoPage({
       <PlanChangedNotice pending={pending} />
 
       <section className="pn-planhero" aria-label="Seu plano">
-        {subscriptionQuery.isLoading ? (
+        {subscriptionQuery.isPending ? (
           <div className="pn-ph-l" role="status" aria-busy="true">
             <span className="sr-only">Carregando assinatura…</span>
             <i className="pn-ph-skel" />
           </div>
-        ) : subscriptionQuery.isError ? (
+        ) : subscriptionQuery.isLoadingError ? (
           <div className="pn-ph-l" role="alert">
             <p>{subscriptionError?.message}</p>
             {subscriptionError?.retryable ? (

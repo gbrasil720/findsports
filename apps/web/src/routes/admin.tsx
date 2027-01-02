@@ -156,7 +156,7 @@ function AdminLayout() {
               <i />
               <i />
             </div>
-          ) : barQuery.isError || !bar ? (
+          ) : !bar ? (
             <div className="pn-err" role="alert">
               <p>
                 {getUserFacingMessage(

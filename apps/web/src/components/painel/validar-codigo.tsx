@@ -73,7 +73,7 @@ function Conteudo({ onClose }: { onClose: () => void }) {
   const elite = subscription.data?.currentPlan === 'elite'
   const openCodes = useQuery({
     ...trpc.barReservations.hasValidatable.queryOptions(),
-    enabled: subscription.isSuccess && !elite,
+    enabled: subscription.data !== undefined && !elite,
     meta: { errorToast: false }
   })
 
@@ -242,9 +242,10 @@ function Conteudo({ onClose }: { onClose: () => void }) {
 
   const eligible = elite || openCodes.data === true
   const checking =
-    subscription.isLoading ||
-    (!elite && subscription.isSuccess && openCodes.isLoading)
-  const failed = subscription.isError || (!elite && openCodes.isError)
+    subscription.isPending ||
+    (!elite && subscription.data !== undefined && openCodes.isPending)
+  const failed =
+    subscription.isLoadingError || (!elite && openCodes.isLoadingError)
 
   const blocker = found ? getArrivalBlocker(found, now) : null
   const full = found ? found.usedCount >= found.maxUses : false

@@ -33,6 +33,7 @@ import { useMinuteNow } from '@/components/app/minute-tick'
 import { Arrow } from '@/components/landing/v3/icons'
 import { getShownPlan } from '@/lib/lapsed-plan'
 import { getPlan } from '@/lib/plan-catalog'
+import { countLabel, plural } from '@/lib/plural'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 import { ComoCadaJogo } from './como-cada-jogo'
@@ -208,7 +209,7 @@ export function DesempenhoPage() {
 
   const d = overview.data
   const subscription = sub.data
-  const planKnown = sub.isFetched && !sub.isLoading && !sub.isError
+  const planKnown = sub.data !== undefined
   const shown = planKnown ? getShownPlan(subscription) : null
   const planLabel = d
     ? [
@@ -250,7 +251,7 @@ export function DesempenhoPage() {
           aria-label="Período das analytics"
           aria-busy={entitlements.isLoading || overview.isFetching}
         >
-          {entitlements.isError ? (
+          {entitlements.isLoadingError ? (
             <ErroBloco
               error={entitlements.error}
               fallback="Não foi possível carregar os períodos disponíveis."
@@ -360,7 +361,7 @@ export function DesempenhoPage() {
           <i />
           <i />
         </div>
-      ) : overview.isError || !d ? (
+      ) : !d ? (
         <div className="pn-avisos">
           <ErroBloco
             error={overview.error}
@@ -623,7 +624,10 @@ function Atividade({
           <i />
           <span>
             <b>{fmt(totalViews)}</b>
-            <small>aberturas{viewsChange ? ` · ${viewsChange}` : ''}</small>
+            <small>
+              {plural(totalViews, 'abertura', 'aberturas')}
+              {viewsChange ? ` · ${viewsChange}` : ''}
+            </small>
           </span>
         </button>
         <button
@@ -653,7 +657,7 @@ function Atividade({
         aria-valuenow={active ?? count - 1}
         aria-valuetext={
           day
-            ? `${longDay(day.date)}: ${day.views} aberturas, ${day.actions} em WhatsApp, rota e telefone`
+            ? `${longDay(day.date)}: ${countLabel(day.views, 'abertura', 'aberturas')}, ${day.actions} em WhatsApp, rota e telefone`
             : undefined
         }
         onPointerDown={pick}
@@ -763,9 +767,9 @@ function Atividade({
             >
               {longDay(day.date)}
               <br />
-              {day.views} {day.views === 1 ? 'abertura' : 'aberturas'}
+              {countLabel(day.views, 'abertura', 'aberturas')}
               <br />
-              {day.actions} {day.actions === 1 ? 'contato' : 'contatos'}
+              {countLabel(day.actions, 'contato', 'contatos')}
             </div>
           </>
         ) : null}
@@ -808,14 +812,16 @@ function QuemFoi({ state }: { state: EventAnalyticsState }) {
           <div className="pn-funnel">
             <div>
               <b>{fmt(marked)}</b>
-              <span>marcaram que iam</span>
+              <span>{plural(marked, 'marcou que ia', 'marcaram que iam')}</span>
             </div>
             <span className="pn-arrow" aria-hidden="true">
               <Arrow size={22} />
             </span>
             <div>
               <b>{fmt(arrived)}</b>
-              <span>validaram no balcão</span>
+              <span>
+                {plural(arrived, 'validou no balcão', 'validaram no balcão')}
+              </span>
             </div>
           </div>
           <div className="pn-prog" aria-hidden="true">
@@ -1072,13 +1078,18 @@ function AntesDoJogo({ game, now }: { game: AdminEvent; now: number }) {
   // Zero não aparece: antes do primeiro jogo ele só desanima.
   const ate = (
     [
-      [numbers?.interested, 'se interessaram'],
+      [
+        numbers?.interested,
+        plural(numbers?.interested ?? 0, 'se interessou', 'se interessaram')
+      ],
       [numbers?.interestedLastDay, 'nas últimas 24 h'],
       [
         numbers?.barsInNeighborhood,
-        numbers?.barsInNeighborhood === 1
-          ? 'bar do bairro com ele'
-          : 'bares do bairro com ele'
+        plural(
+          numbers?.barsInNeighborhood ?? 0,
+          'bar do bairro com ele',
+          'bares do bairro com ele'
+        )
       ]
     ] as const
   ).filter(([valor]) => valor)

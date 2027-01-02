@@ -176,14 +176,14 @@ export function useEventAnalytics(
       to: range.to,
       ...(requested ? { comparisonTarget: requested } : {})
     }),
-    enabled: entitlements.isSuccess && !blocked,
+    enabled: entitlements.data !== undefined && !blocked,
     meta: { errorToast: false }
   })
 
   // O entitlement (não o plano) é autoritativo.
   const state: EventAnalyticsState = entitlements.isLoading
     ? { status: 'loading' }
-    : entitlements.isError || !entitlements.data
+    : !entitlements.data
       ? {
           status: 'error',
           retryable: isRetryableError(entitlements.error),
@@ -191,9 +191,9 @@ export function useEventAnalytics(
         }
       : blocked
         ? { status: 'blocked' }
-        : q.isLoading
+        : q.isPending
           ? { status: 'loading' }
-          : q.isError
+          : q.isLoadingError
             ? {
                 status: 'error',
                 message: getUserFacingMessage(

@@ -134,7 +134,7 @@ export function QuemVaiPage() {
           <i />
           <i />
         </div>
-      ) : going.isError || !going.data ? (
+      ) : !going.data ? (
         <div className="pn-avisos">
           <div className="pn-aviso is-error" role="alert">
             <div className="pn-aviso-t">

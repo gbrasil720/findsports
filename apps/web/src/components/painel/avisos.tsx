@@ -51,7 +51,8 @@ export function usePlanStatus() {
   })
 
   const subscription = sub.data
-  const planKnown = sub.isFetched && !sub.isLoading && !sub.isError
+  // Releitura que falha não apaga o plano que já se sabe (WEB-460).
+  const planKnown = sub.data !== undefined
   const limited = policy.data?.status === 'limited' ? policy.data : null
   const isStarter = planKnown && isStarterSubscription(subscription)
   const lapsedPlan = planKnown ? getLapsedPaidPlan(subscription) : null
@@ -184,7 +185,7 @@ export function Avisos({ only }: { only?: 'limit' }) {
 
   const quality = s.quality.data
   const items = [
-    s.sub.isError ? (
+    s.sub.isLoadingError ? (
       <Aviso
         key="sub"
         tone="error"
@@ -199,7 +200,7 @@ export function Avisos({ only }: { only?: 'limit' }) {
         }
       />
     ) : null,
-    s.policy.isError ? (
+    s.policy.isLoadingError ? (
       <Aviso
         key="policy"
         tone="error"
@@ -244,7 +245,7 @@ export function Avisos({ only }: { only?: 'limit' }) {
         um plano, sua casa sai do ar.
       </Aviso>
     ) : null,
-    s.quality.isError ? (
+    s.quality.isLoadingError ? (
       <Aviso
         key="quality-error"
         tone="error"

@@ -85,11 +85,12 @@ import { Interruptor, PainelContext } from './painel-shell'
  * da direita no computador e de baixo no celular. A lógica é a do formulário
  * antigo (`event-form.tsx`): esporte, times do catálogo pela busca (WEB-381),
  * campeonato, dia e hora com máscara (WEB-306) e o "falta preencher"
- * (WEB-270). Não existe catálogo de jogos: o jogo é montado pelos times.
+ * (WEB-270). Os jogos da semana ficam em Hoje; aqui o jogo é montado pelos
+ * times.
  * "No bar" traz telão e som deste jogo (WEB-399, nascem das características),
  * a lista de quem vai (WEB-437) e a oferta deste jogo (WEB-422, nos desenhos
- * da folha da oferta), as duas só no Elite. Jogo novo e rascunho salvam como rascunho ou publicam (WEB-436);
- * o publicado não volta a rascunho.
+ * da folha da oferta), as duas só no Elite. Jogo novo e rascunho salvam como
+ * rascunho ou publicam (WEB-436); o publicado só sai do ar em Hoje.
  */
 
 // Tênis entra pelo jogo de simples (um contra um); dupla vai no texto livre.
@@ -496,11 +497,11 @@ function Formulario({
       <div className="pn-sheet-body">
         <fieldset className="pn-fl">
           <legend>Esporte</legend>
-          {sports.isLoading ? (
+          {sports.isPending ? (
             <p className="pn-note" role="status">
               Carregando esportes…
             </p>
-          ) : sports.isError ? (
+          ) : sports.isLoadingError ? (
             <div className="pn-err" role="alert">
               <p>
                 {getUserFacingMessage(
@@ -560,7 +561,7 @@ function Formulario({
             </label>
             <div className="pn-pick" aria-live="polite">
               {search.active ? (
-                search.results.isError ? (
+                search.results.isLoadingError ? (
                   <p className="pn-note" role="alert">
                     Não foi possível buscar.
                   </p>

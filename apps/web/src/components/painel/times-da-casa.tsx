@@ -7,7 +7,7 @@ import {
   useTeamSearch
 } from '@/components/sports/team-picker'
 import { CATALOG_QUERY } from '@/lib/query-cache'
-import { getUserFacingMessage } from '@/lib/user-facing-error'
+import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
 /*
@@ -109,6 +109,10 @@ export function EscolhaTimesDaCasa({
                 </li>
               ))}
             </ul>
+          ) : search.active && search.results.isLoadingError ? (
+            <p className="tdc-note" role="alert">
+              Não foi possível buscar.
+            </p>
           ) : search.active && search.results.isFetched ? (
             <p className="tdc-note">Nenhum time com esse nome.</p>
           ) : null}
@@ -163,8 +167,19 @@ export function TimesDaCasa() {
         O bar é a casa de algum time? Os jogos dele vêm primeiro nos jogos da
         semana, com a etiqueta “Seu time”. O torcedor não vê esta lista.
       </p>
-      {times.isError ? (
-        <p className="pn-block">Não deu para carregar os times da casa.</p>
+      {times.isLoadingError ? (
+        <div className="pn-err" role="alert">
+          <p>Não deu para carregar os times da casa.</p>
+          {isRetryableError(times.error) ? (
+            <button
+              type="button"
+              className="pn-btn pn-ghost pn-sm"
+              onClick={() => void times.refetch()}
+            >
+              Tentar de novo
+            </button>
+          ) : null}
+        </div>
       ) : (
         <EscolhaTimesDaCasa
           value={times.data ?? []}

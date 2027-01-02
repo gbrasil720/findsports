@@ -1419,7 +1419,7 @@ function Avaliacoes() {
           </small>
         ) : null}
       </div>
-      {q.isError ? (
+      {q.isLoadingError ? (
         <div className="pn-err" role="alert">
           <p>Não foi possível carregar as avaliações.</p>
           {isRetryableError(q.error) ? (
