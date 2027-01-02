@@ -10,6 +10,7 @@ import { OwnerCard } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
 import { haptic } from '@/components/motion'
 import { useAiButtonCenter, useTabCenter } from '@/components/side-nav'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   type Box,
@@ -153,6 +154,8 @@ export function useBarGuide() {
     novo,
     // Sem as fotos, "capa" sairia como por fazer.
     ready: ready && Boolean(bar && events.data && (!novo || photos.data)),
+    /** O que o passeio conta e não veio. */
+    lost: [events, photos].filter(isLost),
     facts,
     items: guideItems(facts, local),
     local,
