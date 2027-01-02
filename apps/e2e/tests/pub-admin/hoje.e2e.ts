@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto'
 import { signIn } from '../../fixtures/auth'
-import { query } from '../../fixtures/db'
+import { insert, query } from '../../fixtures/db'
 import { lastEmailTo } from '../../fixtures/email'
-import { createEvent, createTicket } from '../../fixtures/going'
+import { createEvent, createTicket, soccerSportId } from '../../fixtures/going'
 import { createPub, inDays } from '../../fixtures/pubs'
 import { expect, test } from '../../fixtures/test'
 
@@ -86,4 +86,72 @@ test('bar fora do ar: nada diz que o jogo está no ar nem põe outro', async ({
   await expect(page.getByRole('checkbox', { name: championship })).toBeVisible()
   await expect(page.getByRole('button', { name: /no ar$/ })).toHaveCount(0)
   await expect(page.getByRole('button', { name: /^Divulgar/ })).toHaveCount(0)
+})
+
+// WEB-582: o que não bate com outro bar não vai ao ar nem muda de hora com um
+// toque; a edição abre com o aviso, e o resto da semana entra.
+test('jogo que não bate com o de outro bar abre a edição com o aviso', async ({
+  page
+}) => {
+  const bar = { city: `Cidade E2E ${randomUUID().slice(0, 8)}` }
+  const HORA = 3_600_000
+  const as = (horas: number) => new Date(inDays(2).getTime() + horas * HORA)
+  const outro = await createEvent((await createPub()).barId, {
+    startsAt: as(0)
+  })
+  const pub = await createPub({ bar })
+  const livre = await createEvent(pub.barId, { startsAt: inDays(1) })
+  const diverge = await createEvent(pub.barId, { startsAt: as(1) })
+  await query('UPDATE event SET published_at = NULL WHERE bar_id = $1', [
+    pub.barId
+  ])
+  // Times só deste teste: o mesmo confronto em outro mudaria o aviso.
+  const sportId = await soccerSportId()
+  const times = ['Casa', 'Fora'].map((lado) => ({
+    id: randomUUID(),
+    name: `${lado} ${bar.city.slice(-8)}`
+  }))
+  for (const [position, { id, name }] of times.entries()) {
+    await insert('team', { id, sport_id: sportId, name, slug: id })
+    for (const { eventId } of [outro, diverge])
+      await insert('event_participants', {
+        event_id: eventId,
+        team_id: id,
+        position
+      })
+  }
+  const titulo = times.map((time) => time.name).join(' × ')
+
+  await signIn(page, pub.user)
+  await page.goto('/admin')
+  await page.getByRole('button', { name: 'Pôr 2 jogos no ar' }).click()
+  const folha = page.getByRole('dialog', { name: 'Editar jogo' })
+  const aviso = folha.getByRole('alert')
+  await expect(aviso).toContainText(`Outro bar publicou ${titulo} às`)
+  await expect.poll(() => noAr(pub.barId)).toEqual([livre.championship])
+  await page.keyboard.press('Escape')
+  await expect(folha).toBeHidden()
+
+  const jogo = page.getByRole('checkbox', { name: titulo })
+  await expect(jogo).not.toBeChecked()
+  await jogo.click()
+  await expect(aviso).toBeVisible()
+  expect(await noAr(pub.barId)).toEqual([livre.championship])
+  await folha.getByRole('button', { name: 'Publicar assim mesmo' }).click()
+  await expect(folha).toBeHidden()
+  await expect(jogo).toBeChecked()
+  const semana = [livre.championship, diverge.championship]
+  expect(await noAr(pub.barId)).toEqual(semana)
+
+  const linha = page.getByRole('listitem').filter({ hasText: titulo })
+  await linha.getByRole('button', { name: /^Corrigir horário/ }).click()
+  const hora = as(2).toLocaleTimeString('pt-BR', {
+    timeZone: 'America/Sao_Paulo',
+    hour: '2-digit',
+    minute: '2-digit'
+  })
+  await linha.getByLabel('Horário').fill(hora)
+  await linha.getByRole('button', { name: 'Salvar' }).click()
+  await expect(aviso).toBeVisible()
+  await expect(folha.getByLabel('Horário', { exact: true })).toHaveValue(hora)
 })

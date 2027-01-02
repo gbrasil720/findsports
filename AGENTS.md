@@ -1097,6 +1097,10 @@ tem o jogo igual, os outros bares não contam. `known-games.ts` lê o banco:
   `jogos.tsx`) e o app perguntam a `pub.gameConflicts`, mostram o outro jogo (sem dizer
   de que bar) e deixam publicar assim mesmo. Sem resposta em 4 s, publica. Editar sem
   mexer em times nem horário não pergunta.
+- **Em Hoje** (`hoje-lista.tsx`) a pergunta vale para o rascunho que vai ao ar com um
+  toque, sozinho ou na semana inteira, e para a hora corrigida de um jogo do bar: o que
+  não bate abre a edição com o aviso, e o resto da semana vai ao ar. A sugestão não
+  pergunta: a hora da lista está na linha, e quem a troca a viu.
 - **Jogos do Houdini**: aviso `divergent` ("não bate com outro"), sem conserto
   automático, nos jogos de ontem em diante.
 - **Sugestões**: o jogo de bar perto que não bate com a lista não é sugerido.

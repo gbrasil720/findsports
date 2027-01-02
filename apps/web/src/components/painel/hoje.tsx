@@ -37,6 +37,7 @@ import {
   motivo,
   quemMarcou
 } from './hoje-semana'
+import { NovoJogo, type NovoJogoMode } from './novo-jogo'
 import {
   FolhaDaOferta,
   type JogoDaOferta,
@@ -170,7 +171,11 @@ function Semana({
     meta: { errorToast: false }
   })
   const [local, mudarLocal] = useSemanaLocal(bar.id, now)
-  const { pendentes, alternar, porTodos, corrigir } = useJogosNoAr()
+  // O jogo que não bate com a lista (WEB-582): com vários, o primeiro.
+  const [editando, setEditando] = useState<NovoJogoMode | null>(null)
+  const { pendentes, alternar, porTodos, corrigir } = useJogosNoAr((folha) =>
+    setEditando((atual) => atual ?? folha)
+  )
   const passos = usePrimeirosPassosVisivel()
   const { ativo: passeando } = usePasseio()
 
@@ -525,6 +530,9 @@ function Semana({
 
   const folhas = (
     <>
+      {editando ? (
+        <NovoJogo mode={editando} onClose={() => setEditando(null)} />
+      ) : null}
       {divulgando ? (
         <Divulgar
           bar={bar}

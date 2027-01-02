@@ -23,7 +23,7 @@ import {
   houseOfferLength,
   normalizeHouseOffer
 } from '@findsports_oficial/db/house-offer'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useContext, useId, useState } from 'react'
 import type { AdminEvent } from '@/components/admin/admin-model'
 import { useMyBar } from '@/components/admin/admin-queries'
@@ -108,6 +108,15 @@ const focar = (aviso: HTMLElement | null) =>
 
 /** A conferência não segura o publicar: sem resposta nisto, publica. */
 const CONFLICT_TIMEOUT_MS = 4000
+
+/** O jogo do bar como `pub.gameConflicts` o pede. */
+export const paraConferir = (event: AdminEvent) => ({
+  sportId: event.sportId,
+  championship: event.championship,
+  startsAt: new Date(event.startsAt).toISOString(),
+  participantIds: event.participants.map((item) => item.team.id),
+  participantFreeText: event.participantFreeText ?? undefined
+})
 
 /** Pergunta ao servidor o que não bate com o jogo (WEB-582); falhou, nada. */
 export function useGameConflicts() {

@@ -9,6 +9,7 @@ import { type ReactNode, useId, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import Loader from 'reicon-react/icons/Loader'
 import { toast } from 'sonner'
+import type { AdminEvent } from '@/components/admin/admin-model'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 import { useReler } from './dados'
@@ -19,6 +20,7 @@ import {
   quandoEOnde
 } from './hoje-semana'
 import { brasiliaTime } from './noite'
+import { type NovoJogoMode, paraConferir, useGameConflicts } from './novo-jogo'
 import { Bolacha, Mais, Visto } from './pecas'
 
 /*
@@ -27,8 +29,12 @@ import { Bolacha, Mais, Visto } from './pecas'
  * mesmo, e cada jogo no ar tem o próprio "Divulgar".
  */
 
-/** Põe, tira e corrige jogos. Com jogo no ar, o toque vale na hora. */
-export function useJogosNoAr() {
+/**
+ * Põe, tira e corrige jogos. Com jogo no ar, o toque vale na hora. O rascunho
+ * e a hora nova que não batem com a lista ou com outro bar (WEB-582) não vão
+ * com um toque: `onDivergir` abre a edição, com o aviso.
+ */
+export function useJogosNoAr(onDivergir: (folha: NovoJogoMode) => void) {
   const trpc = useTRPC()
   const reler = useReler()
   // O estado que o dono pediu e o servidor ainda não confirmou, por chave.
@@ -42,6 +48,14 @@ export function useJogosNoAr() {
     ...trpc.pub.updateEvent.mutationOptions(),
     ...semToast
   })
+
+  const readConflicts = useGameConflicts()
+  const divergiu = async (evento: AdminEvent | null) => {
+    if (!evento) return false
+    const conflicts = await readConflicts(paraConferir(evento))
+    if (conflicts.length) onDivergir({ kind: 'edit', event: evento, conflicts })
+    return conflicts.length > 0
+  }
 
   const enviar = async (jogo: JogoDaSemana, noAr: boolean) => {
     if (jogo.evento) {
@@ -67,6 +81,7 @@ export function useJogosNoAr() {
     if (jogo.chave in pendentes) return false
     setPendentes((atual) => ({ ...atual, [jogo.chave]: noAr }))
     try {
+      if (noAr && (await divergiu(jogo.evento))) return false
       await enviar(jogo, noAr)
       await reler()
       return true
@@ -94,9 +109,11 @@ export function useJogosNoAr() {
    */
   const porTodos = async (jogos: readonly JogoDaSemana[]) => {
     setPendentes(Object.fromEntries(jogos.map((jogo) => [jogo.chave, true])))
+    const fora = await Promise.all(jogos.map((jogo) => divergiu(jogo.evento)))
     let entraram = 0
     let falha: unknown = null
-    for (const jogo of jogos) {
+    for (const [i, jogo] of jogos.entries()) {
+      if (fora[i]) continue
       try {
         await enviar(jogo, true)
         entraram += 1
@@ -123,18 +140,24 @@ export function useJogosNoAr() {
     if (!evento) return true
     // O fim informado anda junto com o começo.
     const andou = Date.parse(ajuste.startsAt) - Date.parse(evento.startsAt)
+    const channel = ajuste.canal || null
+    const horas = andou && {
+      startsAt: ajuste.startsAt,
+      ...(evento.endsAt && {
+        endsAt: new Date(Date.parse(evento.endsAt) + andou).toISOString()
+      })
+    }
     try {
+      // O canal salva; a hora que não bate fica para a folha.
+      const diverge =
+        horas && (await divergiu({ ...evento, ...horas, channel }))
       await mudar.mutateAsync({
         eventId: evento.id,
-        channel: ajuste.canal || null,
-        ...(andou && { startsAt: ajuste.startsAt }),
-        ...(andou &&
-          evento.endsAt && {
-            endsAt: new Date(Date.parse(evento.endsAt) + andou).toISOString()
-          })
+        channel,
+        ...(!diverge && horas)
       })
       await reler()
-      toast.success('Salvo')
+      if (!diverge) toast.success('Salvo')
       return true
     } catch (error) {
       toast.error(getUserFacingMessage(error, 'Não salvou. Tente de novo.'))
