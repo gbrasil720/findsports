@@ -54,7 +54,8 @@ export async function pngResponse(
   const cache = edgeCache()
   const key = await contentKey(request, content)
   const cached = await cache?.match(key)
-  if (cached) return cached
+  // Cópia: a guardada vem com os headers travados, e o `start.ts` põe os dele.
+  if (cached) return new Response(cached.body, cached)
   const response = new Response((await render()) as unknown as ArrayBuffer, {
     headers: {
       'content-type': 'image/png',

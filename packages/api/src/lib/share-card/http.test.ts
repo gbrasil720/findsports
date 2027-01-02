@@ -14,12 +14,21 @@ afterEach(() => {
   holder.caches = realCaches
 })
 
-/** O cache da borda como dublê. */
+/** O cache da borda como dublê: o que sai dele vem com os headers travados. */
 function fakeEdge() {
   const stored = new Map<string, Response>()
   holder.caches = {
     default: {
-      match: async (key: Request) => stored.get(key.url)?.clone(),
+      match: async (key: Request) => {
+        const hit = stored.get(key.url)?.clone()
+        if (hit)
+          Object.assign(hit.headers, {
+            set() {
+              throw new TypeError("Can't modify immutable headers.")
+            }
+          })
+        return hit
+      },
       put: async (key: Request, response: Response) => {
         stored.set(key.url, response)
       }
@@ -39,6 +48,9 @@ test('a imagem é guardada pelo que mostra, não pelo endereço', async () => {
   // Parâmetro inventado não faz desenhar de novo.
   const again = await ask('/api/share/card.png?e=a&x=1', at2130)
   expect(drawn).toBe(1)
+  // O `start.ts` acrescenta headers a toda resposta, também à guardada.
+  again.headers.set('X-Robots-Tag', 'noindex')
+  expect(again.headers.get('content-type')).toBe('image/png')
   expect(new Uint8Array(await again.arrayBuffer())).toEqual(Uint8Array.of(1))
   // O bar mudou a hora: a imagem nova sai na hora, no mesmo endereço.
   await ask('/api/share/card.png?e=a', { when: 'Hoje · 19:00' })
