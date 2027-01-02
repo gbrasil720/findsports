@@ -10,6 +10,7 @@ import { useExploreState } from '@/components/explore-state'
 import { cardNumber, FanCard } from '@/components/fan-card'
 import { AcidButton, ObPage } from '@/components/ob-frame'
 import { sportMark, useOnboarding } from '@/components/onboarding'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import { Icon, Text, text } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
@@ -137,7 +138,7 @@ export default function Pronto() {
     >
       <FanCard
         name={user?.name ?? 'Torcedor'}
-        teams={clubs}
+        teams={choices.teams.length || teams.data ? clubs : null}
         sports={
           choices.sportIds.length
             ? choices.sportIds.flatMap((id) => {
@@ -272,7 +273,9 @@ export default function Pronto() {
             </View>
           ) : null}
         </>
-      ) : null}
+      ) : (
+        <LoadFailed queries={[board]} />
+      )}
       {/* O convite ao Jules (WEB-548), só com a IA disponível. Ele se
           apresenta e não assina a lista de cima, que não é feita pela IA. Os
           dois botões de baixo continuam o caminho principal. */}

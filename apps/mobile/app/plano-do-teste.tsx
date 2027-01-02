@@ -2,11 +2,11 @@ import {
   readRoutine,
   recommendPlan
 } from '@findsports_oficial/api/lib/pub-routine'
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { ScrollView, StyleSheet, View } from 'react-native'
-import { alertFailure } from '@/components/bar-owner'
+import { alertFailure, BarState } from '@/components/bar-owner'
 import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanOffer } from '@/components/plan-offer'
@@ -56,12 +56,10 @@ export default function PlanoDoTeste() {
   // O indicado chega com o bar: até a pessoa escolher, vale ele.
   const [picked, setChosen] = useState<Plan | null>(null)
   const chosen = picked ?? current ?? recommended
-  const sub = useQuery(trpc.pub.getMySubscription.queryOptions())
+  const sub = owner.bar?.subscription
   // O plano do teste agora: pode ter mudado no site com a tela aberta.
-  const running = current && ((sub.data?.plan as Plan | undefined) ?? current)
-  const end = sub.data?.currentPeriodEnd
-    ? new Date(sub.data.currentPeriodEnd)
-    : null
+  const running = current && (sub?.plan ?? current)
+  const end = sub?.currentPeriodEnd ? new Date(sub.currentPeriodEnd) : null
   const change = useMutation(
     trpc.pub.changeTrialPlan.mutationOptions({
       onError: alertFailure('Não deu para trocar o plano do teste'),
@@ -104,45 +102,54 @@ export default function PlanoDoTeste() {
               {`TESTE${end ? ` · ATÉ ${dayMonth(end).toUpperCase()}` : ''}`}
             </Text>
           </View>
-          <PlanOffer
-            barName={owner.bar?.name ?? ''}
-            title={[
-              `Teste o ${name}`,
-              until ? `grátis até ${until}` : 'grátis por 90 dias'
-            ]}
-            plan={chosen}
-            indicated={recommended}
-            onPick={setChosen}
-          />
-          <View style={{ marginTop: 18 }}>
-            <PillButton
-              label={
-                change.isPending
-                  ? 'Trocando…'
-                  : chosen === running
-                    ? `Continuar no ${name}`
-                    : `Testar o ${name}`
-              }
-              busy={change.isPending}
-              onPress={() =>
-                chosen === running
-                  ? router.back()
-                  : change.mutate(
-                      { plan: chosen },
-                      {
-                        // Aqui, e não no hook: tela já fechada não navega.
-                        onSuccess: () =>
-                          current
-                            ? router.back()
-                            : router.replace('/perfil-completo')
-                      }
-                    )
-              }
-            />
-          </View>
-          <Text style={[styles.fine, { color: palette.muted }]}>
-            {`Sem cartão. Troque quando quiser durante o teste.\nDepois, ${cost.list ? 'preço de fundador: ' : ''}R$ ${cost.now} por mês.`}
-          </Text>
+          {/* O indicado e o fim do teste vêm com o bar. */}
+          {!owner.bar ? (
+            <View style={{ flexGrow: 1, marginTop: 14 }}>
+              <BarState owner={owner} />
+            </View>
+          ) : (
+            <>
+              <PlanOffer
+                barName={owner.bar.name}
+                title={[
+                  `Teste o ${name}`,
+                  until ? `grátis até ${until}` : 'grátis por 90 dias'
+                ]}
+                plan={chosen}
+                indicated={recommended}
+                onPick={setChosen}
+              />
+              <View style={{ marginTop: 18 }}>
+                <PillButton
+                  label={
+                    change.isPending
+                      ? 'Trocando…'
+                      : chosen === running
+                        ? `Continuar no ${name}`
+                        : `Testar o ${name}`
+                  }
+                  busy={change.isPending}
+                  onPress={() =>
+                    chosen === running
+                      ? router.back()
+                      : change.mutate(
+                          { plan: chosen },
+                          {
+                            // Aqui, e não no hook: tela já fechada não navega.
+                            onSuccess: () =>
+                              current
+                                ? router.back()
+                                : router.replace('/perfil-completo')
+                          }
+                        )
+                  }
+                />
+              </View>
+              <Text style={[styles.fine, { color: palette.muted }]}>
+                {`Sem cartão. Troque quando quiser durante o teste.\nDepois, ${cost.list ? 'preço de fundador: ' : ''}R$ ${cost.now} por mês.`}
+              </Text>
+            </>
+          )}
         </View>
       </ScrollView>
     </View>

@@ -6,6 +6,7 @@ import { OwnerCard, OwnerLabel, OwnerRow } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
 import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -107,7 +108,7 @@ export default function Comanda() {
           Cada um conta como visita no dia do jogo.
         </Text>
 
-        {missing.isError ? (
+        {isLost(missing) ? (
           <ErrorState
             kind="block"
             error={missing.error}

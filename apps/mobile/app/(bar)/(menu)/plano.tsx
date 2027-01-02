@@ -28,10 +28,10 @@ import { haptic, usePressScale } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { PlanOffer, PlanTitle } from '@/components/plan-offer'
 import { useSoon } from '@/components/soon'
+import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   BackButton,
-  ErrorState,
   Icon,
   PillButton,
   Text,
@@ -163,8 +163,7 @@ export default function Plano() {
   const opened = useRef(false)
   const ready =
     focused &&
-    !sub.isPending &&
-    !sub.isError &&
+    sub.data !== undefined &&
     ended &&
     !coupon.isPending &&
     Boolean(barId)
@@ -205,17 +204,8 @@ export default function Plano() {
           <View style={{ width: 44 }} />
         </View>
 
-        {sub.isError ? (
-          <ErrorState
-            title="Não deu para abrir o plano."
-            error={sub.error}
-            onRetry={() => sub.refetch()}
-            retrying={sub.isFetching}
-          />
-        ) : sub.isPending ? (
-          <Text style={[text(15, 'Regular', 1.45), { color: palette.muted }]}>
-            Carregando o plano…
-          </Text>
+        {sub.data === undefined ? (
+          <Waiting queries={[sub]} title="Não deu para abrir o plano." />
         ) : trial && end ? (
           <Trial
             barName={owner.bar?.name ?? ''}

@@ -14,6 +14,7 @@ import {
   useEditing,
   useOnboarding
 } from '@/components/onboarding'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -223,7 +224,8 @@ export default function Teams() {
       sportIds: choices.sportIds,
       query
     }),
-    enabled: searching,
+    // Sem esporte escolhido o servidor recusa a busca.
+    enabled: searching && choices.sportIds.length > 0,
     placeholderData: (previous) => previous
   })
   const all = featured.flatMap((list) => list.data ?? [])
@@ -285,7 +287,8 @@ export default function Teams() {
   const now = Date.now()
   const line = (team: Team) => {
     const h = hint(team.id)
-    if (!h) return 'nada marcado nos bares'
+    // Sem a contagem, nada: "nada marcado" seria palpite.
+    if (!h) return hints.data ? 'nada marcado nos bares' : ' '
     // "hoje", "amanhã", "qua": o dia curto, como no desenho.
     const day = dayLabel(h.next.startsAt, now)
       .split(',')[0]
@@ -328,7 +331,7 @@ export default function Teams() {
           <AcidButton
             label={edit.saving ? 'Salvando…' : 'Salvar'}
             disabled={!edit.ready || edit.saving}
-            onPress={() => edit.save().catch(() => {})}
+            onPress={edit.save}
           />
         ) : (
           <AcidButton label="Continuar" onPress={next} />
@@ -337,95 +340,101 @@ export default function Teams() {
     >
       {edit.editing ? null : <OnboardingCard lit="teams" />}
       <ObTitle plain="E pra quem" hot="torce?" size={32} />
-      <View
-        style={[
-          styles.search,
-          { backgroundColor: palette.card, borderColor: palette.line }
-        ]}
-      >
-        <Icon name="search" size={20} color={palette.muted} />
-        <TextInput
-          value={search}
-          onChangeText={setSearch}
-          placeholder={
-            f1 && choices.sportIds.includes(f1.id)
-              ? 'Time, seleção ou GP'
-              : 'Time ou seleção'
-          }
-          placeholderTextColor={palette.muted}
-          autoCorrect={false}
-          returnKeyType="search"
-          style={[styles.searchInput, { color: palette.ink }]}
-        />
-      </View>
-      {rows.length ? (
-        <View
-          style={[
-            styles.list,
-            { backgroundColor: palette.card, shadowColor: palette.drop }
-          ]}
-        >
-          {rows.map((team, index) => (
-            <TeamRow
-              key={team.id}
-              name={team.name}
-              line={line(team)}
-              quiet={!hint(team.id)}
-              on={selected(team.id)}
-              first={index === 0}
-              onPress={() => toggle(team)}
+      {edit.waiting ?? (
+        <>
+          <View
+            style={[
+              styles.search,
+              { backgroundColor: palette.card, borderColor: palette.line }
+            ]}
+          >
+            <Icon name="search" size={20} color={palette.muted} />
+            <TextInput
+              value={search}
+              onChangeText={setSearch}
+              placeholder={
+                f1 && choices.sportIds.includes(f1.id)
+                  ? 'Time, seleção ou GP'
+                  : 'Time ou seleção'
+              }
+              placeholderTextColor={palette.muted}
+              autoCorrect={false}
+              returnKeyType="search"
+              style={[styles.searchInput, { color: palette.ink }]}
             />
-          ))}
-        </View>
-      ) : searching && results.data ? (
-        <Text style={[text(14), { color: SUB }]}>Nada com “{query}”.</Text>
-      ) : null}
-      {upcoming.length && !searching ? (
-        <View style={{ gap: 10 }}>
-          <View style={styles.gpHead}>
-            <Text style={[styles.gpLabel, { color: palette.muted }]}>
-              FÓRMULA 1 · POR GP
-            </Text>
-            <Text style={[styles.gpLabel, { color: palette.muted }]}>
-              {chosenRaces
-                ? `${chosenRaces} ${chosenRaces === 1 ? 'ESCOLHIDO' : 'ESCOLHIDOS'}`
-                : hints.data && !races.some((race) => hint(race.id))
-                  ? 'NENHUM BAR MARCOU AINDA'
-                  : ''}
-            </Text>
           </View>
-          <View style={styles.gps}>
-            {upcoming.map(({ team, track }) =>
-              team ? (
-                <View key={team.id} style={styles.gpCell}>
-                  <RaceBlock
-                    track={track}
-                    date={shortDate(track.date)}
-                    on={selected(team.id)}
-                    onPress={() => toggle(team)}
-                  />
-                </View>
-              ) : null
-            )}
-          </View>
-        </View>
-      ) : null}
-      {searching &&
-      results.data &&
-      // Achou o nome exato: não oferece sugerir o que já está na lista.
-      !results.data.some(
-        (team) =>
-          team.name.toLocaleLowerCase('pt-BR') ===
-          query.trim().toLocaleLowerCase('pt-BR')
-      ) ? (
-        <Suggest
-          key={query}
-          name={query}
-          sports={choices.sportIds.flatMap(
-            (id) => sports.data?.find((sport) => sport.id === id)?.name ?? []
-          )}
-        />
-      ) : null}
+          <LoadFailed queries={searching ? [results] : [sports, ...featured]} />
+          {rows.length ? (
+            <View
+              style={[
+                styles.list,
+                { backgroundColor: palette.card, shadowColor: palette.drop }
+              ]}
+            >
+              {rows.map((team, index) => (
+                <TeamRow
+                  key={team.id}
+                  name={team.name}
+                  line={line(team)}
+                  quiet={!hint(team.id)}
+                  on={selected(team.id)}
+                  first={index === 0}
+                  onPress={() => toggle(team)}
+                />
+              ))}
+            </View>
+          ) : searching && results.data ? (
+            <Text style={[text(14), { color: SUB }]}>Nada com “{query}”.</Text>
+          ) : null}
+          {upcoming.length && !searching ? (
+            <View style={{ gap: 10 }}>
+              <View style={styles.gpHead}>
+                <Text style={[styles.gpLabel, { color: palette.muted }]}>
+                  FÓRMULA 1 · POR GP
+                </Text>
+                <Text style={[styles.gpLabel, { color: palette.muted }]}>
+                  {chosenRaces
+                    ? `${chosenRaces} ${chosenRaces === 1 ? 'ESCOLHIDO' : 'ESCOLHIDOS'}`
+                    : hints.data && !races.some((race) => hint(race.id))
+                      ? 'NENHUM BAR MARCOU AINDA'
+                      : ''}
+                </Text>
+              </View>
+              <View style={styles.gps}>
+                {upcoming.map(({ team, track }) =>
+                  team ? (
+                    <View key={team.id} style={styles.gpCell}>
+                      <RaceBlock
+                        track={track}
+                        date={shortDate(track.date)}
+                        on={selected(team.id)}
+                        onPress={() => toggle(team)}
+                      />
+                    </View>
+                  ) : null
+                )}
+              </View>
+            </View>
+          ) : null}
+          {searching &&
+          results.data &&
+          // Achou o nome exato: não oferece sugerir o que já está na lista.
+          !results.data.some(
+            (team) =>
+              team.name.toLocaleLowerCase('pt-BR') ===
+              query.trim().toLocaleLowerCase('pt-BR')
+          ) ? (
+            <Suggest
+              key={query}
+              name={query}
+              sports={choices.sportIds.flatMap(
+                (id) =>
+                  sports.data?.find((sport) => sport.id === id)?.name ?? []
+              )}
+            />
+          ) : null}
+        </>
+      )}
     </ObPage>
   )
 }

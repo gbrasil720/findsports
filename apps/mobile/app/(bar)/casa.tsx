@@ -11,6 +11,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import Svg, { Defs, Line, LinearGradient, Path, Stop } from 'react-native-svg'
 import {
+  BarPending,
   BoardCell,
   DayBoard,
   InkCallout,
@@ -30,17 +31,10 @@ import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
 import { useSoon } from '@/components/soon'
+import { isLost, LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import { useTourTarget } from '@/components/tour'
-import {
-  ACID,
-  ErrorState,
-  Icon,
-  INK,
-  Text,
-  text,
-  useStatusBar
-} from '@/components/ui'
+import { ACID, Icon, INK, Text, text, useStatusBar } from '@/components/ui'
 import { hasCatalog, useWeekGames, WeekCarousel } from '@/components/week-games'
 import {
   dayKicker,
@@ -135,12 +129,13 @@ export default function Casa() {
   // `undefined` até a primeira resposta: o que já estava lá ao abrir não
   // vibra nem entra animado; a primeira chegada do dia, sim.
   const [seen, setSeen] = useState<string | null | undefined>(undefined)
+  const listed = Boolean(going.data)
   useEffect(() => {
-    if (!going.isFetched) return
+    if (!listed) return
     const at = newest ? String(newest) : null
     if (seen !== undefined && at && at !== seen) haptic.light()
     setSeen(at)
-  }, [newest, seen, going.isFetched])
+  }, [newest, seen, listed])
   const settled = seen !== undefined
 
   const change = interest.data?.changePercent ?? null
@@ -151,25 +146,7 @@ export default function Casa() {
     ? undefined
     : suggestions.data?.[0]
 
-  if (owner.error)
-    return (
-      <View
-        style={[
-          styles.center,
-          {
-            backgroundColor: palette.bg,
-            paddingLeft: 24 + nav.left,
-            paddingRight: 24 + nav.right
-          }
-        ]}
-      >
-        <ErrorState
-          title="Não deu para abrir o seu bar."
-          error={owner.error}
-          onRetry={() => owner.refetch()}
-        />
-      </View>
-    )
+  if (!bar) return <BarPending owner={owner} />
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -192,7 +169,7 @@ export default function Casa() {
                 numberOfLines={1}
                 style={[styles.kicker, { color: palette.muted, flexShrink: 1 }]}
               >
-                {(bar?.name ?? '').toLocaleUpperCase('pt-BR')}
+                {bar.name.toLocaleUpperCase('pt-BR')}
               </Text>
               {owner.planName ? (
                 <Text style={[styles.kicker, { color: palette.muted }]}>
@@ -229,12 +206,13 @@ export default function Casa() {
             kicker={dayKicker(now)}
             live={live ? `${live} AO VIVO` : undefined}
           >
+            {/* Sem a resposta, "—": zero seria dizer que não há jogo. */}
             <BoardCell
-              value={String(games.length)}
+              value={events.data ? String(games.length) : '—'}
               label={games.length === 1 ? 'jogo\nhoje' : 'jogos\nhoje'}
             />
             <BoardCell
-              value={String(goingToday)}
+              value={events.data && listed ? String(goingToday) : '—'}
               locked={!owner.elite}
               label={owner.elite ? 'vão\nassistir' : 'vão\nassistir · Elite'}
             />
@@ -243,11 +221,13 @@ export default function Casa() {
               hot={change !== null && change > 0}
               value={change === null ? '—' : (delta(change) ?? '—')}
               label={
-                change === null
-                  ? `interesse ${weekdayName(now)}, ainda sem base`
-                  : Math.round(change) === 0
-                    ? `interesse igual ao normal ${weekdayName(now)}`
-                    : `interesse ${change < 0 ? 'abaixo' : 'acima'} do normal ${weekdayName(now)}`
+                !interest.data
+                  ? `interesse ${weekdayName(now)}`
+                  : change === null
+                    ? `interesse ${weekdayName(now)}, ainda sem base`
+                    : Math.round(change) === 0
+                      ? `interesse igual ao normal ${weekdayName(now)}`
+                      : `interesse ${change < 0 ? 'abaixo' : 'acima'} do normal ${weekdayName(now)}`
               }
             />
           </DayBoard>
@@ -269,7 +249,9 @@ export default function Casa() {
         {owner.elite ? (
           <>
             <OwnerLabel>
-              {`Chegaram agora · ${arrivals.length} ${arrivals.length === 1 ? 'código validado' : 'códigos validados'}`}
+              {listed
+                ? `Chegaram agora · ${arrivals.length} ${arrivals.length === 1 ? 'código validado' : 'códigos validados'}`
+                : 'Chegaram agora'}
             </OwnerLabel>
             <OwnerCard>
               {arrivals.length ? (
@@ -327,6 +309,12 @@ export default function Casa() {
                     </OwnerRow>
                   </Animated.View>
                 ))
+              ) : isLost(going) ? (
+                <LoadFailed
+                  bare
+                  queries={[going]}
+                  style={{ paddingVertical: 14 }}
+                />
               ) : (
                 <Text
                   style={[
@@ -334,8 +322,9 @@ export default function Casa() {
                     { color: palette.muted, paddingVertical: 16 }
                   ]}
                 >
-                  Ninguém validou o código hoje ainda. Quem chegar e mostrar o
-                  código aparece aqui.
+                  {listed
+                    ? 'Ninguém validou o código hoje ainda. Quem chegar e mostrar o código aparece aqui.'
+                    : 'Carregando…'}
                 </Text>
               )}
             </OwnerCard>
@@ -347,7 +336,7 @@ export default function Casa() {
             ? `Hoje na casa · oferta: ${offer.length > 34 ? `${offer.slice(0, 33).trimEnd()}…` : offer}`
             : 'Hoje na casa'}
         </OwnerLabel>
-        {!events.isError && !events.isPending && !games.length ? (
+        {events.data && !games.length ? (
           next ? (
             <Pressable
               accessibilityRole="button"
@@ -375,15 +364,12 @@ export default function Casa() {
           )
         ) : (
           <OwnerCard>
-            {events.isError ? (
-              <View style={{ paddingVertical: 12 }}>
-                <ErrorState
-                  kind="block"
-                  error={events.error}
-                  onRetry={() => events.refetch()}
-                  retrying={events.isFetching}
-                />
-              </View>
+            {isLost(events) ? (
+              <LoadFailed
+                bare
+                queries={[events]}
+                style={{ paddingVertical: 14 }}
+              />
             ) : games.length ? (
               games.map((game, index) => {
                 const state = gameState(game, now)
@@ -420,7 +406,7 @@ export default function Casa() {
                         >
                           {gameTitle(game)}
                         </Text>
-                        {owner.elite ? (
+                        {owner.elite && listed ? (
                           <Text
                             numberOfLines={1}
                             style={[ownerText.line, { color: palette.muted }]}
@@ -545,19 +531,7 @@ function ThirtyDays({ now }: { now: number }) {
   )
   const d = query.data
   const raw = d ? sumDaily([d.dailyProfileViews, d.dailyHighIntentActions]) : []
-  if (query.isError)
-    return (
-      <OwnerCard>
-        <View style={{ paddingVertical: 12 }}>
-          <ErrorState
-            kind="block"
-            error={query.error}
-            onRetry={() => query.refetch()}
-            retrying={query.isFetching}
-          />
-        </View>
-      </OwnerCard>
-    )
+  if (isLost(query)) return <LoadFailed queries={[query]} />
   if (!d || raw.length < 2) return null
   const values = raw.map(
     (v, i) => ((raw[i - 1] ?? v) + 2 * v + (raw[i + 1] ?? v)) / 4
@@ -702,7 +676,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     marginTop: 4
   },
-  center: { flex: 1, justifyContent: 'center', padding: 24 },
   head: { flexDirection: 'row', alignItems: 'flex-end', gap: 12 },
   kicker: {
     fontFamily: 'GeistMono-SemiBold',

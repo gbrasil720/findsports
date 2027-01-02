@@ -33,8 +33,8 @@ export default function Home() {
   // Conta no aparelho sem resposta do servidor (WEB-538): nem visitante nem
   // tela de conta, o "Sinal caiu" até a sessão chegar.
   const offline = useAccountWithoutData()
-  // O papel da última sessão boa: o bar não tem favoritos nem código.
-  const fanNote = useAccountKind() === 'fan'
+  // O papel da última sessão boa: o bar não tem código.
+  const fan = useAccountKind() === 'fan'
   const palette = usePalette()
   useStatusBar(offline && !palette.dark ? 'dark' : 'light')
   const api = useQuery(trpc.appConfig.getPublic.queryOptions())
@@ -79,13 +79,12 @@ export default function Home() {
         <ErrorState
           kind="signal"
           title="Sua conta continua aqui."
-          fanNote={fanNote}
           ghosts={false}
           error={session.error}
           onRetry={() => refetch()}
           retrying={session.isRefetching}
           onCode={
-            saved && fanNote
+            saved && fan
               ? () =>
                   router.push({
                     pathname: '/codigo/[eventId]',

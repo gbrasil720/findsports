@@ -7,6 +7,7 @@ import {
 } from 'expo-router'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
+import { alertFailure } from '@/components/bar-owner'
 import { BarTour, useBarGuide, useBarTourAsk } from '@/components/bar-tour'
 import { initials } from '@/components/explore'
 import { BarOnCover, useLayout } from '@/components/layout'
@@ -92,16 +93,23 @@ export default function OwnerTabs() {
     router.setParams({ passeio: undefined })
   }, [passeio, router])
   useEffect(() => {
-    if (!ask || !guide.ready) return
-    setAsk(null)
-    setTour(
-      tourSteps(
-        guide.items,
-        guide.facts.elite,
-        ask === 'continuar' ? guide.local.vistos : undefined
+    if (!ask) return
+    if (guide.ready) {
+      setAsk(null)
+      setTour(
+        tourSteps(
+          guide.items,
+          guide.facts.elite,
+          ask === 'continuar' ? guide.local.vistos : undefined
+        )
       )
-    )
-  }, [ask, guide.ready, guide.items, guide.facts.elite, guide.local.vistos])
+    } else if (guide.lost.length) {
+      // O pedido não espera calado: avisa e relê, para o próximo toque abrir.
+      setAsk(null)
+      alertFailure('Não deu para abrir o passeio')(guide.lost[0]?.error)
+      for (const query of guide.lost) query.refetch()
+    }
+  }, [ask, guide])
   const tourQuemVai = useTourTarget('menu-quem-vai')
   const tourEspaco = useTourTarget('menu-espaco')
   const tourDesempenho = useTourTarget('menu-desempenho')

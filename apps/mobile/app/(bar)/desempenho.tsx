@@ -19,6 +19,7 @@ import Animated, {
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
 import {
+  BarPending,
   DayBoard,
   InkCallout,
   OwnerCard,
@@ -33,6 +34,7 @@ import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { useProfileAlert } from '@/components/profile-alert'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -97,7 +99,7 @@ export default function Desempenho() {
     .sort((a, b) => (b.interestedPeople ?? 0) - (a.interestedPeople ?? 0))
     .slice(0, 3)
   // Sem resposta ainda (ou com erro nos jogos), "—": zero seria mentira.
-  const gamesIn = games.isSuccess
+  const gamesIn = Boolean(games.data)
   const funnel: { label: string; value: number | null }[] = [
     { label: 'Viram o bar', value: d?.uniqueVisitors ?? null },
     { label: 'Se interessaram', value: d?.interestedPeople ?? null },
@@ -126,12 +128,14 @@ export default function Desempenho() {
   // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026). Ele mora
   // no funil: sem números, ou com erro ao lê-los, não aparece.
   const profileAlert = useProfileAlert({
-    enabled: owner.elite || !showNumbers || overview.isError
+    enabled: owner.elite || !showNumbers || isLost(overview)
   })
   const showChannels =
     !early || (d?.whatsappOpened ?? 0) + (d?.directionsOpened ?? 0) > 0
   const showElite = owner.elite && (!early || (d?.classicExposures ?? 0) > 0)
   const newGame = () => router.push('/novo-jogo')
+
+  if (!owner.bar) return <BarPending owner={owner} />
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -186,7 +190,7 @@ export default function Desempenho() {
           <FirstGame game={stage.game} now={now} elite={owner.elite} />
         ) : null}
 
-        {overview.isError ? (
+        {isLost(overview) ? (
           <ErrorState
             title="Não deu para carregar os números."
             error={overview.error}
@@ -342,7 +346,7 @@ export default function Desempenho() {
               </>
             ) : null}
 
-            {games.isError ? (
+            {isLost(games) ? (
               <ErrorState
                 kind="block"
                 error={games.error}

@@ -18,6 +18,7 @@ import {
 import { DashedNote, shareInvite } from '@/components/friends-empty'
 import { GroupLabel, LineList } from '@/components/game-line'
 import { useColumn } from '@/components/layout'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -136,6 +137,8 @@ export default function FriendSearch() {
 
         {typing && results.isPending ? (
           <ActivityIndicator color={palette.ink} style={{ marginTop: 16 }} />
+        ) : typing && !results.data ? (
+          <LoadFailed queries={[results]} />
         ) : typing && people.length === 0 ? (
           <Text style={[text(14, 'Regular', 1.45), { color: palette.muted }]}>
             Ninguém com “{deferred}”.
@@ -191,6 +194,7 @@ export default function FriendSearch() {
               disabled={!code}
               onPress={() => code && shareInvite(code)}
             />
+            <LoadFailed queries={[me, near, overview]} />
           </>
         )}
 

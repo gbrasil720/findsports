@@ -22,6 +22,7 @@ import { CardBrand } from '@/components/fan-card'
 import { FluidSvg, useColumn } from '@/components/layout'
 import { haptic, SWAP } from '@/components/motion'
 import { useSoon } from '@/components/soon'
+import { isLost, Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -153,7 +154,10 @@ export default function MyCode() {
         {tab === 'mine' ? 'Meu código' : 'Ler um código'}
       </Text>
 
-      {tab === 'mine' ? (
+      {tab === 'mine' && isLost(me) ? (
+        // Enquanto carrega, o cartão já está no lugar, com o QR em branco.
+        <Waiting queries={[me]} title="Não deu para abrir o seu código." />
+      ) : tab === 'mine' ? (
         <Animated.View key="mine" entering={SWAP} style={styles.mine}>
           {/* O cartão no desenho da carteirinha, em tinta nos dois temas. */}
           <View style={styles.card}>
