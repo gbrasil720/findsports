@@ -423,7 +423,14 @@ export default function Shelf() {
             <Title lines={[['Conquistas']]} size={52} color={P.ink} />
             <ShareRound onPress={share} />
           </View>
-          <View style={styles.heroRow}>
+          {/* Estreito (o Duo aberto em pé), a palavra maior do nome quebrava no
+              meio ao lado da medalha: o nível desce para baixo do destaque. */}
+          <View
+            style={[
+              styles.heroRow,
+              content < 640 && { flexDirection: 'column' }
+            ]}
+          >
             {star ? (
               <View style={{ flex: 1.4, minWidth: 0 }}>
                 <Card shadow={P.glow} offset={5} style={{ flex: 1 }}>

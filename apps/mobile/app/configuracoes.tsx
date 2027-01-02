@@ -174,8 +174,14 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
   // Fora do celular, uma coluna centrada; no tablet deitado e no dobrável
   // aberto, as seções ficam à direita do menu "Você" (regra 02 da T5).
   const { kind, width } = useLayout()
-  const room =
-    width - (kind === 'duoClosed' ? NAV.duoRail.width : inTabs ? nav.left : 0)
+  // A faixa da direita do Duo: a barra, aqui dentro das abas; por cima delas, só
+  // o relógio e a Dynamic Island, que aberto ficam acima da coluna.
+  const strip = inTabs
+    ? nav.right
+    : kind === 'duoClosed'
+      ? NAV.duoRail.width
+      : 0
+  const room = width - strip - (inTabs ? nav.left : 0)
   const column = Math.min(room, COLUMN)
   // O dono do bar não tem o menu "Você": para ele a tela é esta, em coluna.
   const pub = useAccountKind() === 'pub'
@@ -202,8 +208,7 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
             paddingTop: insets.top + 12,
             paddingBottom: (inTabs ? nav.bottom : insets.bottom) + 32
           },
-          // A faixa da direita do Duo fechado (status e Dynamic Island).
-          kind === 'duoClosed' && { paddingRight: 16 + NAV.duoRail.width },
+          strip > 0 && { paddingRight: 16 + strip },
           room > COLUMN && { width: COLUMN, alignSelf: 'center' }
         ]}
       >

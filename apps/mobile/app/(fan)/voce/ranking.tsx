@@ -452,7 +452,7 @@ export default function Ranking() {
         >
           <View style={styles.stackTop}>
             <Title lines={[['Ranking']]} size={52} color={palette.ink} />
-            <View style={{ width: Math.min(440, content - 280) }}>
+            <View style={{ width: Math.min(440, content - 200) }}>
               <Segments tab={tab} onPick={pick} />
             </View>
           </View>
