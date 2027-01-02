@@ -16,6 +16,8 @@ const FOUND: Record<string, string> = {
   'texto inteiro fora': `<p style="position:absolute;left:370px;${LINE}">texto</p>`,
   'ícone inteiro fora':
     '<button aria-label="abrir" style="position:absolute;left:380px;width:44px;height:44px"></button>',
+  'campo maior que o recorte dele':
+    '<input aria-label="código" style="box-sizing:border-box;width:440px;clip-path:inset(0 40px 0 0)">',
   'item fora num topo fixo': `<header style="position:fixed;inset:0 0 auto;height:60px"><a href="#a" style="position:absolute;left:372px;${LINE}">Entrar</a></header>`
 }
 const MEANT: Record<string, string> = {
@@ -27,7 +29,7 @@ const MEANT: Record<string, string> = {
   letreiro: `<style>@keyframes go{to{transform:translateX(-50%)}}</style><div style="width:360px;overflow:hidden"><p style="width:1200px;animation:go 9s linear infinite;${LINE}">${WORDS}</p></div>`,
   'só para leitor de tela': `<span style="position:absolute;width:1px;height:1px;overflow:hidden;${LINE}">${WORDS}</span>`,
   'campo com recorte próprio':
-    '<input aria-label="código" style="width:400px;clip-path:inset(0 40px 0 0)">',
+    '<input aria-label="código" style="box-sizing:border-box;width:400px;clip-path:inset(0 40px 0 0)">',
   'texto que quebra': `<p style="width:360px">${WORDS}</p>`
 }
 

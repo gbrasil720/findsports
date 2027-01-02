@@ -157,8 +157,11 @@
       // Gaveta fechada: a própria caixa presa à janela está inteira fora.
       if (s.position === 'fixed' && r.left >= vw) return true
       // Recorte próprio: o campo do código tem 40 px a mais, sem aparecer, para
-      // o ícone do gerenciador de senhas.
-      if (p === el && s.clipPath !== 'none') return true
+      // o ícone do gerenciador de senhas. Conta o que sobra à vista.
+      if (p === el && s.clipPath !== 'none') {
+        const cut = px(s.clipPath.split(' ')[1])
+        if (!cut || r.right - cut <= vw + 1) return true
+      }
       if (p === el || s.overflowX === 'visible') continue
       // Dá para rolar até lá, ou a caixa corta por dentro (carrossel,
       // reticências, enfeite). Não vale se é ela que não cabe na tela.

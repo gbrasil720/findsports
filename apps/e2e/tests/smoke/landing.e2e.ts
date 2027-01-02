@@ -34,6 +34,8 @@ test('celular: o topo cabe na tela, com o telão atrás', async ({
       Math.min(barra.x + barra.width, width)
     )
     expect(logo.height).toBeLessThan(40)
+    expect(logo.x).toBeGreaterThanOrEqual(0)
+    expect(logo.x + logo.width).toBeLessThanOrEqual(botao.x)
   }
 })
 
