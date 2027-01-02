@@ -482,7 +482,6 @@ function Destaque({
   onPausar: () => void
 }) {
   const g = useGuia()
-  // Quantos jogos havia quando o passo abriu: publicar um muda o texto.
   const dica = dicaDo(passo, g)
   const [caixa, setCaixa] = useState<Caixa | null>(null)
   const [tip, setTip] = useState<{ left: number; top: number } | null>(null)

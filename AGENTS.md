@@ -551,8 +551,15 @@ Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
   ar; com jogo no ar, tocar na bolacha põe ou tira na hora (`hoje-lista.tsx`). O que o
   dono decidiu e ainda não é dado do servidor (tirou uma sugestão, corrigiu a hora, "Vai
   passar") fica no navegador, por bar e por semana (`semana-local.ts`). De 3 h antes do
-  jogo até a janela do código fechar, o Elite vê o balcão em cima (`porta.tsx`). Sem jogo
-  e sem sugestão, a cena com o Jules.
+  jogo até o fim dele, com alguém marcado, o Elite vê o balcão em cima (`porta.tsx`);
+  jogo ao vivo sem ninguém marcado vira o convite para o próximo, com o QR. Sem jogo e
+  sem sugestão, a cena com o Jules. Com o bar fora do ar a semana volta a "pronta", sem
+  pôr no ar nem divulgar, mesmo com jogo já publicado.
+- **Um jogo, uma linha:** a linha é o dia de Brasília e o título (`chaveDe`), então
+  corrigir a hora ou pôr no ar não a duplica nem perde o que o dono escolheu. A sugestão
+  some quando o bar já tem aquele jogo no dia, no ar ou em rascunho, também com outra
+  hora (`catalog.ts` e `nearby-bars.ts`, em `packages/api/src/lib/game-suggestions/`), e a
+  dos bares perto cede à do catálogo (`sameSuggestion`).
 - **O recado** (`recado.tsx`): um por tela, com o Jules na forma do assunto. A ordem em
   Hoje está em `hoje.tsx`: espalhar o cartaz, confirmar o jogo de hoje que tem gente, o
   alerta de perfil, "Tudo pronto por hoje". Zero não aparece para o dono: sem número, a
