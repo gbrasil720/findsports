@@ -101,12 +101,21 @@ export async function renderPoster(
     height: card.height,
     fonts
   })
-  const png = new Resvg(svg, {
+  // O desenho e a imagem moram na memória do wasm até o `free`: sem ele, a do
+  // Worker cresce a cada cartaz.
+  const resvg = new Resvg(svg, {
     fitTo: { mode: 'width', value: card.width * 2 }
-  }).render()
-  const out = png.asPng()
-  png.free()
-  return out
+  })
+  try {
+    const png = resvg.render()
+    try {
+      return png.asPng()
+    } finally {
+      png.free()
+    }
+  } finally {
+    resvg.free()
+  }
 }
 
 /** O cartão de um jogo em PNG. */

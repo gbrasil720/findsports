@@ -34,7 +34,8 @@ const DICA: Partial<Record<Destino, string>> = {
 }
 
 async function lerArquivo({ imagem, arquivo }: Envio) {
-  const resposta = await fetch(imagem)
+  // O navegador guarda a imagem por 10 min, e o bar pode ter mudado o jogo.
+  const resposta = await fetch(imagem, { cache: 'no-store' })
   if (!resposta.ok) throw new Error('Imagem indisponível')
   return new File([await resposta.blob()], arquivo, { type: 'image/png' })
 }
@@ -49,7 +50,8 @@ function salvar(arquivo: File) {
 }
 
 /** Imprime só a imagem, numa página, por um iframe escondido. */
-function imprimir(src: string) {
+function imprimir(arquivo: File) {
+  const src = URL.createObjectURL(arquivo)
   return new Promise<void>((pronto, falhou) => {
     const quadro = document.createElement('iframe')
     quadro.style.cssText =
@@ -64,7 +66,10 @@ function imprimir(src: string) {
     const img = doc.createElement('img')
     img.onload = () => {
       quadro.contentWindow?.addEventListener('afterprint', () =>
-        setTimeout(() => quadro.remove(), 0)
+        setTimeout(() => {
+          quadro.remove()
+          URL.revokeObjectURL(src)
+        }, 0)
       )
       quadro.contentWindow?.focus()
       quadro.contentWindow?.print()
@@ -104,7 +109,7 @@ export function useEnviarCartaz(onMandou?: () => void) {
         toast.success('Imagem salva')
         return
       case 'imprimir':
-        return imprimir(envio.imagem)
+        return imprimir(await lerArquivo(envio))
       case 'mais': {
         const url = await envio.link()
         if (typeof navigator.share === 'function') {

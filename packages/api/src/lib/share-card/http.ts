@@ -1,3 +1,4 @@
+import { auth } from '@findsports_oficial/auth'
 import { db, eq, sql } from '@findsports_oficial/db'
 import { barPath } from '@findsports_oficial/db/bar-slug'
 import { bar } from '@findsports_oficial/db/schema/platform'
@@ -10,12 +11,12 @@ import {
 } from '@findsports_oficial/db/share-card'
 import { env } from '@findsports_oficial/env/server'
 
-import { readShareCard } from './data'
+import { photoData, readShareCard } from './data'
 import { renderPoster, renderShareCard } from './render'
 import { buildWeekPoster, type WeekPosterFormat, weekTitle } from './week'
 import { readWeekPoster } from './week-data'
 
-/** Dez minutos: a contagem de quem vai muda, o resto do cartão não. */
+/** Quanto a imagem de um conteúdo fica guardada. */
 const MAX_AGE = 600
 
 type EdgeCache = {
@@ -28,55 +29,93 @@ function edgeCache(): EdgeCache | null {
   return caches?.default ?? null
 }
 
-/** A imagem de `render`, guardada na borda pelo endereço inteiro. */
-async function pngResponse(
+/** O endereço, só nosso, da imagem de um conteúdo no cache da borda. */
+async function contentKey(request: Request, content: unknown) {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(content))
+  )
+  const hex = Array.from(new Uint8Array(digest), (byte) =>
+    byte.toString(16).padStart(2, '0')
+  ).join('')
+  return new Request(new URL(`/api/share/cache/${hex}.png`, request.url).href)
+}
+
+/**
+ * A imagem de `render`, guardada na borda pelo que ela mostra (`content`), não
+ * pelo endereço: o bar mudou o horário, a imagem nova sai na hora, e um
+ * parâmetro inventado na URL não faz desenhar de novo.
+ */
+export async function pngResponse(
   request: Request,
-  render: () => Promise<Uint8Array | null>
+  content: unknown,
+  render: () => Promise<Uint8Array>
 ) {
   const cache = edgeCache()
-  const cached = await cache?.match(request)
+  const key = await contentKey(request, content)
+  const cached = await cache?.match(key)
   if (cached) return cached
-  const png = await render()
-  if (!png) return new Response('Not found', { status: 404 })
-  const response = new Response(png as unknown as ArrayBuffer, {
+  const response = new Response((await render()) as unknown as ArrayBuffer, {
     headers: {
       'content-type': 'image/png',
       'cache-control': `public, max-age=${MAX_AGE}`
     }
   })
-  await cache?.put(request, response.clone())
+  await cache?.put(key, response.clone())
   return response
 }
 
+const notFound = () => new Response('Not found', { status: 404 })
+
 /**
- * `GET /api/share/card.png?e=<jogo>&k=…`: o cartão em PNG. Aberto, sem
- * sessão: mostra o que a página pública do bar já mostra, e as escolhas são
- * listas fechadas (`share-card.ts`). Jogo fora do ar é 404.
+ * `GET /api/share/card.png?e=<jogo>&k=…`: o cartão em PNG. Aberto: mostra o
+ * que a página pública do bar já mostra, e as escolhas são listas fechadas
+ * (`share-card.ts`). A sessão só serve para o dono levar quantos vão abaixo
+ * do piso público (`readShareCard`). Jogo fora do ar é 404.
  */
-export function shareCardResponse(request: Request) {
+export async function shareCardResponse(request: Request) {
   const { eventId, format, options } = parseShareCardQuery(
     new URL(request.url).searchParams
   )
-  return pngResponse(request, async () => {
-    const card = eventId ? await readShareCard(eventId, options) : null
-    return card && renderShareCard(card.data, options, format)
+  if (!eventId) return notFound()
+  const session = request.headers.has('cookie')
+    ? await auth.api.getSession({ headers: request.headers })
+    : null
+  const card = await readShareCard(eventId, options, {
+    viewerId: session?.user.id ?? null
   })
+  if (!card) return notFound()
+  const { data, photoUrl } = card
+  // A foto entra pelo endereço: um `ph=` que não é do bar cai na capa.
+  const content = {
+    data,
+    photoUrl,
+    format,
+    options: { ...options, photoId: 0 }
+  }
+  return pngResponse(request, content, async () =>
+    renderShareCard(
+      { ...data, photo: await photoData(photoUrl) },
+      options,
+      format
+    )
+  )
 }
 
 /**
  * `GET /api/share/week.png?b=<bar>&fmt=story|feed|og`: o cartaz da semana.
- * Aberto como o do jogo. O painel põe um `v=` que muda com os jogos, para a
- * imagem baixada não vir da borda com a semana de dez minutos atrás.
+ * Aberto como o do jogo.
  */
-export function weekPosterResponse(request: Request) {
+export async function weekPosterResponse(request: Request) {
   const query = new URL(request.url).searchParams
   const asked = query.get('fmt')
   const format: WeekPosterFormat =
     asked === 'feed' || asked === 'og' ? asked : 'story'
-  return pngResponse(request, async () => {
-    const data = await readWeekPoster(query.get('b')?.slice(0, 64) ?? '')
-    return data && renderPoster((m) => buildWeekPoster(data, format, m))
-  })
+  const data = await readWeekPoster(query.get('b')?.slice(0, 64) ?? '')
+  if (!data) return notFound()
+  return pngResponse(request, { data, format }, () =>
+    renderPoster((m) => buildWeekPoster(data, format, m))
+  )
 }
 
 /** A prévia do link do cartaz da semana (`/bar/…?ref=semana`). */
@@ -88,12 +127,17 @@ export async function readWeekPreview(barId: string) {
     env.PUBLIC_APP_URL ?? env.BETTER_AUTH_URL
   )
   const names = data.games.slice(0, 3).map((game) => game.title)
+  // Sem jogo marcado o cartaz é o permanente: nada de "Tem jogo aqui".
+  if (!names.length)
+    return {
+      image: image.toString(),
+      title: `Veja o que vai passar no ${data.barName}`,
+      description: 'Marque presença na Onside.'
+    }
   return {
     image: image.toString(),
     title: `${weekTitle(data.games)} no ${data.barName}`,
-    description: names.length
-      ? `${names.join(', ')}${data.games.length > 3 ? ' e mais' : ''}. Marque presença na Onside.`
-      : 'Veja os jogos que o bar vai passar.'
+    description: `${names.join(', ')}${data.games.length > 3 ? ' e mais' : ''}. Marque presença na Onside.`
   }
 }
 
@@ -102,9 +146,14 @@ function redirectTo(path: string) {
   return new Response(null, { status: 302, headers: { location: path } })
 }
 
-/** Robôs de prévia de link: abrem o link, mas não contam como gente. */
-const PREVIEW_BOT =
-  /bot|crawl|spider|preview|facebookexternalhit|whatsapp|telegram|slack|discord|twitter|linkedin|embedly|skype|vkshare|pinterest/i
+/**
+ * Robôs de prévia de link: abrem o link, mas não contam como gente. Nome de
+ * rede sozinho não entra: o navegador de dentro do Telegram, do X, do LinkedIn
+ * e do Pinterest também se apresenta com ele, e ali é gente. Os robôs dessas
+ * redes dizem "bot" ou "preview"; o do WhatsApp começa pelo nome.
+ */
+export const PREVIEW_BOT =
+  /bot|crawl|spider|preview|facebookexternalhit|meta-external|^whatsapp|embedly|vkshare/i
 
 export async function readShareLink(code: string) {
   if (!/^[A-Z0-9]{7}$/.test(code)) return null
@@ -161,7 +210,7 @@ export async function readSharePreview(
     link && link.eventId === eventId
       ? link.options
       : { ...DEFAULT_SHARE_CARD, role: 'bar' }
-  const card = await readShareCard(eventId, options, { withPhoto: false })
+  const card = await readShareCard(eventId, options)
   if (!card || card.barId !== barId) return null
   const { data } = card
   const game = data.sides ? `${data.sides[0]} × ${data.sides[1]}` : data.title
@@ -169,7 +218,7 @@ export async function readSharePreview(
     data.whenLong.charAt(0).toLowerCase() + data.whenLong.slice(1)
   ).replace(', às', ' às')
   const going =
-    data.going && data.going > 1 ? ` ${data.going} pessoas vão.` : ''
+    options.showGoing && data.going ? ` ${data.going} pessoas vão.` : ''
   const origin = env.PUBLIC_APP_URL ?? env.BETTER_AUTH_URL
   return {
     image: new URL(

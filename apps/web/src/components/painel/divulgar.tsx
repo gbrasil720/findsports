@@ -9,7 +9,8 @@ import {
   type ShareCardFont,
   type ShareCardOptions,
   type ShareCardPalette,
-  shareCardImagePath
+  shareCardImagePath,
+  validShareCalls
 } from '@findsports_oficial/db/share-card'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
@@ -74,16 +75,14 @@ export function semanaDoBar(
       bolacha: jogo.bolacha ?? null
     }))
   }
-  // A borda guarda a imagem por 10 min: a grade mudou, o endereço muda.
+  // O que este cartaz mostra, para saber se o que já saiu é o de agora.
   let versao = 0
   for (const letra of JSON.stringify(dados))
     versao = (versao * 31 + letra.charCodeAt(0)) | 0
-  const v = (versao >>> 0).toString(36)
   const envio = (formato: Formato): Envio => ({
     imagem: `/api/share/week.png?${new URLSearchParams({
       b: bar.id,
-      fmt: formato,
-      v
+      fmt: formato
     })}`,
     arquivo: 'onside-semana.png',
     // ponytail: página do bar, sem contar quem abriu; vira link curto quando
@@ -94,7 +93,7 @@ export function semanaDoBar(
         ? `Os jogos da semana no ${bar.name}. Veja o que vai passar e marque que vai: ${url}`
         : `Veja o que vai passar no ${bar.name}: ${url}`
   })
-  return { dados, envio, versao: v }
+  return { dados, envio, versao: (versao >>> 0).toString(36) }
 }
 
 const FUNDOS: { id: ShareCardPalette; nome: string; cor?: string }[] = [
@@ -161,14 +160,19 @@ export function Divulgar({
   const mudar = (parte: Partial<typeof escolha>) =>
     setEscolha((atual) => ({ ...atual, ...parte }))
 
+  // A folha segue aberta ao trocar de jogo: a oferta e a chamada escolhidas
+  // podem não valer no novo.
+  const chamadas = dados ? validShareCalls('bar', dados.card) : []
   const opcoes: ShareCardOptions = {
     ...escolha,
     role: 'bar',
-    // A folha segue aberta ao trocar de jogo: a oferta pode não valer no novo.
     kind:
       escolha.kind === 'oferta' && dados && !dados.hasOffer
         ? 'jogo'
-        : escolha.kind
+        : escolha.kind,
+    call: chamadas.includes(escolha.call)
+      ? escolha.call
+      : (chamadas[0] ?? escolha.call)
   }
   const foto =
     dados?.photos.find((item) => item.id === escolha.photoId)?.url ??
@@ -314,7 +318,7 @@ export function Divulgar({
             O QR abre a sua página, sempre com o que está no ar. Bom para o
             começo da semana e para a parede.
           </p>
-        ) : folha.isError ? (
+        ) : folha.isError && !dados ? (
           <div className="pm-dv-frente pm-dv-texto" role="alert">
             <p>
               {getUserFacingMessage(
@@ -429,7 +433,7 @@ export function Divulgar({
             {opcoes.kind !== 'oferta' || contaPresenca ? (
               <div className="pm-dv-chamada">
                 <div className="pm-linha">
-                  <h3>{opcoes.kind === 'oferta' ? '' : 'Chamada'}</h3>
+                  {opcoes.kind === 'oferta' ? <span /> : <h3>Chamada</h3>}
                   {contaPresenca ? (
                     <button
                       type="button"
@@ -445,19 +449,16 @@ export function Divulgar({
                 </div>
                 {opcoes.kind === 'oferta' ? null : (
                   <div className="pm-pilulas">
-                    {dados?.calls.map((chamada, i) =>
-                      // "Hoje tem jogo aqui" só vale no dia.
-                      i === 1 && !dados.when.startsWith('Hoje') ? null : (
-                        <button
-                          key={chamada}
-                          type="button"
-                          aria-pressed={opcoes.call === i}
-                          onClick={() => mudar({ call: i })}
-                        >
-                          {chamada}
-                        </button>
-                      )
-                    )}
+                    {chamadas.map((call) => (
+                      <button
+                        key={call}
+                        type="button"
+                        aria-pressed={opcoes.call === call}
+                        onClick={() => mudar({ call })}
+                      >
+                        {dados?.calls[call]}
+                      </button>
+                    ))}
                   </div>
                 )}
               </div>

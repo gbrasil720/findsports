@@ -4,6 +4,7 @@ import {
   brasiliaDay,
   hasEventEnded
 } from '@findsports_oficial/db/event-window'
+import { attendance } from '@findsports_oficial/db/schema/attendance'
 import { event } from '@findsports_oficial/db/schema/platform'
 import type { ShareCardOptions } from '@findsports_oficial/db/share-card'
 
@@ -50,7 +51,7 @@ export function shareWhen(startsAt: Date, now: Date) {
  * WebP passa pela conversão de imagens da Cloudflare (`cf.image`), que só
  * existe no Worker; sem ela o cartão sai sem foto.
  */
-async function photoData(url: string | null): Promise<string | null> {
+export async function photoData(url: string | null): Promise<string | null> {
   if (!url) return null
   try {
     const response = await fetch(url, {
@@ -74,19 +75,34 @@ async function photoData(url: string | null): Promise<string | null> {
 }
 
 /**
+ * O dono põe quantos vão no cartaz a partir de 5 (desenho aprovado em
+ * 29/12/2026). Para qualquer outro leitor vale o piso público, o da página do
+ * bar: a imagem é aberta, e a URL não pode contar o que a página esconde.
+ */
+const OWNER_GOING_FLOOR = 5
+
+async function readOwnerGoing(eventId: string) {
+  const going = await db.$count(attendance, eq(attendance.eventId, eventId))
+  return going >= OWNER_GOING_FLOOR ? going : null
+}
+
+/**
  * O que o cartão mostra de um jogo, lido como a página pública do bar: bar no
- * ar, jogo publicado e que não acabou. `null` em qualquer outro caso.
+ * ar, jogo publicado e que não acabou. `null` em qualquer outro caso. A foto
+ * vai pelo endereço (`photoUrl`): só quem desenha a imagem a busca.
  */
 export async function readShareCard(
   eventId: string,
   options: Pick<ShareCardOptions, 'photoId'>,
-  { now = new Date(), withPhoto = true } = {}
+  { now = new Date(), viewerId = null as string | null } = {}
 ) {
   const row = await db.query.event.findFirst({
     where: eq(event.id, eventId),
-    columns: { barId: true }
+    columns: { barId: true },
+    with: { bar: { columns: { userId: true } } }
   })
   if (!row) return null
+  const owner = viewerId !== null && row.bar.userId === viewerId
   const page = await readPublicBarPage(row.barId, { now })
   if (!page || page.kind !== 'live') return null
   const bar = page.bar
@@ -102,17 +118,23 @@ export async function readShareCard(
     barName: bar.name,
     neighborhood: bar.neighborhood,
     address: bar.address,
-    photo: withPhoto ? await photoData(photoUrl) : null,
+    photo: null,
     sides: game.teams.length === 2 && a && b ? [a, b] : null,
     title: game.title,
     championship: game.championship,
     ...shareWhen(game.startsAt, now),
     onBigScreen: game.onBigScreen,
-    going: game.going,
+    withSound: game.withSound,
+    // Quantos vão é do Elite, como no resto do painel.
+    going:
+      bar.plan === 'elite'
+        ? (game.going ?? (owner ? await readOwnerGoing(eventId) : null))
+        : null,
     houseOffer: game.houseOffer
   }
   return {
     data,
+    owner,
     photoUrl,
     barId: bar.id,
     path: page.path,

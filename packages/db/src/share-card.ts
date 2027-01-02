@@ -33,6 +33,25 @@ export const SHARE_CARD_CALLS: Record<ShareCardRole, readonly string[]> = {
   fan: ['Eu vou. Bora?', 'Quem cola?', 'Partiu ver junto', 'Tô dentro. E você?']
 }
 
+/**
+ * As chamadas (índices) que valem para este jogo. O cartaz fala em nome do
+ * bar: "Telão e som ligados" só com os dois, "Hoje tem jogo aqui" só no dia
+ * (`when` é o do cartaz, "Hoje · 21:30"). As outras não afirmam nada.
+ */
+export function validShareCalls(
+  role: ShareCardRole,
+  game: { when: string; onBigScreen: boolean; withSound: boolean }
+): number[] {
+  const holds = (call: number) =>
+    role === 'fan' ||
+    (call === 0
+      ? game.onBigScreen && game.withSound
+      : call !== 1 || game.when.startsWith('Hoje'))
+  return SHARE_CARD_CALLS[role].flatMap((_, call) =>
+    holds(call) ? [call] : []
+  )
+}
+
 export const SHARE_CARD_SIZE: Record<
   ShareCardFormat,
   { width: number; height: number }
@@ -63,10 +82,7 @@ export const DEFAULT_SHARE_CARD: Omit<ShareCardOptions, 'role'> = {
   showGoing: true
 }
 
-/**
- * O endereço da imagem do cartão, relativo à origem. As escolhas vão na URL:
- * a mesma URL é a mesma imagem, e o cache da borda vale para todos.
- */
+/** O endereço da imagem do cartão, relativo à origem, com as escolhas. */
 export function shareCardImagePath(
   eventId: string,
   options: ShareCardOptions,

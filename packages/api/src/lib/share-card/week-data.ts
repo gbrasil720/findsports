@@ -1,10 +1,9 @@
-import { and, asc, db, eq, gte, isNotNull, lt } from '@findsports_oficial/db'
+import { and, asc, db, eq, isNotNull, lt } from '@findsports_oficial/db'
 import {
   brasiliaDay,
-  brasiliaDayStart,
-  DEFAULT_EVENT_DURATION_MS,
-  hasEventEnded
+  brasiliaDayStart
 } from '@findsports_oficial/db/event-window'
+import { eventNotEndedSql } from '@findsports_oficial/db/event-window-sql'
 import { gameTitle } from '@findsports_oficial/db/game-title'
 import { bar, event } from '@findsports_oficial/db/schema/platform'
 import { getPublicAppUrl } from '@findsports_oficial/env/server'
@@ -27,12 +26,11 @@ export async function readWeekPoster(
     where: and(
       eq(event.barId, barId),
       isNotNull(event.publishedAt),
-      gte(event.startsAt, new Date(now.getTime() - DEFAULT_EVENT_DURATION_MS)),
+      eventNotEndedSql(event, now),
       lt(event.startsAt, brasiliaDayStart(brasiliaDay(now, WEEK_DAYS)))
     ),
     columns: {
       startsAt: true,
-      endsAt: true,
       championship: true,
       participantFreeText: true
     },
@@ -47,13 +45,11 @@ export async function readWeekPoster(
   return {
     barName: row.name,
     url: posterUrl(getPublicAppUrl(), row.id),
-    games: games
-      .filter((game) => !hasEventEnded(game, now))
-      .map((game) => ({
-        startsAt: game.startsAt,
-        championship: game.championship,
-        title: gameTitle(game),
-        bolacha: bolacha(game.participants.map((p) => p.team.catalogKey))
-      }))
+    games: games.map((game) => ({
+      startsAt: game.startsAt,
+      championship: game.championship,
+      title: gameTitle(game),
+      bolacha: bolacha(game.participants.map((p) => p.team.catalogKey))
+    }))
   }
 }

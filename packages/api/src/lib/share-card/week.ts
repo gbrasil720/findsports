@@ -15,12 +15,13 @@ import {
   INK,
   img,
   LIVE,
+  markRoom,
   type Node,
   type Style,
   up
 } from './card'
 import { coasterSvg, crowdSvg, shirtColor, svgSrc } from './crowd'
-import { fitLines, fitSize } from './metrics'
+import { fitLines, fitSize, printable } from './metrics'
 
 /*
  * O cartaz da semana do bar: os jogos que ele vai passar, cada um com a sua
@@ -164,6 +165,23 @@ function hill(width: number, height: number) {
   )
 }
 
+/** O nome do bar, em uma ou duas linhas, e a altura que ele ocupa. */
+function nameBlock(name: { size: number; lines: string[] }) {
+  const { size } = name
+  const lineHeight = 1.1
+  let height = 0
+  const nodes = name.lines.map((line) => {
+    const room = markRoom('anton', line, size, lineHeight)
+    height += size * lineHeight + room.marginTop + room.marginBottom
+    return el(
+      'div',
+      { fontFamily: 'Anton', fontSize: size, lineHeight, ...room },
+      line
+    )
+  })
+  return { nodes, height }
+}
+
 function wordmark(size: number) {
   return el(
     'div',
@@ -178,7 +196,12 @@ export function buildWeekPoster(
   format: WeekPosterFormat,
   m: CardMetrics
 ): { width: number; height: number; node: Node } {
-  const games = data.games.slice(0, MAX_GAMES)
+  const barName = up(printable(data.barName))
+  const games = data.games.slice(0, MAX_GAMES).map((game) => ({
+    ...game,
+    title: printable(game.title),
+    championship: printable(game.championship)
+  }))
   const more = data.games.length - games.length
   const n = games.length
   const og = format === 'og'
@@ -211,11 +234,14 @@ export function buildWeekPoster(
   if (og) {
     const shown = games.slice(0, 6)
     const size = Math.min(104, (W - 64 - (shown.length - 1) * 12) / 6)
-    const name = fitLines(m.anton, up(data.barName), W - 64, {
-      max: 58,
-      min: 26,
-      maxLines: 2
-    })
+    const name = nameBlock(
+      fitLines(m.anton, barName, W - 64, {
+        max: 58,
+        min: 26,
+        maxLines: 2,
+        height: 76
+      })
+    )
     return {
       width: W,
       height: H,
@@ -230,13 +256,7 @@ export function buildWeekPoster(
             justifyContent: 'center',
             flexGrow: 1
           },
-          ...name.lines.map((line) =>
-            el(
-              'div',
-              { fontFamily: 'Anton', fontSize: name.size, lineHeight: 1.1 },
-              line
-            )
-          ),
+          ...name.nodes,
           el('div', { fontSize: 19, color: SOFT, marginTop: 4 }, subtitle),
           shown.length > 0 &&
             el(
@@ -267,19 +287,18 @@ export function buildWeekPoster(
 
   const pad = 7 * u
   const inner = W - pad * 2
-  const name = fitLines(m.anton, up(data.barName), inner, {
-    max: (story ? 11.5 : 10) * u,
-    min: 24,
-    maxLines: 2
-  })
+  const name = nameBlock(
+    fitLines(m.anton, barName, inner, {
+      max: (story ? 11.5 : 10) * u,
+      min: 24,
+      maxLines: 2
+    })
+  )
   const headPad = story ? [6.5 * u, 4.5 * u] : [4.5 * u, 3 * u]
   // Semana que vira o mês tem legenda comprida: a letra cede, a linha não.
   const subSize = fitSize(m.archivo, subtitle, inner, 4.1 * u, { min: 12 })
   const headH =
-    (headPad[0] ?? 0) +
-    (headPad[1] ?? 0) +
-    name.lines.length * name.size * 1.1 +
-    subSize * 1.35
+    (headPad[0] ?? 0) + (headPad[1] ?? 0) + name.height + subSize * 1.35
 
   const qrSize = (story ? 15 : 11) * u
   const footH = qrSize + 2.4 * u + (story ? 6 : 4) * u
@@ -336,10 +355,12 @@ export function buildWeekPoster(
   } else if (n === 1) {
     const [game] = games as [WeekGame]
     const size = Math.min(52 * u, bodyH - 34 * u)
+    // Duas linhas grandes ou, no texto livre comprido, quatro menores.
     const title = fitLines(m.anton, up(game.title), inner, {
       max: 8 * u,
-      min: 18,
-      maxLines: 2
+      min: 14,
+      maxLines: 4,
+      height: 16 * u
     })
     body = [
       coaster(game, size),
@@ -386,7 +407,7 @@ export function buildWeekPoster(
         ? { size, lines: [text] }
         : fitLines(m.anton, text, room, {
             max: Math.floor(rowH * 0.31),
-            min: 9,
+            min: 11,
             maxLines: 2
           })
     })
@@ -455,13 +476,7 @@ export function buildWeekPoster(
           alignItems: 'center',
           padding: `${headPad[0]}px ${pad}px ${headPad[1]}px`
         },
-        ...name.lines.map((line) =>
-          el(
-            'div',
-            { fontFamily: 'Anton', fontSize: name.size, lineHeight: 1.1 },
-            line
-          )
-        ),
+        ...name.nodes,
         n > 0 &&
           el(
             'div',

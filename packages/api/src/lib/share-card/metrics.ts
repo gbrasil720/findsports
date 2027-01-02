@@ -10,7 +10,33 @@ export type FontMetrics = {
   advance: (char: string) => number
 }
 
-export function readFontMetrics(data: Uint8Array): FontMetrics {
+/**
+ * O que as três fontes do cartaz desenham. `µ` e `ÿ` ficam de fora porque a
+ * maiúscula deles não está nelas.
+ */
+const DRAWN =
+  /[\u0020-\u007e\u00a0-\u00ac\u00ae-\u00b4\u00b6-\u00feıŒœ–—‘’‚“”„•…‹›€™]/
+/** Letras riscadas, que não se separam em letra e acento. */
+const STRUCK: Record<string, string> = { ł: 'l', Ł: 'L', đ: 'd', Đ: 'D' }
+
+/**
+ * O texto só com letra que as fontes do cartaz têm: o acento que elas não
+ * conhecem cai ("Świątek" vira "Swiatek") e o emoji sai. Sem isto a imagem
+ * traz um quadrado vazio no lugar.
+ */
+export function printable(text: string) {
+  return [...text.normalize('NFC').replace(/\s+/g, ' ')]
+    .map((char) => {
+      if (DRAWN.test(char)) return char
+      const plain = STRUCK[char] ?? char.normalize('NFD').charAt(0)
+      return DRAWN.test(plain) ? plain : ''
+    })
+    .join('')
+    .replace(/ {2,}/g, ' ')
+    .trim()
+}
+
+export function readFontMetrics(data: Uint8Array) {
   const view = new DataView(data.buffer, data.byteOffset, data.byteLength)
   const tables = new Map<string, number>()
   const count = view.getUint16(4)
@@ -72,7 +98,9 @@ export function readFontMetrics(data: Uint8Array): FontMetrics {
   const cache = new Map<string, number>()
   const fallback = advanceOf(glyphOf('M'.charCodeAt(0)))
   return {
-    advance(char) {
+    /** A fonte tem a letra; sem ela a imagem sai com um quadrado vazio. */
+    has: (char: string) => glyphOf(char.codePointAt(0) ?? 0) !== 0,
+    advance(char: string) {
       const hit = cache.get(char)
       if (hit !== undefined) return hit
       const glyph = glyphOf(char.codePointAt(0) ?? 0)
@@ -133,19 +161,31 @@ export function wrapLines(
 
 /**
  * O maior tamanho, de `max` a `min`, em que o texto cabe em até `maxLines`
- * linhas sem nenhuma palavra passar da largura. No piso, devolve as linhas
- * que der: quem chama limita o tamanho do texto antes.
+ * linhas sem nenhuma palavra passar da largura, e em `height` px somando as
+ * linhas. O que não couber nem no piso termina em "…".
  */
 export function fitLines(
   metrics: FontMetrics,
   text: string,
   width: number,
-  { max, min, maxLines }: { max: number; min: number; maxLines: number }
+  {
+    max,
+    min,
+    maxLines,
+    height = Number.POSITIVE_INFINITY
+  }: { max: number; min: number; maxLines: number; height?: number }
 ) {
   for (let size = max; size > min; size--) {
     const lines = wrapLines(metrics, text, width, size)
     const fits = lines.every((l) => textWidth(metrics, l, size) <= width * 0.97)
-    if (fits && lines.length <= maxLines) return { size, lines }
+    if (fits && lines.length <= maxLines && lines.length * size <= height)
+      return { size, lines }
   }
-  return { size: min, lines: wrapLines(metrics, text, width, min) }
+  const lines = wrapLines(metrics, text, width, min)
+  if (lines.length > maxLines) {
+    lines.length = maxLines
+    // A última palavra dá o lugar das reticências.
+    lines[maxLines - 1] = `${lines[maxLines - 1]?.replace(/\s+\S+$/, '')}…`
+  }
+  return { size: min, lines }
 }

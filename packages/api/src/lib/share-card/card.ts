@@ -2,10 +2,11 @@ import {
   SHARE_CARD_CALLS,
   type ShareCardFont,
   type ShareCardFormat,
-  type ShareCardOptions
+  type ShareCardOptions,
+  validShareCalls
 } from '@findsports_oficial/db/share-card'
 
-import { type FontMetrics, fitLines, fitSize } from './metrics'
+import { type FontMetrics, fitLines, fitSize, printable } from './metrics'
 
 /*
  * O desenho do cartão de compartilhar (canvas "Compartilhar jogo", no molde do
@@ -30,7 +31,8 @@ export type ShareCardData = {
   /** "Hoje, às 21:30". */
   whenLong: string
   onBigScreen: boolean
-  /** `null` abaixo do piso público de quem vai. */
+  withSound: boolean
+  /** Quantos vão, só no Elite; `null` abaixo do piso de quem lê (`data.ts`). */
   going: number | null
   /** A oferta deste jogo, só no Elite. */
   houseOffer: string | null
@@ -126,6 +128,73 @@ const LINE: Record<ShareCardFont, number> = {
   anton: 0.92,
   archivo: 0.95,
   mono: 1
+}
+
+/**
+ * Até onde a maiúscula acentuada sobe e a cedilha desce da linha de base, e a
+ * subida menos a descida da fonte. Em em, medidos nos arquivos das fontes.
+ */
+const MARKS: Record<
+  ShareCardFont,
+  { top: number; bottom: number; middle: number }
+> = {
+  anton: { top: 1.1, bottom: 0.31, middle: 0.847 },
+  archivo: { top: 0.876, bottom: 0.188, middle: 0.668 },
+  mono: { top: 0.917, bottom: 0.228, middle: 0.71 }
+}
+
+/**
+ * A altura de linha do cartaz é justa, e o acento e a cedilha passam dela: a
+ * linha que os tem ganha a diferença, senão o "Ã" de SÃO PAULO encosta na
+ * linha de cima e o "Ç" na de baixo.
+ */
+export function markRoom(
+  font: ShareCardFont,
+  line: string,
+  size: number,
+  lineHeight = LINE[font]
+) {
+  const letters = line.normalize('NFD')
+  const { top, bottom, middle } = MARKS[font]
+  return {
+    marginTop: /[\u0300-\u030a]/.test(letters)
+      ? Math.max(0, top - (middle + lineHeight) / 2) * size
+      : 0,
+    marginBottom: letters.includes('\u0327')
+      ? Math.max(0, bottom - (lineHeight - middle) / 2) * size
+      : 0
+  }
+}
+
+/** Uma linha na letra escolhida: um time, o nome do bar. */
+const bigLine = (font: ShareCardFont, line: string, size: number): Style => ({
+  ...FACE[font],
+  fontSize: size,
+  letterSpacing: FACE_SPACING[font] * size,
+  lineHeight: LINE[font],
+  ...markRoom(font, line, size)
+})
+
+/**
+ * Jogo que não é confronto leva o texto livre do bar, de até 200 letras:
+ * numa linha enquanto a letra não cai da metade; daí em diante em até quatro,
+ * que juntas têm a altura dos dois times.
+ */
+function fitTitle(
+  metrics: FontMetrics,
+  text: string,
+  width: number,
+  max: number,
+  letterSpacing = 0
+) {
+  const size = fitSize(metrics, text, width, max, { letterSpacing })
+  return size >= max / 2
+    ? { size, lines: [text] }
+    : fitLines(metrics, text, width, {
+        max: Math.floor(max / 2),
+        min: 10,
+        maxLines: 4
+      })
 }
 
 export const up = (text: string) => text.toLocaleUpperCase('pt-BR')
@@ -277,21 +346,64 @@ function ledMask(color: string, width: number, height: number) {
   return `data:image/svg+xml;base64,${btoa(svg)}`
 }
 
+/** Os dois times, um por linha, ou o título livre, no maior tamanho que cabe. */
+function titleLines(
+  data: ShareCardData,
+  font: ShareCardFont,
+  m: CardMetrics,
+  palette: (typeof PALETTES)['noite'],
+  width: number,
+  max: number
+) {
+  const letterSpacing = FACE_SPACING[font]
+  if (!data.sides) {
+    const title = up(data.title)
+    const { size, lines } = fitTitle(m[font], title, width, max, letterSpacing)
+    return lines.map((line) =>
+      el('div', { ...bigLine(font, line, size), color: palette.fg }, line)
+    )
+  }
+  const home = up(data.sides[0])
+  const away = up(data.sides[1])
+  const size = Math.min(
+    ...[home, `X ${away}`].map((line) =>
+      fitSize(m[font], line, width, max, { letterSpacing })
+    )
+  )
+  return [
+    el('div', { ...bigLine(font, home, size), color: palette.fg }, home),
+    el(
+      'div',
+      { ...bigLine(font, away, size), color: palette.fg },
+      el('div', { color: palette.x, marginRight: size * 0.22 }, 'X'),
+      away
+    )
+  ]
+}
+
 function goingText(going: number | null) {
   if (going === null || going < 1) return null
   return going === 1 ? '1 VAI' : `${going} VÃO`
 }
 
 export function buildShareCard(
-  data: ShareCardData,
+  raw: ShareCardData,
   options: ShareCardOptions,
   format: ShareCardFormat,
   m: CardMetrics
 ) {
+  const data: ShareCardData = {
+    ...raw,
+    barName: printable(raw.barName),
+    neighborhood: printable(raw.neighborhood),
+    address: printable(raw.address),
+    sides: raw.sides && [printable(raw.sides[0]), printable(raw.sides[1])],
+    title: printable(raw.title),
+    championship: printable(raw.championship),
+    houseOffer: raw.houseOffer && printable(raw.houseOffer)
+  }
   const palette = PALETTES[options.palette]
-  const face = FACE[options.font]
   const spacing = FACE_SPACING[options.font]
-  const lineHeight = LINE[options.font]
   const titleMetrics = m[options.font]
   const fan = options.role === 'fan'
   // Oferta sem oferta (o bar saiu do Elite, o jogo desligou a oferta) vira o
@@ -306,25 +418,6 @@ export function buildShareCard(
     const W = 600
     const H = 315
     const inner = W - 56
-    const titleSize = data.sides
-      ? Math.min(
-          fitSize(titleMetrics, up(data.sides[0]), inner, 64, {
-            letterSpacing: spacing
-          }),
-          fitSize(titleMetrics, `X ${up(data.sides[1])}`, inner, 64, {
-            letterSpacing: spacing
-          })
-        )
-      : fitSize(titleMetrics, up(data.title), inner, 64, {
-          letterSpacing: spacing
-        })
-    const titleStyle: Style = {
-      ...face,
-      fontSize: titleSize,
-      letterSpacing: spacing * titleSize,
-      lineHeight,
-      color: palette.fg
-    }
     return {
       width: W,
       height: H,
@@ -377,21 +470,7 @@ export function buildShareCard(
               },
               kicker
             ),
-            ...(data.sides
-              ? [
-                  el('div', titleStyle, up(data.sides[0])),
-                  el(
-                    'div',
-                    titleStyle,
-                    el(
-                      'div',
-                      { color: palette.x, marginRight: titleSize * 0.22 },
-                      'X'
-                    ),
-                    up(data.sides[1])
-                  )
-                ]
-              : [el('div', titleStyle, up(data.title))])
+            ...titleLines(data, options.font, m, palette, inner, 64)
           ),
           el(
             'div',
@@ -431,20 +510,30 @@ export function buildShareCard(
   const pad = 30
   const inner = W - pad * 2
 
-  const calls = SHARE_CARD_CALLS[options.role]
-  const call = calls[options.call] ?? calls[0] ?? ''
+  // Chamada que deixou de valer (o jogo mudou de dia, o bar não tem telão)
+  // vira a primeira que vale.
+  const valid = validShareCalls(options.role, data)
+  const call =
+    SHARE_CARD_CALLS[options.role][
+      valid.includes(options.call) ? options.call : (valid[0] ?? 0)
+    ] ?? ''
   const isOffer = kind === 'oferta'
-  const offer = data.houseOffer ?? ''
   // A oferta pode ter até 140 letras (HOUSE_OFFER_MAX_LENGTH): quebra em
   // linhas, no maior tamanho em que cabe.
-  const offerFit = fitLines(m.anton, up(offer), inner - 36, {
-    max: 40,
-    min: 18,
-    maxLines: story ? 4 : 3
-  })
-  const callSize = fitSize(m.anton, up(call), inner - 36 - 110, 30, {
-    letterSpacing: -0.005
-  })
+  const headline = isOffer
+    ? fitLines(m.anton, up(data.houseOffer ?? ''), inner - 36, {
+        max: 40,
+        min: 18,
+        maxLines: story ? 4 : 3,
+        // No feed, três linhas grandes empurram os times para cima do topo.
+        height: story ? 160 : 84
+      })
+    : {
+        size: fitSize(m.anton, up(call), inner - 36 - 110, 30, {
+          letterSpacing: -0.005
+        }),
+        lines: [up(call)]
+      }
   const calloutSub = isOffer
     ? 'Marque “Vou assistir aqui” na Onside e mostre o código no balcão.'
     : fan
@@ -478,14 +567,15 @@ export function buildShareCard(
             'OFERTA DA CASA · SÓ PELA ONSIDE'
           )
         : null,
-      ...(isOffer ? offerFit.lines : [up(call)]).map((line) =>
+      ...headline.lines.map((line) =>
         el(
           'div',
           {
             fontFamily: 'Anton',
-            fontSize: isOffer ? offerFit.size : callSize,
+            fontSize: headline.size,
             lineHeight: 0.98,
-            whiteSpace: 'nowrap'
+            whiteSpace: 'nowrap',
+            ...markRoom('anton', line, headline.size, 0.98)
           },
           line
         )
@@ -536,19 +626,16 @@ export function buildShareCard(
     )
 
   if (kind === 'bar') {
-    const nameSize = fitSize(
-      titleMetrics,
-      up(data.barName),
+    const name = up(data.barName)
+    const nameSize = fitSize(titleMetrics, name, inner, story ? 96 : 72, {
+      letterSpacing: spacing
+    })
+    const game = fitTitle(
+      m.anton,
+      up(data.sides ? data.sides.join(' X ') : data.title),
       inner,
-      story ? 96 : 72,
-      {
-        letterSpacing: spacing
-      }
+      30
     )
-    const vs = data.sides
-      ? `${up(data.sides[0])} X ${up(data.sides[1])}`
-      : up(data.title)
-    const vsSize = fitSize(m.anton, vs, inner, 30)
     return {
       width: W,
       height: H,
@@ -620,24 +707,25 @@ export function buildShareCard(
           kickerNode(up(data.neighborhood)),
           el(
             'div',
-            {
-              ...face,
-              fontSize: nameSize,
-              letterSpacing: spacing * nameSize,
-              lineHeight,
-              color: palette.fg
-            },
-            up(data.barName)
+            { ...bigLine(options.font, name, nameSize), color: palette.fg },
+            name
           ),
           el(
             'div',
-            {
-              fontFamily: 'Anton',
-              fontSize: vsSize,
-              lineHeight: 1,
-              color: palette.soft
-            },
-            vs
+            { flexDirection: 'column' },
+            ...game.lines.map((line) =>
+              el(
+                'div',
+                {
+                  fontFamily: 'Anton',
+                  fontSize: game.size,
+                  lineHeight: 1,
+                  color: palette.soft,
+                  ...markRoom('anton', line, game.size, 1)
+                },
+                line
+              )
+            )
           )
         ),
         callout
@@ -647,25 +735,6 @@ export function buildShareCard(
 
   // Jogo e oferta: o molde do post.
   const teamMax = story ? 104 : isOffer ? 60 : 84
-  const titleSize = data.sides
-    ? Math.min(
-        fitSize(titleMetrics, up(data.sides[0]), inner, teamMax, {
-          letterSpacing: spacing
-        }),
-        fitSize(titleMetrics, `X ${up(data.sides[1])}`, inner, teamMax, {
-          letterSpacing: spacing
-        })
-      )
-    : fitSize(titleMetrics, up(data.title), inner, teamMax, {
-        letterSpacing: spacing
-      })
-  const titleStyle: Style = {
-    ...face,
-    fontSize: titleSize,
-    letterSpacing: spacing * titleSize,
-    lineHeight,
-    color: palette.fg
-  }
   const where = data.onBigScreen ? 'no telão do' : 'no'
   const dateLine = fan
     ? `${data.whenLong}, no ${data.barName}.`
@@ -673,9 +742,10 @@ export function buildShareCard(
 
   const photoW = story ? inner - 18 : 150
   const barTextW = story ? inner - 30 : inner - 18 - photoW - 22
+  const barName = up(data.barName)
   const barNameSize = fitSize(
     titleMetrics,
-    up(data.barName),
+    barName,
     barTextW,
     story ? 40 : 34,
     { letterSpacing: spacing }
@@ -722,14 +792,8 @@ export function buildShareCard(
       ),
       el(
         'div',
-        {
-          ...face,
-          fontSize: barNameSize,
-          letterSpacing: spacing * barNameSize,
-          lineHeight,
-          color: palette.fg
-        },
-        up(data.barName)
+        { ...bigLine(options.font, barName, barNameSize), color: palette.fg },
+        barName
       ),
       el(
         'div',
@@ -812,21 +876,7 @@ export function buildShareCard(
           el(
             'div',
             { flexDirection: 'column' },
-            ...(data.sides
-              ? [
-                  el('div', titleStyle, up(data.sides[0])),
-                  el(
-                    'div',
-                    titleStyle,
-                    el(
-                      'div',
-                      { color: palette.x, marginRight: titleSize * 0.22 },
-                      'X'
-                    ),
-                    up(data.sides[1])
-                  )
-                ]
-              : [el('div', titleStyle, up(data.title))])
+            ...titleLines(data, options.font, m, palette, inner, teamMax)
           ),
           el(
             'div',

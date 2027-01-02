@@ -1,4 +1,4 @@
-import { and, db, eq, gte, isNull, sql } from '@findsports_oficial/db'
+import { and, db, eq, isNull, sql } from '@findsports_oficial/db'
 import { CODE_ALPHABET } from '@findsports_oficial/db/reservation-code'
 import { bar } from '@findsports_oficial/db/schema/platform'
 import { shareLink } from '@findsports_oficial/db/schema/share'
@@ -30,13 +30,18 @@ import { readShareCard } from '../lib/share-card/data'
 
 const LINK_LENGTH = 7
 
-function linkCode() {
+/**
+ * Sete símbolos ao acaso, o primeiro uma letra: o código volta na URL da
+ * página do bar (`?ref=`), e o roteador lê só algarismos como número.
+ */
+export function linkCode() {
   let code = ''
   const limit = 256 - (256 % CODE_ALPHABET.length)
   while (code.length < LINK_LENGTH) {
     for (const byte of crypto.getRandomValues(new Uint8Array(16))) {
-      if (byte < limit && code.length < LINK_LENGTH)
-        code += CODE_ALPHABET[byte % CODE_ALPHABET.length]
+      if (byte >= limit || code.length === LINK_LENGTH) continue
+      const symbol = CODE_ALPHABET.charAt(byte % CODE_ALPHABET.length)
+      if (code || symbol > '9') code += symbol
     }
   }
   return code
@@ -47,18 +52,14 @@ async function readCard(
   userId: string | null,
   photoId: string | null
 ) {
-  const card = await readShareCard(eventId, { photoId }, { withPhoto: false })
+  const card = await readShareCard(eventId, { photoId }, { viewerId: userId })
   if (!card) {
     throw new TRPCError({
       code: 'NOT_FOUND',
       message: 'Esse jogo não está mais no ar.'
     })
   }
-  const owner = await db.query.bar.findFirst({
-    where: eq(bar.id, card.barId),
-    columns: { userId: true }
-  })
-  const role: ShareCardRole = userId && owner?.userId === userId ? 'bar' : 'fan'
+  const role: ShareCardRole = card.owner ? 'bar' : 'fan'
   return { card, role }
 }
 
@@ -180,8 +181,8 @@ export const shareRouter = router({
     }),
 
   /**
-   * Hoje do painel: por jogo que o bar divulgou, quantas pessoas abriram os
-   * links dele. Jogo divulgado e ainda sem abertura vem com 0.
+   * Hoje do painel: por jogo que o bar divulgou, quantas vezes os links dele
+   * foram abertos. Jogo divulgado e ainda sem abertura vem com 0.
    */
   eventOpens: pubProcedure.query(async ({ ctx }) =>
     db
@@ -195,24 +196,5 @@ export const shareRouter = router({
         and(eq(bar.userId, ctx.session.user.id), eq(shareLink.role, 'bar'))
       )
       .groupBy(shareLink.eventId)
-  ),
-
-  /** Desempenho: quantos links dos jogos do bar saíram nos últimos 30 dias e quantas vezes foram abertos. */
-  barStats: pubProcedure.query(async ({ ctx }) => {
-    const own = await db.query.bar.findFirst({
-      where: eq(bar.userId, ctx.session.user.id),
-      columns: { id: true }
-    })
-    if (!own) return { bar: 0, fans: 0, opens: 0 }
-    const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
-    const [row] = await db
-      .select({
-        bar: sql<number>`count(*) filter (where ${shareLink.role} = 'bar')::int`,
-        fans: sql<number>`count(*) filter (where ${shareLink.role} = 'fan')::int`,
-        opens: sql<number>`coalesce(sum(${shareLink.opens}), 0)::int`
-      })
-      .from(shareLink)
-      .where(and(eq(shareLink.barId, own.id), gte(shareLink.createdAt, since)))
-    return row ?? { bar: 0, fans: 0, opens: 0 }
-  })
+  )
 })
