@@ -1,9 +1,9 @@
 /**
  * Título de um jogo. Com exatamente dois participantes é um confronto:
- * "A × B", na ordem do confronto. Com qualquer outro número (nenhum, um, ou
- * três ou mais, como numa corrida, que não é confronto) vale o texto livre que
- * o bar escreveu e, com ele em branco, o nome do campeonato. Decisão do dono
- * em 24/10/2026.
+ * "A × B", na ordem do confronto. Fora dele vale o texto livre que o bar
+ * escreveu; com ele em branco, o nome do único participante (o GP da corrida,
+ * "GP de São Paulo"); sem ele, ou com três ou mais, o nome do campeonato.
+ * Decisões do dono em 24/10/2026 e, para o participante único, 02/01/2027.
  *
  * É a regra de toda tela (web, app, chat da IA). A mesma regra existe em SQL
  * para as leituras cruas (`gameTitle` em
@@ -46,9 +46,16 @@ export function matchSides(
   return names.length === 2 ? [names[0] as string, names[1] as string] : null
 }
 
-/** "Corinthians × Palmeiras"; fora do confronto, o texto livre ou o campeonato. */
+/**
+ * "Corinthians × Palmeiras"; fora do confronto, o texto livre, o único
+ * participante ("GP de São Paulo") ou o campeonato.
+ */
 export function gameTitle(game: TitledGame): string {
-  const sides = matchSides(game)
-  if (sides) return sides.join(' × ')
-  return game.participantFreeText?.trim() || game.championship
+  const names = participantNames(game)
+  if (names.length === 2) return names.join(' × ')
+  return (
+    game.participantFreeText?.trim() ||
+    (names.length === 1 && names[0]) ||
+    game.championship
+  )
 }

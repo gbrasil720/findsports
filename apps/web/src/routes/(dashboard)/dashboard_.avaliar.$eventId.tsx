@@ -1,5 +1,6 @@
 import { RATING_REASONS } from '@findsports_oficial/api/lib/rating-reasons'
 import { eventWords } from '@findsports_oficial/db/event-noun'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { RATING_COMMENT_MAX } from '@findsports_oficial/db/rating-limits'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
@@ -7,7 +8,6 @@ import { useState } from 'react'
 import { brasiliaDay, brasiliaTime, dayLabel } from '@/components/painel/noite'
 import { Ic, type IconName } from '@/components/torcedor/icones'
 import { TorcedorShell } from '@/components/torcedor/shell'
-import { getGameTitle } from '@/domain/reservation-validation'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
@@ -176,7 +176,7 @@ function Conteudo() {
   // Sem a pergunta "Você foi?" (já respondida), a pessoa foi.
   const perguntaFoi = item.presence !== null
   const foiMesmo = perguntaFoi ? foi : true
-  const titulo = getGameTitle(item)
+  const titulo = gameTitle(item)
   const quando = `${dayLabel(brasiliaDay(item.startsAt))}, ${brasiliaTime(item.startsAt)}`
   const podeEnviar =
     foiMesmo === false ||

@@ -1,4 +1,5 @@
 import { getEventEnd } from '@findsports_oficial/db/event-window'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { type CSSProperties, useEffect, useRef, useState } from 'react'
@@ -617,9 +618,7 @@ function Chegaram({
                 <b>{person.name}</b>
                 <span>
                   {person.validatedAt ? brasiliaTime(person.validatedAt) : ''} ·{' '}
-                  {[...person.game.participants].join(' × ') ||
-                    person.game.participantFreeText ||
-                    person.game.championship}
+                  {gameTitle(person.game)}
                 </span>
               </span>
               <span className="pn-ok">

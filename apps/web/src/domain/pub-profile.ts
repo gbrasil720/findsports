@@ -1,7 +1,5 @@
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
 import type { inferRouterOutputs } from '@trpc/server'
-import { buildDirectionsUrl } from '@/lib/maps-link'
-import { buildWhatsAppLink } from '@/lib/whatsapp-link'
 import { getEventTemporalState } from './events'
 
 /**
@@ -66,35 +64,6 @@ export function normalizePub(raw: PubOutput): NormalizedPub {
 }
 
 /**
- * Os contatos que a página oferece a quem visita. O perfil e a prévia do dono
- * no painel passam por aqui, para a prévia não divergir do que o torcedor vê.
- */
-export function resolveProfileActions(
-  pub: NormalizedPub,
-  heroEvent: ProfileEvent | null
-) {
-  return {
-    whatsappUrl: buildWhatsAppLink({
-      phone: pub.phone,
-      acceptsWhatsapp: pub.phoneAcceptsWhatsapp,
-      event: heroEvent
-        ? {
-            matchup: formatMatchup(heroEvent),
-            when: `${formatDayLabel(heroEvent.startsAt).toLowerCase()} às ${formatEventTime(heroEvent.startsAt)}`
-          }
-        : null
-    }),
-    directionsUrl: buildDirectionsUrl({
-      latitude: pub.latitude,
-      longitude: pub.longitude,
-      name: pub.name,
-      address: pub.address
-    }),
-    phone: pub.phone
-  }
-}
-
-/**
  * O jogo que a página destaca no topo.
  *
  * Prioridade: o jogo pelo qual o torcedor chegou. Se o `eventId` não existir
@@ -125,24 +94,10 @@ export function resolveHeroEvent<T extends ProfileEvent>(
 }
 
 /**
- * Rótulo do confronto. Times cadastrados ganham `×`; sem times, vale o texto
- * livre que o bar escreveu; sem nada disso, o campeonato carrega sozinho.
- */
-export function formatMatchup(event: ProfileEvent): string {
-  const teams = event.participants
-    .map((item) => item.team?.name)
-    .filter((name): name is string => Boolean(name))
-
-  if (teams.length > 0) return teams.join(' × ')
-  if (event.participantFreeText) return event.participantFreeText
-  return event.championship
-}
-
-/**
  * Linha de apoio de um jogo: as partes juntas por " · ", menos a que já é o
  * título. Jogo sem times nem texto livre tem o campeonato como título
- * (`formatMatchup`, `getGameTitle`), e repetido embaixo o card dizia
- * "Brasileirão / Brasileirão" (WEB-307).
+ * (`gameTitle`), e repetido embaixo o card dizia "Brasileirão / Brasileirão"
+ * (WEB-307).
  */
 export function formatGameSubtitle(title: string, parts: string[]): string {
   return parts.filter((part) => part !== title).join(' · ')

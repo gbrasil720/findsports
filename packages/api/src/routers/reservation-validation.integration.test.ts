@@ -5,8 +5,10 @@ import { rateLimit, user } from '@findsports_oficial/db/schema/auth'
 import {
   bar,
   event,
+  eventParticipants,
   sport,
-  subscription
+  subscription,
+  team
 } from '@findsports_oficial/db/schema/platform'
 import {
   reservation,
@@ -148,6 +150,8 @@ async function seed(
     codeId: createdCode.id,
     reservationId: createdReservation.id,
     barId,
+    eventId: createdEvent.id,
+    sportId,
     ownerId,
     rivalId,
     owner: api(ownerId, 'pub'),
@@ -1180,16 +1184,35 @@ integrationTest(
       await expect(ctx.owner.notLogged()).rejects.toThrow('Depois do jogo')
       await confirmsLater(ctx)
       await confirmsLater(late)
+      const teams = ['Zeta', 'Alfa'].map((name) => ({
+        id: crypto.randomUUID(),
+        sportId: ctx.sportId,
+        name,
+        slug: `${name}-${crypto.randomUUID()}`
+      }))
+      await ctx.db.insert(team).values(teams)
+      await ctx.db.insert(eventParticipants).values(
+        teams.map(({ id }, position) => ({
+          eventId: ctx.eventId,
+          teamId: id,
+          position
+        }))
+      )
 
       const [game, ...others] = await ctx.owner.notLogged()
       expect(others).toEqual([])
       expect(game?.names).toEqual(['Torcedora de integração'])
+      // Os times, na ordem do confronto: só o campeonato não diz qual jogo é.
+      expect(game?.participants).toEqual(['Zeta', 'Alfa'])
+      const found = await ctx.owner.lookup({ code: ctx.code })
+      expect(found?.event.participants).toEqual(['Zeta', 'Alfa'])
       // O código não sai: o dono confere na comanda.
       expect(JSON.stringify(game)).not.toContain(ctx.code)
       // Jogo de outro bar não aparece, e passadas 48 h não há o que lançar.
       expect(await late.owner.notLogged()).toEqual([])
 
-      await ctx.owner.logLate({ codes: [ctx.code] })
+      const [logged] = await ctx.owner.logLate({ codes: [ctx.code] })
+      expect(logged?.event?.participants).toEqual(['Zeta', 'Alfa'])
       expect(await ctx.owner.notLogged()).toEqual([])
     } finally {
       await ctx.cleanup()
