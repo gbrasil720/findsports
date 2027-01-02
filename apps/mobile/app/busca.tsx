@@ -85,7 +85,7 @@ export default function Search() {
   }
   const remember = (value: string) => saveRecent(rememberSearch(recent, value))
 
-  const { center, known, reading: city } = useSearchOrigin()
+  const { center, known, waiting } = useSearchOrigin()
   const now = Date.now()
   const today = dayKey(now)
   // Os jogos usam o raio do Explorar: tocar num deles abre a mesma régua.
@@ -199,7 +199,7 @@ export default function Search() {
     !foundHoods.length
   // "Nada com x" só com as respostas na mão: o que não chegou não é vazio.
   // Sem a cidade nenhuma das três sai: a falha dela é a da tela.
-  const lists = known ? [board, near, remote] : [city]
+  const lists = [...waiting, board, near, remote]
   const failed = lists.some(isLost)
   const answered =
     !remote.isFetching &&
@@ -446,7 +446,7 @@ export default function Search() {
                 </View>
               </>
             ) : null}
-            <LoadFailed queries={[board, near]} />
+            <LoadFailed queries={lists} />
           </>
         )}
       </ScrollView>

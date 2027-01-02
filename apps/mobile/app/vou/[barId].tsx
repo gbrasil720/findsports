@@ -108,7 +108,8 @@ export default function GoingSheet() {
   // lista desligada pelo bar, WEB-437, não vem).
   const games = (data?.events ?? [])
     .filter((game) => game.attendance)
-    .slice(0, MAX_GAMES)
+    // O jogo pedido ("Vou também", lembrete) entra mesmo depois do sexto.
+    .filter((game, n) => n < MAX_GAMES || game.id === eventId)
   const [picked, setPicked] = useState(eventId)
   const [calling, setCalling] = useState<string[]>([])
   const game = games.find((item) => item.id === picked) ?? games[0]

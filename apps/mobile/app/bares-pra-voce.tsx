@@ -45,7 +45,7 @@ import {
   SWAP
 } from '@/components/motion'
 import { useSoon } from '@/components/soon'
-import { Waiting } from '@/components/states'
+import { LoadFailed, Waiting } from '@/components/states'
 import {
   CARD_H,
   CARD_W,
@@ -83,8 +83,11 @@ import { todayGoing } from '@/lib/notices'
 import { useSkin } from '@/lib/skin'
 import { firstName } from '@/lib/skin-rules'
 import {
+  type Choice,
+  dropChoice,
   isToday,
   nextRoundLabel,
+  putBackChoice,
   type Round,
   roundSummary,
   type Suggestion,
@@ -150,7 +153,7 @@ export default function SuggestionsScreen() {
 
   // Decisões desta visita, antes de o servidor responder (e o Voltar).
   const [local, setLocal] = useState<Record<string, Decision>>({})
-  const history = useRef<{ barId: string; direction: 'like' | 'pass' }[]>([])
+  const history = useRef<Choice[]>([])
   const [returning, setReturning] = useState<{
     barId: string
     direction: 'like' | 'pass'
@@ -243,14 +246,12 @@ export default function SuggestionsScreen() {
       [{ text: 'OK', onPress: () => (warning.current = false) }]
     )
   }
-  const decided = (barId: string) =>
-    history.current.some((d) => d.barId === barId)
-
   // `mutateAsync` nos três: o retorno passado ao `mutate` só vale para o último
   // card, e quem passa rápido decide vários antes de o primeiro falhar.
   const decide = (item: Suggestion, direction: 'like' | 'pass') => {
     if (!round) return
-    history.current.push({ barId: item.barId, direction })
+    const choice: Choice = { barId: item.barId, direction, at: Date.now() }
+    history.current.push(choice)
     setReturning(null)
     setLocal((all) => ({
       ...all,
@@ -262,9 +263,9 @@ export default function SuggestionsScreen() {
     save
       .mutateAsync({ runId: round.runId, barId: item.barId })
       .catch((error) => {
-        // Já desfeito pelo Voltar: o card está na pilha.
-        if (!decided(item.barId)) return
-        history.current = history.current.filter((d) => d.barId !== item.barId)
+        const without = dropChoice(history.current, choice)
+        if (!without) return
+        history.current = without
         setFinishedHere(false)
         setMatch((open) => (open?.barId === item.barId ? null : open))
         setReturning({ barId: item.barId, direction })
@@ -274,15 +275,16 @@ export default function SuggestionsScreen() {
       })
   }
 
-  const takeBack = (last: { barId: string; direction: 'like' | 'pass' }) => {
+  const takeBack = (last: Choice) => {
     if (!round) return
+    history.current = history.current.filter((d) => d !== last)
     setLocal((all) => ({ ...all, [last.barId]: null }))
     undo
       .mutateAsync({ runId: round.runId, barId: last.barId })
       .catch((error) => {
-        // Decidido de novo enquanto tentava: vale a escolha nova.
-        if (decided(last.barId)) return
-        history.current.push(last)
+        const restored = putBackChoice(history.current, last)
+        if (!restored) return
+        history.current = restored
         setFinishedHere(finishedHere)
         setReturning(null)
         setLocal((all) => ({
@@ -294,7 +296,7 @@ export default function SuggestionsScreen() {
   }
 
   const back = () => {
-    const last = history.current.pop()
+    const last = history.current.at(-1)
     if (!last || !round) return
     haptic.select()
     setFinishedHere(false)
@@ -499,7 +501,14 @@ export default function SuggestionsScreen() {
         onReview={() => {
           for (const item of merged.items)
             if (item.decision === 'passed')
-              takeBack({ barId: item.barId, direction: 'pass' })
+              takeBack(
+                // De outra visita não está na história: entra como a mais velha.
+                history.current.find((d) => d.barId === item.barId) ?? {
+                  barId: item.barId,
+                  direction: 'pass',
+                  at: 0
+                }
+              )
         }}
       />
     )
@@ -1570,7 +1579,7 @@ function Locate({
   const palette = usePalette()
   const keyboard = useDark() ? 'dark' : 'light'
   const dark = palette.dark
-  const { city, known } = useSearchOrigin()
+  const { city, known, waiting } = useSearchOrigin()
   const places = useQuery({
     ...trpc.recommendations.places.queryOptions(
       searchCenter(null, city ?? center)
@@ -1715,6 +1724,7 @@ function Locate({
           </ScalePress>
         ))}
       </View>
+      <LoadFailed queries={[...waiting, places]} />
     </ScrollView>
   )
 }

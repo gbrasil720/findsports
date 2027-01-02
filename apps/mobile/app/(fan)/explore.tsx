@@ -497,9 +497,11 @@ export default function Explore() {
   ]
   // A parada vale na altura em que foi medida: dobrar o aparelho volta ao meio.
   // Se só o cabeçalho mudou (a faixa "Sem internet"), a folha fica onde estava
-  // na tela; aberta, acompanha.
+  // na tela (em tela baixa, até abrir de vez); aberta, acompanha.
   const rest = state.resting?.height === height ? state.resting : null
-  const resting = rest ? rest.top && rest.top + rest.head - top : snaps[1]
+  const resting = rest
+    ? rest.top && Math.max(floor, rest.top + rest.head - top)
+    : snaps[1]
   const { setResting } = state
   const expanded = resting === 0
   const reduced = useReducedMotion()

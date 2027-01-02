@@ -147,7 +147,7 @@ export default function Notices() {
   )
   // Avisar e Lembrar, de "Bares pra você" (WEB-425).
   const asked = useQuery(trpc.recommendations.notices.queryOptions())
-  const { center, known } = useSearchOrigin()
+  const { center, known, waiting } = useSearchOrigin()
   const teamIds = (teams.data ?? []).map((t) => t.id)
   const teamBars = useQuery({
     ...trpc.pubs.search.queryOptions({
@@ -158,6 +158,17 @@ export default function Notices() {
     }),
     enabled: known && teamIds.length > 0
   })
+  // Tudo de onde sai um aviso: o que falhou diz que falhou, e o que ainda não
+  // respondeu não vira "nada por aqui" nem "Tudo em dia".
+  const sources = [
+    ...waiting,
+    mine,
+    medals,
+    teams,
+    friendNotices,
+    asked,
+    ...(known && teamIds.length ? [teamBars] : [])
+  ]
   const now = Date.now()
   const list = medals.data?.achievements ?? []
   const notices = buildNotices(
@@ -184,15 +195,14 @@ export default function Notices() {
   // O que cada botão de resposta conta enquanto tenta (WEB-460).
   const callPhase = actionPhase([answerCall])
   const respondPhase = actionPhase([actions.respond])
-  const sources = [mine, medals, friendNotices, asked]
   const failed = sources.some(isLost)
+  const settled = sources.every((query) => query.data !== undefined)
   const unreadFriends = notices.filter(
     (n) => inTab(n, 'friends') && !read.includes(n.id)
   ).length
   // Nada em lugar nenhum: o "Tudo em dia" do design (Rodada 14, Adaptativo
   // 10), sem as abas, no celular e fora dele (WEB-494).
-  const calm =
-    !mine.isPending && !medals.isPending && !failed && notices.length === 0
+  const calm = settled && notices.length === 0
   // Aberta a tela, o que está nela conta como lido na próxima vez; o ponto
   // acid fica nesta visita (o desenho não tem "Ler tudo").
   const loaded = !mine.isPending && !medals.isPending
@@ -239,13 +249,7 @@ export default function Notices() {
   }
 
   const pull = usePullRefresh(() =>
-    Promise.all([
-      mine.refetch(),
-      medals.refetch(),
-      teamBars.refetch(),
-      friendNotices.refetch(),
-      asked.refetch()
-    ])
+    Promise.all(sources.map((query) => query.refetch()))
   )
 
   // Fora do celular os avisos (e o "Tudo em dia") ficam numa coluna de até
@@ -336,7 +340,7 @@ export default function Notices() {
 
         {/* O que não abriu não vira "nada por aqui" (WEB-460). */}
         {loaded ? <LoadFailed queries={sources} /> : null}
-        {!loaded ? (
+        {!loaded || (!shown.length && !failed && !settled) ? (
           <Skeleton />
         ) : shown.length ? (
           <View style={{ gap: 10 }}>

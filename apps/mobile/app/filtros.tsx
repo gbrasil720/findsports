@@ -77,7 +77,7 @@ export default function FiltersSheet() {
     setSeen(state.shortcuts)
     setEdited(null)
   }
-  const { center, known } = useSearchOrigin()
+  const { center, known, waiting } = useSearchOrigin()
   const profileKm = session.data?.user.searchRadiusKm ?? 3
   const radiusKm = searchRadius(draft, profileKm)
 
@@ -309,7 +309,7 @@ export default function FiltersSheet() {
               )
             })}
           </View>
-          <LoadFailed queries={[days]} style={{ width: '100%' }} />
+          <LoadFailed queries={[...waiting, days]} style={{ width: '100%' }} />
         </Group>
 
         <Group title="Distância" changed={changes.radius}>

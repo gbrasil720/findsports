@@ -231,11 +231,18 @@ export function useSearchOrigin() {
   const fan = useFan()
   const mine = useQuery({ ...trpc.pubs.getMyCity.queryOptions(), enabled: fan })
   const city = fan ? mine.data : localCity
+  const known = device !== null || !fan || mine.data !== undefined
   return {
     center: searchCenter(device, city),
     city,
-    known: device !== null || !fan || mine.data !== undefined,
+    known,
     /** A leitura da cidade, para o erro e a nova tentativa. */
-    reading: mine
+    reading: mine,
+    /**
+     * O que falta para saber o ponto. Vai junto no `LoadFailed` da tela: com
+     * a cidade falhando, a busca que espera o `known` nem sai, e sem isto a
+     * parte dela some ou fica carregando sem erro.
+     */
+    waiting: known ? [] : [mine]
   }
 }

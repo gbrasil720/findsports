@@ -325,7 +325,7 @@ export default function MyGames() {
  */
 function useGamesNear(date?: string) {
   const session = authClient.useSession()
-  const { center, known } = useSearchOrigin()
+  const { center, known, waiting } = useSearchOrigin()
   const search = useQuery({
     ...trpc.pubs.search.queryOptions(
       searchInput(
@@ -338,6 +338,7 @@ function useGamesNear(date?: string) {
   })
   return {
     search,
+    queries: [...waiting, search],
     bars: (search.data?.bars ?? []).filter((bar) => bar.nextEvent)
   }
 }
@@ -353,7 +354,7 @@ const weekday = (iso: string) =>
  */
 function WeekEmpty() {
   const router = useRouter()
-  const { bars } = useGamesNear()
+  const { bars, queries } = useGamesNear()
   const now = Date.now()
   const week = bars
     .filter((bar) => {
@@ -380,7 +381,12 @@ function WeekEmpty() {
           } as Href)
       }
     })
-  return <MyGamesEmpty week={week} />
+  return (
+    <>
+      <MyGamesEmpty week={week} />
+      <LoadFailed queries={queries} />
+    </>
+  )
 }
 
 /** A tela de fora do Flip sem jogo marcado hoje (`flip10`). */
@@ -424,7 +430,7 @@ function TodayNear() {
   const tabBar = useTabBarSpace()
   const palette = usePalette()
   const now = Date.now()
-  const { search, bars } = useGamesNear(dayKey(now))
+  const { search, bars, queries } = useGamesNear(dayKey(now))
   return (
     <ScrollView
       style={{ flex: 1, backgroundColor: palette.dark ? '#161613' : '#ebe8df' }}
@@ -441,8 +447,8 @@ function TodayNear() {
       <Text style={[text(13), { color: palette.muted, marginTop: -6 }]}>
         Marque um e ele aparece na Minha agenda.
       </Text>
-      {isLost(search) ? (
-        <LoadFailed queries={[search]} />
+      {queries.some(isLost) ? (
+        <LoadFailed queries={queries} />
       ) : search.isPending ? (
         <Skeleton />
       ) : bars.length ? (
@@ -615,13 +621,13 @@ function MiniTicket({
  */
 function NearThisWeek({ marked }: { marked: Set<string> }) {
   const router = useRouter()
-  const { bars, search } = useGamesNear()
+  const { bars, queries } = useGamesNear()
   const now = Date.now()
-  if (isLost(search))
+  if (queries.some(isLost))
     return (
       <>
         <GroupLabel>Outros jogos perto</GroupLabel>
-        <LoadFailed queries={[search]} />
+        <LoadFailed queries={queries} />
       </>
     )
   const week = bars

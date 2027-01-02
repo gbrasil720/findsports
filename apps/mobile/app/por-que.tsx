@@ -40,22 +40,27 @@ export default function WhyThisBar() {
   const item = today.data?.round?.items.find((i) => i.barId === barId)
   const radius = today.data?.userRadiusKm ?? 3
   const [picked, setPicked] = useState<'like' | 'pass' | null>(null)
-  const settled = {
+  // Falhou: a marca volta ao que o servidor tem, a não ser que a pessoa já
+  // tenha escolhido a outra enquanto este pedido tentava.
+  const settled = (sent: 'like' | 'pass' | null) => ({
     onSettled: () =>
       queryClient.invalidateQueries({
         queryKey: trpc.recommendations.today.queryKey()
       }),
-    // A marca volta ao que o servidor tem.
     onError: (error: unknown) => {
-      setPicked(null)
+      setPicked((now) => (now === sent ? null : now))
       alertFailure('Não deu para salvar')(error)
     }
-  }
-  const like = useMutation(trpc.recommendations.like.mutationOptions(settled))
-  const pass = useMutation(
-    trpc.recommendations.dismiss.mutationOptions(settled)
+  })
+  const like = useMutation(
+    trpc.recommendations.like.mutationOptions(settled('like'))
   )
-  const undo = useMutation(trpc.recommendations.undo.mutationOptions(settled))
+  const pass = useMutation(
+    trpc.recommendations.dismiss.mutationOptions(settled('pass'))
+  )
+  const undo = useMutation(
+    trpc.recommendations.undo.mutationOptions(settled(null))
+  )
 
   if (!item)
     return (

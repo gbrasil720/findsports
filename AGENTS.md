@@ -1494,7 +1494,8 @@ invente layout que o projeto não tem.
   filtros conta pela mesma régua. A régua parte
   do aparelho, senão da cidade do perfil (`pubs.getMyCity`; sem conta, a escolhida no
   aparelho), senão São Paulo: toda busca por perto sai de `useSearchOrigin`
-  (`components/explore-state.tsx`) e espera o `known` dele, senão quem mora em outra cidade
+  (`components/explore-state.tsx`), espera o `known` dele e leva o `waiting` ao `LoadFailed`
+  (a cidade que falhou não pode sumir com a parte da tela), senão quem mora em outra cidade
   recebe São Paulo enquanto a dele não chega. O fim do jogo
   ("ao vivo") vem de `@findsports_oficial/db/event-window`, a mesma fonte do servidor. A
   página do bar registra `profile_view` em `/api/bar/commercial-event`, como o web. No
