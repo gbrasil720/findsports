@@ -493,13 +493,15 @@ html[data-theme="dark"] .tc {
     width: 0;
   }
 }
-/* Jogo de 1 h (92 px): o número de bares não deixava ler o título. */
+/* Jogo de 1 h (92 px): o número de bares não deixava ler o título. Fica só
+   para o leitor de tela. */
 @container (max-width: 90px) {
   .tc .gm .t1 .ch {
     width: 0;
   }
   .tc .gm .t2 .n {
-    display: none;
+    position: absolute;
+    clip-path: inset(50%);
   }
 }
 .tc .gm .t1 > span:last-child {

@@ -30,7 +30,9 @@ test('celular: o topo cabe na tela, com o telão atrás', async ({
       )
     )
     if (!barra || !botao || !logo) throw new Error('falta uma peça do topo')
-    expect(botao.x + botao.width).toBeLessThanOrEqual(barra.x + barra.width)
+    expect(botao.x + botao.width).toBeLessThanOrEqual(
+      Math.min(barra.x + barra.width, width)
+    )
     expect(logo.height).toBeLessThan(40)
   }
 })
