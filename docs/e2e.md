@@ -332,9 +332,9 @@ servidor e o seu Postgres. Num job só, com auth e onboarding, a
 suíte já levava 12 min com 2 workers. O artifact de falha sai por parte
 (`playwright-report-N`). Se um shard passar de ~10 min, aumente a matriz — e
 atualize os checks obrigatórios da branch protection de `master`, que lista
-`lint, tipos e migrations` e `testes e schema` (o `name` dos jobs `check` e `unit-test`) e cada `e2e (N)` pelo nome: job renomeado ou
-removido deixa toda PR
-esperando um check que nunca chega.
+pelo `name` cada `e2e (N)`, `e2e (serial)`, `lint, tipos e migrations`, `testes e schema`,
+`bundle do Worker e tamanho` e `bundle do app`: job renomeado ou removido deixa toda PR
+esperando um check que nunca chega, e `e2e (N)` novo fora da lista falha sem travar o merge.
 
 Spec novo que mexe em `app_config` global continua indo em `*.serial.e2e.ts`;
 a matriz pega sozinha.

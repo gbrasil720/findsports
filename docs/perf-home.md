@@ -26,6 +26,12 @@ Regras que valem para não perder o que foi ganho:
   `<link>` só nas rotas que usam o componente: landing (`onside.css`, que a
   home, os termos e o guia carregam pelo cabeçalho e rodapé), `legal.css` e o
   recibo do plano. Folha de uma área só não volta para o `index.css`.
+- **Medalha 3D só à vista.** `public/landing/v3/medalha.html` monta a cena a
+  1.500 px da tela e só desenha quando aparece. Ela balança sempre, então sem
+  isso redesenha em WebGL a cada quadro enquanto a página estiver aberta. O
+  `loading="lazy"` não resolve: o Chrome carrega iframe a até 4.000 px, e o
+  rodapé do celular fica a 3.341 px dela. Peça nova que anima sozinha segue a
+  mesma regra, como o telão (`led.ts`).
 - **Medição de terceiros com prioridade baixa** (beacon do Cloudflare Web
   Analytics no `__root.tsx`).
 

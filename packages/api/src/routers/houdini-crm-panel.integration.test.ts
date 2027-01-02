@@ -1,6 +1,9 @@
 import { expect, test } from 'bun:test'
 import { eq, inArray } from '@findsports_oficial/db'
-import { brasiliaDay } from '@findsports_oficial/db/event-window'
+import {
+  brasiliaDay,
+  brasiliaDayStart
+} from '@findsports_oficial/db/event-window'
 import { user } from '@findsports_oficial/db/schema/auth'
 import {
   crmCallSession,
@@ -156,8 +159,14 @@ integrationTest(
           )
         ).code
       ).toBe('BAD_REQUEST')
+      // Há 10 min, mas nunca ontem: logo depois da meia-noite de Brasília ela
+      // não contaria em "hoje".
+      const startedAt = Math.max(
+        now.getTime() - 600_000,
+        brasiliaDayStart(brasiliaDay(now)).getTime()
+      )
       const { id: sessionId } = await admin.houdiniCrmPanel.sessions.save({
-        startedAt: new Date(now.getTime() - 600_000).toISOString(),
+        startedAt: new Date(startedAt).toISOString(),
         durationSeconds: 600,
         calls: 3
       })

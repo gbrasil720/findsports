@@ -2089,7 +2089,7 @@ invente layout que o projeto não tem.
   `altool` (`send-ipa.ts`: corta a tentativa presa em 8 min, com os filhos, e tenta mais uma vez).
   Antes de subir: `scripts/release/check-ipa.ts` (classe do sistema usada sem o texto
   de permissão no Info.plist, o ITMS-90683 da build 1; compliance; `PrivacyInfo.xcprivacy`;
-  perfil de App Store; versão), a validação da Apple (`altool --validate-app`) e o app aberto
+  perfil de App Store; versão), a validação da Apple (o mesmo `send-ipa.ts`, com `--validate-app`) e o app aberto
   no simulador sem cair (`smoke-simulator.sh`, perfil `simulator` do `eas.json`, print no
   artifact). Depois: `wait-processing.ts` espera a Apple processar e deixa o job vermelho se
   ela recusar. **A versão de loja vem da tag `ios/v<versão>`** (`next-version.ts`): `feat` (ou
