@@ -160,3 +160,35 @@ test('o tema abre claro e a escolha do rodapé vale e fica guardada', async ({
   await page.emulateMedia({ colorScheme: 'light' })
   await expect(html).toHaveAttribute('data-theme', 'light')
 })
+
+// A medalha balança sempre. Redesenhando fora da tela, ela gastava bateria de
+// quem só passou por ela e deixava o rodapé do celular lento a ponto de
+// estourar o teste do tema, no CI sem placa de vídeo.
+test.describe('medalha 3D', () => {
+  test.use({ deviceScaleFactor: 1 })
+
+  test('desenha na tela e para longe dela', async ({ page }) => {
+    await page.addInitScript({
+      content: `{
+        const draw = WebGL2RenderingContext.prototype.drawElements
+        window.desenhos = 0
+        WebGL2RenderingContext.prototype.drawElements = function (...args) {
+          window.desenhos++
+          return draw.apply(this, args)
+        }
+      }`
+    })
+    await page.goto('/')
+    const html = page.frameLocator('.stage iframe').locator('html')
+    const desenhosEm300ms = () =>
+      html.evaluate(
+        'new Promise((r) => { const antes = desenhos; setTimeout(() => r(desenhos - antes), 300) })'
+      )
+
+    await page.locator('.stage').scrollIntoViewIfNeeded()
+    await expect.poll(desenhosEm300ms).toBeGreaterThan(0)
+
+    await page.locator('footer.foot').scrollIntoViewIfNeeded()
+    await expect.poll(desenhosEm300ms).toBe(0)
+  })
+})
