@@ -5,7 +5,7 @@ import type { LegalDocument } from './legal-types'
 export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
   kicker: 'Legal · Política de Privacidade',
   title: 'Política de privacidade',
-  updated: '29 de dezembro de 2026',
+  updated: '2 de janeiro de 2027',
   reading: '17 seções · ~18 min',
   intro: [
     'Privacidade não é página de rodapé para a gente. Esta Política explica, em português claro, quais dados a plataforma Onside coleta, por que coleta, com quem compartilha, por quanto tempo guarda e o que você pode exigir de nós a qualquer momento. Ela integra os nossos Termos de Uso e segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).',
@@ -192,7 +192,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
         {
           type: 'p',
           content:
-            'A sua localização é usada para calcular distância e ordenar resultados. O mapa em si é servido pela nossa própria infraestrutura; apenas as buscas por endereço passam por um fornecedor externo de geocodificação, como explicamos na seção 9.'
+            'A sua localização é usada para calcular distância e ordenar resultados. No site, o mapa em si é servido pela nossa própria infraestrutura, e no app ele é o do próprio celular (seção 9.3); apenas as buscas por endereço passam por um fornecedor externo de geocodificação, como explicamos na seção 9.'
         },
         {
           type: 'h3',
@@ -205,7 +205,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
             'Não pedimos CPF, RG ou qualquer documento do torcedor.',
             'Não coletamos dados sensíveis na acepção do art. 5º, II da LGPD — origem racial ou étnica, convicção religiosa, opinião política, filiação sindical, dado de saúde, vida sexual, dado genético ou biométrico. Time de futebol não é dado sensível, mas tratamos com o mesmo cuidado.',
             'Não gravamos a sua tela: a gravação de sessão (session replay) está desligada.',
-            'Não guardamos dados de cartão. Quando houver pagamento de plano, ele é processado pelo provedor de pagamento, que recebe os dados diretamente de você.'
+            'Não guardamos dados de cartão. Quando houver pagamento de plano, ele é processado pela Stripe (cartão), pela AbacatePay (Pix) ou pela Apple (assinatura no app do iPhone), que recebem os dados diretamente de você.'
           ]
         }
       ]
@@ -590,11 +590,31 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
               'Estados Unidos'
             ],
             [
+              'Stripe',
+              'Cobrança do plano no cartão, só para o estabelecimento: o nome e o e-mail do responsável e o nome, o endereço e os dados da nota do bar. O cartão é digitado direto na página da Stripe',
+              'Estados Unidos, entre outros países em que a Stripe opera'
+            ],
+            [
+              'AbacatePay (AbacatePay LLC)',
+              'Cobrança do plano no Pix, só para o estabelecimento: o e-mail de acesso e o nome do responsável ou a razão social do bar. O CPF ou o CNPJ de quem paga é digitado direto na página da AbacatePay',
+              'Empresa com CNPJ no Brasil, que não informa o país dos servidores'
+            ],
+            [
+              'Expo (650 Industries, Inc.)',
+              'Entrega das notificações do app no celular, pela Apple ou pelo Google: o código do aparelho e o texto do aviso, que pode trazer o jogo, o bar e o nome de um amigo',
+              'Estados Unidos'
+            ],
+            [
               'Google, OpenAI e TypeSafe, via Cloudflare',
               'Modelos de IA da busca com IA e das sugestões de bares do app (seção 9.5)',
               'Estados Unidos'
             ]
           ]
+        },
+        {
+          type: 'p',
+          content:
+            'Quem processa pagamento também responde por parte desses dados por conta própria, como a prevenção a fraudes e os registros que a lei exige. Nesse ponto vale a política de privacidade da Stripe, da AbacatePay ou da Apple.'
         },
         {
           type: 'h3',
@@ -604,18 +624,23 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
         {
           type: 'p',
           content:
-            'O mapa da Onside é construído sobre dados abertos do OpenStreetMap, servidos no formato Protomaps a partir da nossa própria infraestrutura. Na prática: navegar, arrastar e dar zoom no mapa não envia nada para terceiros — os blocos de imagem do mapa saem dos nossos servidores, como qualquer outra parte do site.'
+            'No site, o mapa da Onside é construído sobre dados abertos do OpenStreetMap, servidos no formato Protomaps a partir da nossa própria infraestrutura. Na prática: navegar, arrastar e dar zoom no mapa não envia nada para terceiros — os blocos de imagem do mapa saem dos nossos servidores, como qualquer outra parte do site.'
         },
         {
           type: 'p',
           content:
-            'A exceção é a busca por endereço. Quando você digita um endereço ou pede os bares perto de você, essa consulta é enviada ao LocationIQ, que converte texto em coordenadas e vice-versa. É o único momento em que uma informação de localização sua toca um fornecedor externo, e ele recebe apenas a consulta necessária para responder.'
+            'A exceção é a busca por endereço. Quando você digita um endereço ou pede os bares perto de você, essa consulta é enviada ao LocationIQ, que converte texto em coordenadas e vice-versa. No site, é o único momento em que uma informação de localização sua toca um fornecedor externo, e ele recebe apenas a consulta necessária para responder.'
         },
         {
           type: 'attention',
           label: 'Atenção',
           content:
             'Essa escolha é deliberada. Preferimos uma base de mapas aberta, hospedada por nós, a um provedor de mapas ligado a uma grande plataforma de publicidade — porque assim a sua movimentação pelo mapa não vira insumo de perfil publicitário de ninguém.'
+        },
+        {
+          type: 'p',
+          content:
+            'No app, o mapa é o do próprio celular: o da Apple no iPhone e o do Google no Android. Para desenhá-lo, a Apple ou o Google recebe a área do mapa que está na sua tela, conforme a política de privacidade de cada um.'
         },
         {
           type: 'h3',
@@ -703,7 +728,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
         {
           type: 'p',
           content:
-            'Essas transferências acontecem nas hipóteses do art. 33 da LGPD — principalmente para execução do contrato com você — e são amparadas por cláusulas-padrão contratuais de proteção de dados pessoais aprovadas pela Autoridade Nacional de Proteção de Dados (Resolução CD/ANPD nº 19/2024), firmadas com cada um dos fornecedores listados na seção 9.2, que exigem padrão de proteção compatível com a legislação brasileira.'
+            'Essas transferências acontecem nas hipóteses do art. 33 da LGPD — principalmente para execução do contrato com você — e são amparadas por cláusulas-padrão contratuais de proteção de dados pessoais aprovadas pela Autoridade Nacional de Proteção de Dados (Resolução CD/ANPD nº 19/2024), firmadas, quando a lei exige, com os fornecedores da seção 9.2 que tratam dados fora do Brasil, e que pedem padrão de proteção compatível com a legislação brasileira.'
         },
         {
           type: 'p',
