@@ -1830,12 +1830,6 @@ type ErrorStateProps = {
       title: string
       onCode?: () => void
       /**
-       * "Seus favoritos e o código de hoje continuam no aparelho":
-       * só do torcedor. Fora dele (o bar, o papel desconhecido na abertura),
-       * `false` tira a frase.
-       */
-      fanNote?: boolean
-      /**
        * A lista apagada embaixo do cartão. Só faz sentido no lugar de uma
        * lista (o Explorar); sozinha, parece carregamento travado.
        */
@@ -1942,7 +1936,6 @@ function SignalLost({
   onRetry,
   retrying,
   onCode,
-  fanNote = true,
   ghosts = true,
   style
 }: Extract<ErrorStateProps, { kind: 'signal' }>) {
@@ -1968,9 +1961,8 @@ function SignalLost({
           ]}
         >
           Pode ser a conexão ou o nosso servidor.
-          {fanNote
-            ? ' Seus favoritos e o código de hoje continuam no aparelho.'
-            : ''}
+          {/* Só o código fica guardado; os favoritos são do servidor. */}
+          {onCode ? ' O código de hoje continua no aparelho.' : ''}
         </Text>
         <View style={styles.signalButtons}>
           <Pressable

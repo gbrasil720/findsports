@@ -1249,8 +1249,8 @@ invente layout que o projeto não tem.
   torcedor. Na raiz, `useOfflineRouteGuard` manda à abertura a conta que abre tela do
   outro papel (`leavesRoute`: grupo `(bar)` e as telas do dono numa lista, as dos dois
   noutra, o resto é do torcedor), com a sessão ou sem dados; papel desconhecido só fica
-  nas telas dos dois. A abertura mostra o "Sinal caiu" até a sessão chegar (fora do
-  torcedor sem a frase dos favoritos e do código) e então leva à área certa. Tela nova
+  nas telas dos dois. A abertura mostra o "Sinal caiu" até a sessão chegar e então
+  leva à área certa. Tela nova
   do dono entra em `OWNER`, senão a conta de bar é mandada de volta dela.
   O mesmo guarda leva o visitante (`useVisitor`: sem cookie de sessão válido, ou o
   servidor respondeu sem sessão, 401 ou 200 vazio, `isSignedOut`) ao menu Você quando
@@ -2103,7 +2103,8 @@ faixa de sem conexão avisa da queda. No app (WEB-485), o
 `ErrorState` tem três formas: a da tela (padrão, com título), `kind="block"` para a
 parte que falhou com o resto funcionando (26c, "Essa parte não carregou" e
 "Recarregar") e `kind="signal"` no Explorar (26a/26b, "Sinal caiu", com "Ver meu
-código" só quando há código de hoje guardado no aparelho, `readTodayCode`). A faixa de "sem conexão" está no
+código" e a frase dele só quando há código de hoje guardado no aparelho, `readTodayCode`;
+os favoritos não ficam guardados). A faixa de "sem conexão" está no
 `PainelShell` e no `_layout.tsx` do app: no app é a 14j do design ("Sem internet · mostrando
 o que estava salvo", vidro escuro, "Tentar"), por cima de folhas e modais
 (`components/offline-banner.tsx`); ao reconectar, a tela é relida. No app, "Simular sem rede" no navegador DEV liga e desliga o `onlineManager`.
