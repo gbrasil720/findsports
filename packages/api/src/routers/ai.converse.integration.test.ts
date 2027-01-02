@@ -868,7 +868,15 @@ integrationTest(
       )
       expect(next.at(-1)?.type).toBe('done')
 
-      // Três execuções no dia (userDailyCalls): a quarta é barrada.
+      // Três execuções no dia (userDailyCalls): a próxima é barrada. A velha,
+      // logo depois da meia-noite de Brasília, é de ontem: completa as três.
+      await db.insert(aiRun).values({
+        userId: seeded.fanId,
+        feature: 'chat',
+        variant: 'a',
+        assignedModel: CHAT_MODELS.a,
+        status: 'ok'
+      })
       const fourth = await collect(
         await fan.ai.converse({ message: 'e depois?' })
       )

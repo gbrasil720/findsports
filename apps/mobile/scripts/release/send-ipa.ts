@@ -1,9 +1,9 @@
 /*
- * Envia o .ipa à Apple pelo `altool`, com corte por tentativa: ele às vezes
- * fica preso sem terminar.
+ * Envia o .ipa à Apple pelo `altool`, ou só pede a validação dela, com corte por
+ * tentativa: ele às vezes fica preso sem terminar.
  *
  *   ASC_KEY_ID=… ASC_ISSUER_ID=… \
- *     bun apps/mobile/scripts/release/send-ipa.ts <arquivo.ipa>
+ *     bun apps/mobile/scripts/release/send-ipa.ts <arquivo.ipa> [--validate-app]
  *
  * O `xcrun altool` abre outros processos, então o corte vale para todos eles e
  * termina em SIGKILL, que não dá para ignorar. O `alarm` do perl mandava um
@@ -110,23 +110,26 @@ export async function send(
   { attempts = ATTEMPTS, cutMs = CUT_MS, graceMs = GRACE_MS } = {}
 ): Promise<boolean> {
   for (let n = 1; n <= attempts; n++) {
-    console.log(`envio ${n}/${attempts}: começou ${new Date().toISOString()}`)
+    console.log(
+      `tentativa ${n}/${attempts}: começou ${new Date().toISOString()}`
+    )
     const { code, cut, seconds } = await runWithCut(command, cutMs, graceMs)
     const how = cut ? 'cortado por tempo' : `saída ${code}`
-    console.log(`envio ${n}/${attempts}: ${how}, ${seconds}s`)
+    console.log(`tentativa ${n}/${attempts}: ${how}, ${seconds}s`)
     if (code === 0 && !cut) return true
   }
   return false
 }
 
 if (import.meta.main) {
-  const ipa = process.argv[2]
+  const [ipa, action = '--upload-app'] = process.argv.slice(2)
   const { ASC_KEY_ID, ASC_ISSUER_ID } = process.env
-  if (!ipa) throw new Error('uso: send-ipa.ts <arquivo.ipa>')
+  if (!ipa || !['--upload-app', '--validate-app'].includes(action))
+    throw new Error('uso: send-ipa.ts <arquivo.ipa> [--validate-app]')
   if (!ASC_KEY_ID || !ASC_ISSUER_ID)
     throw new Error('faltam ASC_KEY_ID ou ASC_ISSUER_ID')
   const sent = await send([
-    ...['xcrun', 'altool', '--upload-app', '-f', ipa, '-t', 'ios'],
+    ...['xcrun', 'altool', action, '-f', ipa, '-t', 'ios'],
     ...['--api-key', ASC_KEY_ID, '--api-issuer', ASC_ISSUER_ID]
   ])
   process.exit(sent ? 0 : 1)

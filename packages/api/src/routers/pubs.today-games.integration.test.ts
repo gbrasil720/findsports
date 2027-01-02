@@ -30,7 +30,8 @@ integrationTest(
     const mark = crypto.randomUUID().slice(0, 8)
     const sportId = crypto.randomUUID()
     const [home, away] = [crypto.randomUUID(), crypto.randomUUID()]
-    const now = new Date()
+    // Um minuto atrás: o relógio do banco pode estar um pouco atrás do nosso.
+    const now = new Date(Date.now() - 60_000)
     const owners = ['aberto', 'outro', 'fora'].map((key) => ({
       key,
       userId: crypto.randomUUID(),

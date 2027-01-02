@@ -69,7 +69,12 @@ export async function load() {
   return { db, appRouter }
 }
 
-export const inAMonth = () => new Date(Date.now() + 30 * 24 * 3_600_000)
+/**
+ * Daqui a um mês, e meio dia fora do aniversário: com 30 dias redondos, num mês
+ * de 30 dias o ciclo do Starter começa exatamente em "agora", e o banco com o
+ * relógio um pouco atrás (o Docker do Mac) grava o jogo antes do ciclo.
+ */
+export const inAMonth = () => new Date(Date.now() + 29.5 * 24 * 3_600_000)
 
 /** Cria dono + bar ativo + assinatura e devolve o que o teste precisa limpar. */
 export async function seedBar(
