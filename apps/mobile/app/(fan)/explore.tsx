@@ -952,7 +952,7 @@ export default function Explore() {
     : layout.wide
       ? 44
       : 34
-  const column = (mapBox.width - 12) / 2
+  const column = (mapBox.width - 2 * pad - 12) / 2
 
   // Em pé e na mesa, os cards em duas colunas (`columns` é a largura de
   // uma). Com um bar aberto ao lado, ele fica marcado na lista (a02).

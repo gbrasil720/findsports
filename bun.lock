@@ -276,6 +276,7 @@
   },
   "patchedDependencies": {
     "expo-router@57.0.26": "patches/expo-router@57.0.26.patch",
+    "react-native-reanimated@4.5.1": "patches/react-native-reanimated@4.5.1.patch",
   },
   "overrides": {
     "drizzle-orm": "0.45.2",

@@ -414,6 +414,11 @@ export default function FanTabs() {
     onSettings: fan ? settings : ask('ver as configurações')
   }
 
+  // No dobrável aberto, a página do bar ao lado da lista do Explorar.
+  const barOpen = pathname === '/explore' && !!beside
+  // Perfil, Conquistas, Ranking e Amigos: uma coluna no meio da tela inteira.
+  const centered = !panelOpen && under.startsWith('/voce/')
+
   return (
     <View style={{ flex: 1 }}>
       <TabScreens
@@ -479,22 +484,19 @@ export default function FanTabs() {
             )
           }
           initials={initials(user?.name ?? '')}
+          // Um lugar só nas quatro abas: no meio do lado direito, sobre o mapa
+          // do Explorar (04b) e a seção do "Você" (a07), sem cobrir a lista nem
+          // a divisão. Com um bar aberto ao lado da lista, sob a lista (a02).
           left={
-            // No Explorar a barra flutua sobre o mapa (04b) e no "Você"
-            // deitado, sobre a seção da direita (a07); nas outras abas,
-            // centrada na tela (design T3 e T4).
-            (pathname === '/explore' || panelOpen) &&
             layout.kind === 'split' &&
             layout.nav === 'float' &&
-            !beside
+            !barOpen &&
+            !centered
               ? layout.split + layout.gap
               : 0
           }
-          // Com um bar aberto ao lado da lista, sob a lista (a02).
           right={
-            pathname === '/explore' && layout.kind === 'split' && beside
-              ? layout.width - layout.split
-              : 0
+            layout.kind === 'split' && barOpen ? layout.width - layout.split : 0
           }
         />
       ) : null}
