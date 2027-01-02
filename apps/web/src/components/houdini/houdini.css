@@ -8056,7 +8056,9 @@ button.hd-cli-row:active,
   border-radius: 20px;
   background: var(--hd-bg);
   color: var(--hd-fg);
-  box-shadow: var(--hd-pop);
+  box-shadow:
+    inset 0 0 0 1px var(--hd-line2),
+    var(--hd-pop);
   font: 400 14.5px / 1.45 var(--hd-sans);
 }
 
@@ -8433,6 +8435,7 @@ button.hd-cli-row:active,
     max-height: calc(100dvh - 48px);
     margin: auto 0 0;
     border-radius: 20px 20px 0 0;
+    box-shadow: inset 0 1px 0 var(--hd-line2);
   }
 
   .hd-pp-dialog[open] {
@@ -9243,7 +9246,9 @@ button.hd-cli-row:active,
   border-radius: 20px;
   background: var(--hd-bg);
   color: var(--hd-fg);
-  box-shadow: var(--hd-pop);
+  box-shadow:
+    inset 0 0 0 1px var(--hd-line2),
+    var(--hd-pop);
   font: 400 14.5px / 1.45 var(--hd-sans);
 }
 
@@ -9501,6 +9506,7 @@ button.hd-cli-row:active,
     max-height: calc(100dvh - 24px);
     margin: auto 0 0;
     border-radius: 20px 20px 0 0;
+    box-shadow: inset 0 1px 0 var(--hd-line2);
   }
 
   .hd-ia-dialog[open] {
