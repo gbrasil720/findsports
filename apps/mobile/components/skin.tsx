@@ -59,6 +59,7 @@ import {
   useSkinNotice
 } from '@/lib/skin'
 import { firstName, minutesLeft, SKIN_BAND } from '@/lib/skin-rules'
+import { startOver } from '@/lib/start-over'
 
 /*
  * "Entrar na pele" por cima de tudo (folhas e modais inclusive): a faixa que
@@ -140,8 +141,7 @@ export function Skin() {
     shown.current = id
     if (before === undefined || before === id) return
     setOpen(false)
-    if (router.canDismiss()) router.dismissAll()
-    router.replace('/')
+    startOver('/')
     if (toList.current && !id) router.push('/entrar-na-pele')
     toList.current = false
   }, [id, router])

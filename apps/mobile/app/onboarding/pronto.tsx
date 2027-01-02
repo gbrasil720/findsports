@@ -16,6 +16,7 @@ import { Icon, Text, text } from '@/components/ui'
 import { authClient } from '@/lib/auth-client'
 import { formatTime, SAO_PAULO } from '@/lib/explore'
 import { distance, gameRow, teamPlays } from '@/lib/explore-board'
+import { startOver } from '@/lib/start-over'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -83,8 +84,7 @@ export default function Pronto() {
     )
   ].slice(0, 3)
   const finish = (tour?: boolean) => {
-    if (router.canDismiss()) router.dismissAll()
-    router.replace(
+    startOver(
       tour ? { pathname: '/explore', params: { passeio: '1' } } : '/explore'
     )
   }

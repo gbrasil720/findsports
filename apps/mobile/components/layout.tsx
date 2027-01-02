@@ -8,7 +8,11 @@ import {
   useState
 } from 'react'
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
-import { useSafeAreaFrame } from 'react-native-safe-area-context'
+import {
+  SafeAreaInsetsContext,
+  useSafeAreaInsets as useDeviceInsets,
+  useSafeAreaFrame
+} from 'react-native-safe-area-context'
 import Svg, { type SvgProps } from 'react-native-svg'
 import { INK, PAPER, useDark } from '@/components/theme'
 import { useSafeAreaInsets } from '@/lib/insets'
@@ -46,12 +50,15 @@ export function useLayout() {
 export const InnerLayout = createContext<Layout | null>(null)
 
 /**
- * A tela empilhada sobre um modal: o iPad e o Duo aberto a mostram numa folha
- * menor que a janela. Ali ela é uma coluna na medida da folha. Pela janela, a
- * foto das telas de entrar cobria o formulário e a lista de Avisos espremia.
+ * A tela em cartão (modal, ou empilhada sobre um): o iPad e o Duo aberto a
+ * mostram numa folha menor que a janela. Ali ela é uma coluna na medida da
+ * folha. Pela janela, a foto das telas de entrar cobria o formulário e a lista
+ * de Avisos espremia. O cartão não chega à barra de status: em vez da altura
+ * dela, no topo fica só o respiro do canto redondo.
  */
 export function SheetLayout({ children }: { children: ReactNode }) {
   const window = useLayout()
+  const insets = useDeviceInsets()
   const [sheet, setSheet] = useState({
     width: window.width,
     height: window.height
@@ -79,7 +86,9 @@ export function SheetLayout({ children }: { children: ReactNode }) {
             : null
         }
       >
-        {children}
+        <SafeAreaInsetsContext.Provider value={{ ...insets, top: 10 }}>
+          {children}
+        </SafeAreaInsetsContext.Provider>
       </InnerLayout.Provider>
     </View>
   )

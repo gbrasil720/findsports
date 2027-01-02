@@ -2,12 +2,15 @@ import { describe, expect, test } from 'bun:test'
 import {
   axisLine,
   axisTag,
+  type Choice,
   chips,
   distanceText,
+  dropChoice,
   freshCount,
   gameWhen,
   heaviestAxis,
   nextRoundLabel,
+  putBackChoice,
   type Round,
   reasonLine,
   roundSummary,
@@ -221,5 +224,35 @@ describe('axisTag', () => {
     expect(axisTag(it, 'sportsAffinity')).toBe('Sua cara')
     expect(axisTag(it, 'distance')).toBe('Pra variar')
     expect(axisTag(it, 'directIntent')).toBe('Vale arriscar')
+  })
+})
+
+describe('Curti, Passo e Voltar que falham', () => {
+  const choice = (barId: string, at: number): Choice => ({
+    barId,
+    direction: 'pass',
+    at
+  })
+
+  test('a falha só desfaz a própria escolha', () => {
+    const [passed, liked] = [choice('a', 1), choice('a', 2)]
+    expect(dropChoice([passed], passed)).toEqual([])
+    // Passo, Voltar e Curti no mesmo bar: o Passo falhando não tira o Curti.
+    expect(dropChoice([liked], passed)).toBeNull()
+  })
+
+  test('o Voltar que falha não devolve o que nunca foi salvo', () => {
+    const passed = choice('a', 1)
+    dropChoice([], passed)
+    expect(putBackChoice([], passed)).toBeNull()
+  })
+
+  test('devolvida, a escolha volta ao lugar dela', () => {
+    const [a, b] = [choice('a', 1), choice('b', 2)]
+    // Os dois "Voltar" falham, o de B antes do de A.
+    const first = putBackChoice([], b) as Choice[]
+    expect(putBackChoice(first, a)).toEqual([a, b])
+    // Decidido de novo enquanto tentava: vale a escolha nova.
+    expect(putBackChoice([choice('a', 3)], a)).toBeNull()
   })
 })

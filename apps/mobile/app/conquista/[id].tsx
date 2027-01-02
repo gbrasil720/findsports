@@ -28,7 +28,6 @@ import {
   medalCard
 } from '@/components/medal-detail'
 import { EASE, haptic, popFrom } from '@/components/motion'
-import { useOnline } from '@/components/offline-banner'
 import { PALETTE, PaletteProvider } from '@/components/theme'
 import {
   ACID,
@@ -52,6 +51,7 @@ import {
   unlockedLine
 } from '@/lib/achievements'
 import { useSafeAreaInsets } from '@/lib/insets'
+import { useOnline } from '@/lib/query-client'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -99,8 +99,7 @@ export default function Medal() {
       <View
         style={[
           styles.screen,
-          // Sem rede, o X desce para a faixa "Sem internet" não o cobrir.
-          { backgroundColor: P.bg, paddingTop: insets.top + (online ? 4 : 72) }
+          { backgroundColor: P.bg, paddingTop: insets.top + 4 }
         ]}
       >
         <View style={styles.top}>
@@ -360,6 +359,7 @@ function Unlocked({
             Conquista desbloqueada
           </Text>
           <Title
+            center
             lines={[[medal.name]]}
             size={frame && frame.width < 600 ? 48 : 52}
             color={P.ink}

@@ -128,6 +128,7 @@ export default function CadastroBar() {
     hood.trim().length >= 2 &&
     city.trim().length >= 2
   const index = ORDER.indexOf(step)
+  const off = (step === 'place' && !placeOk) || complete.isPending
 
   // Onde parou, para o Houdini: o passo e os pulados, sem o que foi digitado.
   // Falha não atrapalha o cadastro.
@@ -671,23 +672,17 @@ export default function CadastroBar() {
               ? 'Preencha o nome, o endereço, o bairro e a cidade'
               : undefined
           }
-          disabled={(step === 'place' && !placeOk) || complete.isPending}
+          disabled={off}
           onPress={() => {
             haptic.select()
             if (step === 'review') return submit()
             if (step === 'hours') setHoursSet(hours.some(Boolean))
             setStep(ORDER[index + 1] as Step)
           }}
+          style={off && { opacity: 0.55 }}
         >
           <HardShadow color="#7f9a12" offset={4} radius={999} />
-          <View
-            style={[
-              styles.cta,
-              ((step === 'place' && !placeOk) || complete.isPending) && {
-                opacity: 0.55
-              }
-            ]}
-          >
+          <View style={styles.cta}>
             <Text style={[text(18, 'Bold', 1.2), { color: INK }]}>
               {step === 'welcome'
                 ? 'Começar'

@@ -2,6 +2,7 @@ import {
   getErrorStatus,
   isTransientError
 } from '@findsports_oficial/api/lib/transient-error'
+import { type Fetch, fetchWithin } from './fetch-within'
 
 /*
  * Quem tem conta não vira visitante porque o servidor sumiu (WEB-538). Puro:
@@ -266,53 +267,14 @@ function isApiBody(text: string): boolean {
   }
 }
 
-type Fetch = (input: RequestInfo | URL, init?: RequestInit) => Promise<Response>
-
 export function authFetch(
   fetchImpl: Fetch = fetch,
   timeouts = { session: SESSION_TIMEOUT_MS, other: AUTH_TIMEOUT_MS }
-) {
-  return async (
-    input: RequestInfo | URL,
-    init?: RequestInit
-  ): Promise<Response> => {
+): Fetch {
+  const session = fetchWithin(fetchImpl, timeouts.session, isSessionBody)
+  const other = fetchWithin(fetchImpl, timeouts.other, isApiBody)
+  return (input, init) => {
     const url = input instanceof Request ? input.url : String(input)
-    const isSession = url.includes('/get-session')
-
-    const controller = new AbortController()
-    const outer = init?.signal
-    const abort = () => controller.abort()
-    if (outer?.aborted) abort()
-    outer?.addEventListener('abort', abort)
-    let timedOut = false
-    const timer = setTimeout(
-      () => {
-        timedOut = true
-        abort()
-      },
-      isSession ? timeouts.session : timeouts.other
-    )
-    try {
-      const response = await fetchImpl(input, {
-        ...init,
-        signal: controller.signal
-      })
-      if (!response.ok) return response
-      // O corpo também conta no teto: o portal pode mandar o cabeçalho e parar.
-      const text = await response.text()
-      if (!(isSession ? isSessionBody(text) : isApiBody(text)))
-        throw new TypeError('Network request failed: resposta fora da API')
-      return new Response(text, {
-        status: response.status,
-        statusText: response.statusText,
-        headers: response.headers
-      })
-    } catch (error) {
-      if (timedOut) throw new TypeError('Network request timed out')
-      throw error
-    } finally {
-      clearTimeout(timer)
-      outer?.removeEventListener('abort', abort)
-    }
+    return (url.includes('/get-session') ? session : other)(input, init)
   }
 }

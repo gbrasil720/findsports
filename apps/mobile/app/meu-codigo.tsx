@@ -239,8 +239,8 @@ export default function MyCode() {
               { color: palette.muted }
             ]}
           >
-            Quem abrir o link sem conta entra já como seu amigo ao criar a
-            conta.
+            Quem abrir o link pede sua amizade com um toque. Você aceita em
+            Amigos.
           </Text>
           {code ? (
             <View style={{ alignSelf: 'stretch' }}>

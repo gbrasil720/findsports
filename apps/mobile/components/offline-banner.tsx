@@ -1,6 +1,6 @@
 import { onlineManager, useQueryClient } from '@tanstack/react-query'
 import * as Network from 'expo-network'
-import { useEffect, useState, useSyncExternalStore } from 'react'
+import { useEffect, useState } from 'react'
 import {
   AccessibilityInfo,
   Platform,
@@ -29,7 +29,8 @@ import {
   Text,
   text
 } from '@/components/ui'
-import { useSafeAreaInsets } from '@/lib/insets'
+import { useOfflineBannerInsets } from '@/lib/insets'
+import { useOnline } from '@/lib/query-client'
 
 /*
  * "Sem internet" (14j do design, rodada 7; WEB-460): a faixa de tinta no
@@ -37,17 +38,13 @@ import { useSafeAreaInsets } from '@/lib/insets'
  * janela própria, que só pega o toque na faixa). Quem sabe da rede é o
  * `onlineManager`, ligado ao `expo-network` em `lib/query-client.ts`; ao
  * voltar, ele relê a tela e a faixa sobe. "Tentar" pergunta ao sistema se a
- * rede voltou e, se voltou, relê as consultas à vista na hora.
+ * rede voltou e, se voltou, relê as consultas à vista na hora. As telas descem
+ * a altura dela (`lib/insets`): o voltar não fica coberto.
  */
 
-const subscribe = (notify: () => void) => onlineManager.subscribe(notify)
 const LABEL = 'Sem internet · mostrando o que estava salvo'
 /** O "Tentando…" fica à vista pelo menos isso, para ser lido. */
 const MIN_TRY_MS = 700
-
-export function useOnline() {
-  return useSyncExternalStore(subscribe, () => onlineManager.isOnline())
-}
 
 // Desce de trás da barra de status e sobe pela mesma borda (240 ms; sair é
 // mais rápido, 200 ms).
@@ -82,7 +79,7 @@ const EXIT = (values: ExitAnimationsValues): LayoutAnimation => {
 
 export function OfflineBanner() {
   const online = useOnline()
-  const insets = useSafeAreaInsets()
+  const insets = useOfflineBannerInsets()
   const palette = usePalette()
   const column = useColumn(460)
   const queryClient = useQueryClient()

@@ -51,7 +51,6 @@ import { Chip, dayLabel } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
 import { NAV, useLayout } from '@/components/layout'
 import { EASE, haptic, SWAP } from '@/components/motion'
-import { useOnline } from '@/components/offline-banner'
 import { StackRail } from '@/components/side-nav'
 import {
   ACID,
@@ -100,8 +99,9 @@ import {
 import { confirm, converse, stop as stopRun } from '@/lib/ai-stream'
 import { authClient, onAccountGone } from '@/lib/auth-client'
 import { formatKm, formatTime, isLive } from '@/lib/explore'
-import { useSafeAreaInsets, useSkinBand } from '@/lib/insets'
+import { useSafeAreaInsets, useTopBand } from '@/lib/insets'
 import { mascotState } from '@/lib/mascot'
+import { useOnline } from '@/lib/query-client'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -162,7 +162,7 @@ export default function AiSearch() {
   const explore = useExploreState()
   const session = authClient.useSession()
   const insets = useSafeAreaInsets()
-  const band = useSkinBand()
+  const band = useTopBand()
   // Fora do celular (Adaptativo 03, WEB-488) a busca ocupa a tela: conversas
   // à esquerda no tablet deitado e no Duo aberto, o mapa da resposta ao lado
   // no dobrável aberto e no 13″, embaixo no tablet em pé, em cima na mesa.
@@ -642,8 +642,7 @@ export default function AiSearch() {
     const focus = mapFocus(shown, chips, fieldOrigin, radiusKm)
     if (!focus) return
     explore.setFocus(focus, shown)
-    router.back()
-    router.navigate('/explore')
+    router.dismissTo('/explore')
   }
 
   // A citação leva até o card do bar e o faz piscar.
@@ -998,8 +997,8 @@ export default function AiSearch() {
       >
         {sheet ? (
           <View
-            // A folha sobe até perto da barra de status: na pele, a faixa
-            // cobriria o cabeçalho.
+            // A folha sobe até perto da barra de status: as faixas do topo
+            // cobririam o cabeçalho.
             style={[
               styles.top,
               { backgroundColor: palette.sheetBg, paddingTop: band }

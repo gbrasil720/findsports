@@ -63,7 +63,7 @@ export default function CompletarPerfil() {
   const owner = useOwnerBar()
   const bar = owner.bar
   const photos = useQuery(trpc.pub.photos.queryOptions())
-  const askHours = !((bar?.openingHours ?? []) as unknown[]).some(Boolean)
+  const { askHours } = owner
   const last: Step = askHours || owner.elite ? 2 : 1
   const { passo } = useLocalSearchParams<{ passo?: string }>()
   const only = passo === '2' || passo === '3'
@@ -528,9 +528,10 @@ export default function CompletarPerfil() {
             accessibilityRole="button"
             disabled={busy}
             onPress={() => (step === 0 ? next() : save())}
+            style={busy && { opacity: 0.55 }}
           >
             <HardShadow color="#7f9a12" offset={4} radius={999} />
-            <View style={[styles.cta, busy && { opacity: 0.55 }]}>
+            <View style={styles.cta}>
               <Text style={[text(18, 'Bold', 1.2), { color: INK }]}>
                 {busy && step > 0 ? 'Salvando…' : primary}
               </Text>

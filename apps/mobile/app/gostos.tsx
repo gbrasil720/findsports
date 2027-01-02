@@ -184,7 +184,11 @@ export default function Gostos() {
         >
           Avisamos quando um bar perto for passar seus times.
         </Text>
-        {searching ? (
+        {sportIds.length === 0 ? (
+          <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
+            Escolha um esporte para ver os times.
+          </Text>
+        ) : searching ? (
           <TextInput
             autoFocus
             value={typed}
@@ -219,7 +223,7 @@ export default function Gostos() {
               </Pressable>
             )
           })}
-          {searching ? null : (
+          {searching || sportIds.length === 0 ? null : (
             <Pressable
               accessibilityRole="button"
               onPress={() => setSearching(true)}
@@ -230,6 +234,11 @@ export default function Gostos() {
             </Pressable>
           )}
         </View>
+        {searching && query.length >= 2 && found.data?.length === 0 ? (
+          <Text style={[text(14, 'Regular', 1.4), { color: palette.muted }]}>
+            Nenhum time com esse nome.
+          </Text>
+        ) : null}
         <LoadFailed bare queries={[...featured, found]} />
       </View>
 

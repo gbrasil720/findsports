@@ -30,7 +30,7 @@ import {
 import MapView from 'react-native-maps'
 import { Card } from '@/components/card'
 import { initials, MeDot, RadiusCircle } from '@/components/explore'
-import { useExploreState } from '@/components/explore-state'
+import { useExploreState, useSearchOrigin } from '@/components/explore-state'
 import { LineList } from '@/components/game-line'
 import { NAV, useLayout, useNavInsets } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
@@ -42,6 +42,7 @@ import { usePalette } from '@/components/theme'
 import {
   ACCENT,
   ACID,
+  alertFailure,
   authErrorMessage,
   errorMessage,
   Icon,
@@ -70,12 +71,13 @@ import {
 } from '@/lib/avatar'
 import { dayMonth } from '@/lib/bar-owner'
 import { HELP_URL } from '@/lib/env'
-import { searchCenter, teamMark } from '@/lib/explore'
+import { teamMark } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { MAP_STYLE } from '@/lib/map-style'
 import { applyOptimistic, undoOptimistic } from '@/lib/optimistic'
 import { deviceLabel, lastSeen, preferenceSummary } from '@/lib/settings'
 import { leaveSkin, useSkin } from '@/lib/skin'
+import { startOver } from '@/lib/start-over'
 import { queryClient as appQueryClient, trpc } from '@/lib/trpc'
 
 /*
@@ -270,14 +272,14 @@ function Preferences({
   const session = authClient.useSession()
   const sports = useQuery(trpc.pubs.getMyPreferences.queryOptions())
   const teams = useQuery(trpc.pubs.getMyTeams.queryOptions())
-  const city = useQuery(trpc.pubs.getMyCity.queryOptions())
+  const { center, known, reading: city } = useSearchOrigin()
   const saved = session.data?.user.searchRadiusKm ?? 3
   // O raio novo vale na hora; o servidor confirma por trás.
   const [picked, setPicked] = useState<number | null>(null)
   const radiusKm = picked ?? saved
-  const center = searchCenter(state.device, city.data)
   const inRadius = useQuery({
     ...trpc.pubs.search.queryOptions({ ...center, radiusKm, limit: 50 }),
+    enabled: known,
     placeholderData: keepPreviousData
   })
   // "12 bares", só com a resposta: zero é um número de verdade.
@@ -608,7 +610,8 @@ function ResetSuggestions({
           'Sugestões recomeçadas',
           'Seus esportes, raio e favoritos continuam.'
         )
-      }
+      },
+      onError: alertFailure('Não deu para recomeçar')
     })
   )
   const confirm = () =>
@@ -1260,7 +1263,7 @@ function useLeaveActions() {
         style: 'destructive',
         onPress: async () => {
           if (await signOutFailed(skin)) return
-          router.replace(skin ? '/' : '/explore')
+          startOver(skin ? '/' : '/explore')
         }
       }
     ])
@@ -1312,7 +1315,7 @@ function useLeaveActions() {
                   )
                 )
               if (userId) deleteAiRecents(userId)
-              router.replace('/explore')
+              startOver('/explore')
             },
             'secure-text'
           )

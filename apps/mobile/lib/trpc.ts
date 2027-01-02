@@ -9,7 +9,9 @@ import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query'
 import { fetch as streamFetch } from 'expo/fetch'
 import { authClient } from './auth-client'
 import { env } from './env'
+import { fetchWithin } from './fetch-within'
 import { queryClient } from './query-client'
+import { AUTH_TIMEOUT_MS } from './stored-session'
 
 export { queryClient }
 
@@ -28,6 +30,8 @@ const headers = () => {
   }
 }
 
+const readFetch = fetchWithin(fetch, AUTH_TIMEOUT_MS)
+
 export const trpcClient = createTRPCClient<AppRouter>({
   links: [
     splitLink({
@@ -40,10 +44,16 @@ export const trpcClient = createTRPCClient<AppRouter>({
           streamFetch(String(input), { ...options, credentials: 'omit' }),
         headers
       }),
+      // Leitura sem resposta desiste no teto das telas de conta. Mutation não:
+      // parar de esperar não desfaz o que o servidor já gravou, e a pessoa
+      // mandaria de novo.
       false: httpBatchLink({
         url,
         fetch: (input, options) =>
-          fetch(input, { ...options, credentials: 'omit' }),
+          (options?.method === 'GET' ? readFetch : fetch)(input, {
+            ...options,
+            credentials: 'omit'
+          }),
         headers
       })
     })

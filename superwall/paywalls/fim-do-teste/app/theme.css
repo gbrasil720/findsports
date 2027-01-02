@@ -285,6 +285,26 @@
   margin-top: -26px;
 }
 
+/* No iPad sobra altura: os planos ficam junto da lista, e o conjunto no meio. */
+@media (min-width: 600px) and (min-height: 900px) {
+  .page {
+    justify-content: center;
+  }
+
+  .scene {
+    flex: none;
+    height: 300px;
+  }
+
+  .features {
+    margin-bottom: var(--space-3);
+  }
+
+  .footer {
+    position: static;
+  }
+}
+
 /* Deitado sobra pouca altura: o rodapé preso cobriria a tela. */
 @media (max-height: 480px) {
   .footer {

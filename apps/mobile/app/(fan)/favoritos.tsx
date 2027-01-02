@@ -16,7 +16,7 @@ import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated'
 import { Card, FilterChip } from '@/components/card'
 import { SavedEmpty, SaveMap } from '@/components/empty-states'
 import { HardShadow, Photo } from '@/components/explore'
-import { useExploreState } from '@/components/explore-state'
+import { useSearchOrigin } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
 import {
@@ -62,7 +62,7 @@ import {
 } from '@/components/your-bars-phone'
 import { useFan } from '@/lib/account'
 import { authClient } from '@/lib/auth-client'
-import { distanceKm, formatKm, searchCenter } from '@/lib/explore'
+import { distanceKm, formatKm } from '@/lib/explore'
 import { useFavorites } from '@/lib/favorites'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
@@ -165,12 +165,10 @@ export default function YourBars() {
     haptic.select()
     favorites.toggle(barId)
   }
-  const { device } = useExploreState()
-  const city = useQuery({
-    ...trpc.pubs.getMyCity.queryOptions(),
-    enabled: useFan()
-  })
-  const from = searchCenter(device, city.data)
+  const origin = useSearchOrigin()
+  // Sem a cidade não há de onde medir: a distância não aparece.
+  const from = origin.known ? origin.center : null
+  const center = { latitude: origin.center.lat, longitude: origin.center.lng }
   const mine = yourBars(visits.data ?? [], saved.data ?? [], from, distanceKm)
   const barRows = mine.bars.filter((b) => hit(b.name, b.neighborhood))
   // As duas leituras na mão: antes disso a conta de bares sairia menor.
@@ -241,7 +239,7 @@ export default function YourBars() {
     })
   }
   const kmTo = (b: MemoryBar) =>
-    b.latitude === null || b.longitude === null
+    !from || b.latitude === null || b.longitude === null
       ? null
       : distanceKm(from, { lat: Number(b.latitude), lng: Number(b.longitude) })
   // A semana de quadrados fora do celular termina na visita mais recente: o
@@ -483,7 +481,7 @@ export default function YourBars() {
     )
     const map = (
       <SaveMap
-        center={from}
+        center={origin.center}
         radiusKm={session.data?.user.searchRadiusKm ?? 3}
         onOpen={openBar}
       />
@@ -559,7 +557,7 @@ export default function YourBars() {
             selected={memory}
             onSelect={chooseOnMap}
             top={insets.top + 12}
-            center={{ latitude: from.lat, longitude: from.lng }}
+            center={center}
             padding={{ top: insets.top + 120, left: 60, right: 60, bottom: 30 }}
           />
         </View>
@@ -727,7 +725,7 @@ export default function YourBars() {
                 selected={memory}
                 onSelect={chooseOnMap}
                 top={insets.top + 38}
-                center={{ latitude: from.lat, longitude: from.lng }}
+                center={center}
                 padding={{
                   top: insets.top + 130,
                   left: 40,

@@ -1,3 +1,4 @@
+import { useQuery } from '@tanstack/react-query'
 import * as Location from 'expo-location'
 import * as SecureStore from 'expo-secure-store'
 import {
@@ -7,18 +8,21 @@ import {
   useEffect,
   useState
 } from 'react'
+import { useFan } from '@/lib/account'
 import type { ChatBar } from '@/lib/ai-events'
 import { onAccountGone } from '@/lib/auth-client'
-import type { Coordinates } from '@/lib/explore'
+import { type Coordinates, searchCenter } from '@/lib/explore'
 import { type Filters, NO_FILTERS, type Shortcut } from '@/lib/filters'
 import type { MapFrame } from '@/lib/map-layers'
+import { trpc } from '@/lib/trpc'
 
 /*
  * O estado do Explorar que outras telas também leem ou mudam: a folha de
  * filtros (19d), os atalhos (19e), a busca com IA e as outras abas.
  */
 
-type SheetRest = { top: number; height: number }
+/** Onde a folha parou: `top` abaixo do cabeçalho (`head`), na tela de `height`. */
+type SheetRest = { top: number; head: number; height: number }
 
 type ExploreState = {
   /** Localização do aparelho, se já deu permissão (o onboarding pede). */
@@ -214,4 +218,31 @@ export function useExploreState() {
   const value = useContext(Context)
   if (!value) throw new Error('useExploreState fora de app/(fan)')
   return value
+}
+
+/**
+ * De onde a busca parte: o aparelho, senão a cidade do perfil (sem conta, a
+ * escolhida no aparelho), senão São Paulo. `known` falso: a cidade da conta
+ * ainda não veio ou falhou, e buscar ali traria São Paulo para quem mora em
+ * outro lugar.
+ */
+export function useSearchOrigin() {
+  const { device, localCity } = useExploreState()
+  const fan = useFan()
+  const mine = useQuery({ ...trpc.pubs.getMyCity.queryOptions(), enabled: fan })
+  const city = fan ? mine.data : localCity
+  const known = device !== null || !fan || mine.data !== undefined
+  return {
+    center: searchCenter(device, city),
+    city,
+    known,
+    /** A leitura da cidade, para o erro e a nova tentativa. */
+    reading: mine,
+    /**
+     * O que falta para saber o ponto. Vai junto no `LoadFailed` da tela: com
+     * a cidade falhando, a busca que espera o `known` nem sai, e sem isto a
+     * parte dela some ou fica carregando sem erro.
+     */
+    waiting: known ? [] : [mine]
+  }
 }

@@ -19,6 +19,33 @@ export type Round = NonNullable<Today['round']>
 export type Suggestion = Round['items'][number]
 export type AxisKey = keyof Suggestion['axes']
 
+/** Um Curti ou Passo desta visita. `lost`: o servidor não o salvou. */
+export type Choice = {
+  barId: string
+  direction: 'like' | 'pass'
+  at: number
+  lost?: boolean
+}
+
+/**
+ * O Curti ou Passo não foi salvo: a fila sem ele, ou nulo se o Voltar já o
+ * desfez, com ou sem escolha nova no lugar (aí a tela não muda).
+ */
+export function dropChoice(history: Choice[], choice: Choice) {
+  choice.lost = true
+  return history.includes(choice) ? history.filter((c) => c !== choice) : null
+}
+
+/**
+ * O Voltar não foi salvo: a fila com a escolha no lugar dela (dois seguidos
+ * podem falhar fora de ordem), ou nulo se nem ela tinha sido salva ou se a
+ * pessoa já decidiu aquele bar de novo.
+ */
+export const putBackChoice = (history: Choice[], choice: Choice) =>
+  choice.lost || history.some((c) => c.barId === choice.barId)
+    ? null
+    : [...history, choice].sort((a, b) => a.at - b.at)
+
 const DAY = 86_400_000
 
 export const SLOT_LABEL: Record<Suggestion['slot'], string> = {

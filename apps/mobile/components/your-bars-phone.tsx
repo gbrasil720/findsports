@@ -729,9 +729,8 @@ const styles = StyleSheet.create({
   yearLabel: {
     fontFamily: 'GeistMono-SemiBold',
     fontSize: 11,
-    lineHeight: 13,
-    letterSpacing: 0.66,
-    marginTop: 1
+    lineHeight: 14,
+    letterSpacing: 0.66
   },
   cal: {
     borderRadius: 22,

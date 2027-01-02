@@ -4,7 +4,7 @@ import { packMarker, unpackMarker } from './pending-marker'
 
 /*
  * O link de convite dos amigos (S1): a página do web que abre o app no
- * convite (`/convite/<código>`). Quem cria conta por ele já entra como amigo.
+ * convite (`/convite/<código>`). De lá sai um pedido de amizade.
  */
 
 export const inviteUrl = (code: string) =>

@@ -535,7 +535,8 @@ export function TourInvite({
       if (!view) return void (fallback && place(fallback))
       view.measureInWindow((_x, y, _w, h) => {
         if (h < 8) return void (fallback && place(fallback))
-        setBelow(y + h + 10)
+        // O botão do dia fica 7 pt dentro da busca: conta dela, não dele.
+        setBelow(y + h + (fallback ? 10 : 17))
       })
     }
     const measure = () => place('jogos', 'dias')

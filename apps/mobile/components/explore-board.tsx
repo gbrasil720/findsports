@@ -1776,7 +1776,9 @@ const styles = StyleSheet.create({
   },
   day: { height: 34, paddingHorizontal: 13, justifyContent: 'center' },
   daysStretch: { alignSelf: 'stretch', padding: 4, borderRadius: 999 },
-  dayStretch: { flex: 1, alignItems: 'center' },
+  // Opções iguais e centradas: sem a margem da pílula, que com a letra grande
+  // cortava "10 km".
+  dayStretch: { flex: 1, alignItems: 'center', paddingHorizontal: 0 },
   gameRow: { gap: 8, paddingBottom: SHADOW_ROOM },
   game: {
     width: 208,

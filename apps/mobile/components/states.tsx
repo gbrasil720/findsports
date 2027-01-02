@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
-import { useOnline } from '@/components/offline-banner'
 import { usePalette } from '@/components/theme'
 import { ErrorState, Text, text } from '@/components/ui'
+import { useOnline } from '@/lib/query-client'
 
 /*
  * As peças de estado da rodada 7 (tela 5), para cada tela não inventar a

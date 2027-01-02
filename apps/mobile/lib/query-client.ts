@@ -10,6 +10,7 @@ import {
   QueryClient
 } from '@tanstack/react-query'
 import * as Network from 'expo-network'
+import { useSyncExternalStore } from 'react'
 import { AppState } from 'react-native'
 
 /**
@@ -61,3 +62,8 @@ onlineManager.setEventListener((setOnline) => {
 onlineManager.subscribe((online) => {
   if (online) queryClient.invalidateQueries()
 })
+
+const subscribe = (notify: () => void) => onlineManager.subscribe(notify)
+
+export const useOnline = () =>
+  useSyncExternalStore(subscribe, () => onlineManager.isOnline())

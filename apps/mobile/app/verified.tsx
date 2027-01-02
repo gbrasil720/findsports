@@ -36,6 +36,7 @@ import { formatTime } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { latestURL } from '@/lib/latest-url'
 import { type Acao, finishPending } from '@/lib/pending-action'
+import { startOver } from '@/lib/start-over'
 import { queryClient, trpc } from '@/lib/trpc'
 import { verifiedGate } from '@/lib/verified-gate'
 import { clearVerifier, readStoredVerifier } from '@/lib/verify-link'
@@ -149,15 +150,14 @@ export default function Verified() {
         const leave = () => {
           if (left) return
           left = true
-          // A folha de entrar ainda está aberta: fecha antes, senão o bar abre
-          // dentro dela e o cartão da ação fica escondido atrás.
-          if (router.canDismiss()) router.dismissAll()
+          // A folha de entrar ainda está aberta: o bar abriria dentro dela, com
+          // o cartão da ação escondido atrás.
           if (done && 'barId' in done) {
-            router.replace('/explore')
+            startOver('/explore')
             router.push({ pathname: '/bar/[id]', params: { id: done.barId } })
             return
           }
-          router.replace('/')
+          startOver('/')
         }
         go.current = leave
         // Com leitor de tela, não sai sozinha: o "ir agora" leva adiante.

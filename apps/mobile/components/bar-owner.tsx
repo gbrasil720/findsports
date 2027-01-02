@@ -2,7 +2,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useRouter, useSegments } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import { type ReactNode, useEffect, useState } from 'react'
-import { Alert, Pressable, StyleSheet, View } from 'react-native'
+import { Pressable, StyleSheet, View } from 'react-native'
 import Animated, {
   useAnimatedStyle,
   useReducedMotion,
@@ -18,9 +18,9 @@ import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  alertFailure,
   BackButton,
   DISPLAY_FONT_SCALE,
-  errorMessage,
   Icon,
   INK,
   PAPER,
@@ -37,15 +37,6 @@ import { queryClient, trpc } from '@/lib/trpc'
  * card claro com a sombra dura, o placar do dia em tinta e as etiquetas de
  * estado do jogo. As telas (Hoje na casa, Jogos, Quem vai) montam com elas.
  */
-
-/**
- * O `onError` das mudanças do dono: nenhuma falha passa calada (regra do
- * WEB-460). Vibra o erro e mostra a frase do servidor, ou a de reserva.
- */
-export const alertFailure = (title: string) => (error: unknown) => {
-  haptic.error()
-  Alert.alert(title, errorMessage(error, 'Confira a conexão e tente de novo.'))
-}
 
 type OwnerBar = ReturnType<typeof useOwnerBar>
 

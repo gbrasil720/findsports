@@ -18,11 +18,11 @@ import { dayLabel } from '@/components/explore'
 import { useColumn, useRoomy } from '@/components/layout'
 import { ErrorText, haptic, SWAP } from '@/components/motion'
 import { AcidButton, ObTitle } from '@/components/ob-frame'
+import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
   BackButton,
-  ErrorState,
   errorMessage,
   Icon,
   INK,
@@ -106,9 +106,11 @@ export default function GoingSheet() {
   const data = bar.data
   // Só os jogos em que o botão cabe: o servidor manda `attendance` neles (a
   // lista desligada pelo bar, WEB-437, não vem).
-  const games = (data?.events ?? [])
-    .filter((game) => game.attendance)
-    .slice(0, MAX_GAMES)
+  const open = (data?.events ?? []).filter((game) => game.attendance)
+  // O jogo pedido ("Vou também", lembrete) depois do sexto vem na frente:
+  // escolhido fora da vista, a pessoa confirmaria sem ver qual é.
+  const asked = open.slice(MAX_GAMES).filter((game) => game.id === eventId)
+  const games = [...asked, ...open].slice(0, MAX_GAMES)
   const [picked, setPicked] = useState(eventId)
   const [calling, setCalling] = useState<string[]>([])
   const game = games.find((item) => item.id === picked) ?? games[0]
@@ -148,8 +150,9 @@ export default function GoingSheet() {
     })
   )
 
-  // O bar não abriu: a folha diz o que houve em vez de ficar em branco.
-  if (!data && bar.isError) {
+  // Sem o bar, ou sem nada para marcar (já começou, saiu da agenda), a folha
+  // diz o que houve em vez de ficar em branco.
+  if (!data || !game || !mine) {
     return (
       <View
         style={[
@@ -159,19 +162,27 @@ export default function GoingSheet() {
           { flex: 1, backgroundColor: palette.bg }
         ]}
       >
-        <ErrorState
-          style={{ flex: 1, gap: 16 }}
-          title="Não deu para abrir a agenda deste bar."
-          error={bar.error}
-          onRetry={bar.refetch}
-          retrying={bar.isFetching}
-        />
+        <View style={{ flex: 1 }}>
+          {data ? (
+            <Text
+              style={[
+                text(15, 'Regular', 1.45),
+                // No meio da altura do botão de fechar.
+                { color: palette.muted, marginTop: 9 }
+              ]}
+            >
+              Nada para marcar neste bar agora.
+            </Text>
+          ) : (
+            <Waiting
+              queries={[bar]}
+              title="Não deu para abrir a agenda deste bar."
+            />
+          )}
+        </View>
         <BackButton icon="close" onPress={close} />
       </View>
     )
-  }
-  if (!data || !game || !mine) {
-    return <View style={{ flex: 1, backgroundColor: palette.bg }} />
   }
 
   // Os amigos da fileira: quem já vai vem depois, marcado "vai", e não se chama;
@@ -595,7 +606,7 @@ function GameRow({
       </View>
       <View style={{ flex: 1, minWidth: 0 }}>
         <Text
-          numberOfLines={1}
+          numberOfLines={2}
           style={[text(15.5, 'Bold', 1.2), { color: fg }]}
         >
           {title}

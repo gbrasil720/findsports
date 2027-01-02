@@ -304,14 +304,10 @@ function ConfirmButton({
       onPressOut={press.onPressOut}
       style={{ flex: 1 }}
     >
-      <View>
+      <View style={disabled && !sending && { opacity: 0.5 }}>
         <HardShadow color="#7f9a12" offset={3} radius={23} />
         <Animated.View
-          style={[
-            styles.button,
-            { backgroundColor: ACID, opacity: disabled && !sending ? 0.5 : 1 },
-            press.style
-          ]}
+          style={[styles.button, { backgroundColor: ACID }, press.style]}
         >
           {sending ? (
             <Spinner

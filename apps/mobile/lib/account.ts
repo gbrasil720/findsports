@@ -16,6 +16,7 @@ import {
 } from './auth-client'
 import { readTodayCode } from './maintenance'
 import { type Acao, savePending } from './pending-action'
+import { startOver } from './start-over'
 import { isSignedOut } from './stored-session'
 
 /**
@@ -61,8 +62,8 @@ export function useOfflineRouteGuard() {
   const admin = session.data?.user.role === 'admin'
   const leave = leavesRoute(kind, withoutData, segments[0], admin)
   useEffect(() => {
-    if (leave) router.replace('/')
-  }, [leave, router])
+    if (leave) startOver('/')
+  }, [leave])
   const visitor = useVisitor()
   // O código guardado vale até o servidor dizer que não há sessão: aí ele é
   // apagado (`useKeepTodayCode`, a mesma condição), e a pessoa é visitante

@@ -5,6 +5,7 @@ import * as Location from 'expo-location'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import {
+  Alert,
   Linking,
   Pressable,
   ScrollView,
@@ -23,7 +24,7 @@ import Animated, {
 import { Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { JulesEmpty } from '@/components/empty-states'
 import { initials, Photo } from '@/components/explore'
-import { useExploreState } from '@/components/explore-state'
+import { useExploreState, useSearchOrigin } from '@/components/explore-state'
 import { ActionLine, LineList } from '@/components/game-line'
 import { Glass } from '@/components/glass'
 import {
@@ -44,7 +45,7 @@ import {
   SWAP
 } from '@/components/motion'
 import { useSoon } from '@/components/soon'
-import { Waiting } from '@/components/states'
+import { LoadFailed, Waiting } from '@/components/states'
 import {
   CARD_H,
   CARD_W,
@@ -58,6 +59,8 @@ import { useDark, usePalette } from '@/components/theme'
 import {
   ACCENT,
   ACID,
+  alertFailure,
+  errorMessage,
   GlassRound,
   Icon,
   INK,
@@ -80,8 +83,11 @@ import { todayGoing } from '@/lib/notices'
 import { useSkin } from '@/lib/skin'
 import { firstName } from '@/lib/skin-rules'
 import {
+  type Choice,
+  dropChoice,
   isToday,
   nextRoundLabel,
+  putBackChoice,
   type Round,
   roundSummary,
   type Suggestion,
@@ -147,7 +153,7 @@ export default function SuggestionsScreen() {
 
   // Decisões desta visita, antes de o servidor responder (e o Voltar).
   const [local, setLocal] = useState<Record<string, Decision>>({})
-  const history = useRef<{ barId: string; direction: 'like' | 'pass' }[]>([])
+  const history = useRef<Choice[]>([])
   const [returning, setReturning] = useState<{
     barId: string
     direction: 'like' | 'pass'
@@ -168,9 +174,22 @@ export default function SuggestionsScreen() {
   const pending = items.filter((item) => !item.decision)
 
   const refresh = () => queryClient.invalidateQueries({ queryKey: todayKey })
-  const like = useMutation(trpc.recommendations.like.mutationOptions())
-  const pass = useMutation(trpc.recommendations.dismiss.mutationOptions())
-  const undo = useMutation(trpc.recommendations.undo.mutationOptions())
+  // Curti e Voltar mexem nos salvos: o coração e Seus bares acompanham.
+  const refreshSaved = () => {
+    refresh()
+    queryClient.invalidateQueries({
+      queryKey: trpc.pubs.getFavorites.queryKey()
+    })
+  }
+  const like = useMutation(
+    trpc.recommendations.like.mutationOptions({ onSettled: refreshSaved })
+  )
+  const pass = useMutation(
+    trpc.recommendations.dismiss.mutationOptions({ onSettled: refresh })
+  )
+  const undo = useMutation(
+    trpc.recommendations.undo.mutationOptions({ onSettled: refreshSaved })
+  )
   const impressions = useMutation(
     trpc.recommendations.recordImpressions.mutationOptions({
       // Grava sozinha: na pele em "Só olhar", a recusa fica calada.
@@ -181,17 +200,16 @@ export default function SuggestionsScreen() {
     trpc.recommendations.recordOpen.mutationOptions()
   )
   const remind = useMutation(
-    trpc.recommendations.remind.mutationOptions({ onSettled: refresh })
+    trpc.recommendations.remind.mutationOptions({
+      onSettled: refresh,
+      onError: alertFailure('Não deu para salvar o lembrete')
+    })
   )
   const alert = useMutation(
     trpc.recommendations.setAlert.mutationOptions({
-      onSettled: () => {
-        refresh()
-        // Avisar salva o bar no servidor: o coração e Seus bares acompanham.
-        queryClient.invalidateQueries({
-          queryKey: trpc.pubs.getFavorites.queryKey()
-        })
-      }
+      // Avisar também salva o bar no servidor.
+      onSettled: refreshSaved,
+      onError: alertFailure('Não deu para salvar o aviso')
     })
   )
 
@@ -215,47 +233,75 @@ export default function SuggestionsScreen() {
     })
   }, [top?.barId, round?.runId])
 
+  // A rede que cai derruba vários cards de uma vez: um aviso por vez, e cada
+  // card volta ao lugar dele.
+  const warning = useRef(false)
+  const warn = (title: string, error: unknown) => {
+    haptic.error()
+    if (warning.current) return
+    warning.current = true
+    Alert.alert(
+      title,
+      errorMessage(error, 'Confira a conexão e tente de novo.'),
+      [{ text: 'OK', onPress: () => (warning.current = false) }]
+    )
+  }
+  // `mutateAsync` nos três: o retorno passado ao `mutate` só vale para o último
+  // card, e quem passa rápido decide vários antes de o primeiro falhar.
   const decide = (item: Suggestion, direction: 'like' | 'pass') => {
     if (!round) return
-    history.current.push({ barId: item.barId, direction })
+    const choice: Choice = { barId: item.barId, direction, at: Date.now() }
+    history.current.push(choice)
     setReturning(null)
     setLocal((all) => ({
       ...all,
       [item.barId]: direction === 'like' ? 'liked' : 'passed'
     }))
     if (pending.length === 1) setFinishedHere(true)
-    const input = { runId: round.runId, barId: item.barId }
-    if (direction === 'like') {
-      like.mutate(input, {
-        onSettled: () => {
-          refresh()
-          queryClient.invalidateQueries({
-            queryKey: trpc.pubs.getFavorites.queryKey()
-          })
-        }
+    if (direction === 'like') setMatch(item)
+    const save = direction === 'like' ? like : pass
+    save
+      .mutateAsync({ runId: round.runId, barId: item.barId })
+      .catch((error) => {
+        const without = dropChoice(history.current, choice)
+        if (!without) return
+        history.current = without
+        setFinishedHere(false)
+        setMatch((open) => (open?.barId === item.barId ? null : open))
+        setReturning({ barId: item.barId, direction })
+        setLocal((all) => ({ ...all, [item.barId]: null }))
+        const word = direction === 'like' ? 'Curti' : 'Passo'
+        warn(`${word} em ${item.name} não foi salvo`, error)
       })
-      setMatch(item)
-    } else pass.mutate(input, { onSettled: refresh })
+  }
+
+  const takeBack = (last: Choice) => {
+    if (!round) return
+    history.current = history.current.filter((d) => d !== last)
+    setLocal((all) => ({ ...all, [last.barId]: null }))
+    undo
+      .mutateAsync({ runId: round.runId, barId: last.barId })
+      .catch((error) => {
+        const restored = putBackChoice(history.current, last)
+        if (!restored) return
+        history.current = restored
+        setFinishedHere(finishedHere)
+        setReturning(null)
+        setLocal((all) => ({
+          ...all,
+          [last.barId]: last.direction === 'like' ? 'liked' : 'passed'
+        }))
+        warn('Não deu para voltar', error)
+      })
   }
 
   const back = () => {
-    const last = history.current.pop()
+    const last = history.current.at(-1)
     if (!last || !round) return
     haptic.select()
     setFinishedHere(false)
     setReturning(last)
-    setLocal((all) => ({ ...all, [last.barId]: null }))
-    undo.mutate(
-      { runId: round.runId, barId: last.barId },
-      {
-        onSettled: () => {
-          refresh()
-          queryClient.invalidateQueries({
-            queryKey: trpc.pubs.getFavorites.queryKey()
-          })
-        }
-      }
-    )
+    takeBack(last)
   }
 
   const openBar = (item: Suggestion) => {
@@ -453,16 +499,16 @@ export default function SuggestionsScreen() {
         round={merged}
         now={now}
         onReview={() => {
-          const passed = merged.items.filter((i) => i.decision === 'passed')
-          setLocal((all) => ({
-            ...all,
-            ...Object.fromEntries(passed.map((i) => [i.barId, null]))
-          }))
-          for (const item of passed)
-            undo.mutate(
-              { runId: merged.runId, barId: item.barId },
-              { onSettled: refresh }
-            )
+          for (const item of merged.items)
+            if (item.decision === 'passed')
+              takeBack(
+                // De outra visita não está na história: entra como a mais velha.
+                history.current.find((d) => d.barId === item.barId) ?? {
+                  barId: item.barId,
+                  direction: 'pass',
+                  at: 0
+                }
+              )
         }}
       />
     )
@@ -614,8 +660,18 @@ function Match({
   const teams = useQuery(trpc.pubs.getMyTeams.queryOptions())
   const prefs = useQuery(trpc.pubs.getMyPreferences.queryOptions())
   const queryClient = useQueryClient()
+  const refresh = () =>
+    queryClient.invalidateQueries({
+      queryKey: trpc.recommendations.today.queryKey()
+    })
   const alert = useMutation(trpc.recommendations.setAlert.mutationOptions())
-  const remind = useMutation(trpc.recommendations.remind.mutationOptions())
+  // Nas opções, e não no `mutate`: a tela fecha antes da resposta.
+  const remind = useMutation(
+    trpc.recommendations.remind.mutationOptions({
+      onSettled: refresh,
+      onError: alertFailure('Não deu para salvar o lembrete')
+    })
+  )
   // O esporte do aviso: o seu que o bar costuma passar, senão o primeiro dele.
   const mine = new Set((prefs.data ?? []).map((p) => p.sportId))
   const sport =
@@ -647,10 +703,10 @@ function Match({
             runId
           })
         )
-      await Promise.allSettled(work)
-      queryClient.invalidateQueries({
-        queryKey: trpc.recommendations.today.queryKey()
-      })
+      const results = await Promise.allSettled(work)
+      refresh()
+      const lost = results.find((r) => r.status === 'rejected')
+      if (lost) alertFailure('Não deu para salvar o aviso')(lost.reason)
     }
     then()
   }
@@ -864,15 +920,7 @@ function Match({
               leading="bell"
               onPress={() => {
                 if (!game.reminded)
-                  remind.mutate(
-                    { eventId: game.id, on: true, runId },
-                    {
-                      onSettled: () =>
-                        queryClient.invalidateQueries({
-                          queryKey: trpc.recommendations.today.queryKey()
-                        })
-                    }
-                  )
+                  remind.mutate({ eventId: game.id, on: true, runId })
                 haptic.success()
                 onClose()
               }}
@@ -1232,7 +1280,8 @@ function useRefill(onFilled: () => void) {
       onSuccess: () => {
         haptic.success()
         onFilled()
-      }
+      },
+      onError: alertFailure('Não deu para trazer mais bares')
     })
   )
 }
@@ -1257,7 +1306,11 @@ function Short({
   const expansion = useExpansion(where, true)
   const refill = useRefill(onFilled)
   const prefs = useQuery(trpc.pubs.getMyPreferences.queryOptions())
-  const savePrefs = useMutation(trpc.pubs.updateMyPreferences.mutationOptions())
+  const savePrefs = useMutation(
+    trpc.pubs.updateMyPreferences.mutationOptions({
+      onError: alertFailure('Não deu para incluir')
+    })
+  )
   const days = useQuery({
     ...trpc.pubs.gameDays.queryOptions({
       ...(where ?? { lat: 0, lng: 0 }),
@@ -1267,6 +1320,10 @@ function Short({
   })
   const tomorrow = days.data?.[1]
   const extra = expansion.data?.sports ?? []
+  // Salvar troca a lista inteira: sem os esportes da pessoa na mão, incluir
+  // apagaria os que ela tem.
+  const include =
+    extra.length && where && prefs.data ? { where, mine: prefs.data } : null
   const n = round.items.length
   const weekday = new Date(`${dayKey(now, 1)}T15:00:00Z`).toLocaleDateString(
     'pt-BR',
@@ -1304,27 +1361,33 @@ function Short({
           }
         />
       ) : null}
-      {(extra.length && where) || tomorrow?.games ? (
+      {include || tomorrow?.games ? (
         <LineList>
-          {extra.length && where ? (
+          {include ? (
             <ActionLine
               first
               icon="tv"
               title={`Incluir ${listNames(extra.map((s) => sportWord(s.name)))}`}
               sub="Mais esportes, mais bares"
-              onPress={async () => {
-                const ids = [
-                  ...(prefs.data ?? []).map((p) => p.sportId),
-                  ...extra.map((s) => s.id)
-                ]
-                await savePrefs.mutateAsync({ sportIds: ids })
-                refill.mutate({ where, radiusKm })
-              }}
+              onPress={() =>
+                savePrefs.mutate(
+                  {
+                    sportIds: [
+                      ...include.mine.map((p) => p.sportId),
+                      ...extra.map((s) => s.id)
+                    ]
+                  },
+                  {
+                    onSuccess: () =>
+                      refill.mutate({ where: include.where, radiusKm })
+                  }
+                )
+              }
             />
           ) : null}
           {tomorrow?.games ? (
             <ActionLine
-              first={!(extra.length && where)}
+              first={!include}
               icon="calendar"
               title="Ver o que passa amanhã"
               sub={`${weekday.charAt(0).toUpperCase()}${weekday.slice(1)} tem ${eventTotal(tomorrow.games, tomorrow.sports ?? [])} perto`}
@@ -1516,9 +1579,14 @@ function Locate({
   const palette = usePalette()
   const keyboard = useDark() ? 'dark' : 'light'
   const dark = palette.dark
-  const city = useQuery(trpc.pubs.getMyCity.queryOptions())
-  const origin = searchCenter(null, city.data ?? center)
-  const places = useQuery(trpc.recommendations.places.queryOptions(origin))
+  const { city, known, waiting } = useSearchOrigin()
+  const places = useQuery({
+    ...trpc.recommendations.places.queryOptions(
+      searchCenter(null, city ?? center)
+    ),
+    // Sem a cidade, a lista traria bairros de São Paulo para todo mundo.
+    enabled: known
+  })
   const [query, setQuery] = useState('')
   const [error, setError] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
@@ -1553,7 +1621,7 @@ function Locate({
     try {
       // O geocodificador do sistema: sem chave e sem servidor.
       const [hit] = await Location.geocodeAsync(
-        city.data ? `${q}, ${city.data.name} - ${city.data.uf}` : q
+        city ? `${q}, ${city.name} - ${city.uf}` : q
       )
       if (!hit) setError('Não achamos esse lugar. Tente outro nome.')
       else onPlace({ lat: hit.latitude, lng: hit.longitude, name: q })
@@ -1578,6 +1646,7 @@ function Locate({
       </Animated.View>
       <View style={{ alignItems: 'center' }}>
         <Title
+          center
           lines={[['ONDE VOCÊ ', 'ESTÁ?']]}
           size={50}
           color={palette.ink}
@@ -1655,6 +1724,7 @@ function Locate({
           </ScalePress>
         ))}
       </View>
+      <LoadFailed queries={[...waiting, places]} />
     </ScrollView>
   )
 }

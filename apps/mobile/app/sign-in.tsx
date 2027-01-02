@@ -15,6 +15,7 @@ import {
 } from '@/components/ui'
 import { attemptPhase, retryable, settleAuth } from '@/lib/auth-attempt'
 import { authClient } from '@/lib/auth-client'
+import { startOver } from '@/lib/start-over'
 import { queryClient } from '@/lib/trpc'
 
 /*
@@ -87,7 +88,7 @@ export default function SignIn() {
     haptic.success()
     // A sessão mudou: o que estava em cache era de visitante.
     await queryClient.invalidateQueries()
-    router.replace('/')
+    startOver('/')
   }
 
   const phase = attemptPhase(pending, failed)

@@ -63,9 +63,8 @@ function InvitePage() {
             <span className="text-[var(--onside-live-text)]">pra Onside</span>
           </h1>
           <p className="ent-sub">
-            Abra no app para aceitar o convite. Se você ainda não tem conta, é
-            só criar pelo app: quem entra pelo convite já vira amigo de quem
-            chamou.
+            Abra no app para pedir amizade a quem te chamou. Se você ainda não
+            tem conta, crie pelo app, e o pedido sai em seguida.
           </p>
         </div>
         <a

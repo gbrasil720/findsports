@@ -28,7 +28,6 @@ import { Push, useColumn } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
 import { EASE, ErrorText, haptic } from '@/components/motion'
 import { AcidButton, ObTitle } from '@/components/ob-frame'
-import { useOnline } from '@/components/offline-banner'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -47,6 +46,7 @@ import { authClient } from '@/lib/auth-client'
 import { formatTime } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
 import type { MedalId } from '@/lib/medals'
+import { useOnline } from '@/lib/query-client'
 import { trpc, trpcClient } from '@/lib/trpc'
 
 /* Constante de módulo: escrita no JSX, o Reanimated recomeça a entrada a cada renderização. */
@@ -198,11 +198,7 @@ export default function AfterGame() {
       <View
         style={[
           styles.screen,
-          // Sem rede, o X desce para a faixa "Sem internet" não o cobrir.
-          {
-            backgroundColor: palette.bg,
-            paddingTop: insets.top + (online ? 8 : 72)
-          }
+          { backgroundColor: palette.bg, paddingTop: insets.top + 8 }
         ]}
       >
         <View style={[styles.body, column(16)]}>
