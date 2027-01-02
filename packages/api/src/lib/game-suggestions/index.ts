@@ -1,3 +1,7 @@
+import { db, inArray } from '@findsports_oficial/db'
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
+import { team } from '@findsports_oficial/db/schema/platform'
+import { type Bolacha, bolacha } from '../bolacha'
 import { findConflicts, sidesOf } from '../game-conflicts'
 import { readKnownGames } from '../known-games'
 import { catalogSource } from './catalog'
@@ -44,6 +48,8 @@ export type GameSuggestion = {
   featured?: boolean
   /** O jogo em `weekly_game`, para o "Não passo esse". */
   catalogId?: string | null
+  /** As cores dos times ou a pista, para o desenho do jogo no painel. */
+  bolacha?: Bolacha
 }
 
 export type SuggestionRequest = {
@@ -91,16 +97,41 @@ async function withoutListConflicts(games: GameSuggestion[], now: Date) {
   })
 }
 
+/**
+ * O mesmo jogo nas duas fontes: no mesmo dia, o mesmo título ou um time em
+ * comum. A hora de cada bar pode ter minutos de diferença da do catálogo.
+ */
+export const sameSuggestion = (a: GameSuggestion, b: GameSuggestion) =>
+  brasiliaDay(a.startsAt) === brasiliaDay(b.startsAt) &&
+  (a.title === b.title ||
+    a.participantIds.some((id) => b.participantIds.includes(id)))
+
 /** Catálogo primeiro; os jogos dos bares perto completam até o limite. */
 export const gameSuggestionSource: GameSuggestionSource = {
   async suggest(request) {
     const fromCatalog = await catalogSource.suggest(request)
-    if (fromCatalog.length >= request.limit) return fromCatalog
-    const keys = new Set(fromCatalog.map((s) => s.key))
+    if (fromCatalog.length >= request.limit) return withBolacha(fromCatalog)
     const nearby = await withoutListConflicts(
-      (await nearbyBarsSource.suggest(request)).filter((s) => !keys.has(s.key)),
+      (await nearbyBarsSource.suggest(request)).filter(
+        (s) => !fromCatalog.some((c) => sameSuggestion(c, s))
+      ),
       request.now
     )
-    return [...fromCatalog, ...nearby].slice(0, request.limit)
+    return withBolacha([...fromCatalog, ...nearby].slice(0, request.limit))
   }
+}
+
+async function withBolacha(list: GameSuggestion[]): Promise<GameSuggestion[]> {
+  const ids = [...new Set(list.flatMap((s) => s.participantIds))]
+  const rows = ids.length
+    ? await db
+        .select({ id: team.id, catalogKey: team.catalogKey })
+        .from(team)
+        .where(inArray(team.id, ids))
+    : []
+  const keys = new Map(rows.map((row) => [row.id, row.catalogKey]))
+  return list.map((s) => ({
+    ...s,
+    bolacha: bolacha(s.participantIds.map((id) => keys.get(id) ?? null))
+  }))
 }

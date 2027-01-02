@@ -11,7 +11,7 @@ type DetailedReadiness = Omit<ProfileReadiness, 'checks'> & {
   checks: ReadinessItem[]
 }
 
-/** O "Perfil N de 7" de Meu espaço (`components/painel/meu-espaco.tsx`). */
+/** O "Perfil N de 8" de Meu espaço (`components/painel/meu-espaco.tsx`). */
 export function buildReadiness(
   bar: AdminBar,
   hasUpcomingEvent: boolean
@@ -37,7 +37,7 @@ export function buildReadiness(
       // caixa de texto: quem enche a seção pública, e quem alimenta o filtro
       // da busca, é o que o dono marcou. Cobrar descrição aqui apontaria para
       // a alavanca errada.
-      description: 'Marque pelo menos 3 — é o que o torcedor usa para filtrar.',
+      description: 'Marque pelo menos 3: é o que o torcedor usa para filtrar.',
       done: (bar.amenities?.length ?? 0) >= MIN_AMENITIES_FOR_READY
     },
     {
@@ -60,6 +60,13 @@ export function buildReadiness(
       label: 'WhatsApp ativado',
       description: 'Confirme que o telefone também recebe mensagens.',
       done: hasPhone && !!bar.phoneAcceptsWhatsapp
+    },
+    {
+      key: 'hours',
+      label: 'Horário de funcionamento',
+      description: 'O torcedor vê se o bar está aberto antes de sair de casa.',
+      // A mesma regra do alerta de perfil (`lib/profile-alert.ts`).
+      done: bar.openingHours != null
     },
     {
       key: 'upcoming_event',

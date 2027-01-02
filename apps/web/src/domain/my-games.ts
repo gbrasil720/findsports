@@ -14,11 +14,13 @@ export const BAR_OFF_AIR_MESSAGE = 'Este bar não está mais na Onside.'
 
 const BAR_OFF_AIR_CODE_VALID = `${BAR_OFF_AIR_MESSAGE} Seu código continua valendo: mostre no balcão.`
 
-/** Aviso de bar fora do ar; `null` com o bar no ar (WEB-360). */
+export const CALLED_OFF_MESSAGE = 'O bar avisou que não vai mais passar.'
+
+/** Aviso de bar ou de jogo fora do ar; `null` com os dois no ar (WEB-360). */
 export function getOffAirNotice(
-  game: Pick<MyGame, 'barActive' | 'code' | 'validated'>
+  game: Pick<MyGame, 'barActive' | 'code' | 'validated' | 'calledOff'>
 ): string | null {
-  if (game.barActive) return null
+  if (game.barActive) return game.calledOff ? CALLED_OFF_MESSAGE : null
   return game.code && !game.validated
     ? BAR_OFF_AIR_CODE_VALID
     : BAR_OFF_AIR_MESSAGE

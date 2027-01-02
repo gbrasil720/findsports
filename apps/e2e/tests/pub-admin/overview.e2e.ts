@@ -102,9 +102,7 @@ test('Pro: 365 dias, os canais de contato e a atividade diária', async ({
 test('Elite: todo o histórico e a atividade diária', async ({ page }) => {
   await openOverview(page, 'elite')
 
-  await expect(periods(page)).toContainText(
-    'Seu plano permite todo o histórico disponível.'
-  )
+  await expect(periods(page)).not.toContainText('Seu plano permite até')
   await expect(
     periods(page).getByRole('button', { name: 'Tudo' })
   ).toBeVisible()
@@ -163,7 +161,6 @@ test('trial vencido e bar fora do ar: aviso de bar não visível e o caminho par
 
   const panel = page.locator('#painel-main')
   await expect(panel).toContainText('Seu bar não está visível na plataforma')
-  await expect(panel).toContainText('Teste encerrado')
   await expect(panel).not.toContainText(/restantes?/)
   await expect(
     panel.getByRole('link', { name: 'Regularizar assinatura' })
@@ -183,7 +180,7 @@ test('trial vencido e bar fora do ar: aviso de bar não visível e o caminho par
   ).toBeVisible()
 })
 
-test('bar sem assinatura: "Sem plano" com o caminho para escolher um', async ({
+test('bar sem assinatura não é chamado de Starter em Hoje nem no Desempenho', async ({
   page
 }) => {
   const pub = await createPub({ subscription: null })
@@ -196,16 +193,12 @@ test('bar sem assinatura: "Sem plano" com o caminho para escolher um', async ({
   await policy
 
   const panel = page.locator('#painel-main')
-  await expect(panel).toContainText('Sem plano')
-  await expect(
-    panel.getByRole('link', { name: 'Escolher um plano' })
-  ).toHaveAttribute('href', '/plan?origin=admin')
-  await expect(panel).not.toContainText('Plano atual')
+  await expect(panel.getByRole('heading', { level: 1 })).toBeVisible()
   // Sem assinatura o bar cai no limite do Starter, mas não lê aviso do
   // Starter nem a contagem dele: o Starter é só o default da coluna.
-  await expect(panel).not.toContainText(/Plano Starter —|no plano Starter/)
+  await expect(panel).not.toContainText(/Plano Starter/)
   await expect(panel).not.toContainText(/restantes?/)
-  // O Desempenho segue o card: não chama de Starter quem não tem plano.
+  // O Desempenho diz a mesma coisa.
   await page.goto('/admin/desempenho')
   await expect(panel).toContainText('Sem plano · Nenhuma assinatura ativa')
   await expect(panel).not.toContainText('Plano Starter')

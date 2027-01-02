@@ -1,5 +1,9 @@
 import { expect, spyOn, test } from 'bun:test'
 import { and, eq, inArray } from '@findsports_oficial/db'
+import {
+  brasiliaDay,
+  brasiliaDayStart
+} from '@findsports_oficial/db/event-window'
 import { aiRun } from '@findsports_oficial/db/schema/ai'
 import { user } from '@findsports_oficial/db/schema/auth'
 import {
@@ -154,13 +158,15 @@ integrationTest(
         championship: `Liga ${tag}`,
         startsAt: hours(-24 * 7)
       })
-      // E o terceiro jogo eu já tenho (mesmo início e título): não volta.
+      // E o terceiro jogo eu já tenho, com a hora corrigida: não volta.
       await db.insert(event).values({
         barId: mine.barId,
         sportId,
         championship: `Liga ${tag}`,
         participantFreeText: `${third.name} × ${home.name}`,
-        startsAt: hours(52)
+        startsAt: new Date(
+          brasiliaDayStart(brasiliaDay(hours(52))).getTime() + 12 * 3_600_000
+        )
       })
 
       const got = await mine.owner.pub.gameSuggestions({ limit: 10 })

@@ -49,22 +49,24 @@ export const byMatchOrder = (participant: {
   sql`(SELECT t.name FROM team t WHERE t.id = ${participant.teamId})`
 ]
 
-/**
- * O título pronto, com a regra de `@findsports_oficial/db/game-title`: com
- * exatamente dois times, "A × B"; senão o texto livre não vazio, senão o
- * campeonato. `game-participants.integration.test.ts` confere que as duas
- * concordam.
- */
-export const gameTitle = (game: {
-  id: SQL
-  participantFreeText: SQL
-  championship: SQL
-}) =>
+type GameColumns = { id: SQL; participantFreeText: SQL; championship: SQL }
+
+/** O confronto na ordem `order`; fora dele, o que `gameTitle` diz. */
+const titled = (game: GameColumns, order: SQL) =>
   sql<string>`COALESCE(
-    ${teams(game.id, sql`CASE WHEN count(*) = 2 THEN string_agg(t.name, ' × ' ORDER BY ${MATCH_ORDER}) END`)},
+    ${teams(game.id, sql`CASE WHEN count(*) = 2 THEN string_agg(t.name, ' × ' ORDER BY ${order}) END`)},
     NULLIF(btrim(${game.participantFreeText}), ''),
+    ${teams(game.id, sql`CASE WHEN count(*) = 1 THEN min(t.name) END`)},
     ${game.championship}
   )`
+
+/**
+ * O título pronto, com a regra de `@findsports_oficial/db/game-title`: com
+ * exatamente dois times, "A × B"; senão o texto livre não vazio, senão o nome
+ * do único time (o GP da corrida), senão o campeonato.
+ * `game-participants.integration.test.ts` confere que as duas concordam.
+ */
+export const gameTitle = (game: GameColumns) => titled(game, MATCH_ORDER)
 
 /**
  * O mesmo jogo, seja qual for a ordem em que o bar pôs os times: com dois
@@ -72,16 +74,8 @@ export const gameTitle = (game: {
  * "B × A" do mesmo horário num jogo só (Explorar, splash, sugestões). Só para
  * agrupar: o que a tela mostra é o `gameTitle`.
  */
-export const gameMatchKey = (game: {
-  id: SQL
-  participantFreeText: SQL
-  championship: SQL
-}) =>
-  sql<string>`COALESCE(
-    ${teams(game.id, sql`CASE WHEN count(*) = 2 THEN string_agg(t.name, ' × ' ORDER BY t.name, t.id) END`)},
-    NULLIF(btrim(${game.participantFreeText}), ''),
-    ${game.championship}
-  )`
+export const gameMatchKey = (game: GameColumns) =>
+  titled(game, sql`t.name, t.id`)
 
 /**
  * Qual título fica quando o mesmo jogo (`gameMatchKey`) veio de bares com os

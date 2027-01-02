@@ -10,6 +10,10 @@
 @import "./components/onboarding/plan-v3.css";
 @import "./components/onboarding/primeiro-valor.css";
 @import "./components/painel/painel.css";
+@import "./components/painel/casca.css";
+@import "./components/painel/mesa.css";
+@import "./components/painel/oferta.css";
+@import "./components/painel/hoje.css";
 @import "./components/painel/painel-telas.css";
 @import "./components/painel/painel-numeros.css";
 @import "./components/painel/painel-conta.css";

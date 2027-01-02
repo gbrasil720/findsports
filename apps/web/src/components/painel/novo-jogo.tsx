@@ -7,6 +7,7 @@ import {
 import {
   EVENT_CHAMPIONSHIP_MAX_LENGTH,
   EVENT_CHAMPIONSHIP_MIN_LENGTH,
+  EVENT_CHANNEL_MAX_LENGTH,
   EVENT_PARTICIPANT_FREE_TEXT_MAX_LENGTH,
   EVENT_PARTICIPANTS_MAX
 } from '@findsports_oficial/db/event-limits'
@@ -32,7 +33,6 @@ import {
   parseDateTime
 } from '@/components/admin/date-time-input'
 import {
-  Beer,
   Check,
   Close,
   People,
@@ -46,8 +46,14 @@ import { analytics } from '@/lib/analytics'
 import { CATALOG_QUERY } from '@/lib/query-cache'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
-import { gameOffer, gameScreen, isDraft } from './dados'
+import { gameOffer, gameScreen, isDraft, useReler } from './dados'
 import { FolhaNativa } from './folha-nativa'
+import {
+  DesenhoDaOferta,
+  desenhoDaOferta,
+  ofertaPronta
+} from './oferta-desenho'
+import { OpcoesDeOferta } from './oferta-folha'
 
 const DIAS = [
   'domingo',
@@ -103,6 +109,15 @@ const focar = (aviso: HTMLElement | null) =>
 /** A conferência não segura o publicar: sem resposta nisto, publica. */
 const CONFLICT_TIMEOUT_MS = 4000
 
+/** O jogo do bar como `pub.gameConflicts` o pede. */
+export const paraConferir = (event: AdminEvent) => ({
+  sportId: event.sportId,
+  championship: event.championship,
+  startsAt: new Date(event.startsAt).toISOString(),
+  participantIds: event.participants.map((item) => item.team.id),
+  participantFreeText: event.participantFreeText ?? undefined
+})
+
 /** Pergunta ao servidor o que não bate com o jogo (WEB-582); falhou, nada. */
 export function useGameConflicts() {
   const trpc = useTRPC()
@@ -130,11 +145,12 @@ export function useGameConflicts() {
  * da direita no computador e de baixo no celular. A lógica é a do formulário
  * antigo (`event-form.tsx`): esporte, times do catálogo pela busca (WEB-381),
  * campeonato, dia e hora com máscara (WEB-306) e o "falta preencher"
- * (WEB-270). Não existe catálogo de jogos: o jogo é montado pelos times.
+ * (WEB-270). Os jogos da semana ficam em Hoje; aqui o jogo é montado pelos
+ * times.
  * "No bar" traz telão e som deste jogo (WEB-399, nascem das características),
- * a lista de quem vai (WEB-437) e a oferta deste jogo (WEB-422), as duas só
- * no Elite. Jogo novo e rascunho salvam como rascunho ou publicam (WEB-436);
- * o publicado não volta a rascunho.
+ * a lista de quem vai (WEB-437) e a oferta deste jogo (WEB-422, nos desenhos
+ * da folha da oferta), as duas só no Elite. Jogo novo e rascunho salvam como
+ * rascunho ou publicam (WEB-436); o publicado só sai do ar em Hoje.
  */
 
 // Tênis entra pelo jogo de simples (um contra um); dupla vai no texto livre.
@@ -180,7 +196,8 @@ function initialOf(mode: NovoJogoMode) {
       participantIds: [] as string[],
       participantFreeText: '',
       start: mode.day ? splitLocal(`${mode.day}T`) : { date: '', time: '' },
-      end: ''
+      end: '',
+      channel: ''
     }
   }
   const { event } = mode
@@ -195,7 +212,8 @@ function initialOf(mode: NovoJogoMode) {
     end: event.endsAt
       ? splitLocal(toBrasiliaLocal(new Date(Date.parse(event.endsAt) + shift)))
           .time
-      : ''
+      : '',
+    channel: event.channel ?? ''
   }
 }
 
@@ -249,7 +267,6 @@ function Formulario({
   elite?: boolean
 }) {
   const trpc = useTRPC()
-  const queryClient = useQueryClient()
   const ids = useId()
   const { data: bar } = useMyBar()
   const painel = useContext(PainelContext)
@@ -279,6 +296,8 @@ function Formulario({
   )
   const [ofertaLigada, setOfertaLigada] = useState(noBar.ofertaLigada)
   const [ofertaTexto, setOfertaTexto] = useState(noBar.oferta)
+  const [trocandoOferta, setTrocandoOferta] = useState(false)
+  const [escrevendoOferta, setEscrevendoOferta] = useState(false)
   const [publicando, setPublicando] = useState(true)
   const [sportId, setSportId] = useState(initial.sportId)
   const [championship, setChampionship] = useState(initial.championship)
@@ -287,6 +306,7 @@ function Formulario({
   const [dateText, setDateText] = useState(initial.start.date)
   const [timeText, setTimeText] = useState(initial.start.time)
   const [endText, setEndText] = useState(initial.end)
+  const [channel, setChannel] = useState(initial.channel)
   const [picked, setPicked] = useState(
     () =>
       new Map(
@@ -310,28 +330,11 @@ function Formulario({
   })
   const search = useTeamSearch(sportId ? [sportId] : [])
 
-  // A prévia do perfil em "Meu espaço" lê a agenda por `pubs.getById`.
-  const invalidate = (policy: boolean) =>
-    Promise.all([
-      queryClient.invalidateQueries({
-        queryKey: trpc.pub.getMyEvents.queryKey()
-      }),
-      queryClient.invalidateQueries({ queryKey: trpc.pub.getMe.queryKey() }),
-      queryClient.invalidateQueries({ queryKey: trpc.pubs.getById.pathKey() }),
-      // A lista de quem vai do jogo muda o que Quem vai mostra (WEB-437).
-      queryClient.invalidateQueries({
-        queryKey: trpc.barReservations.going.queryKey()
-      }),
-      policy
-        ? queryClient.invalidateQueries({
-            queryKey: trpc.pub.getMyEventCreationPolicy.queryKey()
-          })
-        : null
-    ])
+  const reler = useReler()
   const create = useMutation(
     trpc.pub.createEvent.mutationOptions({
       onSuccess: () => {
-        void invalidate(true)
+        void reler()
         onDone()
       }
     })
@@ -340,7 +343,7 @@ function Formulario({
     trpc.pub.updateEvent.mutationOptions({
       onSuccess: () => {
         // Publicar o rascunho passa a contar no limite (WEB-436).
-        void invalidate(true)
+        void reler()
         onDone()
       }
     })
@@ -464,6 +467,8 @@ function Formulario({
   const ofertaTamanho = houseOfferLength(normalizeHouseOffer(ofertaTexto))
   const ofertaPassou =
     elite && ofertaLigada ? ofertaTamanho - HOUSE_OFFER_MAX_LENGTH : 0
+  // Com o texto longo demais ela não fecha: esconderia o motivo de não salvar.
+  const ofertaAberta = trocandoOferta || ofertaPassou > 0
   const canSave =
     missing.length === 0 &&
     !!start.value &&
@@ -514,6 +519,7 @@ function Formulario({
         endsAt,
         participantIds,
         participantFreeText: freeText,
+        ...(channel.trim() !== initial.channel && { channel }),
         ...noBarInput(),
         ...(publicar && isDraft(mode.event) && { publish: true as const })
       })
@@ -527,6 +533,7 @@ function Formulario({
         endsAt: endsAt ?? undefined,
         participantIds,
         participantFreeText: freeText || undefined,
+        ...(channel.trim() && { channel }),
         ...noBarInput(),
         ...(!publicar && { draft: true })
       },
@@ -605,11 +612,11 @@ function Formulario({
       <div className="pn-sheet-body">
         <fieldset className="pn-fl">
           <legend>Esporte</legend>
-          {sports.isLoading ? (
+          {sports.isPending ? (
             <p className="pn-note" role="status">
               Carregando esportes…
             </p>
-          ) : sports.isError ? (
+          ) : sports.isLoadingError ? (
             <div className="pn-err" role="alert">
               <p>
                 {getUserFacingMessage(
@@ -669,7 +676,7 @@ function Formulario({
             </label>
             <div className="pn-pick" aria-live="polite">
               {search.active ? (
-                search.results.isError ? (
+                search.results.isLoadingError ? (
                   <p className="pn-note" role="alert">
                     Não foi possível buscar.
                   </p>
@@ -731,7 +738,7 @@ function Formulario({
                 {participantIds.length}
                 {hasLimit ? '/2' : ''} selecionado
                 {participantIds.length !== 1 ? 's' : ''}
-                {hasLimit ? ' — máximo 2' : ''}
+                {hasLimit ? ', no máximo 2' : ''}
               </p>
             ) : null}
             <input
@@ -837,19 +844,32 @@ function Formulario({
           {foraDoHorario ? <p className="pn-hint">{foraDoHorario}</p> : null}
         </div>
 
-        <label className="pn-fl">
-          <span className="pn-fl-l">Termina às · opcional</span>
-          <input
-            className="pn-inp pn-inp-short"
-            type="text"
-            inputMode="numeric"
-            autoComplete="off"
-            placeholder="hh:mm"
-            value={endText}
-            onChange={(event) => setEndText(maskTime(event.target.value))}
-            aria-invalid={Boolean(endProblem) || undefined}
-          />
-        </label>
+        <div className="pn-two">
+          <label className="pn-fl">
+            <span className="pn-fl-l">Canal · opcional</span>
+            <input
+              className="pn-inp"
+              autoComplete="off"
+              maxLength={EVENT_CHANNEL_MAX_LENGTH}
+              placeholder="Ex.: Premiere"
+              value={channel}
+              onChange={(event) => setChannel(event.target.value)}
+            />
+          </label>
+          <label className="pn-fl">
+            <span className="pn-fl-l">Termina às · opcional</span>
+            <input
+              className="pn-inp"
+              type="text"
+              inputMode="numeric"
+              autoComplete="off"
+              placeholder="hh:mm"
+              value={endText}
+              onChange={(event) => setEndText(maskTime(event.target.value))}
+              aria-invalid={Boolean(endProblem) || undefined}
+            />
+          </label>
+        </div>
         {endProblem ? (
           <p className="pn-ferr" role="alert">
             {endProblem}
@@ -899,62 +919,77 @@ function Formulario({
                 />
               </div>
             ) : null}
-            {elite ? (
-              <div className="pn-sw">
-                <Beer size={20} />
-                <span>
-                  Oferta da casa neste jogo
-                  <small aria-live="polite">
-                    {!ofertaDoJogo
-                      ? 'Sem oferta neste jogo.'
-                      : ofertaDoJogo === padrao
-                        ? 'A mesma do seu espaço.'
-                        : padrao
-                          ? 'Só neste jogo. Os outros seguem com a do seu espaço.'
-                          : 'Só neste jogo.'}
-                  </small>
-                </span>
-                <Interruptor
-                  ligado={ofertaLigada}
-                  onChange={(ligado) => {
-                    setOfertaLigada(ligado)
-                    // Religar em branco volta à padrão, como nasce.
-                    if (ligado && !ofertaTexto.trim())
-                      setOfertaTexto(padrao ?? '')
-                  }}
-                  rotulo="Oferta da casa neste jogo"
-                />
-              </div>
-            ) : null}
           </div>
-          {elite && ofertaLigada ? (
-            <>
-              <textarea
-                className="pn-inp"
-                rows={2}
-                value={ofertaTexto}
-                onChange={(event) => setOfertaTexto(event.target.value)}
-                aria-label="Oferta da casa neste jogo"
-                placeholder="Ex.: chopp em dobro até o intervalo"
-                aria-invalid={ofertaPassou > 0 || undefined}
-              />
-              <div className="pn-limit">
-                <p className="pn-hint">
-                  Quem marca “Vou assistir aqui” ganha ao mostrar o código no
-                  balcão.
+          {elite ? (
+            <section
+              className="pm-daoferta"
+              aria-label="Oferta da casa neste jogo"
+            >
+              <span>
+                <DesenhoDaOferta desenho={desenhoDaOferta(ofertaDoJogo)} />
+              </span>
+              <div aria-live="polite">
+                <b>{ofertaDoJogo ?? 'Sem oferta neste jogo'}</b>
+                <p>
+                  {!ofertaDoJogo
+                    ? 'O torcedor não vê oferta aqui.'
+                    : ofertaDoJogo === padrao
+                      ? 'A oferta da casa vale aqui também.'
+                      : padrao
+                        ? 'Só neste jogo. Os outros seguem com a da casa.'
+                        : 'Só neste jogo.'}
                 </p>
-                <span
-                  className={ofertaPassou > 0 ? 'is-over' : undefined}
-                  aria-hidden="true"
-                >
-                  {ofertaTamanho}/{HOUSE_OFFER_MAX_LENGTH}
-                </span>
               </div>
-              {ofertaPassou > 0 ? (
-                <p className="pn-ferr" role="alert">
-                  A oferta aceita até {HOUSE_OFFER_MAX_LENGTH} caracteres. Tire{' '}
-                  {ofertaPassou}.
-                </p>
+              <button
+                type="button"
+                className="pm-neutro"
+                aria-expanded={ofertaAberta}
+                onClick={() => setTrocandoOferta(!ofertaAberta)}
+              >
+                {ofertaAberta ? 'Pronto' : ofertaDoJogo ? 'Trocar' : 'Pôr uma'}
+              </button>
+            </section>
+          ) : null}
+          {elite && ofertaAberta ? (
+            <>
+              <OpcoesDeOferta
+                texto={ofertaLigada ? ofertaTexto : ''}
+                sem={!ofertaLigada}
+                onEscolher={(oferta) => {
+                  setOfertaLigada(true)
+                  setOfertaTexto(oferta)
+                  setEscrevendoOferta(false)
+                }}
+                onOutra={() => {
+                  setOfertaLigada(true)
+                  if (ofertaPronta(ofertaTexto)) setOfertaTexto('')
+                  setEscrevendoOferta(true)
+                }}
+                onSem={() => {
+                  setOfertaLigada(false)
+                  setEscrevendoOferta(false)
+                }}
+              />
+              {escrevendoOferta ? (
+                <>
+                  <input
+                    className="pn-inp"
+                    // biome-ignore lint/a11y/noAutofocus: a pessoa acabou de tocar em "Outra" para escrever
+                    autoFocus
+                    autoComplete="off"
+                    value={ofertaTexto}
+                    onChange={(event) => setOfertaTexto(event.target.value)}
+                    aria-label="Oferta da casa neste jogo"
+                    placeholder="2 por 1 em…"
+                    aria-invalid={ofertaPassou > 0 || undefined}
+                  />
+                  <Limit
+                    length={ofertaTamanho}
+                    max={HOUSE_OFFER_MAX_LENGTH}
+                    subject="A oferta"
+                    hint="Mostrou o código no balcão, ganhou."
+                  />
+                </>
               ) : null}
             </>
           ) : null}

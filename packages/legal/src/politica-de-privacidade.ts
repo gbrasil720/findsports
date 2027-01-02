@@ -150,6 +150,11 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
             'São os dados de comportamento dentro do produto — buscas feitas, filtros escolhidos, bares abertos, check-ins, ações de intenção. A seção 5 lista exatamente o que medimos, evento por evento.'
         },
         {
+          type: 'p',
+          content:
+            'Quando você compartilha um jogo, criamos um link curto e guardamos quem o criou, o jogo, o bar, as escolhas do cartaz e quantas vezes ele foi aberto, sem guardar quem abriu. O cartaz e a prévia do link mostram o jogo e o bar, nunca o seu nome. Se você excluir a conta de torcedor, o link continua funcionando, sem ligação com você. Os links do estabelecimento são apagados junto com ele.'
+        },
+        {
           type: 'h3',
           text: 'Dados técnicos do seu acesso',
           num: '4.3'
@@ -466,7 +471,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
           type: 'attention',
           label: 'Atenção',
           content:
-            'Comunicações operacionais — confirmação de cadastro, aviso de cobrança, mudança nos Termos, incidente de segurança — são inerentes ao serviço e não dependem de consentimento; elas continuam enquanto a sua conta existir. Comunicações de marketing são opcionais e você sai delas a qualquer momento, pelo link de descadastro do próprio e-mail.'
+            'Comunicações operacionais — confirmação de cadastro, aviso de cobrança, aviso de que o bar não vai mais passar um jogo que você marcou, mudança nos Termos, incidente de segurança — são inerentes ao serviço e não dependem de consentimento; elas continuam enquanto a sua conta existir. Comunicações de marketing são opcionais e você sai delas a qualquer momento, pelo link de descadastro do próprio e-mail.'
         },
         {
           type: 'p',
@@ -576,7 +581,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
             ],
             [
               'MillionSend (Codari Global, LLC)',
-              'Envio dos e-mails da plataforma: confirmação de cadastro, redefinição de senha, cópia dos seus dados, avisos ao estabelecimento e o feedback enviado de dentro da plataforma',
+              'Envio dos e-mails da plataforma: confirmação de cadastro, redefinição de senha, cópia dos seus dados, avisos ao torcedor e ao estabelecimento e o feedback enviado de dentro da plataforma',
               'Estados Unidos, com envio a partir de São Paulo (Brasil)'
             ],
             [
@@ -625,7 +630,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
         {
           type: 'p',
           content:
-            'Os e-mails da plataforma — confirmação de cadastro, redefinição de senha, a cópia dos seus dados, os avisos ao estabelecimento (resumo da semana, jogo lotando e agenda vazia) e o feedback que você manda de dentro da plataforma, que chega à Onside com o seu nome, o seu e-mail e as imagens anexadas — são enviados pela MillionSend, listada na tabela acima. Se trocarmos de fornecedor, a tabela será atualizada com o nome e o local de tratamento, e a mudança será comunicada conforme a seção sobre alterações.'
+            'Os e-mails da plataforma — confirmação de cadastro, redefinição de senha, a cópia dos seus dados, os avisos ao torcedor (bar da área escolhida que publicou jogo e jogo marcado que o bar não vai mais passar), os avisos ao estabelecimento (resumo da semana, jogo lotando e agenda vazia) e o feedback que você manda de dentro da plataforma, que chega à Onside com o seu nome, o seu e-mail e as imagens anexadas — são enviados pela MillionSend, listada na tabela acima. Se trocarmos de fornecedor, a tabela será atualizada com o nome e o local de tratamento, e a mudança será comunicada conforme a seção sobre alterações.'
         },
         {
           type: 'h3',

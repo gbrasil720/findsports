@@ -6,32 +6,41 @@ import {
   useMyEventCreationPolicy,
   useMySubscription
 } from '@/components/admin/admin-queries'
-import { Arrow, Check, Medal } from '@/components/landing/v3/icons'
 import { analytics } from '@/lib/analytics'
 import { eventLimitReachedTitle } from '@/lib/event-limit'
+import { getLapsedPaidPlan, isStarterSubscription } from '@/lib/lapsed-plan'
 import {
-  getLapsedPaidPlan,
-  getShownPlan,
-  isStarterSubscription
-} from '@/lib/lapsed-plan'
-import {
-  CONTRACTED_TRIAL_LABEL,
   getTrialNotice,
+  getTrialProgress,
   isContractedTrial
 } from '@/lib/plan-catalog'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
 /*
- * Avisos do plano no painel novo (WEB-501, fase 2): os mesmos da Visão geral
- * antiga (`overview-tab.tsx`), com o texto de lá: bar fora do ar, trial, fora
- * das sugestões, limite do Starter e plano parado (WEB-129, WEB-331, WEB-353,
- * WEB-357). Hoje mostra todos; Jogos, só o do limite.
+ * Avisos do plano: bar fora do ar, teste acabando, fora das sugestões, limite
+ * do Starter e plano parado (WEB-129, WEB-331, WEB-353, WEB-357). Hoje só diz o
+ * que pede uma ação agora (a data do teste e os jogos que restam ficam no menu,
+ * no Plano e em Jogos); Jogos mostra só o do limite, com a conta inteira.
  */
 
-const restantes = (n: number) => `${n} ${n === 1 ? 'restante' : 'restantes'}`
+/** Dias do fim em que o teste do cadastro começa a aparecer em Hoje. */
+const TESTE_ACABANDO = 14
 
-function usePlanStatus() {
+/** O teste do cadastro no fim, sem contratação: a frase do aviso. */
+function testeAcabando(
+  subscription: Parameters<typeof getTrialNotice>[0]
+): string | null {
+  const notice = getTrialNotice(subscription)
+  return notice &&
+    subscription?.currentPeriodEnd &&
+    !isContractedTrial(subscription) &&
+    getTrialProgress(subscription.currentPeriodEnd).daysLeft <= TESTE_ACABANDO
+    ? notice
+    : null
+}
+
+export function usePlanStatus() {
   const trpc = useTRPC()
   const { data: bar } = useMyBar()
   const sub = useMySubscription()
@@ -42,7 +51,8 @@ function usePlanStatus() {
   })
 
   const subscription = sub.data
-  const planKnown = sub.isFetched && !sub.isLoading && !sub.isError
+  // Releitura que falha não apaga o plano que já se sabe (WEB-460).
+  const planKnown = sub.data !== undefined
   const limited = policy.data?.status === 'limited' ? policy.data : null
   const isStarter = planKnown && isStarterSubscription(subscription)
   const lapsedPlan = planKnown ? getLapsedPaidPlan(subscription) : null
@@ -57,9 +67,7 @@ function usePlanStatus() {
     isInactive,
     showLimit:
       (isStarter || lapsedPlan !== null) && !isInactive && remaining !== null,
-    shownPlan: planKnown ? getShownPlan(subscription) : null,
-    trialNotice: planKnown ? getTrialNotice(subscription) : null,
-    isStarter,
+    trialNotice: planKnown ? testeAcabando(subscription) : null,
     lapsedPlan,
     limited,
     remaining,
@@ -97,11 +105,7 @@ function Aviso({
 
 function Retry({ onRetry }: { onRetry: () => void }) {
   return (
-    <button
-      type="button"
-      className="pn-btn pn-ghost pn-sm"
-      onClick={() => onRetry()}
-    >
+    <button type="button" className="pm-neutro" onClick={onRetry}>
       Tentar novamente
     </button>
   )
@@ -110,20 +114,22 @@ function Retry({ onRetry }: { onRetry: () => void }) {
 function ActionLink({
   to,
   children,
-  plan
+  plan,
+  forte
 }: {
   to: '/plan' | '/admin/billing'
   children: ReactNode
   plan?: boolean
+  /** Bar fora do ar: nada mais na tela vem antes. */
+  forte?: boolean
 }) {
   return (
     <Link
       to={to}
       search={plan ? { origin: 'admin' } : undefined}
-      className="pn-btn pn-acid pn-sm"
+      className={forte ? 'pm-vai' : 'pm-neutro'}
     >
       {children}
-      <Arrow size={16} />
     </Link>
   )
 }
@@ -139,18 +145,19 @@ export function Avisos({ only }: { only?: 'limit' }) {
     }
   }, [s.isAtLimit])
 
+  const pedeAcao = s.isAtLimit || s.isNearLimit || s.lapsedPlan !== null
   const limit = s.showLimit ? (
     <Aviso
       key="limit"
-      tone={s.isAtLimit || s.isNearLimit || s.lapsedPlan ? 'warn' : 'info'}
+      tone={pedeAcao ? 'warn' : 'info'}
       title={
         s.isAtLimit
           ? eventLimitReachedTitle(s.limited?.periodEnd ?? null)
           : s.lapsedPlan
-            ? `${s.lapsedPlan.label} — ${s.remaining} de ${s.limited?.limit ?? 0} jogos restantes`
+            ? `${s.lapsedPlan.label}: ${s.remaining} de ${s.limited?.limit ?? 0} jogos restantes`
             : s.isNearLimit
               ? 'Último jogo disponível no plano Starter'
-              : `Plano Starter — ${s.remaining} de ${s.limited?.limit ?? 0} jogos restantes`
+              : `Plano Starter: ${s.remaining} de ${s.limited?.limit ?? 0} jogos restantes`
       }
       action={
         s.lapsedPlan ? (
@@ -178,7 +185,7 @@ export function Avisos({ only }: { only?: 'limit' }) {
 
   const quality = s.quality.data
   const items = [
-    s.sub.isError ? (
+    s.sub.isLoadingError ? (
       <Aviso
         key="sub"
         tone="error"
@@ -193,7 +200,7 @@ export function Avisos({ only }: { only?: 'limit' }) {
         }
       />
     ) : null,
-    s.policy.isError ? (
+    s.policy.isLoadingError ? (
       <Aviso
         key="policy"
         tone="error"
@@ -214,7 +221,7 @@ export function Avisos({ only }: { only?: 'limit' }) {
         tone="warn"
         title="Seu bar não está visível na plataforma"
         action={
-          <ActionLink to="/plan" plan>
+          <ActionLink to="/plan" plan forte>
             Ver planos
           </ActionLink>
         }
@@ -227,14 +234,18 @@ export function Avisos({ only }: { only?: 'limit' }) {
       <Aviso
         key="trial"
         tone="info"
-        title={
-          isContractedTrial(s.subscription)
-            ? `${CONTRACTED_TRIAL_LABEL} · ${s.trialNotice}`
-            : s.trialNotice
+        title={s.trialNotice.split(' · ')[0]}
+        action={
+          <ActionLink to="/plan" plan>
+            Escolher o plano
+          </ActionLink>
         }
-      />
+      >
+        <span className="pn-aviso-f">{s.trialNotice.split(' · ')[1]}.</span> Sem
+        um plano, sua casa sai do ar.
+      </Aviso>
     ) : null,
-    s.quality.isError ? (
+    s.quality.isLoadingError ? (
       <Aviso
         key="quality-error"
         tone="error"
@@ -259,72 +270,8 @@ export function Avisos({ only }: { only?: 'limit' }) {
         continuam ativos.
       </Aviso>
     ) : null,
-    limit
+    pedeAcao ? limit : null
   ].filter(Boolean)
 
   return items.length ? <div className="pn-avisos">{items}</div> : null
 }
-
-/**
- * O cartão do plano em Hoje: o nome, o pé da assinatura e quantos jogos
- * restam, com o texto do cartão de plano antigo (WEB-344).
- */
-export function PlanoCard() {
-  const s = usePlanStatus()
-  const quality = s.quality.data
-  const standing = s.subscription?.standing
-  return (
-    <section className="pn-card pn-plano" aria-labelledby="pn-plano-t">
-      <div className="pn-chd">
-        <h3 id="pn-plano-t">Seu plano</h3>
-        <span className="pn-plano-md">
-          <Medal size={22} />
-        </span>
-      </div>
-      <p className="pn-plano-n pn-disp">
-        {s.shownPlan?.name ?? (s.sub.isLoading ? '…' : '—')}
-      </p>
-      <p className="pn-plano-l">
-        {s.shownPlan && !s.subscription ? (
-          <Link to="/plan" search={{ origin: 'admin' }} className="pn-lnk">
-            {s.shownPlan.label}
-          </Link>
-        ) : (
-          [
-            s.shownPlan && standing !== 'current' ? s.shownPlan.label : null,
-            (s.isStarter || s.lapsedPlan) && s.remaining !== null
-              ? restantes(s.remaining)
-              : null
-          ]
-            .filter(Boolean)
-            .join(' · ') || 'Plano atual'
-        )}
-      </p>
-      {quality?.commerciallyEligible && !quality.protectedByQuality ? (
-        <p className="pn-plano-ok">
-          <Check size={16} />
-          Elegível para sugestões personalizadas. O nível do seu plano não
-          interfere na afinidade ou na posição.
-        </p>
-      ) : null}
-      <Link to="/admin/billing" className="pn-go">
-        Plano e cobrança <Arrow size={16} />
-      </Link>
-    </section>
-  )
-}
-
-/**
- * Os avisos do plano que tiram o alerta de perfil da tela (fora do ar, teste,
- * limite e plano parado): `hoje` para Hoje, que mostra todos, e `jogos` para
- * Jogos, que só mostra o do limite. Enquanto o plano não responde, conta como
- * visível, para o alerta não aparecer e sumir em seguida.
- */
-export function usePlanAvisosVisiveis(): { hoje: boolean; jogos: boolean } {
-  const s = usePlanStatus()
-  const known = s.planKnown && s.policy.isFetched
-  const jogos = !known || s.showLimit
-  return { hoje: jogos || s.isInactive || s.trialNotice !== null, jogos }
-}
-
-export { usePlanStatus }

@@ -15,6 +15,8 @@ export const EVENT_CHAMPIONSHIP_MAX_LENGTH = 150
 
 /** Times ou participantes escritos à mão, quando não há time cadastrado. */
 export const EVENT_PARTICIPANT_FREE_TEXT_MAX_LENGTH = 200
+/** Onde passa ("Premiere", "ESPN · Disney+"). */
+export const EVENT_CHANNEL_MAX_LENGTH = 40
 
 /**
  * Times escolhidos num jogo. Confronto usa dois; o teto só barra lista

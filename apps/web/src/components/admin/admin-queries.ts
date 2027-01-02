@@ -51,10 +51,10 @@ export function useMyAnalyticsEntitlements() {
 }
 
 export function useEventsState(): EventsState {
-  const { data, isLoading, isError, error, refetch } = useMyEvents()
+  const { data, isLoading, error, refetch } = useMyEvents()
   return isLoading
     ? { status: 'loading' }
-    : isError || !data
+    : !data
       ? {
           status: 'error',
           retryable: isRetryableError(error),

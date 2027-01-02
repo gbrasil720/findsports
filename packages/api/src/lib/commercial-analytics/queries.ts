@@ -649,6 +649,7 @@ export async function getBarNumbers(
         FROM attendance a
         JOIN event e ON e.id = a.event_id
         WHERE e.bar_id = ${barId}
+          AND e.published_at IS NOT NULL
           AND ${startsAt} >= ${from} AND ${startsAt} < ${to}
       ) AS going,
       (

@@ -194,7 +194,7 @@ export function FotosDoBar({
         {fotosQuery.data ? <small>{resumo}</small> : null}
       </div>
 
-      {fotosQuery.isError ? (
+      {fotosQuery.isLoadingError ? (
         <div className="pn-err" role="alert">
           <p>
             {getUserFacingMessage(
@@ -212,7 +212,7 @@ export function FotosDoBar({
             </button>
           ) : null}
         </div>
-      ) : fotosQuery.isLoading ? (
+      ) : fotosQuery.isPending ? (
         <p className="pn-note" role="status">
           Carregando as fotos…
         </p>
@@ -296,7 +296,7 @@ export function FotosDoBar({
                     <Foto src={f.url} alt="" draggable={false} />
                   </button>
                   <Selo foto={f} />
-                  {capa ? <span className="pn-photo-cap">CAPA</span> : null}
+                  {capa ? <span className="pn-photo-cap">Capa</span> : null}
                   {doGrupo.length > 1 ? (
                     <span className="pn-photo-mv">
                       <button
@@ -401,13 +401,11 @@ export function FotosDoBar({
 
 function Selo({ foto }: { foto: FotoDoDono }) {
   if (foto.status === 'rejected')
-    return <span className="pn-photo-st is-rec">RECUSADA</span>
+    return <span className="pn-photo-st is-rec">Recusada</span>
   if (foto.status === 'pending')
-    return <span className="pn-photo-st is-rev">EM REVISÃO</span>
+    return <span className="pn-photo-st is-rev">Em revisão</span>
   return (
-    <span className="pn-photo-st">
-      {photoCategoryLabel(foto.category).toUpperCase()}
-    </span>
+    <span className="pn-photo-st">{photoCategoryLabel(foto.category)}</span>
   )
 }
 
@@ -741,7 +739,7 @@ function FotoAberta({
         <div className="pn-ph-big" data-status={foto.status}>
           <Foto src={foto.url} alt={`Foto de ${nome}`} />
           <Selo foto={foto} />
-          {capa ? <span className="pn-photo-cap">CAPA</span> : null}
+          {capa ? <span className="pn-photo-cap">Capa</span> : null}
         </div>
         {foto.status === 'rejected' ? (
           <p className="pn-ph-motivo" role="status">

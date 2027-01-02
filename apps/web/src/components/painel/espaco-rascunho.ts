@@ -12,11 +12,6 @@ import {
   parseAverageSpendInput,
   parseMenuUrl
 } from '@findsports_oficial/db/bar-menu'
-import {
-  HOUSE_OFFER_MAX_LENGTH,
-  houseOfferLength,
-  normalizeHouseOffer
-} from '@findsports_oficial/db/house-offer'
 import { juntarEndereco, separarNumero } from '@/lib/cep'
 
 /*
@@ -59,7 +54,6 @@ export type Perfil = {
 
 export type Rascunho = {
   perfil: Perfil
-  oferta: string
   cardapio: { url: string; gasto: string }
   /** Sete dias, 0 no domingo; `null` é fechado (WEB-397). */
   horario: OpeningHours
@@ -67,7 +61,7 @@ export type Rascunho = {
 
 export type Parte = keyof Rascunho
 
-export const PARTES: Parte[] = ['perfil', 'horario', 'oferta', 'cardapio']
+export const PARTES: Parte[] = ['perfil', 'horario', 'cardapio']
 
 export function doBar(bar: Bar): Rascunho {
   const [rua, numero] = separarNumero(bar.address ?? '')
@@ -85,7 +79,6 @@ export function doBar(bar: Bar): Rascunho {
       amenities: bar.amenities ?? [],
       screenCount: bar.screenCount ?? null
     },
-    oferta: bar.houseOffer ?? '',
     cardapio: {
       url: bar.menuUrl ?? '',
       gasto: averageSpendInputValue(bar.averageSpendCents)
@@ -160,20 +153,6 @@ export function entradaDoPerfil(perfil: Perfil, base: Perfil, cep: string) {
 
 export function perfilMudou(perfil: Perfil, base: Perfil, cep: string) {
   return Object.keys(entradaDoPerfil(perfil, base, cep)).length > 0
-}
-
-export function oferta(rascunho: string, gravada: string | null) {
-  const valor = normalizeHouseOffer(rascunho)
-  const tamanho = houseOfferLength(valor)
-  return {
-    valor,
-    tamanho,
-    mudou: valor !== gravada,
-    erro:
-      tamanho > HOUSE_OFFER_MAX_LENGTH
-        ? `A oferta aceita até ${HOUSE_OFFER_MAX_LENGTH} caracteres. Tire ${tamanho - HOUSE_OFFER_MAX_LENGTH}.`
-        : null
-  }
 }
 
 export function cardapio(

@@ -20,6 +20,7 @@ import {
   userPreferenceSports
 } from '@findsports_oficial/db/schema/platform'
 import { barRating } from '@findsports_oficial/db/schema/rating'
+import { shareLink } from '@findsports_oficial/db/schema/share'
 import { friendship } from '@findsports_oficial/db/schema/social'
 import { env } from '@findsports_oficial/env/server'
 import { TRPCError } from '@trpc/server'
@@ -93,6 +94,29 @@ export function createDataExportEmail(input: {
   return { subject: 'Seus dados da Onside', ...template }
 }
 
+/** Os links de "Divulgar" que a conta criou e quantas vezes foram abertos. */
+async function shareLinks(me: string) {
+  const rows = await db
+    .select({
+      code: shareLink.id,
+      bar: bar.name,
+      championship: event.championship,
+      startsAt: event.startsAt,
+      opens: shareLink.opens,
+      createdAt: shareLink.createdAt
+    })
+    .from(shareLink)
+    .innerJoin(bar, eq(bar.id, shareLink.barId))
+    .innerJoin(event, eq(event.id, shareLink.eventId))
+    .where(eq(shareLink.userId, me))
+    .orderBy(shareLink.createdAt)
+  return rows.map((row) => ({
+    ...row,
+    startsAt: iso(row.startsAt),
+    createdAt: iso(row.createdAt)
+  }))
+}
+
 /** O arquivo do torcedor (e de quem não é bar). */
 export async function fanData(me: string) {
   const [
@@ -106,7 +130,8 @@ export async function fanData(me: string) {
     waitlist,
     alerts,
     friends,
-    achievements
+    achievements,
+    links
   ] = await Promise.all([
     db
       .select({
@@ -214,7 +239,8 @@ export async function fanData(me: string) {
         sql`${friendship.requesterId} = ${me} OR ${friendship.addresseeId} = ${me}`
       )
       .orderBy(user.name),
-    readAchievements(me)
+    readAchievements(me),
+    shareLinks(me)
   ])
   const went = new Map(reports.map((r) => [r.eventId, r.attended]))
   return {
@@ -255,6 +281,7 @@ export async function fanData(me: string) {
       createdAt: iso(a.createdAt),
       sentAt: iso(a.sentAt)
     })),
+    shareLinks: links,
     friends: friends.map((f) => ({
       name: f.name,
       username: f.username,
@@ -317,7 +344,8 @@ export async function barData(me: string) {
             participants: participantNames(sql`${event.id}`),
             participantFreeText: event.participantFreeText,
             startsAt: event.startsAt,
-            endsAt: event.endsAt
+            endsAt: event.endsAt,
+            channel: event.channel
           })
           .from(event)
           .where(eq(event.barId, own.id))
@@ -369,8 +397,10 @@ export async function barData(me: string) {
         ? game.participants
         : game.participantFreeText,
       startsAt: iso(game.startsAt),
-      endsAt: iso(game.endsAt)
-    }))
+      endsAt: iso(game.endsAt),
+      channel: game.channel
+    })),
+    shareLinks: await shareLinks(me)
   }
 }
 

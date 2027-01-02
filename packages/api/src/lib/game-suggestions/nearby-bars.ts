@@ -1,5 +1,10 @@
 import { db, sql } from '@findsports_oficial/db'
-import { utcNowSql } from '@findsports_oficial/db/event-window-sql'
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
+import {
+  brasiliaDayStartSql,
+  brasiliaTodaySql,
+  utcNowSql
+} from '@findsports_oficial/db/event-window-sql'
 import {
   gameMatchKey,
   gameTitle,
@@ -16,7 +21,9 @@ import type {
 /*
  * "Jogos que outros bares perto já marcaram": o que os bares no ar da mesma
  * cidade publicaram para os próximos 7 dias. Rascunho não entra (o torcedor
- * não vê). Cidade comparada sem caixa nem acento (`search_normalize`).
+ * não vê). Cidade comparada sem caixa nem acento (`search_normalize`). Do
+ * próprio bar vêm todos, desde o começo de hoje e com os rascunhos: o jogo que
+ * ele já tem no dia não volta, mesmo com a hora corrigida.
  */
 
 const WINDOW_DAYS = 7
@@ -35,15 +42,22 @@ export type SuggestionRow = {
   match_key: string
 }
 
+const sameDayKey = (startsAt: string, matchKey: string) =>
+  `${brasiliaDay(startsAt)}|${matchKey}`
+
 /**
- * Junta as linhas por jogo (início + times em qualquer ordem), tira os que o bar já tem e fica
- * com os `limit` que mais bares marcaram, na ordem do início.
+ * Junta as linhas por jogo (início + times em qualquer ordem), tira os que o
+ * bar já tem no dia e fica com os `limit` que mais bares marcaram, na ordem do
+ * início.
  */
 export function groupSuggestions(
   rows: SuggestionRow[],
   { barId, limit }: Pick<SuggestionRequest, 'barId' | 'limit'>
 ): GameSuggestion[] {
-  const games = new Map<string, GameSuggestion & { bars: Set<string> }>()
+  const games = new Map<
+    string,
+    GameSuggestion & { sameDay: string; bars: Set<string> }
+  >()
   // Por jogo: título → bares, e a ordem dos times de cada título. Com os
   // times em ordens diferentes, vale a da maioria (`majorityTitle`).
   const titles = new Map<string, Map<string, Set<string>>>()
@@ -53,7 +67,7 @@ export function groupSuggestions(
     const startsAt = utcIso(row.starts_at)
     const key = `${startsAt}|${row.match_key}`
     if (row.bar_id === barId) {
-      own.add(key)
+      own.add(sameDayKey(startsAt, row.match_key))
       continue
     }
     const game = games.get(key) ?? {
@@ -64,6 +78,7 @@ export function groupSuggestions(
       startsAt,
       participantIds: row.participant_ids ?? [],
       participantFreeText: row.participant_free_text || null,
+      sameDay: sameDayKey(startsAt, row.match_key),
       bars: new Set<string>()
     }
     game.bars.add(row.bar_id)
@@ -80,14 +95,14 @@ export function groupSuggestions(
     game.participantIds = orders.get(`${game.key}|${game.title}`) ?? []
   }
   return [...games.values()]
-    .filter((game) => !own.has(game.key))
+    .filter((game) => !own.has(game.sameDay))
     .sort(
       (a, b) =>
         b.bars.size - a.bars.size || a.startsAt.localeCompare(b.startsAt)
     )
     .slice(0, limit)
     .sort((a, b) => a.startsAt.localeCompare(b.startsAt))
-    .map(({ bars: _bars, ...game }) => game)
+    .map(({ bars: _bars, sameDay: _sameDay, ...game }) => game)
 }
 
 export const nearbyBarsSource: GameSuggestionSource = {
@@ -110,12 +125,16 @@ export const nearbyBarsSource: GameSuggestionSource = {
              })} AS match_key
       FROM event e
       JOIN bar b ON b.id = e.bar_id
-      WHERE e.published_at IS NOT NULL
-        AND e.starts_at > ${now}
+      WHERE e.starts_at >= ${brasiliaDayStartSql(brasiliaTodaySql(request.now))}
         AND e.starts_at < ${now} + make_interval(days => ${WINDOW_DAYS})
         AND (
           b.id = ${request.barId}
-          OR (b.is_active AND search_normalize(b.city) = search_normalize(${request.city}))
+          OR (
+            e.starts_at > ${now}
+            AND e.published_at IS NOT NULL
+            AND b.is_active
+            AND search_normalize(b.city) = search_normalize(${request.city})
+          )
         )
       ORDER BY e.starts_at, e.id
       LIMIT ${ROW_LIMIT}

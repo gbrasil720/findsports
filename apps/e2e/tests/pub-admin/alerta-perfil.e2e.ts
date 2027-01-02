@@ -1,20 +1,25 @@
 import { signIn } from '../../fixtures/auth'
-import { createPub } from '../../fixtures/pubs'
+import { createEvent } from '../../fixtures/going'
+import { createPub, inDays } from '../../fixtures/pubs'
 import { expect, test } from '../../fixtures/test'
 
-// Alerta de perfil do painel: o bar sem horário vê o aviso no topo, o link
-// leva a Meu espaço no campo, e o X o tira por 3 dias (na conta, não na aba).
+// Alerta de perfil do painel: com a semana no ar, vira o recado do Jules em
+// Hoje. O link leva a Meu espaço no campo, e o X o tira por 3 dias (na conta,
+// não na aba).
 
-const TITULO = 'Seu bar está sem horário de funcionamento'
+const TITULO = 'Que horas você abre?'
 
-test('bar sem horário: alerta, link para Meu espaço e "Agora não"', async ({
+test('bar sem horário: recado em Hoje, link para Meu espaço e "Agora não"', async ({
   page
 }) => {
   const pub = await createPub()
+  await createEvent(pub.barId, { startsAt: inDays(2) })
   await signIn(page, pub.user)
-  await page.goto('/admin/desempenho')
+  await page.goto('/admin')
 
-  const alerta = page.getByRole('status').filter({ hasText: TITULO })
+  const alerta = page
+    .getByRole('region', { name: 'Recado do Jules' })
+    .filter({ hasText: TITULO })
   await expect(alerta).toBeVisible()
 
   await alerta.getByRole('link', { name: 'Informar horário' }).click()
@@ -22,10 +27,10 @@ test('bar sem horário: alerta, link para Meu espaço e "Agora não"', async ({
   await expect(
     page.getByRole('switch', { name: 'Aberto segunda' })
   ).toBeFocused()
-  // Meu espaço não mostra o alerta.
+  // Só Hoje mostra o alerta.
   await expect(page.getByText(TITULO)).toHaveCount(0)
 
-  await page.goto('/admin/desempenho')
+  await page.goto('/admin')
   await alerta.getByRole('button', { name: /Agora não/ }).click()
   await expect(alerta).toHaveCount(0)
   await expect(

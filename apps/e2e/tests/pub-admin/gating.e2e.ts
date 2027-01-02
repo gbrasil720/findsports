@@ -22,6 +22,19 @@ async function openSpace(page: Page, options: PubOptions) {
 const card = (page: Page, title: string) =>
   page.getByRole('region', { name: title, exact: true })
 
+/** O nome do bar abre o que não é do dia a dia: balcão, plano, conta. */
+async function menuDaConta(page: Page) {
+  await page.getByRole('button', { name: /^Menu da conta/ }).click()
+  const menu = page.getByRole('navigation', { name: 'Conta' })
+  await expect(
+    menu.getByRole('link', { name: 'Configurações', exact: true })
+  ).toBeVisible()
+  return {
+    menu,
+    quemVai: menu.getByRole('link', { name: 'Quem vai', exact: true })
+  }
+}
+
 test('Starter: cardápio, oferta e Quem vai bloqueados, com link para os planos', async ({
   page
 }) => {
@@ -38,11 +51,7 @@ test('Starter: cardápio, oferta e Quem vai bloqueados, com link para os planos'
       name: 'Ver planos'
     })
   ).toHaveAttribute('href', /\/plan\?origin=admin/)
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Seções do painel' })
-      .getByRole('link', { name: 'Quem vai', exact: true })
-  ).toHaveCount(0)
+  await expect((await menuDaConta(page)).quemVai).toHaveCount(0)
 })
 
 test('sem assinatura: tudo bloqueado, como no Starter', async ({ page }) => {
@@ -54,31 +63,23 @@ test('sem assinatura: tudo bloqueado, como no Starter', async ({ page }) => {
   await expect(card(page, 'Oferta da casa')).toContainText(
     'Disponível no plano Elite'
   )
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Seções do painel' })
-      .getByRole('link', { name: 'Quem vai', exact: true })
-  ).toHaveCount(0)
+  await expect((await menuDaConta(page)).quemVai).toHaveCount(0)
 })
 
 test('as seções trocam pelo menu, o link antigo por hash vai à rota nova, e Configurações renderiza', async ({
-  page,
-  isMobile
+  page
 }) => {
   const pub = await createPub()
   await signIn(page, pub.user)
   await page.goto('/admin')
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Hoje' })
-  ).toBeVisible()
+  await page
+    .getByRole('navigation', { name: 'Seções do painel' })
+    .getByRole('link', { name: 'Desempenho', exact: true })
+    .click()
+  await expect(page).toHaveURL(/\/admin\/desempenho$/)
 
-  // No celular, Configurações fica em "Mais".
-  // Pelo teclado: em `vite dev` o botão das devtools fica sobre a aba.
-  if (isMobile) {
-    await page.getByRole('link', { name: 'Mais', exact: true }).focus()
-    await page.keyboard.press('Enter')
-  }
-  await page.getByRole('link', { name: 'Configurações', exact: true }).click()
+  const { menu } = await menuDaConta(page)
+  await menu.getByRole('link', { name: 'Configurações', exact: true }).click()
   await expect(page).toHaveURL(/\/admin\/configuracoes$/)
   await expect(
     page.getByRole('heading', { name: 'Configurações', level: 1 })
@@ -116,15 +117,11 @@ test('Pro: cardápio liberado e salvo; oferta e Quem vai seguem bloqueadas', asy
   )
 })
 
-test('Elite tem a aba Quem vai, e o jogo novo não pergunta de reserva', async ({
+test('Elite tem Quem vai no menu, e o jogo novo não pergunta de reserva', async ({
   page
 }) => {
   await openSpace(page, { subscription: { plan: 'elite' } })
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Seções do painel' })
-      .getByRole('link', { name: 'Quem vai', exact: true })
-  ).toBeVisible()
+  await expect((await menuDaConta(page)).quemVai).toBeVisible()
   await page.goto('/admin/jogos')
   // O cabeçalho e a grade vazia têm cada um o seu "Novo jogo" (como em
   // `schedule.e2e.ts`).
@@ -150,11 +147,7 @@ test('Elite com pagamento atrasado vê "Regularizar assinatura", não os planos'
   ).toHaveAttribute('href', '/admin/billing')
   await expect(offer.getByRole('link', { name: 'Ver planos' })).toHaveCount(0)
   // Sem código em aberto, a lista de quem vai some com o plano.
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Seções do painel' })
-      .getByRole('link', { name: 'Quem vai', exact: true })
-  ).toHaveCount(0)
+  await expect((await menuDaConta(page)).quemVai).toHaveCount(0)
 })
 
 test('o servidor recusa recurso pago fora do plano', async ({ page }) => {

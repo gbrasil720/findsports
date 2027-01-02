@@ -111,6 +111,7 @@ export async function readInvitePreview(
         (g) =>
           !g.ended &&
           g.barActive &&
+          !g.calledOff &&
           brasiliaDay(g.startsAt) === brasiliaDay(now)
       )
       .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0]

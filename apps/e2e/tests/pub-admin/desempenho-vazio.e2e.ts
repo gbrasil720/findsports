@@ -36,7 +36,9 @@ test('sem nenhum jogo: o cartão do primeiro jogo no lugar dos blocos', async ({
   const pub = await createPub({ subscription: { plan: 'pro' } })
   await openDesempenho(page, pub.user)
 
-  const card = region(page, 'Ainda sem número')
+  const card = page
+    .getByRole('region', { name: 'Ainda sem número' })
+    .filter({ has: page.getByRole('button', { name: 'Novo jogo' }) })
   await expect(card).toContainText('Os números chegam com o primeiro jogo')
   await expect(
     page.getByRole('heading', { name: 'Depois do primeiro jogo, aparece aqui' })
@@ -52,7 +54,7 @@ test('sem nenhum jogo: o cartão do primeiro jogo no lugar dos blocos', async ({
   await expect(page.locator('#painel-main')).not.toContainText('dias antes')
   await print(page, testInfo, 'desempenho-sem-jogo', 300)
 
-  await card.getByRole('button', { name: 'Publicar um jogo' }).click()
+  await card.getByRole('button', { name: 'Novo jogo' }).click()
   await expect(page.getByRole('dialog', { name: 'Novo jogo' })).toBeVisible()
 })
 
@@ -68,10 +70,9 @@ test('antes do primeiro jogo: a contagem e o que já se sabe dele', async ({
   const first = region(page, 'Seu primeiro jogo')
   await expect(first).toContainText(championship)
   await expect(first).toContainText(/Faltam \d+/)
-  const soFar = region(page, 'Até agora')
-  await expect(soFar).toContainText('se interessaram')
-  await expect(soFar).toContainText('nas últimas 24 h')
-  await expect(soFar).toContainText(/bares? do bairro com ele/)
+  // Zero não aparece: sem número, só a contagem.
+  await expect(first).not.toContainText('nas últimas 24 h')
+  await expect(first).not.toContainText('do bairro com ele')
   await expect(region(page, 'Ainda sem número')).toHaveCount(0)
   await expect(region(page, 'Resumo do período')).toHaveCount(0)
   await print(page, testInfo, 'desempenho-antes-do-jogo', 300)

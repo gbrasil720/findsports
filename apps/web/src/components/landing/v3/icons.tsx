@@ -198,13 +198,7 @@ export function Stars({ n }: { n: number }) {
 
 export function Plus() {
   return (
-    <svg
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      aria-hidden="true"
-      style={{ color: '#12120f' }}
-    >
+    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
       <path
         d="M10.75 4h2.5v6.75H20v2.5h-6.75V20h-2.5v-6.75H4v-2.5h6.75z"
         fill="currentColor"

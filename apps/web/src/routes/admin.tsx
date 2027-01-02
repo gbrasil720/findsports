@@ -9,21 +9,19 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import {
   useMyBar,
-  useMyEvents,
+  useMyEventCreationPolicy,
   useMySubscription
 } from '@/components/admin/admin-queries'
 import {
   type AnalyticsPeriodPreset,
   getAnalyticsRange
 } from '@/components/admin/analytics-period'
-import { useMinuteNow } from '@/components/app/minute-tick'
-import { AlertaDePerfil } from '@/components/painel/alerta-perfil'
+import { getCreateBlockReason } from '@/components/admin/events-manager'
+import { NovoJogo } from '@/components/painel/novo-jogo'
 import { PainelContext, PainelShell } from '@/components/painel/painel-shell'
 import { PasseioProvider } from '@/components/painel/passeio'
-import { getEventTemporalState } from '@/domain/events'
-import { getShownPlan } from '@/lib/lapsed-plan'
+import { getLapsedPaidPlan } from '@/lib/lapsed-plan'
 import { PWA_LINKS, PWA_META } from '@/lib/pwa'
-import { BAR_RESERVATIONS_QUERY } from '@/lib/query-cache'
 import { precisaEscolherPlano } from '@/lib/trial-plan-choice'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { PUB_LIVE_PATH } from '@/utils/auth-guards'
@@ -69,18 +67,18 @@ function usePainelChunks() {
 function AdminLayout() {
   usePainelChunks()
   const trpc = useTRPC()
-  const now = useMinuteNow()
   const [analyticsRange, setAnalyticsRange] = useState(() =>
     getAnalyticsRange('30d')
   )
   const [analyticsPreset, setAnalyticsPreset] =
     useState<AnalyticsPeriodPreset>('30d')
   const [validating, setValidating] = useState(false)
+  const [criando, setCriando] = useState(false)
 
   const barQuery = useMyBar()
   const { data: subscription, isFetched: subscriptionFetched } =
     useMySubscription()
-  const { data: events } = useMyEvents()
+  const { data: policy } = useMyEventCreationPolicy()
   const { data: hasOpenReservations, isFetched: openFetched } = useQuery({
     ...trpc.barReservations.hasOpen.queryOptions(),
     meta: { errorToast: false }
@@ -91,12 +89,6 @@ function AdminLayout() {
   // Código em aberto segura Quem vai de quem perdeu o Elite (WEB-341).
   const showsGoing = elite || hasOpenReservations === true
   const goingKnown = subscriptionFetched && (elite || openFetched)
-  const { data: going } = useQuery({
-    ...trpc.barReservations.going.queryOptions(),
-    ...BAR_RESERVATIONS_QUERY,
-    enabled: showsGoing,
-    meta: { errorToast: false }
-  })
 
   const bar = barQuery.data
   // O bar do cadastro que ainda não escolheu o plano do teste vai à escolha
@@ -115,16 +107,27 @@ function AdminLayout() {
       replace: true
     })
   }, [escolherPlano, navigate])
-  const upcomingGames = events
-    ? events.filter(
-        (event) =>
-          event.publishedAt !== null &&
-          getEventTemporalState(event.startsAt, event.endsAt, now) !== 'past'
-      ).length
-    : null
-  const goingCount = going
-    ? going.reduce((sum, game) => sum + game.people.length, 0)
-    : null
+
+  // Sem vaga ou sem plano, a folha não abre: o aviso leva a quem resolve.
+  // Leitura que falhou abre, e o servidor confere.
+  const novoJogo = () => {
+    const parado = getLapsedPaidPlan(subscription)
+    const motivo =
+      policy && getCreateBlockReason({ status: 'ready', policy }, parado?.title)
+    if (!motivo) return setCriando(true)
+    toast.info(motivo, {
+      action: parado
+        ? {
+            label: 'Regularizar',
+            onClick: () => void navigate({ to: '/admin/billing' })
+          }
+        : {
+            label: 'Ver planos',
+            onClick: () =>
+              void navigate({ to: '/plan', search: { origin: 'admin' } })
+          }
+    })
+  }
 
   return (
     <PainelContext.Provider
@@ -136,20 +139,14 @@ function AdminLayout() {
         showsGoing,
         goingKnown,
         elite,
-        openValidation: () => setValidating(true)
+        openValidation: () => setValidating(true),
+        novoJogo
       }}
     >
       <PasseioProvider>
         <PainelShell
-          barName={bar?.name ?? ''}
-          neighborhood={bar?.neighborhood ?? ''}
-          planName={
-            subscription !== undefined ? getShownPlan(subscription).name : null
-          }
-          upcomingGames={upcomingGames}
-          goingCount={goingCount}
+          bar={bar}
           validating={validating}
-          onValidate={() => setValidating(true)}
           onCloseValidation={() => setValidating(false)}
         >
           {barQuery.isLoading || escolherPlano ? (
@@ -159,7 +156,7 @@ function AdminLayout() {
               <i />
               <i />
             </div>
-          ) : barQuery.isError || !bar ? (
+          ) : !bar ? (
             <div className="pn-err" role="alert">
               <p>
                 {getUserFacingMessage(
@@ -179,8 +176,13 @@ function AdminLayout() {
             </div>
           ) : (
             <>
-              <AlertaDePerfil />
               <Outlet />
+              {criando ? (
+                <NovoJogo
+                  mode={{ kind: 'new' }}
+                  onClose={() => setCriando(false)}
+                />
+              ) : null}
             </>
           )}
         </PainelShell>

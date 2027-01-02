@@ -32,9 +32,9 @@ test('lista quem vai por jogo e marca quem já validou', async ({ page }) => {
     page.getByRole('heading', { level: 1, name: 'Quem vai' })
   ).toBeVisible()
   const game = page.getByRole('article', { name: championship })
-  await expect(game).toContainText('1 / 2')
-  await expect(game.getByRole('button', { name: /^Validaram/ })).toHaveText(
-    /Validaram\s*1/
+  await expect(game).toContainText(/1 de 2\s*chegou/)
+  await expect(game.getByRole('button', { name: /^Chegaram/ })).toHaveText(
+    /Chegaram\s*1/
   )
   await expect(
     game.getByRole('listitem').filter({ hasText: arrived.guestName })
@@ -45,7 +45,7 @@ test('lista quem vai por jogo e marca quem já validou', async ({ page }) => {
   await expect(game.getByRole('listitem')).toHaveCount(2)
 
   // Filtro e busca pelo nome, dentro do jogo.
-  await game.getByRole('button', { name: /^Validaram/ }).click()
+  await game.getByRole('button', { name: /^Chegaram/ }).click()
   await expect(game.getByRole('listitem')).toHaveCount(1)
   await expect(game.getByRole('listitem')).toContainText(arrived.guestName)
   await game.getByRole('button', { name: /^Todos/ }).click()
@@ -87,13 +87,11 @@ test('link direto para Quem vai sem Elite cai em Hoje', async ({ page }) => {
   await signIn(page, pub.user)
   await page.goto('/admin/quem-vai')
   await expect(page).toHaveURL(/\/admin$/)
+  await page.getByRole('button', { name: /^Menu da conta/ }).click()
+  const menu = page.getByRole('navigation', { name: 'Conta' })
+  await expect(menu).toBeVisible()
   await expect(
-    page.getByRole('heading', { level: 1, name: 'Hoje' })
-  ).toBeVisible()
-  await expect(
-    page
-      .getByRole('navigation', { name: 'Seções do painel' })
-      .getByRole('link', { name: 'Quem vai', exact: true })
+    menu.getByRole('link', { name: 'Quem vai', exact: true })
   ).toHaveCount(0)
 })
 
@@ -159,13 +157,13 @@ test('chegada recém-validada se desfaz no Quem vai, com confirmação', async (
 
   await page.goto('/admin/quem-vai')
   const game = page.getByRole('article', { name: championship })
-  await expect(game).toContainText('1 / 1')
+  await expect(game).toContainText(/1 de 1\s*chegou/)
   await game
     .getByRole('button', { name: `Desfazer a chegada de ${arrived.guestName}` })
     .click()
   const confirm = page.getByRole('dialog', { name: 'Desfazer a chegada?' })
   await confirm.getByRole('button', { name: 'Sim, desfazer' }).click()
-  await expect(game).toContainText('0 / 1')
+  await expect(game).toContainText(/1\s*marcou/)
   await expect(
     game.getByRole('listitem').filter({ hasText: arrived.guestName })
   ).not.toContainText('Validou')
@@ -203,6 +201,6 @@ test('chegada recém-validada se desfaz também no jogo aberto de Jogos', async 
     .getByRole('dialog', { name: 'Desfazer a chegada?' })
     .getByRole('button', { name: 'Sim, desfazer' })
     .click()
-  await expect(person).toContainText('A CAMINHO')
   await expect(person).not.toContainText('Validou')
+  await expect(person).toContainText('marcou')
 })

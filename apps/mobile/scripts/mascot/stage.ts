@@ -35,6 +35,12 @@ export type MascotState =
   | 'limit'
   | 'down'
   | 'offline'
+  // O painel do bar no web: o assunto do recado, que fica na forma.
+  | 'megafone'
+  | 'apito'
+  | 'chopp'
+  | 'gota'
+  | 'sino'
 
 export type MascotConfig = {
   state: MascotState
@@ -262,7 +268,9 @@ let eyesOn = false
 let blinkAt = 0
 function drawEyes(now: number) {
   const px = Math.round(eyesC.clientWidth * devicePixelRatio)
-  if (eyesC.width !== px) eyesC.width = eyesC.height = px
+  // Pela altura: o canvas nasce 300 x 150, e com 300 px de largura a conta pela
+  // largura não mexia na altura (olhos esticados num Jules de 150 pt).
+  if (eyesC.height !== px) eyesC.width = eyesC.height = px
   const c = eyesC.getContext('2d') as CanvasRenderingContext2D
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.clearRect(0, 0, px, px)
@@ -443,7 +451,7 @@ function paint(fn: (x: number, y: number, i: number) => number) {
   }
   bctx.putImageData(img, 0, 0)
   const px = Math.round(layer.clientWidth * devicePixelRatio)
-  if (layer.width !== px) layer.width = layer.height = px
+  if (layer.height !== px) layer.width = layer.height = px
   const c = layer.getContext('2d') as CanvasRenderingContext2D
   c.setTransform(1, 0, 0, 1, 0, 0)
   c.clearRect(0, 0, px, px)
@@ -1114,7 +1122,40 @@ wrap.addEventListener('click', () => {
   trick()
 })
 
+/** Vira megafone e chama três vezes. */
+async function shout(t: number) {
+  await morph(DEF.megafone, { stay: true }, t)
+  if (!alive(t)) return
+  await eye({ gx: 1 }, 160, out3, t)
+  for (let k = 0; k < 3; k++) {
+    await to({ sx: 0.93, sy: 1.06, r: 3 }, 90, out3, t)
+    for (let i = 0; i < 3; i++) wave(i)
+    eye({ open: 0.08 }, 60, out3, t)
+    await to({ sx: 1.12, sy: 0.93, r: -6, x: -3 }, 80, out3, t)
+    eye({ open: 1 }, 260, spring, t)
+    await to({ sx: 1, sy: 1, r: 0, x: 0 }, 330, spring, t)
+    if (!alive(t)) return
+  }
+  eye({ gx: 0 }, 200, out3, t)
+  await setMood('happy', t)
+}
+
+/** Vira a forma do assunto, dá um pulo e fica nela. */
+const settle =
+  (shape: Shape, happy = false): Run =>
+  async (t) => {
+    await morph(DEF[shape], { stay: true }, t)
+    if (!alive(t)) return
+    if (happy) await setMood('happy', t)
+    await hop(8, t)
+  }
+
 const STATES: Record<MascotState, Run> = {
+  megafone: shout,
+  apito: settle('apito'),
+  chopp: settle('chopp', true),
+  gota: settle('gota'),
+  sino: settle('sino', true),
   idle: async (t) => {
     await home(t)
     if (!alive(t)) return
@@ -1332,20 +1373,8 @@ const STATES: Record<MascotState, Run> = {
     await home(t)
   },
   call: async (t) => {
-    await morph(DEF.megafone, { stay: true }, t)
+    await shout(t)
     if (!alive(t)) return
-    await eye({ gx: 1 }, 160, out3, t)
-    for (let k = 0; k < 3; k++) {
-      await to({ sx: 0.93, sy: 1.06, r: 3 }, 90, out3, t)
-      for (let i = 0; i < 3; i++) wave(i)
-      eye({ open: 0.08 }, 60, out3, t)
-      await to({ sx: 1.12, sy: 0.93, r: -6, x: -3 }, 80, out3, t)
-      eye({ open: 1 }, 260, spring, t)
-      await to({ sx: 1, sy: 1, r: 0, x: 0 }, 330, spring, t)
-      if (!alive(t)) return
-    }
-    eye({ gx: 0 }, 200, out3, t)
-    await setMood('happy', t)
     await sleep(1100)
     if (!alive(t)) return
     await home(t)

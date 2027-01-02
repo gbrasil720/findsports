@@ -16,7 +16,6 @@ import {
   formatAverageSpend,
   menuUrlHost
 } from '@findsports_oficial/db/bar-menu'
-import { HOUSE_OFFER_MAX_LENGTH } from '@findsports_oficial/db/house-offer'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Link, useRouterState } from '@tanstack/react-router'
 import { type ReactNode, useEffect, useState } from 'react'
@@ -62,13 +61,13 @@ import {
   doBar,
   entradaDoPerfil,
   horario,
-  oferta,
   PARTES,
   type Parte,
   type Perfil,
   perfilMudou,
   type Rascunho
 } from './espaco-rascunho'
+import { FolhaDaOferta, jogosDaOferta, LinhaDaOferta } from './oferta-folha'
 import { Interruptor } from './painel-shell'
 import { TimesDaCasa } from './times-da-casa'
 
@@ -77,8 +76,8 @@ import { TimesDaCasa } from './times-da-casa'
  * e a barra de salvar). Um formulário só, com rascunho até "Salvar
  * alterações", que manda cada parte à sua mutation só se ela mudou: perfil e
  * características (`updateMe`), horário (`updateOpeningHours`, WEB-397),
- * oferta (`updateHouseOffer`, Elite) e cardápio (`updateMenuInfo`, Pro). Fotos
- * (WEB-462), WhatsApp e "como o código é conferido" gravam na hora. A
+ * e cardápio (`updateMenuInfo`, Pro). Fotos (WEB-462), WhatsApp, a oferta (na
+ * folha dela) e "como o código é conferido" gravam na hora. A
  * descrição e as fotos passam pela revisão da Onside antes do torcedor ver. Recurso pago só entra com o plano em dia; o
  * servidor confere de novo.
  */
@@ -93,13 +92,6 @@ type Plano =
     }
 
 const ITENS = AMENITIES.filter(({ id }) => id !== HOUSE_OFFER_AMENITY_ID)
-
-const SUGESTOES = [
-  'Chopp em dobro',
-  '10% no primeiro pedido',
-  'Porção de batata grátis',
-  'Caipirinha pela metade'
-]
 
 const DESCRICAO_MAX = 500
 
@@ -165,6 +157,7 @@ function Espaco({ bar }: { bar: AdminBar }) {
         ? 'pagamento'
         : 'plano'
   const envio = useEnvioDeFoto()
+  const [ofertando, setOfertando] = useState(false)
 
   // Vindo do alerta de perfil (`#esp-hor`, `#esp-oferta`…): rola e foca.
   const hash = useRouterState({ select: (s) => s.location.hash })
@@ -206,7 +199,6 @@ function Espaco({ bar }: { bar: AdminBar }) {
   const sujo: Record<Parte, boolean> = {
     perfil: perfilMudou(rascunho.perfil, gravado.perfil, cep),
     horario: horario(rascunho.horario, base.openingHours).mudou,
-    oferta: eliteOk && oferta(rascunho.oferta, base.houseOffer).mudou,
     cardapio: proOk && cardapio(rascunho.cardapio, base).mudou
   }
 
@@ -217,7 +209,6 @@ function Espaco({ bar }: { bar: AdminBar }) {
     setRascunho((r) => ({
       perfil: sujo.perfil ? r.perfil : novo.perfil,
       horario: sujo.horario ? r.horario : novo.horario,
-      oferta: sujo.oferta ? r.oferta : novo.oferta,
       cardapio: sujo.cardapio ? r.cardapio : novo.cardapio
     }))
     setBase(bar)
@@ -238,7 +229,6 @@ function Espaco({ bar }: { bar: AdminBar }) {
 
   /* ─── Mutations ─── */
   const updateMe = useMutation(trpc.pub.updateMe.mutationOptions())
-  const updateOffer = useMutation(trpc.pub.updateHouseOffer.mutationOptions())
   const updateMenu = useMutation(trpc.pub.updateMenuInfo.mutationOptions())
   const updateHours = useMutation(trpc.pub.updateOpeningHours.mutationOptions())
   // WhatsApp grava na hora, com a sua mutation: a falha dele não vira erro
@@ -290,13 +280,11 @@ function Espaco({ bar }: { bar: AdminBar }) {
       ? (motivoTelefoneInvalido(p.phone, base.phone) ??
         motivoTelasInvalido(p.screenCount))
       : null
-    const of = oferta(rascunho.oferta, base.houseOffer)
     const cd = cardapio(rascunho.cardapio, base)
     const hr = horario(rascunho.horario, base.openingHours)
     const bloqueio: Partial<Record<Parte, string>> = {}
     if (motivo) bloqueio.perfil = motivo
     if (sujo.horario && hr.erro) bloqueio.horario = hr.erro
-    if (sujo.oferta && of.erro) bloqueio.oferta = of.erro
     if (sujo.cardapio && (cd.erroUrl || cd.erroGasto))
       bloqueio.cardapio = 'Confira o link e o preço médio.'
     if (Object.keys(bloqueio).length) {
@@ -313,11 +301,6 @@ function Espaco({ bar }: { bar: AdminBar }) {
       tarefas.push([
         'horario',
         updateHours.mutateAsync({ openingHours: hr.valor })
-      ])
-    if (sujo.oferta)
-      tarefas.push([
-        'oferta',
-        updateOffer.mutateAsync({ houseOffer: of.valor })
       ])
     if (sujo.cardapio)
       tarefas.push(['cardapio', updateMenu.mutateAsync(cd.mudancas)])
@@ -342,15 +325,10 @@ function Espaco({ bar }: { bar: AdminBar }) {
                 err,
                 'Não foi possível salvar o horário. Tente novamente.'
               )
-            : parte === 'oferta'
-              ? getUserFacingMessage(
-                  err,
-                  'Não foi possível salvar a oferta. Tente novamente.'
-                )
-              : getUserFacingMessage(
-                  err,
-                  'Não foi possível salvar o cardápio e o preço médio. Tente novamente.'
-                )
+            : getUserFacingMessage(
+                err,
+                'Não foi possível salvar o cardápio e o preço médio. Tente novamente.'
+              )
     })
 
     await invalidateBar()
@@ -361,7 +339,6 @@ function Espaco({ bar }: { bar: AdminBar }) {
     setRascunho((r) => ({
       perfil: salvas.includes('perfil') ? novo.perfil : r.perfil,
       horario: salvas.includes('horario') ? novo.horario : r.horario,
-      oferta: salvas.includes('oferta') ? novo.oferta : r.oferta,
       cardapio: salvas.includes('cardapio') ? novo.cardapio : r.cardapio
     }))
     setBase(fresco)
@@ -384,13 +361,9 @@ function Espaco({ bar }: { bar: AdminBar }) {
   const temProximo = events.some(
     (e) => getEventTemporalState(e.startsAt, e.endsAt, now) === 'upcoming'
   )
+  const ofertas = jogosDaOferta(events, now)
   const prontidao = buildReadiness(bar, temProximo)
   const faltam = prontidao.total - prontidao.score
-  const ir = (id: string) => {
-    const el = document.getElementById(id)
-    el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
-    el?.focus({ preventScroll: true })
-  }
   const confirmarWhatsApp = () => {
     if (!bar.phone) return
     whatsapp.mutate({ phone: bar.phone, phoneAcceptsWhatsapp: true })
@@ -399,7 +372,6 @@ function Espaco({ bar }: { bar: AdminBar }) {
   const algoSujo = PARTES.some((k) => sujo[k])
   const p = rascunho.perfil
   const telasErro = motivoTelasInvalido(p.screenCount)
-  const of = oferta(rascunho.oferta, base.houseOffer)
   const cd = cardapio(rascunho.cardapio, base)
   const horarioErro = tentou
     ? horario(rascunho.horario, base.openingHours).erro
@@ -446,7 +418,7 @@ function Espaco({ bar }: { bar: AdminBar }) {
 
       <div className="pn-esp">
         <div>
-          {/* ─── Perfil N de 7 ─── */}
+          {/* ─── Perfil N de 8 ─── */}
           <section
             className="pn-card pn-sec2"
             aria-labelledby="esp-pf"
@@ -478,62 +450,62 @@ function Espaco({ bar }: { bar: AdminBar }) {
                 }}
               />
             </div>
+            {/* Só o que falta: o que já está feito é a barra. */}
             <ul className="pn-todo">
-              {prontidao.checks.map((c) => (
-                <li key={c.key}>
-                  <span className={`pn-c${c.done ? '' : ' is-no'}`}>
-                    {c.done ? <Check size={16} /> : null}
-                  </span>
-                  <span>
-                    <b>{c.label}</b>
-                    {c.done ? null : <span>{c.description}</span>}
-                  </span>
-                  {c.done ? (
-                    <span />
-                  ) : c.key === 'upcoming_event' ? (
-                    <Link to="/admin/jogos" className="pn-btn pn-ghost pn-sm">
-                      Cadastrar jogo
-                    </Link>
-                  ) : c.key === 'whatsapp' ? (
-                    (bar.phone?.length ?? 0) >= 10 ? (
+              {prontidao.checks
+                .filter((c) => !c.done)
+                .map((c) => (
+                  <li key={c.key}>
+                    <span>
+                      <b>{c.label}</b>
+                      <span>{c.description}</span>
+                    </span>
+                    {c.key === 'upcoming_event' ? (
+                      <Link to="/admin/jogos" className="pn-btn pn-ghost pn-sm">
+                        Cadastrar jogo
+                      </Link>
+                    ) : c.key === 'whatsapp' ? (
+                      (bar.phone?.length ?? 0) >= 10 ? (
+                        <button
+                          type="button"
+                          className="pn-btn pn-ghost pn-sm"
+                          disabled={whatsapp.isPending}
+                          onClick={confirmarWhatsApp}
+                        >
+                          {whatsapp.isPending ? 'Confirmando…' : 'Confirmar'}
+                        </button>
+                      ) : (
+                        <span />
+                      )
+                    ) : (
                       <button
                         type="button"
                         className="pn-btn pn-ghost pn-sm"
-                        disabled={whatsapp.isPending}
-                        onClick={confirmarWhatsApp}
+                        onClick={() =>
+                          c.key === 'photo'
+                            ? envio.escolher({ capa: true })
+                            : irParaCampo(
+                                c.key === 'name'
+                                  ? 'esp-nome'
+                                  : c.key === 'address'
+                                    ? 'esp-rua'
+                                    : c.key === 'phone'
+                                      ? 'esp-tel'
+                                      : c.key === 'hours'
+                                        ? 'esp-hor'
+                                        : 'esp-car'
+                              )
+                        }
                       >
-                        {whatsapp.isPending ? 'Confirmando…' : 'Confirmar'}
+                        {c.key === 'amenities'
+                          ? 'Marcar'
+                          : c.key === 'photo' || c.key === 'phone'
+                            ? 'Adicionar'
+                            : 'Completar'}
                       </button>
-                    ) : (
-                      <span />
-                    )
-                  ) : (
-                    <button
-                      type="button"
-                      className="pn-btn pn-ghost pn-sm"
-                      onClick={() =>
-                        c.key === 'photo'
-                          ? envio.escolher({ capa: true })
-                          : ir(
-                              c.key === 'name'
-                                ? 'esp-nome'
-                                : c.key === 'address'
-                                  ? 'esp-rua'
-                                  : c.key === 'phone'
-                                    ? 'esp-tel'
-                                    : 'esp-car'
-                            )
-                      }
-                    >
-                      {c.key === 'amenities'
-                        ? 'Marcar'
-                        : c.key === 'photo' || c.key === 'phone'
-                          ? 'Adicionar'
-                          : 'Completar'}
-                    </button>
-                  )}
-                </li>
-              ))}
+                    )}
+                  </li>
+                ))}
             </ul>
             {whatsapp.isError ? (
               <p className="pn-ferr" role="alert">
@@ -584,7 +556,7 @@ function Espaco({ bar }: { bar: AdminBar }) {
               </Campo>
               <div className="pn-c6 pn-wpp">
                 {bar.phoneAcceptsWhatsapp && !telefoneMudou ? (
-                  <span className="pn-badge is-pub">WHATSAPP CONFIRMADO</span>
+                  <span className="pn-badge is-pub">WhatsApp confirmado</span>
                 ) : (bar.phone?.length ?? 0) >= 10 && !telefoneMudou ? (
                   <>
                     <span>
@@ -738,8 +710,8 @@ function Espaco({ bar }: { bar: AdminBar }) {
                         className={`pn-badge${descricao.selo === 'recusada' ? ' is-live' : ''}`}
                       >
                         {descricao.selo === 'recusada'
-                          ? 'RECUSADA'
-                          : 'EM REVISÃO'}
+                          ? 'Recusada'
+                          : 'Em revisão'}
                       </span>
                     ) : null}
                     <span aria-hidden="true">
@@ -954,67 +926,30 @@ function Espaco({ bar }: { bar: AdminBar }) {
                 <Beer size={20} />
                 Oferta da casa{' '}
                 <span className="pn-elite" aria-hidden="true">
-                  ELITE
+                  Elite
                 </span>
               </h3>
-              {eliteOk ? (
-                <small aria-hidden="true" className={of.erro ? 'is-over' : ''}>
-                  {of.tamanho} de {HOUSE_OFFER_MAX_LENGTH}
-                </small>
-              ) : null}
             </div>
             <p className="pn-note">
-              O que você oferece a quem chega pela Onside. Quem marca “Vou
-              assistir aqui” ganha ao mostrar o código no balcão. A promessa é
-              sua com o cliente: a Onside não define nem confere o conteúdo.
+              Quem marca “Vou assistir aqui” ganha ao mostrar o código no
+              balcão. A promessa é sua com o cliente: a Onside não define nem
+              confere o conteúdo.
             </p>
             {eliteOk ? (
               <>
-                {of.valor ? (
-                  <div className="pn-offerprev">
-                    <span className="pn-ib">
-                      <Beer size={22} />
-                    </span>
-                    <span>
-                      <small>PRÉVIA · O QUE O TORCEDOR VÊ</small>
-                      <b>{of.valor}</b>
-                    </span>
-                  </div>
-                ) : null}
-                <label className="pn-fl" htmlFor="esp-oferta">
-                  <span className="pn-fl-l">A oferta</span>
-                  <textarea
-                    id="esp-oferta"
-                    className="pn-inp"
-                    rows={3}
-                    value={rascunho.oferta}
-                    aria-invalid={of.erro ? true : undefined}
-                    aria-describedby="esp-oferta-dica"
-                    onChange={(e) =>
-                      setRascunho((r) => ({ ...r, oferta: e.target.value }))
-                    }
+                <LinhaDaOferta
+                  casa={bar.houseOffer}
+                  jogos={ofertas}
+                  botaoId="esp-oferta"
+                  onTrocar={() => setOfertando(true)}
+                />
+                {ofertando ? (
+                  <FolhaDaOferta
+                    casa={bar.houseOffer}
+                    jogos={ofertas}
+                    inicial={null}
+                    onClose={() => setOfertando(false)}
                   />
-                </label>
-                <p id="esp-oferta-dica" className="pn-hint">
-                  Deixe em branco para não exibir oferta. Quem já marcou que vai
-                  mantém o texto que valia quando marcou.
-                </p>
-                <div className="pn-sugg">
-                  {SUGESTOES.map((s) => (
-                    <button
-                      key={s}
-                      type="button"
-                      className="pn-tchip"
-                      onClick={() => setRascunho((r) => ({ ...r, oferta: s }))}
-                    >
-                      {s}
-                    </button>
-                  ))}
-                </div>
-                {of.erro || erros.oferta ? (
-                  <p className="pn-ferr" role="alert">
-                    {of.erro ?? erros.oferta}
-                  </p>
                 ) : null}
                 <ComoConfere
                   later={
@@ -1041,7 +976,7 @@ function Espaco({ bar }: { bar: AdminBar }) {
                 tier="elite"
                 guardado={
                   bar.houseOffer
-                    ? `Sua oferta continua guardada — “${bar.houseOffer}” — mas não aparece no perfil enquanto o plano Elite não estiver ativo.`
+                    ? `Sua oferta, “${bar.houseOffer}”, continua guardada, mas não aparece no perfil enquanto o plano Elite não estiver ativo.`
                     : 'Com o Elite, você escreve o que oferece a quem chega pela Onside e o texto aparece no perfil do bar.'
                 }
               />
@@ -1055,7 +990,7 @@ function Espaco({ bar }: { bar: AdminBar }) {
                 <Doc size={20} />
                 Cardápio e preço médio{' '}
                 <span className="pn-elite" aria-hidden="true">
-                  PRO
+                  Pro
                 </span>
               </h3>
             </div>
@@ -1145,7 +1080,7 @@ function Espaco({ bar }: { bar: AdminBar }) {
               ? plano.plan
               : 'starter'
           }
-          oferta={eliteOk ? of.valor : null}
+          oferta={eliteOk ? bar.houseOffer : null}
           menu={proOk ? { url: cd.url ?? null, gasto: cd.gasto ?? null } : null}
           eventsState={eventsState}
         />
@@ -1484,7 +1419,7 @@ function Avaliacoes() {
           </small>
         ) : null}
       </div>
-      {q.isError ? (
+      {q.isLoadingError ? (
         <div className="pn-err" role="alert">
           <p>Não foi possível carregar as avaliações.</p>
           {isRetryableError(q.error) ? (
@@ -1520,10 +1455,10 @@ function Avaliacoes() {
           {r.isPublic ? null : (
             <p className="pn-note">
               Ainda não aparece para o torcedor. A nota fica pública a partir de{' '}
-              {r.floor} avaliações verificadas —{' '}
+              {r.floor} avaliações verificadas.{' '}
               {r.floor - r.total === 1
-                ? 'falta 1'
-                : `faltam ${r.floor - r.total}`}
+                ? 'Falta 1'
+                : `Faltam ${r.floor - r.total}`}
               .
             </p>
           )}

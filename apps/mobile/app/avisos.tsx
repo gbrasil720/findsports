@@ -210,9 +210,13 @@ export default function Notices() {
       .catch(() => {})
   }, [loaded, ids])
 
-  // O jogo marcado para hoje que ainda não acabou: o cartão do topo.
+  // O jogo marcado para hoje que ainda não acabou: o cartão do topo. O que o
+  // bar tirou do ar não vai passar.
   const today = (mine.data ?? [])
-    .filter((g) => !g.ended && brasiliaDay(g.startsAt) === brasiliaDay(now))
+    .filter(
+      (g) =>
+        !g.ended && !g.calledOff && brasiliaDay(g.startsAt) === brasiliaDay(now)
+    )
     .sort(
       (a, b) => new Date(a.startsAt).getTime() - new Date(b.startsAt).getTime()
     )[0]

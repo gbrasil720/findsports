@@ -1,5 +1,8 @@
 import { db, type SQL, sql } from '@findsports_oficial/db'
-import { utcNowSql } from '@findsports_oficial/db/event-window-sql'
+import {
+  brasiliaDaySql,
+  utcNowSql
+} from '@findsports_oficial/db/event-window-sql'
 import { currentClassicRulesCte, weeklyGameClassicSql } from '../classics'
 import { gameTitle } from '../game-participants'
 import { utcIso } from '../utc-timestamp'
@@ -14,7 +17,9 @@ import {
 /*
  * Sugestões a partir do catálogo dos jogos da semana (WEB-433): os próximos 7
  * dias de `weekly_game`, sem os que o bar já tem nem os que ele dispensou
- * ("Não passo esse"), na ordem do que combina com o bar (`rank.ts`).
+ * ("Não passo esse"), na ordem do que combina com o bar (`rank.ts`). "Já tem" é
+ * o mesmo confronto no mesmo dia, no ar ou em rascunho: o bar que corrigiu a
+ * hora não recebe o jogo de volta.
  *
  * Os números de cada jogo, todos agregados:
  * - torcedores na cidade: quem favoritou um dos dois times e escolheu a
@@ -27,9 +32,8 @@ const WINDOW_DAYS = 7
 const HISTORY_DAYS = 56
 const CANDIDATE_LIMIT = 300
 
-/** O jogo `e` é o jogo do catálogo `w`: mesmo início e mesmo título ou time. */
-export const sameGame: SQL = sql`
-  e.starts_at = w.starts_at AND (
+/** O jogo `e` e o do catálogo `w` têm o mesmo título ou um time em comum. */
+const sameMatch: SQL = sql`(
     ${gameTitle({
       id: sql`e.id`,
       participantFreeText: sql`e.participant_free_text`,
@@ -40,6 +44,9 @@ export const sameGame: SQL = sql`
       WHERE ep.event_id = e.id AND ep.team_id IN (w.home_team_id, w.away_team_id)
     )
   )`
+
+/** O jogo `e` é o jogo do catálogo `w`: mesmo início e mesmo título ou time. */
+export const sameGame: SQL = sql`e.starts_at = w.starts_at AND ${sameMatch}`
 
 type CandidateRow = {
   id: string
@@ -93,7 +100,10 @@ export async function readCatalogCandidates(request: {
         WHERE d.bar_id = ${request.barId} AND d.weekly_game_id = w.id
       )
       AND NOT EXISTS (
-        SELECT 1 FROM event e WHERE e.bar_id = ${request.barId} AND ${sameGame}
+        SELECT 1 FROM event e
+        WHERE e.bar_id = ${request.barId}
+          AND ${brasiliaDaySql(sql`e.starts_at`)} = ${brasiliaDaySql(sql`w.starts_at`)}
+          AND ${sameMatch}
       )
     ORDER BY w.starts_at, w.id
     LIMIT ${CANDIDATE_LIMIT}

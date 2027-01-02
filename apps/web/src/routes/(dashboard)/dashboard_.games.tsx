@@ -1,3 +1,4 @@
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useState } from 'react'
@@ -13,7 +14,6 @@ import {
   type MyGame,
   pastLabel
 } from '@/domain/my-games'
-import { getGameTitle } from '@/domain/reservation-validation'
 import { useSession } from '@/hooks/use-session'
 import { PWA_LINKS, PWA_META } from '@/lib/pwa'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
@@ -144,7 +144,7 @@ function Conteudo() {
               <Ic n="star" s={24} />
               <span>
                 <b>
-                  Como foi {getGameTitle(pendente)} no {pendente.barName}?
+                  Como foi {gameTitle(pendente)} no {pendente.barName}?
                 </b>
                 <span>Leva 20 segundos. Conte se você foi e se voltaria.</span>
               </span>
@@ -182,7 +182,7 @@ function Conteudo() {
                     <small>{dayLabel(brasiliaDay(game.startsAt))}</small>
                   </span>
                   <span>
-                    <b>{getGameTitle(game)}</b>
+                    <b>{gameTitle(game)}</b>
                     <p>
                       {game.barName} · {game.championship}
                     </p>
@@ -225,7 +225,7 @@ function Ingresso({ game }: { game: MyGame }) {
   const queryClient = useQueryClient()
   const { avisar } = useTorcedor()
   const [erro, setErro] = useState<string | null>(null)
-  const titulo = getGameTitle(game)
+  const titulo = gameTitle(game)
   const offAir = getOffAirNotice(game)
   const comecou = new Date(game.startsAt).getTime() <= Date.now()
   const hoje = brasiliaDay(game.startsAt) === brasiliaDay(new Date())
@@ -294,7 +294,7 @@ function Ingresso({ game }: { game: MyGame }) {
         </h3>
         <span className="at">
           <Ic n="pin" s={16} />{' '}
-          {offAir ? (
+          {!game.barActive ? (
             game.barName
           ) : (
             <Link to="/pub/$pubId" params={{ pubId: game.barId }}>
@@ -326,7 +326,7 @@ function Ingresso({ game }: { game: MyGame }) {
             Pôr na agenda
           </button>
           {/* O servidor recusa desmarcar jogo começado ou código validado. */}
-          {!comecou && !game.validated ? (
+          {!comecou && !game.validated && !game.calledOff ? (
             <button
               className="btn b-ghost sm"
               type="button"
@@ -342,7 +342,7 @@ function Ingresso({ game }: { game: MyGame }) {
         </div>
       </div>
       <div className="side">
-        {game.code ? (
+        {game.calledOff && !game.validated ? null : game.code ? (
           <>
             <div className="code">
               <small>

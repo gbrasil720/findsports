@@ -8,59 +8,24 @@
 
 /* ─── Primeiros passos ─── */
 .pn3 .pn-guia {
-  margin-top: 14px;
+  margin-top: 32px;
 }
 
-.pn3 .pn-guia-h {
+.pn3 .pn-guia-pe {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
-  gap: 12px;
-}
-
-.pn3 .pn-guia-h h3 {
-  margin-top: 4px;
-}
-
-.pn3 .pn-guia-h .pn-lnk-b {
-  font: 600 14.5px var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.pn3 .pn-guia .pn-prog {
-  margin-top: 14px;
-}
-
-.pn3 .pn-guia-l {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 28px;
-}
-
-.pn3 .pn-guia-l li.is-dn b {
+  gap: 16px;
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   color: var(--muted);
-  text-decoration: line-through;
-  text-decoration-thickness: 1.5px;
-}
-
-.pn3 .pn-guia-l li.is-nx .pn-c.is-no {
-  box-shadow: inset 0 0 0 2px var(--fg);
-}
-
-.pn3 .pn-guia-l li.is-sh {
-  grid-template-columns: 30px minmax(0, 1fr);
-}
-
-.pn3 .pn-guia-l li.is-sh > .pn-guia-sh {
-  grid-column: 2;
-  justify-content: flex-start;
+  font-size: 13.5px;
 }
 
 .pn3 .pn-guia-sh {
   display: flex;
   flex-wrap: wrap;
-  justify-content: flex-end;
   gap: 6px;
 }
 
@@ -69,73 +34,6 @@
 }
 
 /* ─── Sugestões em Jogos ─── */
-.pn3 .pn-sgj {
-  margin-bottom: 18px;
-}
-
-.pn3 .pn-sgj h3 {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.pn3 .pn-sgj .sgj-l {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin: 14px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.pn3 .pn-sgj .sgj-b {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 10px 12px;
-  border: 0;
-  border-radius: 16px;
-  background: var(--sub);
-  color: var(--fg);
-  text-align: left;
-  cursor: pointer;
-  transition: transform 0.18s var(--ease);
-}
-
-.pn3 .pn-sgj .sgj-b:active {
-  transform: translateY(2px);
-}
-
-.pn3 .pn-sgj .sgj-b:disabled {
-  cursor: progress;
-  opacity: 0.6;
-}
-
-.pn3 .pn-sgj .sgj-h {
-  min-width: 50px;
-  font: 400 20px / 1 var(--display);
-}
-
-.pn3 .pn-sgj .sgj-t b {
-  display: block;
-  overflow: hidden;
-  font-size: 14.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pn3 .pn-sgj .sgj-t span {
-  color: var(--muted);
-  font-size: 12.5px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pn3 .pn-sgj .sgj-b:not(:disabled):hover {
-    transform: translateY(-2px);
-  }
-}
 
 /* ─── Treine o balcão ─── */
 .pn3 .pn-treino {
@@ -157,20 +55,19 @@
   padding: 20px;
   border-radius: 22px;
   background: #12120f;
-  box-shadow: 0 4px 0 #000;
   color: #f1eee6;
 }
 
-.pn3 .pn-tkt .mono {
+.pn3 .pn-tkt .pn-k {
   color: #aaa9a4;
-  font: 500 11.5px var(--mono);
-  letter-spacing: 0.08em;
+  font: 400 13px var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-tkt b {
   color: #c9f135;
-  font: 600 34px / 1 var(--mono);
-  letter-spacing: 0.04em;
+  font: 600 34px / 1.2 var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-tkt > span:last-child {
@@ -198,7 +95,8 @@
   border-radius: 16px;
   background: var(--field);
   box-shadow: inset 0 0 0 1.5px var(--line2);
-  font: 700 26px var(--mono);
+  font: 600 26px var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-treino-ok {
@@ -210,8 +108,9 @@
 
 .pn3 .pn-treino-ok b {
   display: block;
-  font: 400 30px / 1 var(--display);
-  text-transform: uppercase;
+  font: 650 26px / 1.1 var(--text);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-treino-ok p {
@@ -260,9 +159,7 @@
   padding: 20px;
   border-radius: 24px;
   background: var(--bg);
-  box-shadow:
-    0 4px 0 var(--drop),
-    0 30px 60px -20px rgba(0, 0, 0, 0.6);
+  box-shadow: 0 30px 60px -20px rgba(0, 0, 0, 0.6);
   color: var(--fg);
   visibility: hidden;
 }
@@ -308,8 +205,8 @@
 }
 
 .pn3 .pn-tour-k .mono {
-  font: 600 12px var(--mono);
-  letter-spacing: 0.06em;
+  font: 400 13px var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-tour-k .pn-lnk-b {
@@ -373,27 +270,13 @@
   }
 }
 
-@media (max-width: 860px) {
+@media (max-width: 700px) {
   /* Acima das abas do celular (~68 pt mais a área segura), no mesmo canto. */
   .pn3 .pn-tour-esc {
     right: var(--gr, 16px);
     bottom: calc(84px + env(safe-area-inset-bottom, 0px));
   }
 
-  .pn3 .pn-guia-l li {
-    grid-template-columns: 30px minmax(0, 1fr);
-  }
-
-  .pn3 .pn-guia-l li > :last-child:not(:nth-child(2)) {
-    grid-column: 2;
-    justify-self: start;
-  }
-
-  .pn3 .pn-guia-sh {
-    justify-content: flex-start;
-  }
-
-  .pn3 .pn-sgj .sgj-l,
   .pn3 .pn-treino-g {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -424,8 +307,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pn3 .pn-tour-spot,
-  .pn3 .pn-sgj .sgj-b {
+  .pn3 .pn-tour-spot {
     transition: none;
   }
 

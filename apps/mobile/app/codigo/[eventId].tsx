@@ -46,7 +46,7 @@ import { env } from '@/lib/env'
 import { formatTime, isLive } from '@/lib/explore'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { readTodayCode } from '@/lib/maintenance'
-import { formatCode } from '@/lib/my-games'
+import { formatCode, offAirNotice } from '@/lib/my-games'
 import { trpc } from '@/lib/trpc'
 import { canUnmark, useUnmark } from '@/lib/unmark'
 
@@ -161,9 +161,8 @@ export default function CounterCode() {
   // Sem rede, o ingresso abre igual e diz de onde veio (tela 3).
   const online = useOnline()
   const fromDevice = (!mine.data && saved?.eventId === eventId) || !online
-  const game =
-    mine.data?.find((item) => item.eventId === eventId) ??
-    (fromDevice ? saved : undefined)
+  const marked = mine.data?.find((item) => item.eventId === eventId)
+  const game = marked ?? (fromDevice ? saved : undefined)
   const validated = Boolean(game?.validated)
   // A medalha nova (2k) abre depois do selo: o validado é o pico da tela, e
   // a conquista entra por cima só quando o carimbo já assentou.
@@ -246,7 +245,8 @@ export default function CounterCode() {
             <ActivityIndicator color={PAPER} />
           ) : (
             <Text style={[text(15, 'SemiBold'), { color: PAPER }]}>
-              Não tem código para mostrar aqui.
+              {(marked && offAirNotice(marked)) ||
+                'Não tem código para mostrar aqui.'}
             </Text>
           )}
         </View>

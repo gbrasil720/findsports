@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test'
+import { type GameSuggestion, sameSuggestion } from './index'
 import { groupSuggestions, type SuggestionRow } from './nearby-bars'
 
 const row = (
@@ -100,6 +101,42 @@ describe('sugestões de jogos dos bares perto', () => {
       participantIds: [],
       participantFreeText: 'GP de Las Vegas'
     })
+  })
+
+  test('o bar que corrigiu a hora não recebe o jogo de volta; outro dia é outro jogo', () => {
+    const jogo = 'Corinthians × Palmeiras'
+    const got = groupSuggestions(
+      [
+        // 7 de novembro, 23:30 em Brasília.
+        row('meu', '2026-11-08 02:30:00', jogo),
+        row('outro', '2026-11-07 19:00:00', jogo),
+        row('outro', '2026-11-08 22:00:00', jogo)
+      ],
+      { barId: 'meu', limit: 6 }
+    )
+    expect(got.map((g) => g.startsAt)).toEqual(['2026-11-08T22:00:00.000Z'])
+  })
+
+  test('o catálogo e o bar perto com minutos de diferença são o mesmo jogo', () => {
+    const jogo = (startsAt: string, title: string, participantIds: string[]) =>
+      ({ startsAt, title, participantIds }) as GameSuggestion
+    const catalogo = jogo('2026-11-08T22:00:00Z', 'Corinthians × Palmeiras', [
+      'a',
+      'b'
+    ])
+    const igual = (outro: GameSuggestion) => sameSuggestion(catalogo, outro)
+    expect(igual(jogo('2026-11-08T22:15:00Z', 'Timão × Verdão', ['b']))).toBe(
+      true
+    )
+    expect(
+      igual(jogo('2026-11-08T22:15:00Z', 'Corinthians × Palmeiras', []))
+    ).toBe(true)
+    expect(igual(jogo('2026-11-08T22:00:00Z', 'Santos × Vasco', ['c']))).toBe(
+      false
+    )
+    expect(
+      igual(jogo('2026-11-11T22:00:00Z', 'Corinthians × Palmeiras', ['a', 'b']))
+    ).toBe(false)
   })
 
   test('acima do limite ficam os que mais bares marcaram, na ordem do início', () => {

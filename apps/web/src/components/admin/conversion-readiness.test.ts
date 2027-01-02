@@ -11,7 +11,8 @@ const completeBar = {
   city: 'São Paulo',
   phone: '5511999999999',
   phoneAcceptsWhatsapp: true,
-  amenities: [1, 2, 8]
+  amenities: [1, 2, 8],
+  openingHours: [null, null, null, null, null, ['17:00', '02:00'], null]
 } as AdminBar
 
 describe('buildReadiness', () => {
@@ -46,6 +47,18 @@ describe('buildReadiness', () => {
     expect(
       readiness.checks.find((check) => check.key === 'whatsapp')?.done
     ).toBe(false)
+  })
+
+  test('sem horário o perfil não fica completo', () => {
+    const readiness = buildReadiness(
+      { ...completeBar, openingHours: null },
+      true
+    )
+
+    expect(readiness.checks.find((check) => check.key === 'hours')?.done).toBe(
+      false
+    )
+    expect(readiness.score).toBe(readiness.total - 1)
   })
 
   test('keeps the upcoming event as an independent readiness item', () => {

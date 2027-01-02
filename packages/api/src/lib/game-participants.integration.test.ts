@@ -66,6 +66,7 @@ integrationTest('o título em SQL é o mesmo das telas', async () => {
       tresComLivre: [a, b, c],
       tresSemLivre: [a, b, c],
       um: [c],
+      umComLivre: [c],
       branco: '   ',
       livre: 'UFC 300',
       nada: null
@@ -85,7 +86,9 @@ integrationTest('o título em SQL é o mesmo das telas', async () => {
             ? value
             : key === 'tresComLivre'
               ? 'GP de teste'
-              : null
+              : key === 'umComLivre'
+                ? 'Treino livre'
+                : null
       }))
     )
     await db.insert(eventParticipants).values(
@@ -120,7 +123,9 @@ integrationTest('o título em SQL é o mesmo das telas', async () => {
     // Três ou mais não é confronto: texto livre, senão o campeonato.
     expect(tsTitles.get(ids.tresComLivre)).toBe('GP de teste')
     expect(tsTitles.get(ids.tresSemLivre)).toBe(`Campeonato ${mark}`)
-    expect(tsTitles.get(ids.um)).toBe(`Campeonato ${mark}`)
+    // Um só (o GP da corrida) dá nome ao jogo; o texto livre vem antes.
+    expect(tsTitles.get(ids.um)).toBe(`Gama ${mark}`)
+    expect(tsTitles.get(ids.umComLivre)).toBe('Treino livre')
     expect(tsTitles.get(ids.branco)).toBe(`Campeonato ${mark}`)
     expect(tsTitles.get(ids.livre)).toBe('UFC 300')
     expect(tsTitles.get(ids.nada)).toBe(`Campeonato ${mark}`)

@@ -2,6 +2,7 @@ import {
   type RatingReasonId,
   reasonLabel
 } from '@findsports_oficial/api/lib/rating-reasons'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { Check, Close, Star } from '@/components/landing/v3/icons'
 import { dayLabel, houseDay } from './noite'
 
@@ -39,10 +40,6 @@ export function ListaDeAvaliacoes({ items }: { items: AvaliacaoDoBar[] }) {
 }
 
 function LinhaDeAvaliacao({ item }: { item: AvaliacaoDoBar }) {
-  const jogo =
-    item.participants.join(' × ') ||
-    item.participantFreeText ||
-    item.championship
   const meta = [
     item.name ?? 'Anônimo',
     !item.comment && item.reasons.length
@@ -57,10 +54,11 @@ function LinhaDeAvaliacao({ item }: { item: AvaliacaoDoBar }) {
         {item.wouldReturn ? <Check size={18} /> : <Close size={16} />}
       </span>
       <span>
-        <b>{item.wouldReturn ? 'Voltaria' : 'Não voltaria'}</b> · {jogo}
+        <b>{item.wouldReturn ? 'Voltaria' : 'Não voltaria'}</b> ·{' '}
+        {gameTitle(item)}
         {item.stars ? <Estrelas nota={item.stars} /> : null}
         {item.verified ? null : (
-          <span className="pn-badge pn-rev-nv">NÃO VERIFICADA</span>
+          <span className="pn-badge pn-rev-nv">Não verificada</span>
         )}
         {item.comment ? <p className="pn-rev-q">“{item.comment}”</p> : null}
         <p>{meta.join(' · ')}</p>

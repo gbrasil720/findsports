@@ -65,17 +65,23 @@ describe('JSON-LD da home (nome do site no Google)', () => {
   })
 })
 
-/** Casamento de regra do robots.txt como o Google faz: prefixo, `$` no fim. */
+/**
+ * Casamento de regra do robots.txt como o Google faz: prefixo, `$` no fim, e
+ * a regra mais longa ganha.
+ */
 function bloqueado(robots: string, caminho: string): boolean {
-  return robots
+  const [maior] = robots
     .split('\n')
-    .filter((linha) => linha.startsWith('Disallow:'))
-    .map((linha) => linha.slice('Disallow:'.length).trim())
-    .some((regra) =>
+    .map((linha) => /^(Allow|Disallow): (\S+)$/.exec(linha))
+    .filter((achado) => achado !== null)
+    .map(([, tipo = '', regra = '']) => ({ tipo, regra }))
+    .filter(({ regra }) =>
       regra.endsWith('$')
         ? caminho === regra.slice(0, -1)
         : caminho.startsWith(regra)
     )
+    .sort((a, b) => b.regra.length - a.regra.length)
+  return maior?.tipo === 'Disallow'
 }
 
 describe('robots.txt', () => {
@@ -94,7 +100,9 @@ describe('robots.txt', () => {
       '/favicon-48x48.png',
       '/apple-touch-icon.png',
       '/icons/icon-512.png',
-      '/og-image.jpg'
+      '/og-image.jpg',
+      '/api/share/card.png',
+      '/api/share/week.png'
     ]) {
       expect(bloqueado(robots, caminho)).toBe(false)
     }

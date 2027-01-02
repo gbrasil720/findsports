@@ -9,15 +9,15 @@
  */
 
 .pn3 {
-  --bg: #f1eee6;
+  --bg: #faf8f3;
   --fg: #12120f;
-  --card: #faf8f3;
-  --sub: #e7e3db;
-  --line: rgba(18, 18, 15, 0.1);
-  --line2: rgba(18, 18, 15, 0.18);
-  --muted: #55554f;
+  --card: #fff;
+  --sub: #f0ece2;
+  --line: #e2ded3;
+  --line2: #d3cdbf;
+  --muted: #66655f;
   --body: #3a3a35;
-  --drop: #d9d4c8;
+  --drop: #e2ded3;
   --field: #fff;
   --acid: #c9f135;
   --acid-drop: #7f9a12;
@@ -25,21 +25,18 @@
   /* Vermelho de texto sobre `--sub` (4,5:1 lá também). */
   --live-on-sub: #b3260a;
   --spark: #e8320c;
-  /* Alerta de perfil: a única cor amarela do painel. */
-  --warn-bg: #fff4c7;
-  --warn-line: #e8c547;
-  --warn-fg: #3d3000;
-  --warn-sub: #5f4b00;
-  --warn-ic: #a87600;
-  --rail: #12120f;
-  --rail-fg: #f1eee6;
-  --rail-mute: #aaa9a4;
-  --rail-on: #26261f;
   --shadow: 0 3px 0 var(--drop), 0 24px 40px -32px rgba(18, 18, 15, 0.45);
+  /* Desenhos: lugar vazio na torcida, miolo das ofertas e o fundo atrás. */
+  --falta: #c4bdac;
+  --esp: #fff;
+  --chao: var(--bg);
+  /* Janela e folha: no escuro, o fio as separa do fundo. */
+  --fio: transparent;
   --display: "Anton", "Impact", "Arial Narrow", sans-serif;
   --text: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, monospace;
   --ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --sai: cubic-bezier(0.2, 0.9, 0.3, 1);
   --gl: max(16px, env(safe-area-inset-left, 0px));
   --gr: max(16px, env(safe-area-inset-right, 0px));
 
@@ -47,6 +44,8 @@
   background: var(--bg);
   color: var(--fg);
   font: 400 16px / 1.5 var(--text);
+  /* Nome, canal e oferta são texto livre: palavra sem fim quebra, não vaza. */
+  overflow-wrap: break-word;
   -webkit-font-smoothing: antialiased;
   color-scheme: light;
 }
@@ -54,31 +53,34 @@
 html[data-theme="dark"] .pn3 {
   --bg: #12120f;
   --fg: #f1eee6;
-  --card: #1c1c18;
-  --sub: #26261f;
-  --line: rgba(241, 238, 230, 0.1);
-  --line2: rgba(241, 238, 230, 0.18);
+  --card: #1f1f1b;
+  --sub: #2e2e28;
+  --line: #3a3a33;
+  --line2: #66665b;
+  --falta: #6b6b60;
+  --esp: #12120f;
   --muted: #aaa9a4;
   --body: #d6d3cb;
   --drop: #000;
   --field: #1c1c18;
-  --live-text: #f3421d;
+  --live-text: #ff6a47;
   --live-on-sub: #ff6242;
   --spark: #c9f135;
-  --warn-bg: #2a2410;
-  --warn-line: #6b5a1c;
-  --warn-fg: #fbe7a1;
-  --warn-sub: #d9c88a;
-  --warn-ic: #f5c84b;
-  --rail: #0b0b09;
-  --rail-on: #1c1c18;
   --shadow: 0 3px 0 #000, 0 24px 40px -30px rgba(0, 0, 0, 0.8);
+  --fio: var(--line2);
   color-scheme: dark;
+}
+
+/* Ícone de dois tons: a camada fraca (30%) some no escuro. */
+html[data-theme="dark"] :is(.pn3, .dlg3)
+  svg
+  :is([opacity="0.3"], [opacity="0.35"]) {
+  opacity: 0.55;
 }
 
 html:has(.pn3),
 html:has(.pn3) body {
-  background: #f1eee6;
+  background: #faf8f3;
 }
 
 html[data-theme="dark"]:has(.pn3),
@@ -107,16 +109,118 @@ html[data-theme="dark"]:has(.pn3) body {
 
 .pn3 .pn-disp {
   margin: 0;
-  font-family: var(--display);
-  font-weight: 400;
-  line-height: 0.95;
-  letter-spacing: 0;
-  text-transform: uppercase;
+  font-weight: 650;
+  line-height: 1.12;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
 }
 
 .pn3 .pn-mono {
-  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
+}
+
+/*
+ * O diálogo (`dialogo.css`) é o mesmo do web do torcedor e mora no `<body>`.
+ * Aberto no painel, ele fala a língua do painel.
+ */
+body:has(.pn3:not(.tc-pn)) .dlg3 {
+  --bg: #faf8f3;
+  --sub: #f0ece2;
+  --line: #e2ded3;
+  --line2: #d3cdbf;
+  --muted: #66655f;
+  --field: var(--sub);
+
+  border-radius: 32px;
+}
+
+html[data-theme="dark"] body:has(.pn3:not(.tc-pn)) .dlg3,
+html[data-theme="dark"] .pn3 :is(.pn-val, .pn-confirm) {
+  --bg: #1f1f1b;
+  --sub: #2e2e28;
+  --line: #3a3a33;
+  --line2: #66665b;
+  --muted: #aaa9a4;
+}
+
+body:has(.pn3:not(.tc-pn)) .dlg3 .dlg3-t {
+  font: 650 25px / 1.2 var(--text);
+  letter-spacing: -0.03em;
+  text-transform: none;
+  text-wrap: balance;
+}
+
+body:has(.pn3:not(.tc-pn)) .dlg3 :is([data-slot="field-label"], .dlg3-l) {
+  font: 400 14px / 1.35 var(--text);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+body:has(.pn3:not(.tc-pn)) .dlg3 [data-slot="input"] {
+  padding: 0 20px;
+  border-radius: 999px;
+}
+
+body:has(.pn3:not(.tc-pn))
+  .dlg3
+  [data-slot="input"]:not(:focus, [aria-invalid="true"]) {
+  box-shadow: none;
+}
+
+/* O aviso rápido (sonner) também mora no `<body>`: tinta nos dois temas. */
+body:has(.pn3:not(.tc-pn)) [data-sonner-toast][data-styled="true"] {
+  gap: 10px;
+  padding: 14px 14px 14px 20px;
+  border: 0;
+  border-radius: 26px;
+  background: #12120f;
+  color: #f1eee6;
+  font:
+    400 15px / 1.35 "Archivo",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
+  box-shadow: 0 18px 36px -20px rgba(18, 18, 15, 0.55);
+}
+
+html[data-theme="dark"]
+  body:has(.pn3:not(.tc-pn))
+  [data-sonner-toast][data-styled="true"] {
+  background: #2e2e28;
+}
+
+body:has(.pn3:not(.tc-pn)) [data-sonner-toast] [data-title] {
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+body:has(.pn3:not(.tc-pn)) [data-sonner-toast] [data-description] {
+  color: #aaa9a4;
+}
+
+body:has(.pn3:not(.tc-pn)) [data-sonner-toast] [data-icon] {
+  color: #c9f135;
+}
+
+body:has(.pn3:not(.tc-pn))
+  [data-sonner-toast]:is([data-type="error"], [data-type="warning"])
+  [data-icon] {
+  color: #ff6a47;
+}
+
+body:has(.pn3:not(.tc-pn))
+  [data-sonner-toast][data-styled="true"]
+  [data-button] {
+  height: 38px;
+  padding: 0 16px;
+  border-radius: 999px;
+  background: #f1eee6;
+  color: #12120f;
+  font:
+    500 14.5px / 1 "Archivo",
+    ui-sans-serif,
+    system-ui,
+    sans-serif;
 }
 
 .pn3 .pn-sp {
@@ -128,23 +232,22 @@ html[data-theme="dark"]:has(.pn3) body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 9px;
-  height: 48px;
-  padding: 0 22px;
   border: 0;
   border-radius: 999px;
-  font: 700 15px / 1 var(--text);
   white-space: nowrap;
   text-decoration: none;
   cursor: pointer;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  font: 500 15.5px / 1 var(--text);
   transition:
-    transform 0.18s var(--ease),
-    box-shadow 0.18s var(--ease),
-    background 0.2s;
+    transform 0.16s var(--sai, ease-out),
+    background 0.15s;
 }
 
 :is(.pn3, .dlg3) .pn-btn:active {
-  transform: translateY(3px);
+  transform: scale(0.97);
 }
 
 :is(.pn3, .dlg3) .pn-btn:disabled {
@@ -156,60 +259,43 @@ html[data-theme="dark"]:has(.pn3) body {
   --spark: #e8320c;
   background: var(--acid);
   color: #12120f;
-  box-shadow: 0 4px 0 var(--acid-drop);
+  font-weight: 600;
 }
 
 :is(.pn3, .dlg3) .pn-ink {
   background: var(--fg);
   color: var(--bg);
-  box-shadow: 0 4px 0 #000;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :is(.pn3, .dlg3) .pn-acid:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 0 var(--acid-drop);
-  }
-
-  :is(.pn3, .dlg3) .pn-ink:hover:not(:disabled) {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 0 #000;
-  }
-}
-
-:is(.pn3, .dlg3) .pn-acid:active {
-  box-shadow: 0 1px 0 var(--acid-drop);
 }
 
 :is(.pn3, .dlg3) .pn-ghost {
-  background: transparent;
   color: inherit;
-  box-shadow: inset 0 0 0 1.5px var(--line2);
+  background: var(--sub);
 }
 
 @media (hover: hover) and (pointer: fine) {
   :is(.pn3, .dlg3) .pn-ghost:hover {
-    box-shadow: inset 0 0 0 1.5px currentColor;
+    background: var(--line);
   }
 }
 
 :is(.pn3, .dlg3) .pn-sm {
-  height: 42px;
-  padding: 0 17px;
-  font-size: 14.5px;
+  height: 44px;
+  padding: 0 18px;
+  font-size: 15px;
 }
 
 :is(.pn3, .dlg3) .pn-ic {
-  width: 42px;
-  height: 42px;
   padding: 0;
   border-radius: 50%;
+  width: 44px;
+  height: 44px;
 }
 
 .pn3 .pn-lnk {
-  font: 700 14.5px var(--text);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  font: 500 15px var(--text);
+  text-underline-offset: 4px;
+  text-decoration-color: var(--line2);
 }
 
 /* ─── Casca ─── */
@@ -222,333 +308,13 @@ html[data-theme="dark"]:has(.pn3) body {
   border-radius: 999px;
   background: var(--acid);
   color: #12120f;
-  font: 700 14px var(--text);
+  font: 600 14px var(--text);
   text-decoration: none;
   translate: 0 calc(-100% - 16px);
 }
 
 .pn3 .pn-skip:focus-visible {
   translate: 0 0;
-}
-
-.pn3 .pn-shell {
-  --rail-w: 256px;
-  display: grid;
-  grid-template-columns: var(--rail-w) minmax(0, 1fr);
-  min-height: 100dvh;
-  /* O trilho é fixo na tela: a faixa de tinta segue a página inteira. */
-  background: linear-gradient(
-    90deg,
-    var(--rail) var(--rail-w),
-    var(--bg) var(--rail-w)
-  );
-}
-
-.pn3 .pn-rail {
-  --spark: #c9f135;
-  position: sticky;
-  top: 0;
-  z-index: 30;
-  display: flex;
-  flex-direction: column;
-  height: 100dvh;
-  padding: 22px 16px 18px;
-  background: var(--rail);
-  color: var(--rail-fg);
-}
-
-.pn3 .pn-logo {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 0 8px;
-  text-decoration: none;
-}
-
-.pn3 .pn-logo b {
-  font: 400 23px / 1 var(--display);
-}
-
-.pn3 .pn-logo i {
-  display: inline-block;
-  width: 6px;
-  height: 6px;
-  margin-left: 2px;
-  background: #e8320c;
-}
-
-.pn3 .pn-av {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  border-radius: 12px;
-  background: #c9f135;
-  color: #12120f;
-  font: 400 18px / 1 var(--display);
-}
-
-.pn3 .pn-barcard {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 24px;
-  padding: 12px;
-  border-radius: 18px;
-  background: var(--rail-on);
-}
-
-.pn3 .pn-barcard .pn-l {
-  min-width: 0;
-}
-
-.pn3 .pn-barcard b {
-  display: block;
-  overflow: hidden;
-  font-size: 15.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pn3 .pn-barcard .pn-l {
-  flex: 1;
-}
-
-.pn3 .pn-barcard .pn-bc-sub {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  margin-top: 2px;
-}
-
-.pn3 .pn-barcard .pn-bc-sub em {
-  flex: none;
-  margin-left: auto;
-}
-
-.pn3 .pn-barcard .pn-l span span {
-  display: block;
-  overflow: hidden;
-  color: var(--rail-mute);
-  font-size: 13px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pn3 .pn-barcard em {
-  margin-left: auto;
-  padding: 5px 7px;
-  border-radius: 6px;
-  background: #c9f135;
-  color: #12120f;
-  font: 600 11px / 1 var(--mono);
-  font-style: normal;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-.pn3 .pn-nav {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin-top: 22px;
-}
-
-.pn3 .pn-nav a {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 46px;
-  padding: 0 12px;
-  border-radius: 14px;
-  color: var(--rail-mute);
-  font: 600 15px var(--text);
-  text-decoration: none;
-  transition:
-    background 0.2s,
-    color 0.2s,
-    scale 0.16s var(--ease);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pn3 .pn-nav a:hover {
-    background: rgba(241, 238, 230, 0.06);
-    color: var(--rail-fg);
-  }
-}
-
-.pn3 .pn-nav a[aria-current="page"] {
-  background: var(--rail-on);
-  color: var(--rail-fg);
-}
-
-.pn3 .pn-nav .pn-n {
-  margin-left: auto;
-  color: var(--rail-mute);
-  font: 600 12.5px var(--mono);
-  font-variant-numeric: tabular-nums;
-}
-
-.pn3 .pn-nav a[aria-current="page"] .pn-n {
-  color: #c9f135;
-}
-
-.pn3 .pn-vbtn {
-  flex: none;
-  width: 100%;
-  height: 54px;
-  margin-top: 16px;
-}
-
-/* Dono: o rodapé do trilho e o menu dele. */
-.pn3 .pn-dono {
-  position: relative;
-}
-
-.pn3 .pn-me {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  margin-top: 14px;
-  padding: 6px 8px;
-  border: 0;
-  border-radius: 14px;
-  background: none;
-  color: var(--rail-mute);
-  font: 400 13.5px / 1.35 var(--text);
-  text-align: left;
-  cursor: pointer;
-}
-
-.pn3 .pn-me[aria-expanded="true"] {
-  background: rgba(241, 238, 230, 0.06);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pn3 .pn-me:hover {
-    background: rgba(241, 238, 230, 0.06);
-  }
-}
-
-.pn3 .pn-me .pn-l {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.pn3 .pn-me b {
-  display: block;
-  overflow: hidden;
-  color: var(--rail-fg);
-  font-size: 14px;
-  text-overflow: ellipsis;
-}
-
-.pn3 .pn-a {
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  background: var(--rail-on);
-  color: var(--rail-fg);
-  font: 700 12px var(--text);
-}
-
-.pn3 .pn-pop {
-  position: absolute;
-  z-index: 60;
-  left: 0;
-  display: flex;
-  flex-direction: column;
-  width: 264px;
-  padding: 8px;
-  border-radius: 20px;
-  background: #1c1c18;
-  color: #f1eee6;
-  box-shadow:
-    0 4px 0 rgba(0, 0, 0, 0.55),
-    0 24px 40px -18px rgba(0, 0, 0, 0.7);
-  animation: pn-pop 0.25s var(--ease);
-}
-
-.pn3 .is-up .pn-pop {
-  bottom: calc(100% + 8px);
-}
-
-.pn3 .is-down .pn-pop {
-  top: calc(100% + 8px);
-  right: 0;
-  left: auto;
-}
-
-@keyframes pn-pop {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-}
-
-.pn3 .pn-pop-h {
-  padding: 8px 10px 12px;
-  border-bottom: 1px solid rgba(241, 238, 230, 0.12);
-  overflow-wrap: anywhere;
-}
-
-.pn3 .pn-pop-h b {
-  display: block;
-  font-size: 15px;
-}
-
-.pn3 .pn-pop-h span {
-  color: #aaa9a4;
-  font-size: 13px;
-}
-
-.pn3 .pn-pop-tema {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 10px;
-  border-bottom: 1px solid rgba(241, 238, 230, 0.12);
-  color: #aaa9a4;
-  font: 600 12px var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.pn3 .pn-pop > a,
-.pn3 .pn-pop > button {
-  display: flex;
-  align-items: center;
-  min-height: 44px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: inherit;
-  font: 600 14.5px var(--text);
-  text-align: left;
-  text-decoration: none;
-  cursor: pointer;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pn3 .pn-pop > a:hover,
-  .pn3 .pn-pop > button:hover {
-    background: rgba(241, 238, 230, 0.08);
-  }
-}
-
-.pn3 .pn-pop .pn-sair {
-  color: #f3421d;
 }
 
 /* O `.lp3` da troca de tema não pinta nada aqui. */
@@ -560,28 +326,6 @@ html[data-theme="dark"]:has(.pn3) body {
 }
 
 /* ─── Miolo ─── */
-.pn3 .pn-col {
-  min-width: 0;
-}
-
-.pn3 .pn-main {
-  min-width: 0;
-  padding: 30px 40px 80px;
-}
-
-.pn3 .pn-ph {
-  margin-bottom: 22px;
-}
-
-.pn3 .pn-ph h1 {
-  font-size: clamp(40px, 4vw, 56px);
-}
-
-.pn3 .pn-ph p {
-  margin: 8px 0 0;
-  color: var(--body);
-  font-size: 16px;
-}
 
 /* Onde os diálogos das telas antigas abrem: só os estilos, sem caixa. */
 .pn3 .pn-portal {
@@ -597,9 +341,9 @@ html[data-theme="dark"]:has(.pn3) body {
 .pn3 .pn-skel i {
   display: block;
   height: 120px;
-  border-radius: 24px;
   background: var(--sub);
   animation: pn-pulse 1.4s ease-in-out infinite;
+  border-radius: 30px;
 }
 
 .pn3 .pn-skel i:nth-child(2) {
@@ -614,46 +358,6 @@ html[data-theme="dark"]:has(.pn3) body {
   }
 }
 
-/* ─── Mais (celular) ─── */
-.pn3 .pn-more {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.pn3 .pn-more a {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 18px;
-  border-radius: 20px;
-  background: var(--card);
-  box-shadow: var(--shadow);
-  font: 700 17px var(--text);
-  text-decoration: none;
-}
-
-.pn3 .pn-more a span {
-  margin-left: auto;
-  color: var(--muted);
-}
-
-.pn3 .pn-more-tema {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 22px;
-  padding: 16px 18px;
-  border-radius: 20px;
-  background: var(--ink-card, #12120f);
-  color: #f1eee6;
-  font: 600 12px var(--mono);
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
 /* ─── Validar código ─── */
 .pn3 .pn-val {
   width: min(520px, calc(100% - 32px));
@@ -662,10 +366,12 @@ html[data-theme="dark"]:has(.pn3) body {
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 28px;
   background: var(--bg);
   color: var(--fg);
-  box-shadow: 0 40px 80px -20px rgba(0, 0, 0, 0.5);
+  border-radius: 40px;
+  box-shadow:
+    inset 0 0 0 1px var(--fio),
+    0 30px 70px -24px #0006;
 }
 
 .pn3 .pn-val[open] {
@@ -714,7 +420,7 @@ html[data-theme="dark"]:has(.pn3) body {
 }
 
 .pn3 .pn-val h2 {
-  font-size: 38px;
+  font-size: 26px;
 }
 
 .pn3 .pn-val-top p {
@@ -736,18 +442,18 @@ html[data-theme="dark"]:has(.pn3) body {
   min-width: 0;
   height: 68px;
   border: 0;
-  border-radius: 16px;
-  background: var(--field);
   color: var(--fg);
-  box-shadow: inset 0 0 0 1.5px var(--line2);
-  font: 700 30px var(--mono);
+  font: 600 30px var(--text);
   text-align: center;
-  text-transform: uppercase;
   outline: none;
+  font-variant-numeric: tabular-nums;
+  border-radius: 20px;
+  background: var(--sub);
+  box-shadow: none;
 }
 
 .pn3 .pn-boxes input:focus {
-  box-shadow: inset 0 0 0 2.5px var(--fg);
+  box-shadow: inset 0 0 0 2px var(--fg);
 }
 
 .pn3 .pn-boxes input[aria-invalid="true"] {
@@ -777,8 +483,8 @@ html[data-theme="dark"]:has(.pn3) body {
   gap: 14px;
   margin-top: 18px;
   padding: 18px;
-  border-radius: 20px;
   background: var(--sub);
+  border-radius: 26px;
 }
 
 .pn3 .pn-val-note p {
@@ -787,10 +493,10 @@ html[data-theme="dark"]:has(.pn3) body {
 
 .pn3 .pn-vres {
   margin-top: 18px;
-  padding: 18px;
-  border-radius: 20px;
   background: var(--sub);
   animation: pn-vres 0.45s var(--ease);
+  border-radius: 26px;
+  padding: 20px 22px;
 }
 
 .pn3 .pn-vres.is-ok {
@@ -809,13 +515,14 @@ html[data-theme="dark"]:has(.pn3) body {
 
 .pn3 .pn-vres-t {
   display: block;
-  font: 400 30px / 1 var(--display);
-  text-transform: uppercase;
+  font: 650 26px / 1.1 var(--text);
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-vres-code {
-  font: 600 13px var(--mono);
-  letter-spacing: 0.18em;
+  font: 400 14px var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-vres p {
@@ -829,11 +536,12 @@ html[data-theme="dark"]:has(.pn3) body {
   align-items: center;
   gap: 8px;
   margin-top: 12px;
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .pn3 .pn-vres p.pn-vres-n {
-  font: 600 13px var(--mono);
+  font: 400 14px var(--text);
+  font-variant-numeric: tabular-nums;
 }
 
 .pn3 .pn-vres-warn,
@@ -854,393 +562,15 @@ html[data-theme="dark"]:has(.pn3) body {
   color: #f1eee6;
 }
 
-/* ─── Abas e topo do celular ─── */
-.pn3 .pn-mtop,
-.pn3 .pn-tabbar {
-  display: none;
-}
-
-/* Topo da sidebar: a marca e o botão de recolher (canvas "Sidebar
-   recolhível do painel"). */
-.pn3 .pn-top {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.pn3 .pn-tgl {
-  position: relative;
-  display: grid;
-  flex: none;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  color: var(--rail-mute);
-  cursor: pointer;
-  transition:
-    background 0.2s,
-    color 0.2s;
-}
-
-/* No tablet a sidebar é tocada: sem o flash cinza, sem a espera do toque
-   duplo e sem selecionar o rótulo ao segurar (skill mobile-native). */
-.pn3 .pn-rail :is(a, button) {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  -webkit-user-select: none;
-  user-select: none;
-  -webkit-touch-callout: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .pn3 .pn-tgl:hover {
-    background: rgba(241, 238, 230, 0.08);
-    color: var(--rail-fg);
-  }
-}
-
-.pn3 .pn-tgl:active {
-  background: rgba(241, 238, 230, 0.12);
-}
-
-.pn3 .pn-veu {
-  display: none;
-}
-
-/* A seta do botão gira para o lado em que a sidebar vai. */
-.pn3 .pn-tgl-seta {
-  transform-box: fill-box;
-  transform-origin: center;
-  transition: transform 0.2s var(--ease);
-}
-
-.pn3 .pn-tgl[aria-expanded="true"] .pn-tgl-seta {
-  transform: rotate(180deg);
-}
-
-/* Recolher e abrir (`animarTrilho`, em `trilho.ts`). O conteúdo tem fundo
-   próprio e não passa da janela enquanto anda, e a placa é a tinta da
-   sidebar inteira atrás dos ícones: em repouso fica em `scaleX(0)`, e só
-   encolhe de onde a borda estava até o trilho. */
-@media (min-width: 861px) {
-  .pn3 .pn-shell {
-    overflow-x: clip;
-  }
-
-  .pn3 .pn-col {
-    background: var(--bg);
-  }
-
-  .pn3 .pn-rail::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    width: 256px;
-    background: var(--rail);
-    transform: scaleX(0);
-    transform-origin: left;
-    pointer-events: none;
-  }
-}
-
-/* Trilho de ícones: o padrão entre 861 e 1180 px e a sidebar recolhida no
-   desktop (`data-pn-trilho`, em `trilho.ts`). */
-@media (min-width: 861px) {
-  html[data-pn-trilho="1"] .pn3 .pn-shell {
-    --rail-w: 84px;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-rail {
-    align-items: center;
-    padding: 22px 12px 18px;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-rail .pn-l {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip: rect(0 0 0 0);
-    white-space: nowrap;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-top {
-    flex-direction: column;
-    gap: 10px;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-tgl {
-    margin-left: 0;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-logo {
-    padding: 0;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-logo b,
-  html[data-pn-trilho="1"] .pn3 .pn-barcard em {
-    display: none;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-barcard {
-    padding: 6px;
-    background: none;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-nav a {
-    position: relative;
-    justify-content: center;
-    width: 52px;
-    padding: 0;
-  }
-
-  /* O número vira a pílula acid no canto do ícone. */
-  html[data-pn-trilho="1"] .pn3 .pn-nav .pn-n {
-    position: absolute;
-    top: 4px;
-    right: 3px;
-    display: grid;
-    place-items: center;
-    min-width: 18px;
-    height: 18px;
-    padding: 0 4px;
-    border-radius: 9px;
-    background: #c9f135;
-    color: #12120f;
-    font-size: 11px;
-    line-height: 1;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-vbtn {
-    position: relative;
-    width: 54px;
-    padding: 0;
-    border-radius: 50%;
-  }
-
-  html[data-pn-trilho="1"] .pn3 .pn-me {
-    justify-content: center;
-    padding: 6px;
-  }
-}
-
-/* O nome de cada peça do trilho (`DicaTrilho`, Tooltip da `packages/ui`):
-   abre no portal da casca, dentro do `.pn3`. Fica sobre o conteúdo, então
-   segue o tema dele: tinta no claro, papel no escuro. Entra em 150 ms e sai
-   seco; passando de uma peça à vizinha, troca sem animar. */
-.pn3 .pn-dica-pos {
-  z-index: 70;
-}
-
-.pn3 .pn-dica {
-  padding: 8px 11px;
-  border-radius: 9px;
-  background: var(--fg);
-  color: var(--bg);
-  font: 600 13.5px / 1 var(--text);
-  white-space: pre;
-  box-shadow: 0 3px 0 var(--drop);
-  transform-origin: left center;
-  pointer-events: none;
-  transition:
-    opacity 0.15s var(--ease),
-    transform 0.15s var(--ease);
-}
-
-.pn3 .pn-dica[data-starting-style] {
-  opacity: 0;
-  transform: translateX(-4px) scale(0.97);
-}
-
-.pn3 .pn-dica[data-ending-style],
-.pn3 .pn-dica[data-instant="delay"] {
-  transition: none;
-}
-
-@media (max-width: 1180px) and (min-width: 861px) {
-  .pn3 .pn-main {
-    padding: 28px 28px 80px;
-  }
-
-  /* Aberta no tablet: a sidebar inteira por cima, com véu. */
-  html[data-pn-trilho="sobre"] .pn3 .pn-shell {
-    --rail-w: 84px;
-  }
-
-  html[data-pn-trilho="sobre"] .pn3 .pn-rail {
-    position: fixed;
-    z-index: 45;
-    top: 0;
-    left: 0;
-    width: 256px;
-    box-shadow: 24px 0 60px -24px rgba(0, 0, 0, 0.55);
-  }
-
-  html[data-pn-trilho="sobre"] .pn3 .pn-col {
-    grid-column: 2;
-  }
-
-  /* O véu fica na página e esmaece nos dois sentidos: fechar no meio da
-     abertura volta de onde estava. */
-  .pn3 .pn-veu {
-    position: fixed;
-    z-index: 44;
-    inset: 0;
-    display: block;
-    padding: 0;
-    border: 0;
-    background: rgba(18, 18, 15, 0.45);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.18s var(--ease);
-  }
-
-  html[data-pn-trilho="sobre"] .pn3 .pn-veu {
-    opacity: 1;
-    pointer-events: auto;
-    transition-duration: 0.24s;
-  }
-}
-
-@media (max-width: 860px) {
-  .pn3 .pn-shell {
-    display: block;
-    background: var(--bg);
-  }
-
-  .pn3 .pn-rail {
-    display: none;
-  }
-
-  .pn3 .pn-mtop {
-    position: sticky;
-    top: env(safe-area-inset-top, 0px);
-    z-index: 40;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    height: 62px;
-    padding: 0 var(--gr) 0 var(--gl);
-    border-bottom: 1px solid var(--line);
-    background: var(--bg);
-  }
-
-  .pn3 .pn-mtop .pn-av {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-    font-size: 16px;
-  }
-
-  .pn3 .pn-mtop-t {
-    min-width: 0;
-  }
-
-  .pn3 .pn-mtop-t b {
-    display: block;
-    overflow: hidden;
-    font-size: 15.5px;
-    line-height: 1.2;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .pn3 .pn-mtop-t span {
-    color: var(--muted);
-    font-size: 12.5px;
-  }
-
-  .pn3 .pn-mtop .pn-me {
-    width: auto;
-    margin: 0;
-    padding: 0;
-  }
-
-  .pn3 .pn-mtop .pn-me .pn-l {
-    display: none;
-  }
-
-  .pn3 .pn-mtop .pn-a {
-    width: 40px;
-    height: 40px;
-    background: var(--sub);
-    color: var(--fg);
-  }
-
-  .pn3 .pn-main {
-    padding: 20px var(--gr) calc(110px + env(safe-area-inset-bottom, 0px))
-      var(--gl);
-  }
-
-  .pn3 .pn-ph h1 {
-    font-size: 40px;
-  }
-
-  .pn3 .pn-tabbar {
-    position: fixed;
-    z-index: 50;
-    right: 0;
-    bottom: 0;
-    left: 0;
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    padding: 8px var(--gr) calc(8px + env(safe-area-inset-bottom, 0px))
-      var(--gl);
-    background: var(--bg);
-    box-shadow:
-      0 -1px 0 var(--line),
-      0 -14px 30px -18px rgba(18, 18, 15, 0.35);
-  }
-
-  .pn3 .pn-tabbar a,
-  .pn3 .pn-tabbar button {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 4px;
-    min-width: 0;
-    padding: 6px 0;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    font: 600 11.5px var(--text);
-    text-decoration: none;
-    cursor: pointer;
-  }
-
-  .pn3 .pn-tabbar [aria-current="page"] {
-    color: var(--fg);
-  }
-
-  .pn3 .pn-tabbar .pn-vb {
-    margin-top: -24px;
-  }
-
-  .pn3 .pn-tabbar .pn-vb span {
-    --spark: #e8320c;
-    display: grid;
-    place-items: center;
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    background: var(--acid);
-    color: #12120f;
-    box-shadow: 0 4px 0 var(--acid-drop);
-  }
-
+@media (max-width: 700px) {
   .pn3 .pn-val {
     width: 100%;
     max-height: 94dvh;
     margin: auto 0 0;
     border-radius: 28px 28px 0 0;
+    box-shadow:
+      inset 0 1px 0 var(--fio),
+      0 -20px 60px -20px rgba(0, 0, 0, 0.5);
   }
 
   .pn3 .pn-val[open] {
@@ -1267,21 +597,11 @@ html[data-theme="dark"]:has(.pn3) body {
 @media (prefers-reduced-motion: reduce) {
   .pn3 .pn-val[open],
   .pn3 .pn-vres,
-  .pn3 .pn-pop,
   .pn3 .pn-skel i {
     animation: none;
   }
 
   :is(.pn3, .dlg3) .pn-btn {
-    transition: none;
-  }
-
-  /* O nome do trilho e o véu só esmaecem; a seta troca sem girar. */
-  .pn3 .pn-dica[data-starting-style] {
-    transform: none;
-  }
-
-  .pn3 .pn-tgl-seta {
     transition: none;
   }
 }

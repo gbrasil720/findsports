@@ -190,6 +190,7 @@ export async function readPendingRatings(userId: string) {
     JOIN bar b ON b.id = i.bar_id
     JOIN sport s ON s.id = e.sport_id
     WHERE b.is_active
+      AND e.published_at IS NOT NULL
       AND ${eventEndedSql('e')}
       AND ${eventEndSql('e')} > ${utcNowSql()} - ${`${RATING_WINDOW_DAYS} days`}::interval
       AND NOT EXISTS (

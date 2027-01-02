@@ -4,6 +4,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lte,
   type SQL,
@@ -16,12 +17,7 @@ import {
   normalizeReservationCode
 } from '@findsports_oficial/db/reservation-code'
 import { user } from '@findsports_oficial/db/schema/auth'
-import {
-  bar,
-  event,
-  eventParticipants,
-  team
-} from '@findsports_oficial/db/schema/platform'
+import { bar, event } from '@findsports_oficial/db/schema/platform'
 import {
   reservation,
   reservationCode,
@@ -32,7 +28,7 @@ import { z } from 'zod'
 
 import { pubProcedure, router } from '../index'
 import type { SubscriptionForPlan } from '../lib/current-plan'
-import { byMatchOrder } from '../lib/game-participants'
+import { participantNames } from '../lib/game-participants'
 import { readGuestStory } from '../lib/guest-story'
 import { incrementWindow, refundWindowAttempt } from '../lib/rate-limit-store'
 import { canValidateReservations } from '../lib/reservation-intake'
@@ -112,6 +108,7 @@ function ownCodes(reader: Reader, match: SQL, ownerId: string) {
       barId: event.barId,
       eventId: event.id,
       championship: event.championship,
+      participants: participantNames(sql`${event.id}`),
       participantFreeText: event.participantFreeText,
       startsAt: event.startsAt,
       endsAt: event.endsAt
@@ -201,6 +198,7 @@ type LateEntry = {
   guestName?: string
   event?: {
     championship: string
+    participants: string[]
     participantFreeText: string | null
     startsAt: Date
   }
@@ -247,20 +245,12 @@ export const reservationValidationRouter = router({
 
       await refundWindowAttempt(attemptKey)
 
-      const [participants, guest] = await Promise.all([
-        db
-          .select({ name: team.name })
-          .from(eventParticipants)
-          .innerJoin(team, eq(team.id, eventParticipants.teamId))
-          .where(eq(eventParticipants.eventId, found.eventId))
-          .orderBy(...byMatchOrder(eventParticipants)),
-        // A história de quem chega, para o balcão (app, rodada 10).
-        readGuestStory({
-          guestId: found.guestId,
-          eventId: found.eventId,
-          barId: found.barId
-        })
-      ])
+      // A história de quem chega, para o balcão (app, rodada 10).
+      const guest = await readGuestStory({
+        guestId: found.guestId,
+        eventId: found.eventId,
+        barId: found.barId
+      })
 
       return {
         codeId: found.codeId,
@@ -279,7 +269,7 @@ export const reservationValidationRouter = router({
         guest,
         event: {
           championship: found.championship,
-          participants: participants.map((participant) => participant.name),
+          participants: found.participants,
           participantFreeText: found.participantFreeText,
           startsAt: found.startsAt
         },
@@ -526,6 +516,7 @@ export const reservationValidationRouter = router({
           guestName: row.guestName,
           event: {
             championship: row.championship,
+            participants: row.participants,
             participantFreeText: row.participantFreeText,
             startsAt: row.startsAt
           }
@@ -585,6 +576,7 @@ export const reservationValidationRouter = router({
       .select({
         eventId: event.id,
         championship: event.championship,
+        participants: participantNames(sql`${event.id}`),
         participantFreeText: event.participantFreeText,
         startsAt: event.startsAt,
         endsAt: event.endsAt,
@@ -598,6 +590,8 @@ export const reservationValidationRouter = router({
       .where(
         and(
           eq(bar.userId, userId),
+          // O jogo que saiu do ar não aconteceu: não falta lançar nada.
+          isNotNull(event.publishedAt),
           isNull(reservationCode.retiredAt),
           eq(reservationCode.usedCount, 0),
           eq(reservation.status, 'confirmed'),
@@ -612,6 +606,7 @@ export const reservationValidationRouter = router({
       {
         id: string
         championship: string
+        participants: string[]
         participantFreeText: string | null
         startsAt: Date
         closesAt: Date

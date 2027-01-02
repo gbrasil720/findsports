@@ -4,6 +4,7 @@ import {
   dayShort,
   formatCode,
   monthsLabel,
+  offAirNotice,
   pastLabel,
   pickTodayCode,
   shortDate,
@@ -39,7 +40,8 @@ test('"Estou aqui" aparece de 3 h antes do jogo a 3 h depois do fim, com o bar n
   const game = {
     startsAt: '2026-10-29T22:00:00Z',
     endsAt: '2026-10-30T00:00:00Z',
-    barActive: true
+    barActive: true,
+    calledOff: false
   }
   const at = (iso: string) => showsCheckIn(game, Date.parse(iso))
   expect(at('2026-10-29T18:59:00Z')).toBe(false)
@@ -54,6 +56,33 @@ test('"Estou aqui" aparece de 3 h antes do jogo a 3 h depois do fim, com o bar n
       Date.parse('2026-10-29T23:00:00Z')
     )
   ).toBe(false)
+  // O bar tirou o jogo do ar: o servidor recusaria o check-in.
+  expect(
+    showsCheckIn(
+      { ...game, calledOff: true },
+      Date.parse('2026-10-29T23:00:00Z')
+    )
+  ).toBe(false)
+})
+
+test('avisa do jogo tirado do ar e do bar que saiu da Onside', () => {
+  const game = {
+    barActive: true,
+    calledOff: false,
+    code: 'A7K29X',
+    validated: false
+  }
+  expect(offAirNotice(game)).toBeNull()
+  expect(offAirNotice({ ...game, calledOff: true, code: null })).toBe(
+    'O bar avisou que não vai mais passar.'
+  )
+  const gone = { ...game, barActive: false }
+  expect(offAirNotice(gone)).toBe(
+    'Este bar não está mais na Onside. Seu código continua valendo: mostre no balcão.'
+  )
+  expect(offAirNotice({ ...gone, validated: true })).toBe(
+    'Este bar não está mais na Onside.'
+  )
 })
 
 test('a data curta é a do horário de Brasília', () => {

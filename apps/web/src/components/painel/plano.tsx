@@ -265,12 +265,12 @@ export function PlanoPage({
       <PlanChangedNotice pending={pending} />
 
       <section className="pn-planhero" aria-label="Seu plano">
-        {subscriptionQuery.isLoading ? (
+        {subscriptionQuery.isPending ? (
           <div className="pn-ph-l" role="status" aria-busy="true">
             <span className="sr-only">Carregando assinatura…</span>
             <i className="pn-ph-skel" />
           </div>
-        ) : subscriptionQuery.isError ? (
+        ) : subscriptionQuery.isLoadingError ? (
           <div className="pn-ph-l" role="alert">
             <p>{subscriptionError?.message}</p>
             {subscriptionError?.retryable ? (
@@ -319,7 +319,7 @@ export function PlanoPage({
                 </div>
               )}
               {charge?.listReais != null ? (
-                <span className="pn-fund">PREÇO DE FUNDADOR</span>
+                <span className="pn-fund">Preço de fundador</span>
               ) : null}
               {charge?.hint ? (
                 <p className="pn-ph-hint">{charge.hint}</p>
@@ -458,9 +458,7 @@ export function PlanoPage({
               </p>
             </div>
             <div className="pn-ph-r">
-              <span className="pn-cd">
-                O QUE O {planInfo.name.toUpperCase()} TEM
-              </span>
+              <span className="pn-cd">O que o {planInfo.name} tem</span>
               <ul>
                 {planInfo.features.map((f) => (
                   <li key={f}>
@@ -499,7 +497,7 @@ export function PlanoPage({
             const showcase = planChargeForShowcase(info, founderCouponAvailable)
             return (
               <li key={info.id} className={`pn-pl${own ? ' is-cur' : ''}`}>
-                {own ? <span className="pn-tagc">SEU PLANO</span> : null}
+                {own ? <span className="pn-tagc">Seu plano</span> : null}
                 <span className={`pn-md is-${info.id}`}>
                   {/* biome-ignore lint/performance/noImgElement: ilustração estática do plano, de public/. */}
                   <img src={PLAN_ART[info.id]} alt="" width="40" />
@@ -590,7 +588,7 @@ export function PlanoPage({
                       <b>
                         Pix Automático{' '}
                         <span className="pn-badge is-pub">
-                          {subscription?.cancelAt ? 'CANCELADO' : 'EM USO'}
+                          {subscription?.cancelAt ? 'Cancelado' : 'Em uso'}
                         </span>
                       </b>
                       <span>
@@ -608,7 +606,7 @@ export function PlanoPage({
                     <span>
                       <b>
                         Pix Automático{' '}
-                        <span className="pn-badge is-pub">ESCOLHIDO</span>
+                        <span className="pn-badge is-pub">Escolhido</span>
                       </b>
                       <span>Falta autorizar no app do banco.</span>
                     </span>
@@ -638,7 +636,7 @@ export function PlanoPage({
                   <>
                     <span>
                       <b>
-                        Pix <span className="pn-badge">EM BREVE</span>
+                        Pix <span className="pn-badge">Em breve</span>
                       </b>
                       <span>Pagar a mensalidade por Pix</span>
                     </span>

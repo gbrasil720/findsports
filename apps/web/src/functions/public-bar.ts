@@ -21,8 +21,12 @@ import { authMiddleware } from '@/middleware/auth'
  */
 export const getPublicBar = createServerFn({ method: 'GET' })
   .middleware([authMiddleware])
-  .inputValidator((slug: string) => String(slug).slice(0, 200))
-  .handler(async ({ data: slug, context }) => {
+  .inputValidator((input: { slug: string; jogo?: string; ref?: string }) => ({
+    slug: String(input.slug).slice(0, 200),
+    jogo: input.jogo ? String(input.jogo).slice(0, 64) : undefined,
+    ref: input.ref ? String(input.ref).slice(0, 16) : undefined
+  }))
+  .handler(async ({ data: { slug, jogo, ref: shareRef }, context }) => {
     const ref = parseBarRef(slug)
     const id = ref ? await resolveBarRef(ref) : null
     if (!id) return null
@@ -38,7 +42,19 @@ export const getPublicBar = createServerFn({ method: 'GET' })
         ? await readNearbyGamesToday(id, now)
         : []
     const neighbors = page.kind === 'live' ? await readNeighborBars(id) : []
-    return { ...page, nearby, neighbors, now }
+    // O link de um jogo (`?jogo=`, do cartão de compartilhar): a prévia do
+    // WhatsApp mostra o cartão daquele jogo, com as escolhas do link (`?ref=`).
+    // Com `?ref=semana`, a do cartaz da semana. O módulo traz o gerador da
+    // imagem (satori e fontes): só carrega para quem veio de um link desses.
+    const semana = shareRef === 'semana'
+    const cartao =
+      page.kind === 'live' && (jogo || semana)
+        ? await import('@findsports_oficial/api/lib/share-card/http')
+        : null
+    const share = jogo
+      ? await cartao?.readSharePreview(id, jogo, shareRef)
+      : await cartao?.readWeekPreview(id)
+    return { ...page, nearby, neighbors, now, share: share ?? null }
   })
 
 /**

@@ -1,5 +1,9 @@
 import { expect, test } from 'bun:test'
 import { eq } from '@findsports_oficial/db'
+import {
+  brasiliaDay,
+  brasiliaDayStart
+} from '@findsports_oficial/db/event-window'
 import { sport } from '@findsports_oficial/db/schema/platform'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
 import { seedBar } from './integration-seed'
@@ -49,6 +53,16 @@ integrationTest(
       const depois = inDays(3)
       await outro.seedGame(jogo('Que eu já tenho', depois))
       await meu.seedGame(jogo('Que eu já tenho', depois))
+      // Com a hora corrigida ou em rascunho, o jogo continua sendo do bar.
+      const meioDia = new Date(
+        brasiliaDayStart(brasiliaDay(depois)).getTime() + 12 * 3_600_000
+      )
+      await outro.seedGame(jogo('Que corrigi', depois))
+      await meu.seedGame(jogo('Que corrigi', meioDia))
+      await outro.seedGame(jogo('Que está em rascunho', depois))
+      await meu.seedGame(
+        jogo('Que está em rascunho', depois, { publishedAt: null })
+      )
       await fora.seedGame(jogo('Bar fora do ar', inDays(2)))
       await longe.seedGame(jogo('Outra cidade', inDays(2)))
 
@@ -60,7 +74,8 @@ integrationTest(
           championship: 'Liga de integração',
           startsAt: amanha.toISOString(),
           participantIds: [],
-          participantFreeText: 'Clássico da cidade'
+          participantFreeText: 'Clássico da cidade',
+          bolacha: null
         }
       ])
     } finally {

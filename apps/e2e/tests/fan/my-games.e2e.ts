@@ -297,6 +297,43 @@ test('bar fora do ar: Minha agenda diz que o código vale, e a página do bar di
   ).toBeVisible()
 })
 
+// "Tirar do ar" em Hoje: quem marcou lê o aviso, e o código some até o jogo
+// voltar.
+test('jogo tirado do ar: Minha agenda avisa, e o código só volta com o jogo', async ({
+  page
+}) => {
+  const CALLED_OFF = 'O bar avisou que não vai mais passar.'
+  const spot = uniqueSpot()
+  const pub = await pubAt(spot)
+  const fan = await signInFanAt(page, spot)
+  const eventId = await createEvent({
+    barId: pub.barId,
+    startsAt: hours(1),
+    freeText: `Tirado do ar ${randomUUID().slice(0, 6)}`
+  })
+  await trpc(page.request, 'attendance.set', { eventId, attending: true })
+  const ticket = await ticketOf(fan.id, eventId)
+  if (!ticket) throw new Error('código não emitido')
+
+  await page.goto('/dashboard/games')
+  const card = page.getByRole('article', { name: pub.name })
+  await expect(card).toContainText(shown(ticket.code))
+  await expect(card).not.toContainText(CALLED_OFF)
+
+  await query('UPDATE event SET published_at = NULL WHERE id = $1', [eventId])
+  await page.goto('/dashboard/games')
+  await expect(card).toContainText(CALLED_OFF)
+  await expect(card).not.toContainText(shown(ticket.code))
+  await expect(card.getByRole('button', { name: 'Estou aqui' })).toHaveCount(0)
+  // Quem já tinha a tela do código aberta também lê o porquê.
+  await page.goto(`/dashboard/codigo/${eventId}`)
+  await expect(page.getByText(CALLED_OFF)).toBeVisible()
+
+  await query('UPDATE event SET published_at = now() WHERE id = $1', [eventId])
+  await page.goto(`/dashboard/codigo/${eventId}`)
+  await expect(page.getByText(shown(ticket.code))).toBeVisible()
+})
+
 // Marcar "Vou assistir aqui" libera a avaliação; em Minha agenda o jogo que
 // passou ganha "Avaliar", que abre o dashboard com esse jogo na frente.
 test('jogo encerrado com avaliação aberta: Avaliar leva ao card daquele jogo', async ({

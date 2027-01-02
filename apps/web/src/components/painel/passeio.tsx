@@ -21,7 +21,7 @@ import {
   useMyEvents,
   useMySubscription
 } from '@/components/admin/admin-queries'
-import { Add, Check, Qr, Share, Sparkle } from '@/components/landing/v3/icons'
+import { Add, Qr, Share, Sparkle } from '@/components/landing/v3/icons'
 import {
   mensagemDoJogo,
   useLinkDoBar
@@ -30,7 +30,6 @@ import { useSession } from '@/hooks/use-session'
 import { PUB_LIVE_PATH } from '@/utils/auth-guards'
 import { useTRPC } from '@/utils/trpc'
 import { brasiliaTime, eventTitle } from './noite'
-import { usePainel } from './painel-shell'
 import {
   type PassoDoPasseio,
   type PassosLocais,
@@ -97,25 +96,22 @@ export function passosDoPasseio(
   elite: boolean
 ): PassoDoPasseio[] {
   const feito = (id: ItemDoGuia) => itens.some((i) => i.id === id && i.feito)
-  const passos: PassoDoPasseio[] = ['hoje']
-  if (!feito('semana')) passos.push('jogos')
+  const passos: PassoDoPasseio[] = ['hoje', 'jogos']
   if (!feito('foto')) passos.push('espaco')
   if (elite && !feito('codigo')) passos.push('codigo')
   passos.push('desempenho', 'fim')
   return passos
 }
 
-/** O próximo jogo publicado do bar, senão o último. */
+/** O próximo jogo no ar. O que já passou não aparece para ninguém. */
 function jogoDoBar(events: AdminEvent[] | undefined, now = Date.now()) {
-  const publicados = (events ?? [])
-    .filter((e) => e.publishedAt !== null)
+  return (events ?? [])
+    .filter(
+      (e) => e.publishedAt !== null && Date.parse(String(e.startsAt)) > now
+    )
     .sort(
       (a, b) => Date.parse(String(a.startsAt)) - Date.parse(String(b.startsAt))
-    )
-  return (
-    publicados.find((e) => Date.parse(String(e.startsAt)) > now) ??
-    publicados.at(-1)
-  )
+    )[0]
 }
 
 function andList(itens: string[]) {
@@ -136,10 +132,12 @@ const fimDoTeste = (end: string | Date | null | undefined) =>
 function useGuia() {
   const trpc = useTRPC()
   const session = useSession()
-  const { elite } = usePainel()
   const { data: bar } = useMyBar()
   const events = useMyEvents()
   const { data: subscription } = useMySubscription()
+  // Da mesma leitura que diz `pronto`: o `elite` do painel chega uma
+  // renderização depois, e o passeio começava sem a tela do código.
+  const elite = subscription?.currentPlan === 'elite'
   const novo = Boolean(bar?.routine)
   const photos = useQuery({
     ...trpc.pub.photos.queryOptions(),
@@ -207,11 +205,7 @@ type Dica = {
   proximo?: string
 }
 
-function dicaDo(
-  passo: PassoDoPasseio,
-  inicio: number,
-  g: ReturnType<typeof useGuia>
-): Dica {
+function dicaDo(passo: PassoDoPasseio, g: ReturnType<typeof useGuia>): Dica {
   const { bar, jogo } = g
   const plano = g.subscription?.plan ?? 'starter'
   const fim = fimDoTeste(g.subscription?.currentPeriodEnd)
@@ -226,55 +220,35 @@ function dicaDo(
   if (passo === 'hoje') {
     return {
       alvo: ['[data-passeio="hoje"]'],
-      titulo: jogo ? 'Seu jogo já está no ar' : 'O jogo da casa aparece aqui',
+      titulo: jogo ? 'Seu jogo já está no ar' : 'Sua semana aparece aqui',
       texto: jogo ? (
         <>
-          {nm}, {quando}, é o próximo jogo do {nome}
-          {g.elite ? (
-            <>
-              . Ninguém marcou ainda: cada “Vou assistir aqui” soma em{' '}
-              <b>vão assistir</b>, e quem mostrar o código no balcão entra em{' '}
-              <b>já chegaram</b>.
-            </>
-          ) : (
-            <>
-              . Ninguém abriu a página do bar ainda: cada visita soma em{' '}
-              <b>viram o bar</b>, e cada toque em WhatsApp, rota ou telefone, em{' '}
-              <b>se interessaram</b>.
-            </>
-          )}
+          {nm}, {quando}, já aparece para quem procura onde assistir. Toque na
+          bolacha para tirar ou pôr um jogo, e em <b>Divulgar</b> para mandar o
+          cartaz dele aos clientes.
         </>
       ) : (
         <>
-          Bar sem jogo na grade não aparece nas buscas do dia. Com o primeiro
-          jogo, ele aparece aqui, com quem viu o {nome} e quem se interessou.
+          Bar sem jogo no ar não aparece nas buscas do dia. Deixe marcados os
+          jogos que o {nome} vai passar, e ponha todos no ar com um toque.
         </>
       )
     } satisfies Dica
   }
   if (passo === 'jogos') {
-    const add = g.publicados > inicio
     return {
-      alvo: ['[data-passeio="jogos-sugestoes"]', '[data-passeio="jogos"]'],
-      titulo: add ? 'Mais um na grade' : 'Ponha mais um jogo',
-      texto: add ? (
+      alvo: ['[data-passeio="jogos"]'],
+      titulo: 'Todos os seus jogos',
+      texto: (
         <>
-          O jogo entrou na grade do {nome} e já aparece para quem procura esse
-          jogo perto do bar.
-        </>
-      ) : (
-        <>
-          A grade tem {g.publicados} {g.publicados === 1 ? 'jogo' : 'jogos'}
-          {nm ? <>, {nm}</> : null}. Estes são jogos desta semana que outros
-          bares perto já marcaram e o bar ainda não tem. Cada jogo na grade é
-          mais uma busca em que o bar aparece.
+          Os próximos, os rascunhos e os que já passaram. Abra um para divulgar,
+          trocar o telão, o som
+          {g.elite ? ' e a oferta' : ''}, ou ver quem se interessou.
           {plano === 'starter'
-            ? ` No Starter são ${STARTER_EVENT_LIMIT} por mês; o primeiro não contou.`
+            ? ` No Starter são ${STARTER_EVENT_LIMIT} por mês, e o primeiro não contou.`
             : ''}
         </>
-      ),
-      dica: add ? undefined : 'Toque num jogo para publicar',
-      proximo: add ? 'Próximo' : 'Agora não'
+      )
     } satisfies Dica
   }
   if (passo === 'espaco') {
@@ -292,15 +266,20 @@ function dicaDo(
           Hoje o card do {nome} sai na busca
           {g.fatos.capa ? '' : ' sem foto'}
           {!g.fatos.capa && !g.fatos.horario ? ' e' : ''}
-          {g.fatos.horario ? '' : ' sem horário'}. Ponha a foto aqui e o horário
-          mais abaixo, em Horário: é o que o torcedor olha antes de escolher o
-          bar. Dá para fazer agora ou depois.
+          {g.fatos.horario ? '' : ' sem horário'}.{' '}
+          {g.fatos.capa
+            ? 'O horário fica mais abaixo, em Horário'
+            : g.fatos.horario
+              ? 'A foto entra aqui'
+              : 'A foto entra aqui, e o horário mais abaixo, em Horário'}
+          : é o que o torcedor olha antes de escolher o bar. Dá para fazer agora
+          ou depois.
           {plano === 'starter'
             ? ' No Starter entra a capa; a galeria de fotos é do Pro.'
             : ''}
         </>
       ),
-      dica: both ? undefined : 'Toque em Adicionar, na foto',
+      dica: g.fatos.capa ? undefined : 'Toque em Adicionar, na foto',
       proximo: g.fatos.capa || g.fatos.horario ? 'Próximo' : 'Fazer depois'
     } satisfies Dica
   }
@@ -308,7 +287,7 @@ function dicaDo(
     const feito = g.locais.codigo === true
     return {
       alvo: ['[data-passeio="codigo"]'],
-      selo: 'SÓ NO ELITE',
+      selo: 'Só no Elite',
       titulo: 'O código do balcão',
       texto: feito ? (
         <>
@@ -339,14 +318,14 @@ function dicaDo(
     if (plano === 'pro') {
       return {
         alvo: ['[data-passeio="canais"]', '[data-passeio="numeros"]'],
-        selo: 'NO PRO',
+        selo: 'No Pro',
         titulo: 'Por onde te procuraram',
         texto: `${depois}, o Pro mostra por onde o torcedor chamou o ${nome}: WhatsApp, rota ou telefone. É assim que você vê se a grade está trazendo gente.`
       } satisfies Dica
     }
     return {
       alvo: ['[data-passeio="quemfoi"]', '[data-passeio="numeros"]'],
-      selo: 'NO ELITE',
+      selo: 'No Elite',
       titulo: 'Quem foi de verdade',
       texto: `${depois}, aparece aqui quem marcou que ia e quem validou o código no balcão${g.locais.codigo ? ' (o de exemplo não entra)' : ''}. É a visita verificada, o número que mostra o retorno do Elite.`
     } satisfies Dica
@@ -367,8 +346,8 @@ function dicaDo(
           {feitos} de {itens.length}
         </b>
         . {faltam.length ? `Falta ${andList(faltam)}.` : 'Está tudo feito.'} Seu
-        teste no {PLAN_NAMES[plano]} vai{fim ? ` até ${fim}` : ''}; trocar de
-        plano em Plano e cobrança não muda essa data.
+        teste no {PLAN_NAMES[plano]} vai{fim ? ` até ${fim}` : ''}, e trocar de
+        plano não muda essa data.
       </>
     )
   } satisfies Dica
@@ -384,9 +363,19 @@ const FALTA: Record<ItemDoGuia, string> = {
   link: 'mandar o link para os clientes'
 }
 
+const FEITO: Record<ItemDoGuia, string> = {
+  jogo: 'primeiro jogo',
+  plano: 'plano do teste',
+  passeio: 'passeio',
+  semana: 'mais jogos na grade',
+  foto: 'capa e horário',
+  codigo: 'código de teste',
+  link: 'link mandado'
+}
+
 const celular = () =>
   typeof window !== 'undefined' &&
-  window.matchMedia('(max-width: 860px)').matches
+  window.matchMedia('(max-width: 700px)').matches
 
 /**
  * Monta o passeio no layout do painel: o estado atravessa a troca de rota.
@@ -493,9 +482,7 @@ function Destaque({
   onPausar: () => void
 }) {
   const g = useGuia()
-  // Quantos jogos havia quando o passo abriu: publicar um muda o texto.
-  const [inicio] = useState(g.publicados)
-  const dica = dicaDo(passo, inicio, g)
+  const dica = dicaDo(passo, g)
   const [caixa, setCaixa] = useState<Caixa | null>(null)
   const [tip, setTip] = useState<{ left: number; top: number } | null>(null)
   // Sem alvo achado (a rota nova ainda não chegou ou os dados ainda vêm), a
@@ -625,7 +612,7 @@ function Destaque({
       >
         <div className="pn-tour-k">
           <span className="mono">
-            {indice + 1} DE {total}
+            {indice + 1} de {total}
             {dica.selo ? ` · ${dica.selo}` : ''}
           </span>
           <button type="button" className="pn-lnk-b" onClick={onPausar}>
@@ -708,15 +695,12 @@ export function PrimeirosPassos() {
   if (!bar || !primeirosPassosVisivel(g, ativo)) return null
   const feitos = itens.filter((i) => i.feito).length
 
-  const plano = PLAN_NAMES[subscription?.plan ?? 'starter']
   const fim = fimDoTeste(subscription?.currentPeriodEnd)
   const vistos = locais.vistos ?? []
   const pausado = vistos.length > 0 && !locais.passeio
   const resto = passosDoPasseio(itens, g.elite).filter(
     (p) => !vistos.includes(p)
   ).length
-  const proximo = itens.find((i) => !i.feito)?.id
-  const publicadosAlem = Math.max(0, g.publicados - 1)
   const mensagem = mensagemDoJogo(bar, jogo, link.url)
   const copiar = async (texto: string) => {
     try {
@@ -734,9 +718,7 @@ export function PrimeirosPassos() {
   > = {
     jogo: {
       titulo: 'Publicar o primeiro jogo',
-      texto: jogo
-        ? `${eventTitle(jogo)}, ${diaDaSugestao(String(jogo.startsAt))} ${brasiliaTime(jogo.startsAt)} · por conta da Onside, fora do limite do plano`
-        : 'Por conta da Onside: o primeiro jogo não conta no limite do plano.',
+      texto: 'Por conta da Onside: não conta no limite do plano.',
       acao: (
         <Link to={PUB_LIVE_PATH} className="pn-btn pn-ink pn-sm">
           <Add size={16} />
@@ -746,7 +728,7 @@ export function PrimeirosPassos() {
     },
     plano: {
       titulo: 'Escolher o plano do teste',
-      texto: `${plano} grátis${fim ? ` até ${fim}` : ''}, sem cartão. Troque quando quiser; o fim do teste não muda.`,
+      texto: `Grátis${fim ? ` até ${fim}` : ''}, sem cartão. Troque quando quiser.`,
       acao: (
         <Link
           to={PUB_LIVE_PATH}
@@ -759,11 +741,9 @@ export function PrimeirosPassos() {
     },
     passeio: {
       titulo: 'Conhecer o painel',
-      texto: locais.passeio
-        ? `Passeio feito: Hoje, Jogos, Meu espaço${g.elite ? ', Quem vai' : ''} e Desempenho.`
-        : pausado
-          ? `Você parou no meio. Falta${resto > 1 ? `m ${resto} telas` : ' 1 tela'}, com os dados do ${bar.name}.`
-          : `Um passeio pelas telas que você vai usar, com o seu jogo e os números do ${bar.name}.`,
+      texto: pausado
+        ? `Você parou no meio. Falta${resto > 1 ? `m ${resto} telas` : ' 1 tela'}.`
+        : 'Um passeio pelas telas que você vai usar.',
       acao: (
         <button
           type="button"
@@ -777,22 +757,12 @@ export function PrimeirosPassos() {
     },
     semana: {
       titulo: 'Pôr mais um jogo na grade',
-      texto: publicadosAlem
-        ? `${publicadosAlem} ${publicadosAlem === 1 ? 'jogo a mais' : 'jogos a mais'} na grade`
-        : 'Cada jogo na grade é mais uma busca em que o bar aparece.',
-      acao: (
-        <Link to="/admin/jogos" className="pn-btn pn-ghost pn-sm">
-          <Add size={16} />
-          Ver sugestões
-        </Link>
-      )
+      texto: 'Toque num jogo da semana. É mais uma busca em que o bar aparece.',
+      acao: null
     },
     foto: {
       titulo: 'Foto de capa e horário',
-      texto:
-        g.fatos.capa && g.fatos.horario
-          ? 'Capa e horário no card do bar.'
-          : 'Com foto e horário, o card do bar sai completo na busca. A foto passa pela revisão da Onside.',
+      texto: 'Com eles, o card do bar sai completo na busca.',
       acao: (
         <Link to="/admin/meu-espaco" className="pn-btn pn-ghost pn-sm">
           Abrir Meu espaço
@@ -801,9 +771,7 @@ export function PrimeirosPassos() {
     },
     codigo: {
       titulo: 'Validar um código de teste',
-      texto: locais.codigo
-        ? 'Código de exemplo validado. O próximo é de um torcedor de verdade.'
-        : 'Treine o balcão com um código de exemplo antes do primeiro torcedor chegar.',
+      texto: 'Treine o balcão com um código de exemplo.',
       acao: (
         <Link to="/admin/quem-vai" className="pn-btn pn-ghost pn-sm">
           <Qr size={16} />
@@ -812,8 +780,8 @@ export function PrimeirosPassos() {
       )
     },
     link: {
-      titulo: 'Mandar o link do bar para os clientes',
-      texto: 'No grupo do WhatsApp, na bio do Instagram ou o QR no balcão.',
+      titulo: 'Mandar o link do bar',
+      texto: 'No grupo do WhatsApp ou na bio do Instagram.',
       acao: (
         <span className="pn-guia-sh">
           <a
@@ -853,12 +821,33 @@ export function PrimeirosPassos() {
       aria-labelledby="pn-guia-t"
       data-passeio="fim"
     >
-      <div className="pn-guia-h">
+      <div className="pn-chd">
+        <h3 id="pn-guia-t">Primeiros passos do {bar.name}</h3>
+        <small>
+          {feitos} de {itens.length} feitos
+        </small>
+      </div>
+      <ul className="pn-todo">
+        {itens
+          .filter((item) => !item.feito)
+          .map((item) => {
+            const l = linha[item.id]
+            return (
+              <li key={item.id}>
+                <span>
+                  <b>{l.titulo}</b>
+                  <span>{l.texto}</span>
+                </span>
+                {l.acao}
+              </li>
+            )
+          })}
+      </ul>
+      <p className="pn-guia-pe">
         <span>
-          <span className="pn-k">
-            {feitos} de {itens.length} feitos
-          </span>
-          <h3 id="pn-guia-t">Primeiros passos do {bar.name}</h3>
+          {feitos
+            ? `Já feito: ${andList(itens.filter((i) => i.feito).map((i) => FEITO[i.id]))}.`
+            : null}
         </span>
         <button
           type="button"
@@ -870,58 +859,7 @@ export function PrimeirosPassos() {
         >
           Esconder
         </button>
-      </div>
-      <div
-        className="pn-prog"
-        role="progressbar"
-        aria-label="Primeiros passos"
-        aria-valuemin={0}
-        aria-valuemax={itens.length}
-        aria-valuenow={feitos}
-      >
-        <i style={{ width: `${Math.round((feitos / itens.length) * 100)}%` }} />
-      </div>
-      <ol className="pn-todo pn-guia-l">
-        {itens.map((item) => {
-          const l = linha[item.id]
-          return (
-            <li
-              key={item.id}
-              className={[
-                item.feito ? 'is-dn' : '',
-                item.id === proximo ? 'is-nx' : '',
-                item.id === 'link' && !item.feito ? 'is-sh' : ''
-              ]
-                .filter(Boolean)
-                .join(' ')}
-            >
-              <span
-                className={`pn-c${item.feito ? '' : ' is-no'}`}
-                aria-hidden="true"
-              >
-                {item.feito ? <Check size={16} /> : null}
-              </span>
-              <span>
-                <b>
-                  {l.titulo}
-                  <span className="sr-only">
-                    {item.feito ? ' · feito' : ' · falta'}
-                  </span>
-                </b>
-                <span>{l.texto}</span>
-              </span>
-              {item.feito ? (
-                <span className="pn-ok">
-                  <Check size={14} />
-                  Feito
-                </span>
-              ) : (
-                l.acao
-              )}
-            </li>
-          )
-        })}
-      </ol>
+      </p>
     </section>
   )
 }
@@ -970,7 +908,7 @@ export function TreineOBalcao() {
       </div>
       <div className="pn-treino-g">
         <div className="pn-tkt">
-          <span className="mono">CÓDIGO DO BALCÃO</span>
+          <span className="pn-k">Código do balcão</span>
           <b>GRT-GVX</b>
           <span>Torcedor de exemplo · {titulo}</span>
         </div>

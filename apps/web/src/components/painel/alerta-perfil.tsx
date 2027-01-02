@@ -3,20 +3,15 @@ import {
   type ProfileAlert
 } from '@findsports_oficial/db/profile-alerts'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Link, useRouterState } from '@tanstack/react-router'
 import { toast } from 'sonner'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
-import { usePlanAvisosVisiveis } from './avisos'
-import { usePasseio, usePrimeirosPassosVisivel } from './passeio'
 
 /*
- * Alerta de perfil do bar no topo das telas do painel (design "Alerta", no
- * jeito do Alert do shadcn): um assunto por vez, vindo de
- * `pub.getProfileAlert`. O link leva a Meu espaço já no campo (`#<id>`, que
- * `useIrParaCampo` rola e foca); o X é o "Agora não" de 3 dias. Fica fora de
- * Meu espaço, e cede o lugar ao card "Primeiros passos" e aos avisos do
- * plano da tela. Erro na leitura não mostra nada: é sugestão.
+ * Alerta de perfil do bar: um assunto por vez, vindo de `pub.getProfileAlert`,
+ * que em Hoje vira o recado do Jules (`hoje.tsx`). O link leva a Meu espaço já
+ * no campo (`#<id>`, que `irParaCampo` rola e foca); o "Agora não" vale 3 dias.
+ * Erro na leitura não mostra nada: é sugestão.
  */
 
 export const ALERTA_TEXTO: Record<
@@ -82,22 +77,13 @@ export function diaDaVolta(now = new Date()): string {
   return `${dia} ${mes}`
 }
 
-function useAlertaCabe(pathname: string): boolean {
-  const passos = usePrimeirosPassosVisivel()
-  const plano = usePlanAvisosVisiveis()
-  const { ativo } = usePasseio()
-  if (ativo || pathname === '/admin/meu-espaco') return false
-  if (pathname === '/admin') return !passos && !plano.hoje
-  if (pathname === '/admin/jogos') return !plano.jogos
-  return true
-}
-
-export function AlertaDePerfil() {
+/**
+ * O assunto do dia e o "Agora não" dele. Só lê quando pode mostrar (`cabe`):
+ * a leitura marca o assunto como visto hoje.
+ */
+export function useAlertaDePerfil(cabe: boolean) {
   const trpc = useTRPC()
   const queryClient = useQueryClient()
-  const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const cabe = useAlertaCabe(pathname)
-  // Só lê quando pode mostrar: a leitura marca o assunto como visto hoje.
   const { data } = useQuery({
     ...trpc.pub.getProfileAlert.queryOptions(),
     enabled: cabe,
@@ -108,12 +94,10 @@ export function AlertaDePerfil() {
       meta: { errorToast: false }
     })
   )
-
-  const alerta = data?.alert ?? null
-  if (!cabe || !alerta) return null
-  const a = ALERTA_TEXTO[alerta]
+  const alerta = cabe ? (data?.alert ?? null) : null
 
   const agoraNao = async () => {
+    if (!alerta) return
     const key = trpc.pub.getProfileAlert.queryKey()
     const antes = queryClient.getQueryData(key)
     queryClient.setQueryData(key, { alert: null })
@@ -130,48 +114,7 @@ export function AlertaDePerfil() {
       )
     }
   }
-
-  return (
-    <div className="pn-wa" role="status">
-      <svg
-        width="20"
-        height="20"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        aria-hidden="true"
-      >
-        <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
-        <path d="M12 9v4" />
-        <path d="M12 17h.01" />
-      </svg>
-      <div className="pn-wa-t">
-        <b>{a.titulo}</b>
-        <p>
-          {a.texto}{' '}
-          <Link to="/admin/meu-espaco" hash={a.campo} className="pn-wa-go">
-            {a.acao}
-          </Link>
-        </p>
-      </div>
-      <button
-        type="button"
-        className="pn-wa-x"
-        aria-label={`Agora não (volta em ${PROFILE_ALERT_DISMISS_DAYS} dias)`}
-        onClick={() => void agoraNao()}
-      >
-        <svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true">
-          <path
-            d="M6.3 4.6 12 10.3l5.7-5.7 1.7 1.7-5.7 5.7 5.7 5.7-1.7 1.7-5.7-5.7-5.7 5.7-1.7-1.7 5.7-5.7-5.7-5.7z"
-            fill="currentColor"
-          />
-        </svg>
-      </button>
-    </div>
-  )
+  return { alerta, agoraNao }
 }
 
 /**
@@ -193,7 +136,8 @@ export function irParaCampo(id: string): () => void {
       : el
           .closest('section')
           ?.querySelector<HTMLElement>('input, textarea, button')
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
     campo?.focus({ preventScroll: true })
   }
   frame = requestAnimationFrame(tentar)

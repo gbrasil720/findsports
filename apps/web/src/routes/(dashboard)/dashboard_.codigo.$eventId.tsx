@@ -1,4 +1,5 @@
 import { eventWords } from '@findsports_oficial/db/event-noun'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { brasiliaDay, brasiliaTime, dayLabel } from '@/components/painel/noite'
@@ -7,8 +8,7 @@ import { CartaoContaNova } from '@/components/torcedor/conta-nova'
 import { Ic } from '@/components/torcedor/icones'
 import { TorcedorShell } from '@/components/torcedor/shell'
 import { baixarAgenda } from '@/domain/agenda'
-import { formatCode } from '@/domain/my-games'
-import { getGameTitle } from '@/domain/reservation-validation'
+import { formatCode, getOffAirNotice } from '@/domain/my-games'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
@@ -65,7 +65,8 @@ function Ticket() {
                   query.error,
                   'Não deu para abrir o código.'
                 )
-              : `${game ? `${cap(eventWords(game.sportSlug).this)} ${eventWords(game.sportSlug).one} não tem` : 'Não tem'} código do balcão. Ele sai nos bares Elite, ao marcar “Vou assistir aqui”.`}
+              : ((game && getOffAirNotice(game)) ??
+                `${game ? `${cap(eventWords(game.sportSlug).this)} ${eventWords(game.sportSlug).one} não tem` : 'Não tem'} código do balcão. Ele sai nos bares Elite, ao marcar “Vou assistir aqui”.`)}
           </p>
           <div className="codeacts">
             <Link className="btn b-ghost sm" to="/dashboard/games">
@@ -78,7 +79,7 @@ function Ticket() {
     )
   }
 
-  const titulo = getGameTitle(game)
+  const titulo = gameTitle(game)
   const w = eventWords(game.sportSlug)
   const hoje = brasiliaDay(game.startsAt) === brasiliaDay(new Date())
   const quando = `${hoje ? 'hoje' : dayLabel(brasiliaDay(game.startsAt))} ${brasiliaTime(game.startsAt)}`
