@@ -570,9 +570,10 @@ Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
   tinha marcado recebe e-mail e push, uma vez por pessoa e jogo
   (`lib/event-called-off.ts`, `bar_notice` com `<jogo>:<pessoa>`: se o jogo volta e cai de
   novo, só quem marcou depois é avisado), e vê o aviso em Minha agenda; a presença e o
-  código ficam, para o caso de o jogo voltar. Lista que lê presença (pós-jogo, chamado de
-  amigo, próximo jogo do amigo, "Faltou lançar?", quem vai, números do bar) filtra
-  `event.published_at`: jogo fora do ar não conta.
+  código ficam, para o caso de o jogo voltar, mas `readMyGames` só devolve o código com o
+  jogo no ar. Lista que lê presença (pós-jogo, chamado de amigo, próximo jogo do amigo,
+  "Faltou lançar?", quem vai, números do bar) filtra `event.published_at`: jogo fora do ar
+  não conta.
 - **Canal do jogo:** `event.channel` (até 40 caracteres, opcional), escrito no "Novo jogo"
   e corrigido em Hoje.
 

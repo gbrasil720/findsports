@@ -7,7 +7,7 @@ import { CartaoContaNova } from '@/components/torcedor/conta-nova'
 import { Ic } from '@/components/torcedor/icones'
 import { TorcedorShell } from '@/components/torcedor/shell'
 import { baixarAgenda } from '@/domain/agenda'
-import { formatCode } from '@/domain/my-games'
+import { formatCode, getOffAirNotice } from '@/domain/my-games'
 import { getGameTitle } from '@/domain/reservation-validation'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
@@ -65,7 +65,8 @@ function Ticket() {
                   query.error,
                   'Não deu para abrir o código.'
                 )
-              : `${game ? `${cap(eventWords(game.sportSlug).this)} ${eventWords(game.sportSlug).one} não tem` : 'Não tem'} código do balcão. Ele sai nos bares Elite, ao marcar “Vou assistir aqui”.`}
+              : ((game && getOffAirNotice(game)) ??
+                `${game ? `${cap(eventWords(game.sportSlug).this)} ${eventWords(game.sportSlug).one} não tem` : 'Não tem'} código do balcão. Ele sai nos bares Elite, ao marcar “Vou assistir aqui”.`)}
           </p>
           <div className="codeacts">
             <Link className="btn b-ghost sm" to="/dashboard/games">

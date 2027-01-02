@@ -55,6 +55,8 @@ integrationTest('tirar do ar avisa quem marcou, uma vez, e volta', async () => {
     (await seed.fan.attendance.mine()).find((game) => game.eventId === eventId)
   expect(await seen()).toContain(eventId)
   expect(await mine()).toMatchObject({ calledOff: false })
+  const code = (await mine())?.code
+  expect(code).toBeString()
 
   await seed.owner.pub.updateEvent({ eventId, publish: false })
   for (let i = 0; i < 40 && !sent.length; i++) await Bun.sleep(50)
@@ -64,12 +66,14 @@ integrationTest('tirar do ar avisa quem marcou, uma vez, e volta', async () => {
     subject: 'Bar de integração não vai mais passar Final da casa'
   })
   expect(await seen()).not.toContain(eventId)
-  expect(await mine()).toMatchObject({ calledOff: true })
+  // Fora do ar, o código do balcão não sai para tela nenhuma.
+  expect(await mine()).toMatchObject({ calledOff: true, code: null })
 
-  // De volta ao ar a presença vale. Tirar outra vez só avisa quem marcou
-  // depois da volta: quem já foi avisado não recebe outro e-mail.
+  // De volta ao ar a presença vale, com o mesmo código. Tirar outra vez só
+  // avisa quem marcou depois da volta: quem já foi avisado não recebe outro
+  // e-mail.
   await seed.owner.pub.updateEvent({ eventId, publish: true })
-  expect(await mine()).toMatchObject({ calledOff: false, missed: false })
+  expect(await mine()).toMatchObject({ calledOff: false, missed: false, code })
   const late = await anotherFan('Chegou Depois')
   await late.caller.attendance.set({ eventId, attending: true })
   await seed.owner.pub.updateEvent({ eventId, publish: false })

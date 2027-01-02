@@ -39,6 +39,7 @@ export function GameLine({
   day,
   title,
   sub,
+  notice,
   right,
   first,
   dim,
@@ -48,6 +49,8 @@ export function GameLine({
   day: string
   title: string
   sub: string
+  /** O aviso embaixo da linha ("O bar avisou que não vai mais passar."). */
+  notice?: string | null
   right?: ReactNode
   first?: boolean
   /** "Não fui": a linha apagada. */
@@ -92,6 +95,11 @@ export function GameLine({
         >
           {sub}
         </Text>
+        {notice ? (
+          <Text style={[text(12.5, 'SemiBold', 1.35), { color: palette.live }]}>
+            {notice}
+          </Text>
+        ) : null}
       </View>
       {right}
     </Pressable>

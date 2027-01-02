@@ -52,6 +52,7 @@ import {
   formatCode,
   type MyGame,
   monthsLabel,
+  offAirNotice,
   showsCheckIn,
   todayHeadline,
   weekOffset
@@ -111,8 +112,9 @@ export default function MyGames() {
         if (action === 'saved') haptic.success()
       })
       .catch(() => soon.show('Não deu para abrir a agenda'))
+  // Bar fora do ar não tem página para abrir: sem toque.
   const openBar = (game: MyGame) =>
-    game.barActive ? router.push(`/bar/${game.barId}` as Href) : undefined
+    game.barActive ? () => router.push(`/bar/${game.barId}` as Href) : undefined
   const checkIn = (game: MyGame) =>
     showsCheckIn(game, now) ? (
       <CheckInCard
@@ -213,7 +215,7 @@ export default function MyGames() {
                       game={first}
                       now={now}
                       onCode={() => openCode(first)}
-                      onBar={() => openBar(first)}
+                      onBar={openBar(first)}
                       onCalendar={() => addToCalendar(first)}
                       onUnmark={
                         canUnmark(first, now)
@@ -249,8 +251,9 @@ export default function MyGames() {
                                 ? `${game.barName} · código ${formatCode(game.code)}`
                                 : game.barName
                             }
-                            onPress={() =>
-                              game.code ? openCode(game) : openBar(game)
+                            notice={offAirNotice(game)}
+                            onPress={
+                              game.code ? () => openCode(game) : openBar(game)
                             }
                           />
                         ))}
@@ -296,7 +299,7 @@ export default function MyGames() {
                           game={game}
                           now={now}
                           first={index === 0}
-                          onPress={() => openBar(game)}
+                          onPress={openBar(game)}
                         />
                       ))}
                     </LineList>
@@ -490,7 +493,7 @@ function MiniTicket({
   game: MyGame
   now: number
   onCode: () => void
-  onBar: () => void
+  onBar?: () => void
   onCalendar: () => void
   onUnmark?: () => void
 }) {
@@ -504,6 +507,7 @@ function MiniTicket({
       ? `começa em ${minutes < 60 ? `${minutes} min` : `${Math.floor(minutes / 60)}h${String(minutes % 60).padStart(2, '0')}`}`
       : null
   const sides = gameTitle(game).split(' × ')
+  const notice = offAirNotice(game)
   return (
     <View
       style={[
@@ -557,35 +561,29 @@ function MiniTicket({
           .filter(Boolean)
           .join(' · ')}
       </Text>
-      {!game.barActive ? (
+      {notice ? (
         <Text style={[text(13, 'SemiBold', 1.4), { color: '#f3421d' }]}>
-          Este bar não está mais na Onside.
-          {game.code && !game.validated
-            ? ' Seu código continua valendo: mostre no balcão.'
-            : ''}
-        </Text>
-      ) : null}
-      {game.barActive && game.calledOff ? (
-        <Text style={[text(13, 'SemiBold', 1.4), { color: '#f3421d' }]}>
-          O bar avisou que não vai mais passar.
+          {notice}
         </Text>
       ) : null}
       <View style={styles.miniActions}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={game.code ? onCode : onBar}
-          style={[styles.miniButton, styles.miniAcid]}
-        >
-          <Icon
-            name={game.code ? 'qr' : 'pin'}
-            size={18}
-            color={INK}
-            accent={INK}
-          />
-          <Text style={[text(14.5, 'Bold', 1.2), { color: INK }]}>
-            {game.code ? 'Ver código' : 'Ver o bar'}
-          </Text>
-        </Pressable>
+        {game.code || onBar ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={game.code ? onCode : onBar}
+            style={[styles.miniButton, styles.miniAcid]}
+          >
+            <Icon
+              name={game.code ? 'qr' : 'pin'}
+              size={18}
+              color={INK}
+              accent={INK}
+            />
+            <Text style={[text(14.5, 'Bold', 1.2), { color: INK }]}>
+              {game.code ? 'Ver código' : 'Ver o bar'}
+            </Text>
+          </Pressable>
+        ) : null}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Pôr na agenda do celular"
@@ -688,7 +686,7 @@ function PastLine({
   now: number
   first: boolean
   rate?: boolean
-  onPress: () => void
+  onPress?: () => void
 }) {
   const how = game.validated
     ? 'código validado'

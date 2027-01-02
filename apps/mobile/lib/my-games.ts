@@ -36,16 +36,36 @@ export function pastLabel(
 }
 
 /**
+ * O aviso do jogo marcado que a pessoa não vai ver ali: o bar saiu da Onside
+ * (WEB-360) ou tirou o jogo do ar. `null` com os dois no ar.
+ */
+export function offAirNotice(
+  game: Pick<MyGame, 'barActive' | 'code' | 'validated' | 'calledOff'>
+) {
+  if (game.barActive)
+    return game.calledOff ? 'O bar avisou que não vai mais passar.' : null
+  return `Este bar não está mais na Onside.${
+    game.code && !game.validated
+      ? ' Seu código continua valendo: mostre no balcão.'
+      : ''
+  }`
+}
+
+/**
  * "Estou aqui" (WEB-408) na linha do jogo: a mesma janela que o servidor
- * confere (3 h antes a 3 h depois do fim) e o bar no ar. A distância só o
- * servidor sabe; feito, o card fica com "Presença confirmada" até a janela
- * fechar.
+ * confere (3 h antes a 3 h depois do fim), com o bar e o jogo no ar. A
+ * distância só o servidor sabe; feito, o card fica com "Presença confirmada"
+ * até a janela fechar.
  */
 export function showsCheckIn(
-  game: Pick<MyGame, 'startsAt' | 'endsAt' | 'barActive'>,
+  game: Pick<MyGame, 'startsAt' | 'endsAt' | 'barActive' | 'calledOff'>,
   now: number
 ) {
-  return game.barActive && isWithinValidationWindow(game, new Date(now))
+  return (
+    game.barActive &&
+    !game.calledOff &&
+    isWithinValidationWindow(game, new Date(now))
+  )
 }
 
 /** "4 out": o dia do jogo na lista dos anteriores. */

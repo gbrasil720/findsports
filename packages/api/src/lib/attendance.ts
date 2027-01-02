@@ -525,9 +525,12 @@ export async function readMyGames(
         // do celular usa o mesmo que o servidor.
         endsAt: end,
         ended: end <= now,
-        // `null`: bar sem Elite quando o torcedor marcou, ou janela fechada sem
-        // validação.
-        code: code && (validated || window.closesAt >= now) ? code : null,
+        // `null`: bar sem Elite quando o torcedor marcou, janela fechada sem
+        // validação, ou jogo que o bar tirou do ar (volta com ele).
+        code:
+          code && (validated || (!row.calledOff && window.closesAt >= now))
+            ? code
+            : null,
         window: code ? window : null,
         validated,
         goingCount: goingTotal >= ATTENDANCE_DISPLAY_FLOOR ? goingTotal : null,
