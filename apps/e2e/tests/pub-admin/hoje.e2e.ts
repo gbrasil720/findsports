@@ -1,8 +1,4 @@
 import { randomUUID } from 'node:crypto'
-import {
-  brasiliaDay,
-  brasiliaDayStart
-} from '@findsports_oficial/db/event-window'
 import { signIn } from '../../fixtures/auth'
 import { insert, query } from '../../fixtures/db'
 import { lastEmailTo } from '../../fixtures/email'
@@ -82,7 +78,10 @@ test('"Não vai", no recado do jogo de hoje, só tira do ar com um sim', async (
 }) => {
   // Na página já é amanhã às 10:00: o jogo das 20:00 é o de hoje e ainda falta
   // muito para o balcão abrir, a qualquer hora em que a suíte rode.
-  const dia = brasiliaDayStart(brasiliaDay(inDays(1))).getTime()
+  const amanha = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/Sao_Paulo'
+  }).format(inDays(1))
+  const dia = Date.parse(`${amanha}T00:00-03:00`)
   await page.clock.setFixedTime(dia + 10 * 3_600_000)
   const pub = await createPub()
   const { eventId, championship } = await createEvent(pub.barId, {
