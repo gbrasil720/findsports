@@ -9,6 +9,7 @@ import {
 } from '@findsports_oficial/db/schema/platform'
 import type Stripe from 'stripe'
 import { cancelSubscriptionIfActive } from './abacatepay'
+import { onAppStore } from './billing-access'
 import {
   discountEntriesOf,
   monthlyDiscountReaisFromStripe
@@ -187,6 +188,22 @@ export async function applyStripeSubscription(
     return null
   }
 
+  // Checkout do site aberto antes e pago depois da compra no iPhone: a da
+  // App Store não dá para cancelar daqui, então quem sai é a do cartão.
+  if (!offAir && existing && onAppStore(existing)) {
+    logBillingError('stripe_card_over_app_store', {
+      barId: foundBar.id,
+      subscriptionId: stripeSubscription.id,
+      // Cancelar não devolve o que já foi pago: o estorno é à mão.
+      latestInvoice:
+        typeof stripeSubscription.latest_invoice === 'object'
+          ? stripeSubscription.latest_invoice?.id
+          : stripeSubscription.latest_invoice
+    })
+    await client?.subscriptions.cancel(stripeSubscription.id)
+    return null
+  }
+
   // Do Pix para o cartão (WEB-536), nesta ordem: a diferença da subida paga,
   // o cupom de fundador, o Pix cancelado e só então a linha do Stripe. Sem a
   // diferença paga nada muda: a assinatura do cartão é cancelada e o bar
@@ -254,21 +271,60 @@ export async function applyStripeSubscription(
         ? ('year' as const)
         : ('month' as const)
   }
-  await db
-    .insert(subscription)
-    .values({
-      barId: foundBar.id,
-      ...values,
-      paidSince: paidSinceOf(stripeSubscription)
-    })
-    .onConflictDoUpdate({
-      target: subscription.barId,
-      // Gravada uma vez: o primeiro pagamento não muda com evento repetido,
-      // atrasado nem com uma assinatura nova do mesmo bar.
-      set: { ...values, paidSince: firstPaidSince }
-    })
-  await db.update(bar).set({ isActive: !offAir }).where(eq(bar.id, foundBar.id))
+  await withBarLocked(foundBar.id, async (tx) => {
+    const written = await tx
+      .insert(subscription)
+      .values({
+        barId: foundBar.id,
+        ...values,
+        paidSince: paidSinceOf(stripeSubscription)
+      })
+      .onConflictDoUpdate({
+        target: subscription.barId,
+        // Gravada uma vez: o primeiro pagamento não muda com evento repetido,
+        // atrasado nem com uma assinatura nova do mesmo bar.
+        set: { ...values, paidSince: firstPaidSince },
+        setWhere: notOnAppStore
+      })
+      .returning({ barId: subscription.barId })
+    if (written.length === 0) throw new Error(BOUGHT_MEANWHILE)
+    await tx
+      .update(bar)
+      .set({ isActive: !offAir })
+      .where(eq(bar.id, foundBar.id))
+  })
   return foundBar.id
+}
+
+/**
+ * A compra da App Store pode entrar entre a leitura e a gravação do aviso do
+ * site. O `where` do upsert vê a linha como está na hora de gravar: com a
+ * App Store em vigor nada é escrito, o aviso falha e o reenvio cancela a do
+ * site pelo caminho de sempre.
+ */
+export const notOnAppStore = sql`(${subscription.provider} is distinct from 'app_store' or ${subscription.externalSubscriptionId} is null or ${subscription.status} = 'cancelled')`
+export const BOUGHT_MEANWHILE =
+  'O bar assinou pela App Store enquanto este aviso era aplicado.'
+
+type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0]
+
+/**
+ * Assinatura e bar gravados juntos, com a linha do bar travada antes, como no
+ * aviso da App Store: os dois entram em fila, e um fim atrasado não tira do ar
+ * o bar que acabou de comprar.
+ */
+export function withBarLocked<T>(
+  barId: string,
+  write: (tx: Tx) => Promise<T>
+): Promise<T> {
+  return db.transaction(async (tx) => {
+    await tx
+      .select({ id: bar.id })
+      .from(bar)
+      .where(eq(bar.id, barId))
+      .for('update')
+    return write(tx)
+  })
 }
 
 type StripeBilling = Pick<Stripe, 'subscriptions'>

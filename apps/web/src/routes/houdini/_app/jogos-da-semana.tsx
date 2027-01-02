@@ -215,7 +215,7 @@ function Ficha({ game }: { game: Game }) {
         <b>{noChannel(game) ? 'Sem canal' : 'Trocar canais'}</b>
         {noChannel(game) ? (
           <p>
-            A busca não achou onde passa. Escreva os canais se souber, e o jogo
+            Ainda não se sabe onde passa. Escreva os canais se souber, e o jogo
             fica conferido.
           </p>
         ) : null}
@@ -314,6 +314,8 @@ function Ficha({ game }: { game: Game }) {
 
 /** A frase de baixo do campeonato: onde a busca não achou nada. */
 function championshipNote(c: Championship) {
+  // Entrou só pelo calendário: não houve busca para falhar.
+  if (c.calendarOnly) return null
   if (c.error)
     return {
       tone: 'live',
@@ -335,7 +337,7 @@ function Championships({ list }: { list: Overview['championships'] }) {
         depois da próxima montagem.
       </p>
     )
-  const empty = list.filter((c) => c.searchGames === 0)
+  const empty = list.filter((c) => !c.calendarOnly && c.searchGames === 0)
   const broken = list.filter((c) => c.error)
   return (
     <>
@@ -383,6 +385,7 @@ function Championships({ list }: { list: Overview['championships'] }) {
                   <td>
                     {[
                       c.always ? 'sempre' : null,
+                      c.calendarOnly ? 'toda semana, sem busca' : null,
                       c.bars ? plural(c.bars, 'bar', 'bares') : null
                     ]
                       .filter(Boolean)
@@ -678,7 +681,7 @@ function JogosDaSemanaPage() {
               <h2 id="ws-camp">Campeonatos da semana</h2>
               <span className="meta">
                 {data.championships
-                  ? `${data.championships.length} de até 17 · os que bares no ar passaram em 8 semanas, mais ${data.championships.filter((c) => c.always).length} de sempre`
+                  ? `${data.championships.filter((c) => !c.calendarOnly).length} de até 17 · os que bares no ar passaram em 8 semanas, mais ${data.championships.filter((c) => c.always).length} de sempre`
                   : 'até 17 por semana'}
               </span>
             </div>
@@ -689,7 +692,7 @@ function JogosDaSemanaPage() {
             <div className="hd-section-hd">
               <h2 id="ws-runs">Execuções</h2>
               <span className="meta">
-                Cron {data.config.enabled ? 'ligado' : 'desligado'} · seg e qui,
+                Cron {data.config.enabled ? 'ligado' : 'desligado'} · dom e qui,
                 01:00 · teto e cron em{' '}
                 <Link to="/houdini/feiticos" className="hd-link-quiet">
                   Feitiços

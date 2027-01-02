@@ -4,7 +4,9 @@ import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { OwnerCard, OwnerLabel, OwnerRow } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -44,6 +46,7 @@ const MAX_CODES = 80
 export default function Comanda() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const [draft, setDraft] = useState('')
   const [results, setResults] = useState<
@@ -80,9 +83,9 @@ export default function Comanda() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
+          ...column(16),
           paddingTop: insets.top + 10,
           paddingBottom: insets.bottom + 40,
-          paddingHorizontal: 16,
           gap: 14
         }}
       >
@@ -105,7 +108,7 @@ export default function Comanda() {
           Cada um conta como visita no dia do jogo.
         </Text>
 
-        {missing.isError ? (
+        {isLost(missing) ? (
           <ErrorState
             kind="block"
             error={missing.error}

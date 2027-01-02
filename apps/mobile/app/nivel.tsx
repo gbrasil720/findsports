@@ -9,6 +9,7 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { useColumn, useRoomy } from '@/components/layout'
 import { Ladder } from '@/components/levels'
 import { MedalImage } from '@/components/medal'
 import { EASE, haptic } from '@/components/motion'
@@ -52,6 +53,9 @@ const TEXT_IN = FadeIn.delay(120).duration(240)
 export default function LevelUp() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
+  // No tablet a comemoração e o botão ficam juntos, no meio da tela.
+  const roomy = useRoomy()
   const reduced = useReducedMotion()
   useStatusBar('light')
   const { medalha } = useLocalSearchParams<{ medalha?: string }>()
@@ -84,7 +88,10 @@ export default function LevelUp() {
         style={[
           styles.screen,
           // Sem rede, o X desce para a faixa "Sem internet" não o cobrir.
-          { paddingTop: insets.top + (online ? 8 : 72) }
+          {
+            ...column(20),
+            paddingTop: insets.top + (online ? 8 : 72)
+          }
         ]}
       >
         <View style={styles.top}>{closeButton}</View>
@@ -102,7 +109,11 @@ export default function LevelUp() {
     <View
       style={[
         styles.screen,
-        { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 24 }
+        {
+          paddingTop: insets.top + 8,
+          paddingBottom: insets.bottom + 24,
+          ...column(20)
+        }
       ]}
     >
       <View style={styles.top}>
@@ -121,7 +132,9 @@ export default function LevelUp() {
           <Icon name="share" size={20} color={PAPER} />
         </Pressable>
       </View>
-      <Text style={styles.kicker}>SUBIU DE NÍVEL</Text>
+      <Text style={[styles.kicker, roomy && { marginTop: 'auto' }]}>
+        SUBIU DE NÍVEL
+      </Text>
       <View style={styles.glow}>
         <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
           <Defs>
@@ -168,10 +181,12 @@ export default function LevelUp() {
           </View>
         </View>
       ) : null}
-      <View style={styles.cta}>
+      <View
+        style={[styles.cta, roomy && { marginTop: 20, marginBottom: 'auto' }]}
+      >
         <PillButton
           label="Ver minhas conquistas"
-          onPress={() => router.replace('/voce/conquistas')}
+          onPress={() => router.dismissTo('/voce/conquistas')}
         />
       </View>
     </View>
@@ -182,7 +197,6 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: INK,
-    paddingHorizontal: 20,
     alignItems: 'center',
     gap: 12
   },

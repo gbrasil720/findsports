@@ -6,6 +6,7 @@ import {
   PLAN_NAMES,
   STARTER_EVENT_LIMIT
 } from '@findsports_oficial/api/lib/plan-limits'
+import { onAppStore } from '@findsports_oficial/auth/billing-access'
 import { ANNUAL_MONTHS } from '@findsports_oficial/auth/stripe-plan'
 import type { SubscriptionPlan } from '@findsports_oficial/db'
 
@@ -665,8 +666,9 @@ type PlanSubscription =
 
 /**
  * Só assinatura paga no Stripe gera crédito proporcional na troca para um
- * plano menor (WEB-350); em teste grátis não há o que creditar, e no Pix
- * (WEB-536) a troca é uma autorização nova, sem proporcional.
+ * plano menor (WEB-350); em teste grátis não há o que creditar, no Pix
+ * (WEB-536) a troca é uma autorização nova, sem proporcional, e na App Store
+ * quem acerta a diferença é a Apple.
  */
 export function earnsDowngradeCredit(
   subscription:
@@ -681,6 +683,7 @@ export function earnsDowngradeCredit(
   return (
     subscription?.status === 'active' &&
     subscription.provider !== 'abacatepay' &&
+    subscription.provider !== 'app_store' &&
     Boolean(subscription.externalSubscriptionId)
   )
 }
@@ -701,13 +704,22 @@ export const TRIAL_NO_CARD_NOTE = 'O teste grátis não pede cartão.'
  *   plano do teste sem cartão, quantas vezes quiser (WEB-358).
  * - `regularize`: assinatura paga parada. Ela existe no provedor, e um
  *   checkout novo abriria outra (WEB-170).
+ * - `app_store`: assinatura viva na App Store (WEB-475). O site só a mostra:
+ *   trocar, pagar e cancelar é no iPhone.
  * - `checkout`: o resto. Inclui o teste vencido sem assinatura no provedor (é
  *   uma linha local, sem nada a regularizar — esse bar ainda não contratou) e
  *   quem já contratou e quer trocar de plano.
  */
-export type PlanPageMode = 'checkout' | 'trial' | 'regularize'
+export type PlanPageMode = 'checkout' | 'trial' | 'regularize' | 'app_store'
+
+/** O que o site diz de quem assina pela App Store, em /plan e na cobrança. */
+export const APP_STORE_NOTE =
+  'Assinatura pela App Store. Gerencie no iPhone, em Ajustes › seu nome › Assinaturas.'
 
 export function getPlanPageMode(subscription: PlanSubscription): PlanPageMode {
+  if (subscription && onAppStore({ provider: null, ...subscription })) {
+    return 'app_store'
+  }
   switch (subscription?.standing) {
     case 'current':
       return subscription.status === 'trialing' &&
@@ -752,6 +764,16 @@ export function getPlanHeader(subscription: PlanSubscription): {
 } {
   const name = subscription ? getPlan(subscription.plan).name : ''
   const mode = getPlanPageMode(subscription)
+  if (mode === 'app_store') {
+    return {
+      kicker: 'Plano e cobrança',
+      title: `Seu plano é o ${name}`,
+      text:
+        subscription?.standing === 'past_due'
+          ? `A Apple não conseguiu cobrar. O bar segue no ar com os recursos do ${PLAN_NAMES.starter} até o pagamento passar. Atualize a forma de pagamento no iPhone, em Ajustes › seu nome.`
+          : APP_STORE_NOTE
+    }
+  }
   switch (subscription?.standing) {
     case 'past_due':
       // O bar segue no ar com os recursos do Starter (WEB-357 não vale aqui).

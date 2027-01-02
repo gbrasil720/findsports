@@ -44,14 +44,18 @@ export function usePlanPrices() {
       : { now: PLAN_PRICES[plan].table, list: null }
 }
 
-/** O que a assinatura cobra: a tabela menos o desconto gravado pelo webhook. */
+/**
+ * O que a assinatura cobra: a tabela menos o desconto gravado pelo webhook. No
+ * anual (WEB-442) são dez meses, e o desconto gravado já é o do ano.
+ */
 export function subscriptionCharge(
   plan: Plan,
-  monthlyDiscountReais: number | null | undefined
+  discountReais: number | null | undefined,
+  interval?: 'month' | 'year' | null
 ): PlanCharge {
-  const table = PLAN_PRICES[plan].table
-  return monthlyDiscountReais && monthlyDiscountReais > 0
-    ? { now: table - monthlyDiscountReais, list: table }
+  const table = PLAN_PRICES[plan].table * (interval === 'year' ? 10 : 1)
+  return discountReais && discountReais > 0
+    ? { now: table - discountReais, list: table }
     : { now: table, list: null }
 }
 
@@ -84,8 +88,10 @@ export function useOwnerBar() {
     planName: plan ? PLAN_NAMES[plan] : null,
     /** Código do balcão, quem vai, oferta e validação: só no Elite vigente. */
     elite: plan === 'elite',
-    trial: bar?.subscription?.status === 'trialing',
-    error: query.error,
+    /** No teste, ainda em vigor: vencido, não há o que testar. */
+    trial: bar?.subscription?.status === 'trialing' && plan !== null,
+    // Só sem o bar na mão: releitura que falha não troca a tela pelo erro.
+    error: query.isLoadingError ? query.error : null,
     /** A conta é de bar, mas o bar ainda não existe: falta o cadastro. */
     noBar:
       (query.error as { data?: { code?: string } } | null)?.data?.code ===

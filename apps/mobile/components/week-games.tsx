@@ -132,11 +132,15 @@ function Cell({
   tv?: boolean
   dashed?: boolean
 }) {
+  // "torcedores" inteiro pede 95, e mais com a letra aumentada: onde três não
+  // cabem vão duas, e o canal desce para a linha de baixo.
+  const least =
+    95 * Math.min(useWindowDimensions().fontScale, DISPLAY_FONT_SCALE)
   return (
     <View
       accessible
       accessibilityLabel={`${value} ${label}`}
-      style={[styles.cell, dashed && styles.cellDashed]}
+      style={[styles.cell, { flexBasis: least }, dashed && styles.cellDashed]}
     >
       <Text
         numberOfLines={1}
@@ -150,7 +154,7 @@ function Cell({
       >
         {value}
       </Text>
-      <Text maxFontSizeMultiplier={1.2} style={styles.cellLabel}>
+      <Text maxFontSizeMultiplier={DISPLAY_FONT_SCALE} style={styles.cellLabel}>
         {label}
       </Text>
     </View>
@@ -376,7 +380,12 @@ export function WeekCarousel({
         showsHorizontalScrollIndicator={false}
         decelerationRate="fast"
         snapToInterval={step}
-        contentContainerStyle={{ paddingHorizontal: gutter, gap: 10 }}
+        contentContainerStyle={{
+          paddingHorizontal: gutter,
+          // A sombra sólida do card passa 5 pt dele.
+          paddingBottom: 5,
+          gap: 10
+        }}
         onMomentumScrollEnd={(e) =>
           setPage(Math.round(e.nativeEvent.contentOffset.x / step))
         }
@@ -442,10 +451,18 @@ export function WeekRow({
         ]}
       >
         <View style={styles.rowDay}>
-          <Text style={[styles.rowWeekday, { color: palette.muted }]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[styles.rowWeekday, { color: palette.muted }]}
+          >
             {rowDay(game.startsAt)}
           </Text>
-          <Text style={[styles.rowTime, { color: palette.ink }]}>
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            style={[styles.rowTime, { color: palette.ink }]}
+          >
             {formatTime(game.startsAt)}
           </Text>
         </View>
@@ -485,6 +502,9 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2
   },
   card: {
+    // Na fileira, todos com a altura do mais alto, como no desenho: sem isto só
+    // a sombra esticava, e sobrava um bloco preto embaixo dos outros.
+    flexGrow: 1,
     backgroundColor: INK,
     borderRadius: 22,
     padding: 18,
@@ -533,7 +553,7 @@ const styles = StyleSheet.create({
     textTransform: 'uppercase',
     color: PAPER
   },
-  cells: { flexDirection: 'row', gap: 6 },
+  cells: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
   cell: {
     flex: 1,
     minWidth: 0,
@@ -548,16 +568,16 @@ const styles = StyleSheet.create({
     borderStyle: 'dashed',
     borderColor: 'rgba(241,238,230,.35)'
   },
+  // Sem `lineHeight`: com ele, o `adjustsFontSizeToFit` encolhia o valor até
+  // sumir no tamanho normal da letra.
   cellValue: {
     fontFamily: 'Anton',
     fontSize: 22,
-    lineHeight: 33,
     marginVertical: -5,
     fontVariant: ['tabular-nums']
   },
   cellTv: {
     fontSize: 15,
-    lineHeight: 23,
     marginVertical: -1,
     textTransform: 'uppercase'
   },

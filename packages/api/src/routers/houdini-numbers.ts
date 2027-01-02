@@ -1,4 +1,4 @@
-import { pixMonthlyReais } from '@findsports_oficial/auth/stripe-plan'
+import { paysWith, pixMonthlyReais } from '@findsports_oficial/auth/stripe-plan'
 import { db, eq, type SQL, sql } from '@findsports_oficial/db'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import {
@@ -87,7 +87,7 @@ export const payingColumns = {
 
 type Paying = {
   plan: 'starter' | 'pro' | 'elite'
-  provider: 'stripe' | 'abacatepay' | null
+  provider: 'stripe' | 'abacatepay' | 'app_store' | null
   discount: number | null
   pixInterval: 'month' | 'year'
   cardInterval: string | null
@@ -306,8 +306,9 @@ export const houdiniNumbersRouter = router({
         // mensal gravada (as assinaturas encerradas no Pix não deixam data).
         revenue: {
           monthly: Math.round(mrr.reduce((a, b) => a + b, 0)),
-          card: paying.filter((p) => p.provider !== 'abacatepay').length,
+          card: paying.filter((p) => paysWith(p.provider) === 'cartão').length,
           pix: paying.filter((p) => p.provider === 'abacatepay').length,
+          appStore: paying.filter((p) => p.provider === 'app_store').length,
           annual: paying.filter((p) => intervalOf(p) === 'year').length,
           byPlan: (['starter', 'pro', 'elite'] as const).map((plan) => ({
             plan,

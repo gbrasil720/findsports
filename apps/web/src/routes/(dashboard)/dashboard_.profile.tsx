@@ -3,7 +3,7 @@ import { createFileRoute, Link } from '@tanstack/react-router'
 import { AppChegando } from '@/components/torcedor/app-chegando'
 import { Ic } from '@/components/torcedor/icones'
 import { TorcedorShell } from '@/components/torcedor/shell'
-import { maisVisitados, visitasDoAno } from '@/domain/seus-bares'
+import { anoDeHoje, maisVisitados, visitasDoAno } from '@/domain/seus-bares'
 import { useSession } from '@/hooks/use-session'
 import { PWA_LINKS, PWA_META } from '@/lib/pwa'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
@@ -64,7 +64,7 @@ function Conteudo() {
     meta: { errorToast: false }
   })
   const nome = session?.user.name ?? ''
-  const ano = new Date().getFullYear()
+  const ano = anoDeHoje()
   const doAno = visitasDoAno(visitas.data ?? [], ano)
   const topo = maisVisitados(visitas.data ?? []).slice(0, 4)
   const nivel = conquistas.data?.level

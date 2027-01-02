@@ -8,6 +8,7 @@ import {
   type FoundGame,
   gameKey,
   hourInPage,
+  mergeChampionships,
   mergeGames,
   normalizeChannels,
   splitSides,
@@ -113,6 +114,28 @@ describe('jogos da semana: contas puras', () => {
     expect(capScope(scope, 15)).toEqual(scope)
   })
 
+  test('variações do mesmo campeonato contam como um só, cada bar uma vez', () => {
+    const row = (championship: string, barIds: string[], sportId = 'f') => ({
+      sportId,
+      sport: 'Futebol',
+      championship,
+      barIds
+    })
+    expect(
+      mergeChampionships([
+        row('Final - Copa do Brasil', ['a', 'b', 'c']),
+        row('NBA', ['a', 'b', 'c'], 'b'),
+        row('Copa do Brasil', ['a', 'd']),
+        row('Mundial de Clubes', ['a']),
+        row('FIFA Intercontinental cup', ['a', 'b'])
+      ]).map((c) => [c.championship, c.bars])
+    ).toEqual([
+      ['Copa do Brasil', 4],
+      ['NBA', 3],
+      ['FIFA Intercontinental cup', 2]
+    ])
+  })
+
   test('canais: nome único, junta e tira o que não é canal', () => {
     expect(
       normalizeChannels([
@@ -163,6 +186,34 @@ describe('jogos da semana: contas puras', () => {
     ])
     expect(games).toHaveLength(1)
     expect(games[0]?.channels).toEqual(['Prime Video'])
+  })
+
+  test('na mesma hora, times de nome parecido são jogos diferentes', () => {
+    // Do mesmo calendário: a última rodada da Champions é toda no mesmo horário.
+    const champions = [
+      'Bayern München x PSV',
+      'Villarreal x Bayer 04 Leverkusen',
+      'Manchester United x Inter',
+      'Porto x Manchester City'
+    ]
+    const games = mergeGames([
+      ...champions.map((name) => found(name, [], null)),
+      // A página escreve um lado de outro jeito: soma no jogo certo.
+      found('Man City x Porto', ['TNT Sports'], 'https://a')
+    ])
+    expect(games.map((g) => g.name)).toEqual(champions)
+    expect(games.map((g) => g.channels)).toEqual([[], [], [], ['TNT Sports']])
+    // De campeonatos diferentes: a Portuguesa de São Paulo e a do Rio.
+    expect(
+      mergeGames([
+        found('Portuguesa x Palmeiras', [], 'https://sp', {
+          championship: 'Paulistão'
+        }),
+        found('Flamengo x Portuguesa-RJ', [], 'https://rj', {
+          championship: 'Campeonato Carioca'
+        })
+      ])
+    ).toHaveLength(2)
   })
 
   test('sigla de clube na ponta sai para casar com o catálogo', () => {

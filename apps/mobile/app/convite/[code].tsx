@@ -22,6 +22,7 @@ import {
 } from '@/components/friends'
 import { DuelCard } from '@/components/friends-activity'
 import { shareInvite, Ways } from '@/components/friends-empty'
+import { Push, useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { sportMark } from '@/components/onboarding'
 import { Skeleton } from '@/components/states'
@@ -29,6 +30,7 @@ import { usePalette } from '@/components/theme'
 import {
   ACID,
   ErrorState,
+  errorMessage,
   Icon,
   INK,
   LIVE,
@@ -63,6 +65,7 @@ const SPRING = { duration: 300, dampingRatio: 1 }
 export default function Invite() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   const queryClient = useQueryClient()
   useStatusBar('auto')
@@ -106,6 +109,7 @@ export default function Invite() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
+          column(16),
           { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 28 }
         ]}
       >
@@ -133,7 +137,7 @@ export default function Invite() {
 
         {preview.isPending ? (
           <Skeleton />
-        ) : preview.isError ? (
+        ) : preview.isLoadingError ? (
           <ErrorState
             title="Não deu para abrir o convite."
             error={preview.error}
@@ -268,7 +272,10 @@ export default function Invite() {
                           { color: palette.muted, textAlign: 'center' }
                         ]}
                       >
-                        {join.error.message}
+                        {errorMessage(
+                          join.error,
+                          'Não deu para enviar. Tente de novo.'
+                        )}
                       </Text>
                     ) : null}
                   </>
@@ -359,7 +366,7 @@ function InvalidInvite({
           }
         ]}
       />
-      <View style={{ flex: 1 }} />
+      <Push />
       <PillButton
         label="Mandar o meu convite"
         leading="share"
@@ -623,7 +630,8 @@ function Accepted({
 }
 
 const styles = StyleSheet.create({
-  torn: { height: 190, marginTop: 4 },
+  // A largura do design: o carimbo fica sobre o rasgo em toda tela.
+  torn: { height: 190, marginTop: 4, maxWidth: 358 },
   half: {
     position: 'absolute',
     top: 30,
@@ -672,7 +680,7 @@ const styles = StyleSheet.create({
     transform: [{ rotate: '-12deg' }]
   },
   screen: { flex: 1 },
-  body: { paddingHorizontal: 16, gap: 14, flexGrow: 1 },
+  body: { gap: 14, flexGrow: 1 },
   top: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -5,7 +5,8 @@ import Animated, {
   FadeOut,
   LinearTransition
 } from 'react-native-reanimated'
-import Svg, { Line } from 'react-native-svg'
+import { Line } from 'react-native-svg'
+import { FluidSvg } from '@/components/layout'
 import { EASE } from '@/components/motion'
 import { ACID, Icon, INK, LIVE, PAPER, Text, text } from '@/components/ui'
 import type { Tool } from '@/lib/ai-chat'
@@ -259,7 +260,7 @@ export function Dashed({
   color?: string
 }) {
   return (
-    <Svg height={1.5} width="100%">
+    <FluidSvg height={1.5} width="100%">
       <Line
         x1={0}
         y1={0.75}
@@ -269,7 +270,7 @@ export function Dashed({
         strokeWidth={1.5}
         strokeDasharray="4.5,4.5"
       />
-    </Svg>
+    </FluidSvg>
   )
 }
 

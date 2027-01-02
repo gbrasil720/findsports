@@ -1,4 +1,4 @@
-import { and, db, eq, sql } from '@findsports_oficial/db'
+import { and, db, eq, notInArray, sql } from '@findsports_oficial/db'
 import { fold } from '@findsports_oficial/db/catalog/fold'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { utcNowSql } from '@findsports_oficial/db/event-window-sql'
@@ -14,11 +14,13 @@ import { costUsd } from '../ai/models'
 import { readUsage, runAi } from '../ai/run'
 import { getAppConfig } from '../app-config'
 import { ALWAYS_CHAMPIONSHIPS } from './always'
+import { championshipKey } from './championship'
 import { matchTeams } from './match-teams'
 import {
   BudgetStop,
   brasiliaStart,
   brasiliaWeekOf,
+  type ChampionshipRow,
   capScope,
   createBudget,
   dayMonth,
@@ -26,6 +28,7 @@ import {
   gameKey,
   type MergedGame,
   markConfirmation,
+  mergeChampionships,
   mergeGames,
   splitSides
 } from './merge'
@@ -33,6 +36,7 @@ import {
   BROWSER_USD_PER_MS,
   BROWSER_WORST_USD,
   type Cloudflare,
+  calendarOnlyCodes,
   EXTRACTION_MODEL,
   extractionInput,
   footballDataCodes,
@@ -70,15 +74,16 @@ type Scope = { sportId: string; championship: string }
 /** Um campeonato do escopo e por que ele entrou: bares que o passaram, ou da lista de sempre. */
 export type ScopeItem = Scope & { sport: string; bars: number; always: boolean }
 
-export async function readScope(
-  now: Date
-): Promise<{ scope: ScopeItem[]; futebolId: string | null }> {
-  const { rows } = await db.execute<
-    Scope & { sport: string; bars: number }
-  >(sql`
+export async function readScope(now: Date): Promise<{
+  scope: ScopeItem[]
+  futebol: { id: string; name: string } | null
+}> {
+  // Sem LIMIT: as variações do mesmo campeonato só se juntam depois, e o corte
+  // no teto vem por último.
+  const { rows } = await db.execute<ChampionshipRow>(sql`
     SELECT e.sport_id AS "sportId", s.name AS sport,
       mode() WITHIN GROUP (ORDER BY e.championship) AS championship,
-      count(DISTINCT e.bar_id)::int AS bars
+      json_agg(DISTINCT e.bar_id) AS "barIds"
     FROM event e
     JOIN bar b ON b.id = e.bar_id
     JOIN sport s ON s.id = e.sport_id
@@ -86,8 +91,6 @@ export async function readScope(
       AND e.published_at IS NOT NULL
       AND e.starts_at >= ${utcNowSql(now)} - make_interval(days => ${SCOPE_DAYS})
     GROUP BY e.sport_id, s.name, search_normalize(e.championship)
-    ORDER BY bars DESC, championship
-    LIMIT ${MAX_CHAMPIONSHIPS}
   `)
   const { rows: sports } = await db.execute<{
     id: string
@@ -102,21 +105,32 @@ export async function readScope(
     ORDER BY slug
   `)
   const byKey = new Map<string, ScopeItem>()
-  const keyOf = (s: Scope) => `${s.sportId}|${fold(s.championship)}`
-  for (const r of rows)
-    if (!byKey.has(keyOf(r))) byKey.set(keyOf(r), { ...r, always: false })
+  for (const { key, ...item } of mergeChampionships(rows))
+    byKey.set(key, { ...item, always: false })
   for (const { id: sportId, name: sport, slug } of sports)
     for (const championship of ALWAYS_CHAMPIONSHIPS[slug] ?? []) {
-      const item = { sportId, championship }
-      const known = byKey.get(keyOf(item))
-      if (known) known.always = true
-      else byKey.set(keyOf(item), { ...item, sport, bars: 0, always: true })
+      const key = `${sportId}|${championshipKey(championship)}`
+      // Com o nome da lista, que é o que o `rank.ts` procura.
+      byKey.set(key, {
+        sportId,
+        sport,
+        championship,
+        bars: byKey.get(key)?.bars ?? 0,
+        always: true
+      })
     }
   return {
     scope: capScope([...byKey.values()], MAX_CHAMPIONSHIPS),
-    futebolId: sports.find((s) => s.slug === 'futebol')?.id ?? null
+    futebol: sports.find((s) => s.slug === 'futebol') ?? null
   }
 }
+
+/** Os campeonatos de futebol do escopo, que é o que o football-data cobre. */
+const futebolNames = ({
+  scope,
+  futebol
+}: Awaited<ReturnType<typeof readScope>>) =>
+  scope.filter((s) => s.sportId === futebol?.id).map((s) => s.championship)
 
 /**
  * O resultado de um campeonato numa montagem da semana, gravado no
@@ -132,6 +146,11 @@ export type ChampionshipRun = {
   always: boolean
   /** O football-data cobre a liga (data e hora certas, sem canal). */
   footballData: boolean
+  /**
+   * Entrou só pelo calendário do football-data (`calendarOnlyCodes`), fora das
+   * vagas e sem busca. Ausente nas montagens de antes da WEB-581.
+   */
+  calendarOnly?: boolean
   /** Jogos do campeonato no catálogo depois de juntar as fontes. */
   games: number
   /** Jogos que a busca achou (antes de juntar), sem os do football-data. */
@@ -441,18 +460,25 @@ export async function runWeeklyGames(
       let games: MergedGame[] = []
       let scope: ScopeItem[] = []
       let covered = new Set<string>()
+      /** Ligas de toda montagem fora do escopo: só calendário, sem busca. */
+      let calendarOnly: ScopeItem[] = []
       try {
         if (mode === 'catalog') {
           const scoped = await readScope(now)
           scope = scoped.scope
-          const futebol = scoped.futebolId
+          const futebol = scoped.futebol
           const found: FoundGame[] = []
           if (env.FOOTBALL_DATA_API_KEY && futebol) {
-            const codes = footballDataCodes(
-              scope
-                .filter((s) => s.sportId === futebol)
-                .map((s) => s.championship)
-            )
+            const names = futebolNames(scoped)
+            const extra = calendarOnlyCodes(names)
+            const codes = new Map([...footballDataCodes(names), ...extra])
+            calendarOnly = [...extra.values()].map((championship) => ({
+              sportId: futebol.id,
+              sport: futebol.name,
+              championship,
+              bars: 0,
+              always: false
+            }))
             covered = new Set(codes.values())
             try {
               const fixtures = await footballDataFixtures(
@@ -463,7 +489,7 @@ export async function runWeeklyGames(
               )
               for (const f of fixtures)
                 found.push({
-                  sportId: futebol,
+                  sportId: futebol.id,
                   championship: codes.get(f.code) ?? f.code,
                   name: `${f.home} x ${f.away}`,
                   day: brasiliaDay(f.startsAt),
@@ -495,13 +521,23 @@ export async function runWeeklyGames(
             )
           }
           games = mergeGames(found)
+          // As buscas pagas ficam com os campeonatos do escopo.
+          const free = new Set(calendarOnly.map((s) => s.championship))
           const missing = games
-            .filter((g) => !g.channels.length && g.startsAt > now)
+            .filter(
+              (g) =>
+                !g.channels.length &&
+                g.startsAt > now &&
+                !free.has(g.championship)
+            )
             .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
             .slice(0, MAX_FOLLOWUPS)
           for (const game of missing) found.push(...(await followUp(game)))
           games = mergeGames(found)
         } else {
+          const free = [
+            ...calendarOnlyCodes(futebolNames(await readScope(now))).values()
+          ]
           const rows = await db
             .select()
             .from(weeklyGame)
@@ -510,6 +546,9 @@ export async function runWeeklyGames(
                 eq(weeklyGame.weekStart, week.monday),
                 sql`cardinality(${weeklyGame.channels}) = 0`,
                 sql`NOT ${checkedByHand}`,
+                free.length
+                  ? notInArray(weeklyGame.championship, free)
+                  : undefined,
                 sql`${weeklyGame.startsAt} > ${utcNowSql(now)}`
               )
             )
@@ -544,25 +583,28 @@ export async function runWeeklyGames(
         mode === 'catalog'
           ? await saveCatalog(week.monday, games)
           : await saveChannels(games)
-      const byChampionship: ChampionshipRun[] = scope.map((s) => ({
-        sportId: s.sportId,
-        sport: s.sport,
-        championship: s.championship,
-        bars: s.bars,
-        always: s.always,
-        footballData: covered.has(s.championship),
-        games: games.filter(
-          (g) =>
-            g.sportId === s.sportId &&
-            fold(g.championship) === fold(s.championship)
-        ).length,
-        ...(tallies.get(s.championship) ?? {
-          pages: 0,
-          skippedPages: 0,
-          searchGames: 0,
-          error: null
+      const byChampionship: ChampionshipRun[] = [...scope, ...calendarOnly].map(
+        (s) => ({
+          sportId: s.sportId,
+          sport: s.sport,
+          championship: s.championship,
+          bars: s.bars,
+          always: s.always,
+          footballData: covered.has(s.championship),
+          calendarOnly: calendarOnly.includes(s),
+          games: games.filter(
+            (g) =>
+              g.sportId === s.sportId &&
+              fold(g.championship) === fold(s.championship)
+          ).length,
+          ...(tallies.get(s.championship) ?? {
+            pages: 0,
+            skippedPages: 0,
+            searchGames: 0,
+            error: null
+          })
         })
-      }))
+      )
       return {
         value: {
           championships: scope.length,

@@ -13,16 +13,27 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import { PlanNudge } from '@/components/bar-owner'
+import {
+  BarState,
+  OwnerCard,
+  OwnerLabel,
+  OwnerRow,
+  PlanCta
+} from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
+import { PlanMedal } from '@/components/plan-medal'
+import { isLost, Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  ErrorState,
   errorMessage,
   Icon,
   INK,
   PAPER,
+  PillButton,
   Text,
   TextInput,
   text,
@@ -32,6 +43,7 @@ import {
   FootballDataNote,
   hasCatalog,
   PlacarCard,
+  rowDay,
   useWeekGames,
   type WeekGame,
   WeekRow
@@ -65,6 +77,7 @@ export default function NovoJogo() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const band = useSkinBand()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const { id, primeiro, sugestao } = useLocalSearchParams<{
@@ -160,6 +173,11 @@ export default function NovoJogo() {
   const [checking, setChecking] = useState(false)
   const busy = checking || create.isPending || update.isPending
   const blocked = !id && policy.data && !policy.data.canCreate
+  // Os jogos do mês do Starter acabaram: a tela vira o limite e o convite.
+  const full =
+    !id && policy.data?.status === 'limited' && !policy.data.canCreate
+      ? policy.data
+      : null
   // Trocar de um jogo para outro não mede de novo as opções: rola daqui.
   // biome-ignore lint/correctness/useExhaustiveDependencies: roda a cada escolha
   useEffect(() => {
@@ -257,6 +275,57 @@ export default function NovoJogo() {
     })
   }
 
+  const head = (
+    <View style={styles.head}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.title, { color: palette.ink }]}
+      >
+        {id ? 'Editar jogo' : first ? 'Seu primeiro jogo' : 'Novo jogo'}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Fechar"
+        hitSlop={12}
+        onPress={() =>
+          first ? router.replace('/completar-perfil') : router.back()
+        }
+        style={[styles.close, { backgroundColor: palette.mark }]}
+      >
+        <Icon name="close" size={20} color={palette.ink} />
+      </Pressable>
+    </View>
+  )
+  // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
+  // cobre o topo dele); no Android é a tela inteira.
+  const top = first || Platform.OS === 'android' ? insets.top + 12 : 22 + band
+  // Sem o bar não se sabem as características, a oferta nem o plano, e com
+  // `?id=`, sem os jogos, a tela seria a de criar: o padrão iria gravado.
+  const waiting = !bar ? (
+    <BarState owner={owner} />
+  ) : !id || editing ? null : events.data ? (
+    <Note>Esse jogo não está mais na grade.</Note>
+  ) : (
+    <Waiting queries={[events]} title="Não deu para abrir o jogo." count={1} />
+  )
+  if (waiting)
+    return (
+      <View style={{ flex: 1, backgroundColor: palette.bg }}>
+        <View
+          style={{
+            ...column(18),
+            flex: 1,
+            gap: 12,
+            paddingTop: top,
+            paddingBottom: insets.bottom
+          }}
+        >
+          {head}
+          {waiting}
+        </View>
+      </View>
+    )
+
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
@@ -268,55 +337,30 @@ export default function NovoJogo() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
-          padding: 18,
-          // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
-          // cobre o topo dele); no Android é a tela inteira.
-          paddingTop:
-            first || Platform.OS === 'android' ? insets.top + 12 : 22 + band,
+          ...column(18),
+          paddingTop: top,
           paddingBottom: (footHeight ?? insets.bottom + 86) + 24,
           gap: 12
         }}
       >
-        <View style={styles.head}>
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: palette.ink }]}
-          >
-            {editing
-              ? 'Editar jogo'
-              : first
-                ? 'Seu primeiro jogo'
-                : 'Novo jogo'}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Fechar"
-            hitSlop={12}
-            onPress={() =>
-              first ? router.replace('/completar-perfil') : router.back()
-            }
-            style={[styles.close, { backgroundColor: palette.mark }]}
-          >
-            <Icon name="close" size={20} color={palette.ink} />
-          </Pressable>
-        </View>
+        {head}
 
-        {blocked ? (
-          <Note>
-            {policy.data?.status === 'inactive'
-              ? 'O bar está fora do ar: publique um jogo depois de voltar.'
-              : 'O limite de jogos do mês acabou.'}
-          </Note>
+        {blocked && !full ? (
+          <Note>O bar está fora do ar: publique um jogo depois de voltar.</Note>
         ) : null}
-        {blocked && policy.data?.status !== 'inactive' ? (
-          <PlanNudge
-            to="pro"
-            title="Jogos sem limite"
-            body="No Pro e no Elite a grade não tem limite por mês: cada jogo é mais uma busca em que o bar aparece."
+        {full ? (
+          <LimitReached
+            used={full.used}
+            limit={full.limit}
+            back={full.periodEnd}
+            pastDue={bar?.subscription?.status === 'past_due'}
+            games={[...(suggestions.data ?? [])].sort(
+              (a, b) => Date.parse(a.startsAt) - Date.parse(b.startsAt)
+            )}
           />
         ) : null}
 
-        {editing ? null : (
+        {editing || full ? null : (
           <>
             <View
               style={[
@@ -423,6 +467,12 @@ export default function NovoJogo() {
                   </Pressable>
                 )
               })
+            ) : isLost(suggestions) ? (
+              <ErrorState
+                title="Não deu para carregar os jogos."
+                error={suggestions.error}
+                onRetry={() => suggestions.refetch()}
+              />
             ) : (
               <Note>
                 {suggestions.isPending
@@ -433,7 +483,7 @@ export default function NovoJogo() {
           </>
         )}
 
-        {editing || picked ? (
+        {editing || (picked && !full) ? (
           <>
             <View
               style={{ gap: 12 }}
@@ -522,46 +572,52 @@ export default function NovoJogo() {
           </Text>
         ) : null}
       </ScrollView>
-      <View
-        style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}
-        onLayout={(event) => {
-          footTop.current = event.nativeEvent.layout.y
-          setFootHeight(event.nativeEvent.layout.height)
-        }}
-      >
-        <Pressable
-          accessibilityRole="button"
-          accessibilityHint={
-            !editing && blocked
-              ? 'O limite de jogos do mês acabou'
-              : !editing && !picked
-                ? 'Escolha um jogo da lista'
-                : undefined
-          }
-          disabled={busy || (!editing && (!picked || blocked === true))}
-          onPress={submit}
+      {full ? null : (
+        <View
+          style={[
+            styles.foot,
+            column(18),
+            { paddingBottom: insets.bottom + 12 }
+          ]}
+          onLayout={(event) => {
+            footTop.current = event.nativeEvent.layout.y
+            setFootHeight(event.nativeEvent.layout.height)
+          }}
         >
-          <HardShadow color="#7f9a12" offset={4} radius={999} />
-          <View
-            style={[
-              styles.publish,
-              (busy || (!editing && (!picked || blocked === true))) && {
-                opacity: 0.55
-              }
-            ]}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityHint={
+              !editing && blocked
+                ? 'O limite de jogos do mês acabou'
+                : !editing && !picked
+                  ? 'Escolha um jogo da lista'
+                  : undefined
+            }
+            disabled={busy || (!editing && (!picked || blocked === true))}
+            onPress={submit}
           >
-            <Text style={[text(18, 'Bold', 1.2), { color: INK }]}>
-              {busy
-                ? editing && !draft
-                  ? 'Salvando…'
-                  : 'Publicando…'
-                : editing && !draft
-                  ? 'Salvar'
-                  : 'Publicar'}
-            </Text>
-          </View>
-        </Pressable>
-      </View>
+            <HardShadow color="#7f9a12" offset={4} radius={999} />
+            <View
+              style={[
+                styles.publish,
+                (busy || (!editing && (!picked || blocked === true))) && {
+                  opacity: 0.55
+                }
+              ]}
+            >
+              <Text style={[text(18, 'Bold', 1.2), { color: INK }]}>
+                {busy
+                  ? editing && !draft
+                    ? 'Salvando…'
+                    : 'Publicando…'
+                  : editing && !draft
+                    ? 'Salvar'
+                    : 'Publicar'}
+              </Text>
+            </View>
+          </Pressable>
+        </View>
+      )}
     </View>
   )
 }
@@ -714,7 +770,188 @@ function Note({ children }: { children: string }) {
   )
 }
 
+/**
+ * O limite do Starter usado: quanto, quando volta e, no lugar da lista, os
+ * jogos da semana que ficam de fora (dono, 17/12/2026).
+ */
+function LimitReached({
+  used,
+  limit,
+  back,
+  pastDue,
+  games
+}: {
+  used: number
+  limit: number
+  back: string | null
+  /** Cobrança pendente: o plano pago volta com o pagamento, não há oferta. */
+  pastDue: boolean
+  games: readonly WeekGame[]
+}) {
+  const palette = usePalette()
+  const router = useRouter()
+  return (
+    <>
+      <OwnerCard radius={20}>
+        <View style={{ paddingVertical: 16 }}>
+          <Text style={[styles.limitKicker, { color: palette.muted }]}>
+            {`${Math.min(used, limit)} DE ${limit} JOGOS NO MÊS`}
+          </Text>
+          <View style={styles.limitBars}>
+            {Array.from({ length: limit }, (_, i) => (
+              <View
+                key={String(i)}
+                style={[styles.limitBar, { backgroundColor: palette.ink }]}
+              />
+            ))}
+          </View>
+          <Text
+            style={[
+              text(18, 'Bold', 1.25),
+              { color: palette.ink, marginTop: 14 }
+            ]}
+          >
+            Os jogos do mês acabaram
+          </Text>
+          {back && !pastDue ? (
+            <Text
+              style={[
+                text(15, 'Regular', 1.4),
+                { color: palette.muted, marginTop: 4 }
+              ]}
+            >
+              {`No Starter voltam em ${new Date(back).toLocaleDateString(
+                'pt-BR',
+                {
+                  day: 'numeric',
+                  month: 'long',
+                  timeZone: 'America/Sao_Paulo'
+                }
+              )}.`}
+            </Text>
+          ) : null}
+          {pastDue ? (
+            <View style={{ marginTop: 16, gap: 14 }}>
+              <Text
+                style={[text(15, 'Regular', 1.4), { color: palette.muted }]}
+              >
+                A cobrança do seu plano não passou. Quando o pagamento passar, o
+                plano volta sozinho.
+              </Text>
+              <PillButton
+                label="Ver a cobrança"
+                onPress={() => router.dismissTo('/plano')}
+              />
+            </View>
+          ) : (
+            <>
+              <View
+                style={[styles.limitPitch, { borderTopColor: palette.line }]}
+              >
+                <PlanMedal plan="pro" size={52} />
+                <Text
+                  style={[
+                    text(15, 'Regular', 1.4),
+                    { color: palette.muted, flex: 1 }
+                  ]}
+                >
+                  <Text style={[text(15, 'Bold', 1.4), { color: palette.ink }]}>
+                    {'No Pro a grade não tem limite. '}
+                  </Text>
+                  Cada jogo a mais é mais uma busca em que o bar aparece.
+                </Text>
+              </View>
+              <PlanCta
+                to="pro"
+                note={(end) => `Sem cartão. O teste continua até ${end}.`}
+              />
+            </>
+          )}
+        </View>
+      </OwnerCard>
+      {games.length ? (
+        <View style={{ gap: 8, marginTop: 8 }}>
+          <OwnerLabel>Ficam de fora esta semana</OwnerLabel>
+          <OwnerCard radius={20}>
+            {games.slice(0, 4).map((game, index) => (
+              <OwnerRow key={game.key} first={index === 0}>
+                <View style={{ width: 64 }}>
+                  <Text style={[styles.gameDay, { color: palette.muted }]}>
+                    {rowDay(game.startsAt)}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    style={[styles.gameTime, { color: palette.ink }]}
+                  >
+                    {formatTime(game.startsAt)}
+                  </Text>
+                </View>
+                <View style={{ flex: 1, minWidth: 0 }}>
+                  <Text
+                    numberOfLines={2}
+                    style={[text(16, 'Bold', 1.25), { color: palette.ink }]}
+                  >
+                    {game.title}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      text(13.5, 'Regular', 1.3),
+                      { color: palette.muted }
+                    ]}
+                  >
+                    {game.championship}
+                  </Text>
+                </View>
+                <View
+                  accessible
+                  accessibilityLabel="No Pro"
+                  style={[styles.proTag, { backgroundColor: palette.mark }]}
+                >
+                  <PlanMedal plan="pro" size={14} />
+                  <Text style={[styles.proTagText, { color: palette.ink }]}>
+                    PRO
+                  </Text>
+                </View>
+              </OwnerRow>
+            ))}
+          </OwnerCard>
+        </View>
+      ) : null}
+    </>
+  )
+}
+
 const styles = StyleSheet.create({
+  limitKicker: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 12.5,
+    letterSpacing: 1.1
+  },
+  limitBars: { flexDirection: 'row', gap: 5, marginTop: 10 },
+  limitBar: { flex: 1, height: 8, borderRadius: 4 },
+  limitPitch: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    marginVertical: 16,
+    paddingTop: 14,
+    borderTopWidth: 1
+  },
+  proTag: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 4
+  },
+  proTagText: {
+    fontFamily: 'GeistMono-SemiBold',
+    fontSize: 11,
+    letterSpacing: 0.8
+  },
   weekLabel: {
     marginHorizontal: 2,
     fontFamily: 'GeistMono-SemiBold',
@@ -817,7 +1054,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  foot: { position: 'absolute', left: 18, right: 18, bottom: 0 },
+  foot: { position: 'absolute', bottom: 0 },
   publish: {
     height: 58,
     borderRadius: 999,

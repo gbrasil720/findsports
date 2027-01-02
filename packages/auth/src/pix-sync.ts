@@ -1,5 +1,5 @@
 import type { SubscriptionPlan } from '@findsports_oficial/db'
-import { db, eq } from '@findsports_oficial/db'
+import { and, db, eq } from '@findsports_oficial/db'
 import { bar, subscription } from '@findsports_oficial/db/schema/platform'
 import { env } from '@findsports_oficial/env/server'
 import {
@@ -9,10 +9,17 @@ import {
   getSubscriptionCheckout,
   productIdFor
 } from './abacatepay'
+import { onAppStore } from './billing-access'
 import { founderSeatCount, readFounderCoupon } from './stripe-checkout'
 import { stripeClient } from './stripe-client'
 import { ANNUAL_MONTHS } from './stripe-plan'
-import { firstPaidSince, logBillingError } from './stripe-sync'
+import {
+  BOUGHT_MEANWHILE,
+  firstPaidSince,
+  logBillingError,
+  notOnAppStore,
+  withBarLocked
+} from './stripe-sync'
 
 /** Desconto do produto de fundador, igual ao cupom do Stripe. */
 export const PIX_FOUNDER_DISCOUNT_REAIS = 28
@@ -276,21 +283,40 @@ export async function applyPixSubscription(
     // Cancelada no painel, no app do banco ou na AbacatePay: o ciclo pago
     // vale até o fim, e o cron encerra depois.
     const end = existing.cancelAt ?? periodEnd
+    // Só na linha que ainda é desta: a compra na App Store pode ter entrado
+    // depois da leitura.
+    const stillThis = and(
+      eq(subscription.barId, ref.barId),
+      eq(subscription.externalSubscriptionId, sub.id)
+    )
     if (end && end > new Date()) {
       if (!existing.cancelAt) {
-        await db
-          .update(subscription)
-          .set({ cancelAt: end })
-          .where(eq(subscription.barId, ref.barId))
+        await db.update(subscription).set({ cancelAt: end }).where(stillThis)
       }
       return ref.barId
     }
-    await db
-      .update(subscription)
-      .set({ status: 'cancelled', cancelAt: null })
-      .where(eq(subscription.barId, ref.barId))
-    await db.update(bar).set({ isActive: false }).where(eq(bar.id, ref.barId))
-    return ref.barId
+    return withBarLocked(ref.barId, async (tx) => {
+      const ended = await tx
+        .update(subscription)
+        .set({ status: 'cancelled', cancelAt: null })
+        .where(stillThis)
+        .returning({ barId: subscription.barId })
+      if (ended.length === 0) return null
+      await tx.update(bar).set({ isActive: false }).where(eq(bar.id, ref.barId))
+      return ref.barId
+    })
+  }
+
+  // Pix aberto antes e pago depois da compra no iPhone: sai o Pix, porque a
+  // assinatura da App Store não dá para cancelar daqui. Cancelar não devolve
+  // o débito já feito: o estorno é à mão, pelo aviso do log.
+  if (onAppStore(existing)) {
+    logBillingError('pix_over_app_store', {
+      barId: ref.barId,
+      subscriptionId: sub.id
+    })
+    await cancelSubscriptionIfActive(sub.id)
+    return null
   }
 
   const previous =
@@ -355,13 +381,16 @@ export async function applyPixSubscription(
   // `ACTIVE` na AbacatePay é o primeiro débito confirmado (antes dele fica
   // `PENDING`, que saiu lá em cima): o primeiro aviso pago grava a data, e o
   // resto mantém (`firstPaidSince`).
-  await db
+  const written = await db
     .insert(subscription)
     .values({ barId: ref.barId, ...values, paidSince: new Date() })
     .onConflictDoUpdate({
       target: subscription.barId,
-      set: { ...values, paidSince: firstPaidSince }
+      set: { ...values, paidSince: firstPaidSince },
+      setWhere: notOnAppStore
     })
+    .returning({ barId: subscription.barId })
+  if (written.length === 0) throw new Error(BOUGHT_MEANWHILE)
   await db.update(bar).set({ isActive: true }).where(eq(bar.id, ref.barId))
   return ref.barId
 }

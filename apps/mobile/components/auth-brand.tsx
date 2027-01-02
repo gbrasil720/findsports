@@ -1,5 +1,6 @@
 import { useQuery } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
+import { useState } from 'react'
 import { Image, StyleSheet, View } from 'react-native'
 import { Glass } from '@/components/glass'
 import { Text } from '@/components/text'
@@ -11,11 +12,24 @@ import { trpc } from '@/lib/trpc'
 /*
  * A marca das telas de entrar e de conta fora do celular (a08 do design,
  * WEB-491): a foto do bar, "O jogo começa aqui." e os jogos de hoje
- * (`pubs.todayGames`, pública, a mesma da splash). Ao lado do formulário no
+ * (`pubs.todayGames`, pública, a mesma da manutenção). Ao lado do formulário no
  * tablet deitado e no dobrável aberto (`column`); em cima dele, no tablet em pé.
  * Sem jogo hoje, só a frase. O jogo vai em siglas ("COR × PAL"), como no
  * design, com quantos bares no ar o passam.
+ *
+ * "O jogo de hoje" põe a frase dele (`copy`) no lugar dos jogos: a lista
+ * inteira está ao lado.
  */
+
+export type BrandCopy = {
+  /** O título em duas partes: linhas na coluna, uma linha só em cima. */
+  title: [string, string]
+  accent: string
+  /** Sob o título, no lugar dos jogos de hoje. */
+  lead?: string
+}
+
+const WELCOME: BrandCopy = { title: ['O jogo', 'começa'], accent: 'aqui.' }
 
 /** "Corinthians × Palmeiras" vira "COR × PAL"; sem times, o título inteiro. */
 const marks = (title: string) =>
@@ -24,21 +38,28 @@ const marks = (title: string) =>
 export function AuthBrand({
   column,
   width,
-  height
+  height,
+  copy = WELCOME
 }: {
   column?: boolean
+  copy?: BrandCopy
   /** A área da marca: o título e quantos jogos cabem saem dela (brand8, brandP8). */
   width: number
   height: number
 }) {
   const insets = useSafeAreaInsets()
+  const [now] = useState(Date.now)
   const games = useQuery({
     ...trpc.pubs.todayGames.queryOptions(),
+    enabled: !copy.lead,
     retry: false
-  }).data?.slice(
-    0,
-    column ? (height > 700 ? 4 : height > 420 ? 3 : 2) : width > 900 ? 4 : 3
-  )
+  })
+    // Sem os que já acabaram: o das 10 h não abre a lista às 15 h.
+    .data?.filter((game) => game.live || Date.parse(game.startsAt) > now)
+    .slice(
+      0,
+      column ? (height > 700 ? 4 : height > 420 ? 3 : 2) : width > 900 ? 4 : 3
+    )
   // Coluna estreita (dobrável aberto): a versão pequena da marca (brand8).
   const big = !column || (width > 460 && height > 560)
   const size = column
@@ -94,8 +115,8 @@ export function AuthBrand({
               altura natural da fonte abriria um vão entre as linhas. */}
           <View accessible accessibilityRole="header">
             {(column
-              ? [['O jogo'], ['começa ', 'aqui.']]
-              : [['O jogo começa ', 'aqui.']]
+              ? [[copy.title[0]], [`${copy.title[1]} `, copy.accent]]
+              : [[`${copy.title.join(' ')} `, copy.accent]]
             ).map(([plain, accent]) => (
               <Text
                 key={plain}
@@ -107,16 +128,17 @@ export function AuthBrand({
               </Text>
             ))}
           </View>
-          {games?.length && column ? (
-            <Text style={styles.lead}>Hoje perto de você</Text>
+          {copy.lead || (games?.length && column) ? (
+            <Text style={styles.lead}>{copy.lead ?? 'Hoje perto de você'}</Text>
           ) : null}
-          {games?.length ? (
+          {games?.length && !copy.lead ? (
             <View style={column ? styles.rows : styles.pills}>
-              {games.map((game, index) => (
+              {games.map((game) => (
                 <Glass
                   key={`${game.title}-${game.startsAt}`}
                   tone="dark"
-                  tint={index === 0 ? 'rgba(232,50,12,.55)' : undefined}
+                  // Vermelho é só o ao vivo.
+                  tint={game.live ? 'rgba(232,50,12,.55)' : undefined}
                   style={[
                     column ? styles.row : styles.pill,
                     !big && styles.rowSmall
@@ -138,10 +160,7 @@ export function AuthBrand({
                   </Text>
                   {game.bars ? (
                     <Text
-                      style={[
-                        styles.bars,
-                        { color: index === 0 ? PAPER : ACID }
-                      ]}
+                      style={[styles.bars, { color: game.live ? PAPER : ACID }]}
                     >
                       {game.bars} {game.bars === 1 ? 'bar' : 'bares'}
                     </Text>

@@ -90,7 +90,7 @@ export const protectedProcedure = comTravaDaPele.use(({ ctx, next }) => {
   if (!ctx.session) {
     throw new TRPCError({
       code: 'UNAUTHORIZED',
-      message: 'Authentication required',
+      message: 'Entre na sua conta para continuar.',
       cause: 'No session'
     })
   }

@@ -10,8 +10,15 @@ import { OwnerCard } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
 import { haptic } from '@/components/motion'
 import { useAiButtonCenter, useTabCenter } from '@/components/side-nav'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
-import { type Box, Spotlight, targetOf, tourStyles } from '@/components/tour'
+import {
+  type Box,
+  Spotlight,
+  targetOf,
+  tourStyles,
+  useCardSpot
+} from '@/components/tour'
 import { ACID, Icon, INK, PillButton, Text, text } from '@/components/ui'
 import { weekdayName } from '@/lib/bar-owner'
 import {
@@ -145,7 +152,10 @@ export function useBarGuide() {
     owner,
     name: bar?.name ?? 'seu bar',
     novo,
-    ready: ready && events.isSuccess && Boolean(bar),
+    // Sem as fotos, "capa" sairia como por fazer.
+    ready: ready && Boolean(bar && events.data && (!novo || photos.data)),
+    /** O que o passeio conta e não veio. */
+    lost: [events, photos].filter(isLost),
     facts,
     items: guideItems(facts, local),
     local,
@@ -203,6 +213,7 @@ export function BarTour({
   const [box, setBox] = useState<Box | null>(null)
   const step = steps[index]
   const finished = index >= steps.length
+  const spot = useCardSpot(finished ? null : box)
   const first = useRef(true)
 
   // O que o dono já fez quando o passo abriu: a ação do passo troca a frase.
@@ -247,7 +258,7 @@ export function BarTour({
     // O menu entra animado: mede de novo quando assenta.
     const later = [setTimeout(measure, 260), setTimeout(measure, 700)]
     return () => later.forEach(clearTimeout)
-  }, [step, width, height])
+  }, [step, width, height, ai.x, ai.y, gamesTab.x, gamesTab.y])
 
   const card = step ? cardFor(step) : null
   function cardFor(s: TourStep): Card {
@@ -396,6 +407,7 @@ export function BarTour({
         accessibilityViewIsModal
         style={[
           tourStyles.card,
+          spot,
           cardPos,
           { backgroundColor: palette.bg },
           palette.dark && tourStyles.cardDark

@@ -1,0 +1,9 @@
+{
+  "name": "liquid-tabs",
+  "version": "0.1.0",
+  "description": "A lente de vidro do sistema (iOS 26) na barra de abas da Onside",
+  "license": "UNLICENSED",
+  "author": "Onside",
+  "homepage": "https://onside.sh",
+  "main": "index.ts"
+}

@@ -5,6 +5,8 @@ import {
 } from '@findsports_oficial/db/event-window'
 import type { WeeklyGameSource } from '@findsports_oficial/db/schema/weekly-games'
 
+import { championshipKey, hasStage } from './championship'
+
 /*
  * Contas puras dos jogos da semana (WEB-433): semana de Brasília, chave do
  * mesmo jogo em fontes diferentes, canais com nome único, junção e o teto de
@@ -56,6 +58,46 @@ export function capScope<T extends { always: boolean }>(
 ): T[] {
   let room = max - scope.filter((s) => s.always).length
   return scope.filter((s) => s.always || room-- > 0)
+}
+
+/** Um campeonato como os bares o escreveram, e quem o passou. */
+export type ChampionshipRow = {
+  sportId: string
+  sport: string
+  championship: string
+  barIds: readonly string[]
+}
+
+/**
+ * Junta as variações do mesmo campeonato (WEB-581), do que mais bares passam
+ * para o que menos: cada bar conta uma vez, e o nome é o da variação com mais
+ * bares, de preferência uma sem a fase ("Final - Copa do Brasil").
+ */
+export function mergeChampionships(rows: readonly ChampionshipRow[]) {
+  const groups = new Map<string, ChampionshipRow[]>()
+  for (const row of rows) {
+    const key = `${row.sportId}|${championshipKey(row.championship)}`
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+  return [...groups]
+    .map(([key, variants]) => {
+      const [named] = [...variants].sort(
+        (a, b) =>
+          Number(hasStage(a.championship)) - Number(hasStage(b.championship)) ||
+          b.barIds.length - a.barIds.length ||
+          a.championship.localeCompare(b.championship)
+      ) as [ChampionshipRow]
+      return {
+        key,
+        sportId: named.sportId,
+        sport: named.sport,
+        championship: named.championship,
+        bars: new Set(variants.flatMap((v) => v.barIds)).size
+      }
+    })
+    .sort(
+      (a, b) => b.bars - a.bars || a.championship.localeCompare(b.championship)
+    )
 }
 
 /** O instante de "HH:MM" no dia `day` de Brasília. */
@@ -199,7 +241,10 @@ export function mergeGames(found: readonly FoundGame[]): MergedGame[] {
 
 /**
  * O mesmo jogo com um lado escrito de outro jeito ("CA Mineiro" e
- * "Atlético-MG"): mesmo início e um dos lados com a mesma chave.
+ * "Atlético-MG"): mesmo início e um dos lados com a mesma chave. Só entre
+ * fontes do mesmo campeonato: a chave tem cinco letras, e na mesma lista
+ * "Manchester United" e "Manchester City" às 17:00 são dois jogos, como
+ * "Portuguesa" no Paulistão e no Carioca.
  */
 function sameKickoff(
   games: Iterable<MergedGame>,
@@ -210,6 +255,10 @@ function sameKickoff(
   for (const other of games)
     if (
       other.startsAt.getTime() === game.startsAt.getTime() &&
+      other.championship === game.championship &&
+      !other.sources.some(
+        (s) => s.kind === game.source.kind && s.url === game.source.url
+      ) &&
       other.key
         .split('|')[1]
         ?.split('-')

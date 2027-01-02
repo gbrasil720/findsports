@@ -5,7 +5,7 @@ import type { LegalDocument } from './legal-types'
 export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
   kicker: 'Legal · Política de Privacidade',
   title: 'Política de privacidade',
-  updated: '26 de dezembro de 2026',
+  updated: '29 de dezembro de 2026',
   reading: '17 seções · ~18 min',
   intro: [
     'Privacidade não é página de rodapé para a gente. Esta Política explica, em português claro, quais dados a plataforma Onside coleta, por que coleta, com quem compartilha, por quanto tempo guarda e o que você pode exigir de nós a qualquer momento. Ela integra os nossos Termos de Uso e segue a Lei Geral de Proteção de Dados (Lei nº 13.709/2018).',
@@ -583,6 +583,11 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
               'LocationIQ (Unwired Labs)',
               'Busca de endereços e conversão entre endereço e coordenadas',
               'Estados Unidos ou União Europeia, conforme o servidor utilizado'
+            ],
+            [
+              'Superwall (Nest 22, Inc.)',
+              'Tela de assinatura do plano no app do iPhone, só para o estabelecimento: o nome e o código do bar, o modelo do aparelho e a situação da assinatura, sem os dados do cartão, que ficam com a Apple',
+              'Estados Unidos'
             ],
             [
               'Google, OpenAI e TypeSafe, via Cloudflare',

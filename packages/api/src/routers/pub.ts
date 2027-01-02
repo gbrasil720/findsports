@@ -11,6 +11,11 @@ import {
 import { liveStripeSubscriptionId } from '@findsports_oficial/auth/account-deletion-policy'
 import { runInBackground } from '@findsports_oficial/auth/background'
 import {
+  APP_STORE_MANAGED,
+  onAppStore,
+  renewsOnAppStore
+} from '@findsports_oficial/auth/billing-access'
+import {
   checkMediaUpload,
   confirmMediaUpload,
   MediaCheckError
@@ -1708,6 +1713,12 @@ export const pubRouter = router({
       const ownBar = await getOwnBar(ctx.session.user.id)
       const current = ownBar.subscription
       const standing = current ? getSubscriptionStanding(current) : null
+      if (onAppStore(current)) {
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: APP_STORE_MANAGED
+        })
+      }
       if (
         current?.provider === 'stripe' &&
         current.externalSubscriptionId &&
@@ -1945,6 +1956,12 @@ export const pubRouter = router({
       const { id: barId, subscription: current } = await getOwnBar(
         ctx.session.user.id
       )
+      if (onAppStore(current)) {
+        throw new TRPCError({
+          code: 'PRECONDITION_FAILED',
+          message: APP_STORE_MANAGED
+        })
+      }
       const subscriptionId = current?.externalSubscriptionId
       if (
         !current ||
@@ -2077,9 +2094,18 @@ export const pubRouter = router({
     const existingBar = await getOwnBar(ctx.session.user.id)
     // Assinatura viva não segura a exclusão: é encerrada junto (WEB-336), e
     // a tela avisa antes de o dono confirmar.
+    // Na App Store só a pessoa cancela (WEB-521): com `renews` a exclusão
+    // espera, e sem ele libera, perdendo o que resta até `until`.
+    const current = existingBar.subscription ?? null
+    const appStore = onAppStore(current)
     return {
-      endsSubscription:
-        liveStripeSubscriptionId(existingBar.subscription ?? null) !== null
+      endsSubscription: !appStore && liveStripeSubscriptionId(current) !== null,
+      appStore: appStore
+        ? {
+            until: current?.currentPeriodEnd ?? null,
+            renews: renewsOnAppStore(current)
+          }
+        : null
     }
   })
 })

@@ -1,13 +1,5 @@
-import {
-  type GlassEffectStyleConfig,
-  GlassView,
-  isLiquidGlassAvailable
-} from 'expo-glass-effect'
+import { GlassView, isLiquidGlassAvailable } from 'expo-glass-effect'
 import { StyleSheet, View, type ViewProps } from 'react-native'
-import Animated, {
-  type SharedValue,
-  useAnimatedProps
-} from 'react-native-reanimated'
 import { PALETTE } from '@/components/theme'
 
 /*
@@ -75,46 +67,6 @@ export function Glass({
         style
       ]}
       {...props}
-    />
-  )
-}
-
-const AnimatedGlass = Animated.createAnimatedComponent(GlassView)
-const LENS_ON: GlassEffectStyleConfig = {
-  style: 'clear',
-  animate: true,
-  animationDuration: 0.15
-}
-const LENS_OFF: GlassEffectStyleConfig = {
-  style: 'none',
-  animate: true,
-  animationDuration: 0.2
-}
-
-/**
- * A lente que segue o dedo (barra de abas): o vidro do sistema, que dobra a luz
- * do que está embaixo. Entra e sai pelo próprio efeito, nunca por opacidade,
- * que o vidro não desenha. Sem vidro no sistema, não existe.
- */
-export function Lens({
-  on,
-  tone,
-  style
-}: {
-  on: SharedValue<boolean>
-  tone: 'light' | 'dark'
-  style?: ViewProps['style']
-}) {
-  // Sem estado do React: soltar numa tela pesada segurava a lente até ela montar.
-  const effect = useAnimatedProps(() => ({
-    glassEffectStyle: on.get() ? LENS_ON : LENS_OFF
-  }))
-  if (!LIQUID) return null
-  return (
-    <AnimatedGlass
-      animatedProps={effect as object}
-      colorScheme={tone}
-      style={style}
     />
   )
 }
