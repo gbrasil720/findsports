@@ -918,6 +918,11 @@
       flex-wrap: wrap;
     }
 
+    /* O link que desce fica junto do título, antes da frase dele. */
+    .pm-tit:not(.is-jules) {
+      row-gap: 0;
+    }
+
     .pm-jogos {
       grid-template-columns: 1fr;
       gap: 22px;
