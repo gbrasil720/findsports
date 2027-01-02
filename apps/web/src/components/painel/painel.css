@@ -30,6 +30,8 @@
   --falta: #c4bdac;
   --esp: #fff;
   --chao: var(--bg);
+  /* Janela e folha: no escuro, o fio as separa do fundo. */
+  --fio: transparent;
   --display: "Anton", "Impact", "Arial Narrow", sans-serif;
   --text: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, monospace;
@@ -65,6 +67,7 @@ html[data-theme="dark"] .pn3 {
   --live-on-sub: #ff6242;
   --spark: #c9f135;
   --shadow: 0 3px 0 #000, 0 24px 40px -30px rgba(0, 0, 0, 0.8);
+  --fio: var(--line2);
   color-scheme: dark;
 }
 
@@ -131,7 +134,8 @@ body:has(.pn3:not(.tc-pn)) .dlg3 {
   border-radius: 32px;
 }
 
-html[data-theme="dark"] body:has(.pn3:not(.tc-pn)) .dlg3 {
+html[data-theme="dark"] body:has(.pn3:not(.tc-pn)) .dlg3,
+html[data-theme="dark"] .pn3 :is(.pn-val, .pn-confirm) {
   --bg: #1f1f1b;
   --sub: #2e2e28;
   --line: #3a3a33;
@@ -365,7 +369,9 @@ body:has(.pn3:not(.tc-pn))
   background: var(--bg);
   color: var(--fg);
   border-radius: 40px;
-  box-shadow: 0 30px 70px -24px #0006;
+  box-shadow:
+    inset 0 0 0 1px var(--fio),
+    0 30px 70px -24px #0006;
 }
 
 .pn3 .pn-val[open] {
@@ -562,6 +568,9 @@ body:has(.pn3:not(.tc-pn))
     max-height: 94dvh;
     margin: auto 0 0;
     border-radius: 28px 28px 0 0;
+    box-shadow:
+      inset 0 1px 0 var(--fio),
+      0 -20px 60px -20px rgba(0, 0, 0, 0.5);
   }
 
   .pn3 .pn-val[open] {
