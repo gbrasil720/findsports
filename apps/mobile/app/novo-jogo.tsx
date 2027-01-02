@@ -13,6 +13,7 @@ import {
   View
 } from 'react-native'
 import {
+  BarState,
   OwnerCard,
   OwnerLabel,
   OwnerRow,
@@ -22,9 +23,11 @@ import { HardShadow, Photo } from '@/components/explore'
 import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
+import { isLost, Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  ErrorState,
   errorMessage,
   Icon,
   INK,
@@ -213,6 +216,57 @@ export default function NovoJogo() {
     })
   }
 
+  const head = (
+    <View style={styles.head}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.title, { color: palette.ink }]}
+      >
+        {id ? 'Editar jogo' : first ? 'Seu primeiro jogo' : 'Novo jogo'}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Fechar"
+        hitSlop={12}
+        onPress={() =>
+          first ? router.replace('/completar-perfil') : router.back()
+        }
+        style={[styles.close, { backgroundColor: palette.mark }]}
+      >
+        <Icon name="close" size={20} color={palette.ink} />
+      </Pressable>
+    </View>
+  )
+  // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
+  // cobre o topo dele); no Android é a tela inteira.
+  const top = first || Platform.OS === 'android' ? insets.top + 12 : 22 + band
+  // Sem o bar não se sabem as características, a oferta nem o plano, e com
+  // `?id=`, sem os jogos, a tela seria a de criar: o padrão iria gravado.
+  const waiting = !bar ? (
+    <BarState owner={owner} />
+  ) : !id || editing ? null : events.data ? (
+    <Note>Esse jogo não está mais na grade.</Note>
+  ) : (
+    <Waiting queries={[events]} title="Não deu para abrir o jogo." count={1} />
+  )
+  if (waiting)
+    return (
+      <View style={{ flex: 1, backgroundColor: palette.bg }}>
+        <View
+          style={{
+            ...column(18),
+            flex: 1,
+            gap: 12,
+            paddingTop: top,
+            paddingBottom: insets.bottom
+          }}
+        >
+          {head}
+          {waiting}
+        </View>
+      </View>
+    )
+
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
@@ -225,37 +279,12 @@ export default function NovoJogo() {
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
           ...column(18),
-          // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
-          // cobre o topo dele); no Android é a tela inteira.
-          paddingTop:
-            first || Platform.OS === 'android' ? insets.top + 12 : 22 + band,
+          paddingTop: top,
           paddingBottom: (footHeight ?? insets.bottom + 86) + 24,
           gap: 12
         }}
       >
-        <View style={styles.head}>
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: palette.ink }]}
-          >
-            {editing
-              ? 'Editar jogo'
-              : first
-                ? 'Seu primeiro jogo'
-                : 'Novo jogo'}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Fechar"
-            hitSlop={12}
-            onPress={() =>
-              first ? router.replace('/completar-perfil') : router.back()
-            }
-            style={[styles.close, { backgroundColor: palette.mark }]}
-          >
-            <Icon name="close" size={20} color={palette.ink} />
-          </Pressable>
-        </View>
+        {head}
 
         {blocked && !full ? (
           <Note>O bar está fora do ar: publique um jogo depois de voltar.</Note>
@@ -379,6 +408,12 @@ export default function NovoJogo() {
                   </Pressable>
                 )
               })
+            ) : isLost(suggestions) ? (
+              <ErrorState
+                title="Não deu para carregar os jogos."
+                error={suggestions.error}
+                onRetry={() => suggestions.refetch()}
+              />
             ) : (
               <Note>
                 {suggestions.isPending

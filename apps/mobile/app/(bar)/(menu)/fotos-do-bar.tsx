@@ -16,10 +16,11 @@ import {
   useWindowDimensions,
   View
 } from 'react-native'
-import { alertFailure, PlanNudge } from '@/components/bar-owner'
+import { alertFailure, BarPending, PlanNudge } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
 import { useColumnInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
+import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -138,6 +139,8 @@ export default function FotosDoBar() {
     }
   }
 
+  if (!bar) return <BarPending owner={owner} back />
+
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
@@ -177,8 +180,8 @@ export default function FotosDoBar() {
           <HardShadow color={palette.drop} offset={4} radius={24} />
           <View style={styles.cover}>
             <Photo
-              uri={bar?.photoUrl ?? null}
-              name={bar?.name ?? ''}
+              uri={bar.photoUrl}
+              name={bar.name}
               style={StyleSheet.absoluteFill}
             />
             <LinearGradient
@@ -193,31 +196,44 @@ export default function FotosDoBar() {
                 Assim aparece no mapa e na busca
               </Text>
               <Text style={[text(14, 'Regular', 1.35), { color: '#c9c7c0' }]}>
-                {!bar?.photoUrl
+                {!bar.photoUrl
                   ? 'Sem capa ainda: toque no + e mande a primeira foto.'
                   : !gallery
                     ? 'Toque no + para trocar a capa.'
-                    : live.length > 1
-                      ? 'Segure outra foto aprovada para trocar.'
-                      : 'Mande mais fotos para ter outra opção de capa.'}
+                    : !photos.data
+                      ? ' '
+                      : live.length > 1
+                        ? 'Segure outra foto aprovada para trocar.'
+                        : 'Mande mais fotos para ter outra opção de capa.'}
               </Text>
             </View>
           </View>
         </View>
 
-        {gallery ? (
-          <Text style={[styles.kicker, { color: palette.muted }]}>
-            {`${live.length + review.length} DE 12 FOTOS · RECUSADA NÃO CONTA`}
-          </Text>
-        ) : null}
-        <View style={styles.counts}>
-          <Count value={live.length} label="no ar" />
-          <Count value={review.length} label="em revisão" />
-          <Count
-            value={rejected.length}
-            label={rejected.length === 1 ? 'recusada' : 'recusadas'}
+        {/* Sem as fotos na mão, nem contagem nem "o que falta". */}
+        {!photos.data ? (
+          <Waiting
+            queries={[photos]}
+            title="Não deu para carregar as fotos."
+            count={1}
           />
-        </View>
+        ) : (
+          <>
+            {gallery ? (
+              <Text style={[styles.kicker, { color: palette.muted }]}>
+                {`${live.length + review.length} DE 12 FOTOS · RECUSADA NÃO CONTA`}
+              </Text>
+            ) : null}
+            <View style={styles.counts}>
+              <Count value={live.length} label="no ar" />
+              <Count value={review.length} label="em revisão" />
+              <Count
+                value={rejected.length}
+                label={rejected.length === 1 ? 'recusada' : 'recusadas'}
+              />
+            </View>
+          </>
+        )}
 
         {rejected[0] ? (
           <View
@@ -259,7 +275,7 @@ export default function FotosDoBar() {
         ) : null}
 
         {/* Categorias só onde há galeria: no Starter vale a capa. */}
-        {gallery ? (
+        {gallery && photos.data ? (
           <>
             <Text
               style={[

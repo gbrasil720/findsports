@@ -12,9 +12,9 @@ import {
 import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { type Frame, onScreen, PhotoViewer } from '@/components/photo-viewer'
-import { EmptyCard, Skeleton } from '@/components/states'
+import { EmptyCard, Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
-import { ErrorState, Icon, Text, text, useStatusBar } from '@/components/ui'
+import { Icon, Text, text, useStatusBar } from '@/components/ui'
 import {
   categoryIcon,
   filterPhotos,
@@ -135,15 +135,8 @@ export default function Fotos() {
           O ambiente
         </Text>
 
-        {bar.isError ? (
-          <ErrorState
-            error={bar.error}
-            title="Não deu para abrir as fotos."
-            onRetry={() => bar.refetch()}
-            retrying={bar.isFetching}
-          />
-        ) : !bar.data ? (
-          <Skeleton />
+        {!bar.data ? (
+          <Waiting queries={[bar]} title="Não deu para abrir as fotos." />
         ) : !photos.length ? (
           <EmptyCard
             title="Ainda sem fotos do ambiente"

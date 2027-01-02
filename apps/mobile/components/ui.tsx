@@ -1753,7 +1753,10 @@ export function errorMessage(error: unknown, fallback: string) {
   if (!onlineManager.isOnline()) return OFFLINE_LINE
   if (isTransientError(error)) return fallback
   const own = error as { message?: string; data?: { httpStatus?: number } }
-  return own?.data?.httpStatus && own.message ? own.message : fallback
+  // Entrada recusada pelo zod chega como o JSON das issues, em inglês.
+  return own?.data?.httpStatus && own.message && !/^\s*[[{]/.test(own.message)
+    ? own.message
+    : fallback
 }
 
 const PHASE_LABELS = {
@@ -1827,12 +1830,6 @@ type ErrorStateProps = {
       title: string
       onCode?: () => void
       /**
-       * "Seus favoritos e o código de hoje continuam no aparelho":
-       * só do torcedor. Fora dele (o bar, o papel desconhecido na abertura),
-       * `false` tira a frase.
-       */
-      fanNote?: boolean
-      /**
        * A lista apagada embaixo do cartão. Só faz sentido no lugar de uma
        * lista (o Explorar); sozinha, parece carregamento travado.
        */
@@ -1854,7 +1851,7 @@ export function ErrorState(props: ErrorStateProps) {
   const line = !onlineManager.isOnline()
     ? OFFLINE_LINE
     : transient
-      ? 'A conexão caiu no meio. O resto da página continua.'
+      ? 'Pode ser a conexão ou o nosso servidor.'
       : errorMessage(error, 'Verifique a sua conta ou volte mais tarde.')
   // Rodada 7 (tela 5): o bloco fica no lugar, num cartão, com o título em
   // Anton, o que deu errado e "Tentar de novo" em tinta.
@@ -1939,7 +1936,6 @@ function SignalLost({
   onRetry,
   retrying,
   onCode,
-  fanNote = true,
   ghosts = true,
   style
 }: Extract<ErrorStateProps, { kind: 'signal' }>) {
@@ -1965,9 +1961,8 @@ function SignalLost({
           ]}
         >
           Pode ser a conexão ou o nosso servidor.
-          {fanNote
-            ? ' Seus favoritos e o código de hoje continuam no aparelho.'
-            : ''}
+          {/* Só o código fica guardado; os favoritos são do servidor. */}
+          {onCode ? ' O código de hoje continua no aparelho.' : ''}
         </Text>
         <View style={styles.signalButtons}>
           <Pressable

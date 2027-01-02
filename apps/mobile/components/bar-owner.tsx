@@ -11,11 +11,14 @@ import Animated, {
 } from 'react-native-reanimated'
 import { HardShadow } from '@/components/explore'
 import { DotField } from '@/components/fan-card'
+import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic, usePressScale } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
+import { Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  BackButton,
   DISPLAY_FONT_SCALE,
   errorMessage,
   Icon,
@@ -25,6 +28,7 @@ import {
   Text,
   text
 } from '@/components/ui'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { useOwnerBar } from '@/lib/owner'
 import { queryClient, trpc } from '@/lib/trpc'
 
@@ -41,6 +45,54 @@ import { queryClient, trpc } from '@/lib/trpc'
 export const alertFailure = (title: string) => (error: unknown) => {
   haptic.error()
   Alert.alert(title, errorMessage(error, 'Confira a conexão e tente de novo.'))
+}
+
+type OwnerBar = ReturnType<typeof useOwnerBar>
+
+/**
+ * No lugar do conteúdo enquanto o bar não veio. Sem ele não se sabe o plano, o
+ * horário nem a oferta, e a tela diria "sem horário informado" ou ofereceria o
+ * Elite a quem já o tem.
+ */
+export function BarState({ owner }: { owner: OwnerBar }) {
+  const { error, refetch } = owner
+  return (
+    <Waiting
+      title="Não deu para abrir o seu bar."
+      queries={[{ isLoadingError: Boolean(error), error, refetch }]}
+      count={3}
+    />
+  )
+}
+
+/** A tela inteira à espera do bar, com a barra de abas à vista. */
+export function BarPending({
+  owner,
+  back
+}: {
+  owner: OwnerBar
+  /** As telas do menu do Bar têm o botão de voltar. */
+  back?: boolean
+}) {
+  const palette = usePalette()
+  const insets = useSafeAreaInsets()
+  const nav = useColumnInsets()
+  return (
+    <View
+      style={{
+        flex: 1,
+        gap: 14,
+        backgroundColor: palette.bg,
+        paddingTop: insets.top + 10,
+        paddingBottom: nav.bottom,
+        paddingLeft: 16 + nav.left,
+        paddingRight: 16 + nav.right
+      }}
+    >
+      {back ? <BackButton /> : null}
+      <BarState owner={owner} />
+    </View>
+  )
 }
 
 /** "CHEGARAM AGORA · 14 CÓDIGOS VALIDADOS". */

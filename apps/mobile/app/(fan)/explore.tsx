@@ -69,6 +69,7 @@ import { EASE, haptic, ScalePress, SWAP } from '@/components/motion'
 import { useOnline } from '@/components/offline-banner'
 import { OnsideMark } from '@/components/onside-mark'
 import { useSoon } from '@/components/soon'
+import { isLost } from '@/components/states'
 import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
 import { useTourTarget } from '@/components/tour'
@@ -236,7 +237,15 @@ export default function Explore() {
   })
   // "Ver meu código" (26a): o código de hoje guardado no aparelho, o mesmo da
   // manutenção; sem ele, o botão sai.
-  const saved = board.isError ? readTodayCode(session.data?.user.id) : null
+  // Sem rede e sem a cidade, a régua nem chega a ser pedida.
+  const failed = isLost(board) || (!ready && isLost(city))
+  // A cidade primeiro: sem ela a régua voltaria em São Paulo.
+  const retry = async () => {
+    if (isLost(city)) await city.refetch()
+    return board.refetch()
+  }
+  const retrying = board.isFetching || city.isFetching
+  const saved = failed ? readTodayCode(session.data?.user.id) : null
   const codeOnDevice = saved
     ? () =>
         router.push({
@@ -438,21 +447,23 @@ export default function Explore() {
   // chegam.
   const nothing =
     phone &&
-    !!board.data &&
-    (!few || (nearby.isFetched && !nearby.isPlaceholderData)) &&
-    bars.length + quiet.length === 0
-  // A altura do vazio 4A (o raio, o texto e as saídas), medida na tela.
+    (failed ||
+      (!!board.data &&
+        (!few || (nearby.isFetched && !nearby.isPlaceholderData)) &&
+        bars.length + quiet.length === 0))
+  // A altura do vazio 4A (o raio, o texto e as saídas) ou do "Sinal caiu",
+  // medida na tela.
   const [emptyHeight, setEmptyHeight] = useState(0)
   // Sem conta, o convite para criar uma vem abaixo do vazio e entra no teto.
   const [nudgeHeight, setNudgeHeight] = useState(0)
-  const showsEmpty = nothing && noGames
+  const showsEmpty = nothing && (failed || noGames)
   // Sem o vazio 4A, a folha descida até o título escondia o porquê atrás das
   // abas: ele vai na linha, que fica sempre à vista (dono, 17/12/2026).
-  const blank = nothing && !showsEmpty && !board.isError
+  const blank = nothing && !showsEmpty
   // Com o jogo escolhido fora do raio o convite sai: com a régua aberta a
   // folha subia por cima da fileira de jogos, onde está a volta ao "Todos".
   // Com a folha no título ele também sai: ficava apagado atrás das abas.
-  const nudge = !fan && !(showsEmpty && away) && !blank
+  const nudge = !fan && !failed && !(showsEmpty && away) && !blank
   // A régua aberta fica no vazio também (build 16: arrastar até um raio sem
   // bares não pode tirá-la da mão): a folha sobe a altura dela.
   const [rulerHeight, setRulerHeight] = useState(0)
@@ -1137,8 +1148,6 @@ export default function Explore() {
     />
   )
 
-  // A régua não veio (26a): a folha volta à pergunta de sempre.
-  const failed = board.isError && !board.data
   // O título da folha: o jogo em Anton, ou "Rolando agora" no "Ao vivo".
   const sheetTitleNow = liveOnly ? (
     <Text numberOfLines={1} style={[styles.sheetTitle, { color: palette.ink }]}>
@@ -1160,7 +1169,8 @@ export default function Explore() {
     />
   ) : (
     <Text numberOfLines={1} style={[styles.sheetTitle, { color: palette.ink }]}>
-      {failed
+      {/* A régua não veio (26a), ou ainda vem: a pergunta de sempre. */}
+      {!board.data
         ? 'ONDE VAI SER?'
         : quiet.length
           ? 'BARES PERTO DE VOCÊ'
@@ -1170,7 +1180,13 @@ export default function Explore() {
   // Trocar o jogo é só estado: o título faz crossfade (150 ms).
   const sheetTitle = (
     <Animated.View
-      key={liveOnly ? 'ao-vivo' : all ? 'todos' : (game?.key ?? 'nada')}
+      key={
+        liveOnly
+          ? 'ao-vivo'
+          : all
+            ? 'todos'
+            : (game?.key ?? (board.data ? 'nada' : 'buscando'))
+      }
       entering={SWAP}
     >
       {sheetTitleNow}
@@ -1192,8 +1208,9 @@ export default function Explore() {
     liveOnly && liveGames.length === 0
       ? `nada ao vivo agora até ${radiusKm} km`
       : `nenhum bar ${loneWords ? `${loneWords.ofThis} ${loneWords.one} ` : ''}com esses filtros`
+  // Releitura que falhou também mostra o que estava salvo, e diz de quando é.
   const sheetLineText =
-    !online && savedAt
+    (!online || board.isRefetchError) && savedAt
       ? blank
         ? `${blankLine} · salvo às ${savedAt}`
         : `${game ? `${formatTime(game.startsAt)} · ` : ''}salvo às ${savedAt}`
@@ -1279,16 +1296,24 @@ export default function Explore() {
       : `Nenhum bar ${eventWords(game?.sport.slug).ofThis} ${eventWords(game?.sport.slug).one} com esses filtros.`
   const listBody = (content: ReactNode, grid?: object) => (
     <>
-      {board.isError ? (
-        <ErrorState
-          kind="signal"
-          title="Não deu pra carregar os bares."
-          error={board.error}
-          onRetry={() => board.refetch()}
-          retrying={board.isFetching}
-          onCode={codeOnDevice}
-          style={{ paddingTop: 4, paddingBottom: 24 }}
-        />
+      {failed ? (
+        <View
+          onLayout={(e) =>
+            setEmptyHeight(Math.ceil(e.nativeEvent.layout.height))
+          }
+        >
+          <ErrorState
+            kind="signal"
+            title="Não deu pra carregar os bares."
+            error={board.error}
+            onRetry={retry}
+            retrying={retrying}
+            onCode={codeOnDevice}
+            // No celular a folha sobe até caber o cartão, e só ele.
+            ghosts={!phone}
+            style={{ paddingTop: 4, paddingBottom: phone ? 4 : 24 }}
+          />
+        </View>
       ) : !board.data ? (
         <Text style={[text(14), styles.note, { color: palette.muted }]}>
           Buscando o que passa…
@@ -1344,7 +1369,7 @@ export default function Explore() {
           anyGame={all}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
         />
-      ) : board.data && !board.isError && bars.length + quiet.length > 0 ? (
+      ) : board.data && bars.length + quiet.length > 0 ? (
         <ListEnd
           count={count + quiet.length}
           km={radiusKm}
@@ -1900,6 +1925,16 @@ export default function Explore() {
           bars={bars}
           gameOf={gameOf}
           searching={!board.data}
+          failed={
+            failed ? (
+              <ErrorState
+                title="Não deu pra carregar os bares."
+                error={board.error}
+                onRetry={retry}
+                retrying={retrying}
+              />
+            ) : null
+          }
           onOpen={open}
           onGo={go}
         />
@@ -2148,6 +2183,7 @@ function Cover({
   bars,
   gameOf,
   searching,
+  failed,
   onOpen,
   onGo
 }: {
@@ -2155,6 +2191,8 @@ function Cover({
   // No "Todos" cada bar é de um jogo; a capa não tem a fileira de jogos.
   gameOf: (bar: BoardBar) => RowGame | undefined
   searching: boolean
+  /** O erro da régua, no lugar do "Buscando…". */
+  failed: ReactNode
   onOpen: (bar: BoardBar) => void
   onGo: (bar: BoardBar) => void
 }) {
@@ -2172,11 +2210,13 @@ function Cover({
   if (!bar || !game)
     return (
       <View style={[StyleSheet.absoluteFill, styles.coverEmpty]}>
-        <Text style={[text(14, 'Regular', 1.4), styles.coverEmptyText]}>
-          {searching
-            ? 'Buscando o que passa…'
-            : 'Nenhum bar por perto com algo marcado.'}
-        </Text>
+        {failed ?? (
+          <Text style={[text(14, 'Regular', 1.4), styles.coverEmptyText]}>
+            {searching
+              ? 'Buscando o que passa…'
+              : 'Nenhum bar por perto com algo marcado.'}
+          </Text>
+        )}
       </View>
     )
   const live = game.live

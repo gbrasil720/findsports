@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import { OwnerCard, OwnerLabel } from '@/components/bar-owner'
 import { haptic } from '@/components/motion'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -113,7 +114,10 @@ export function HouseTeams() {
               ))}
             </View>
           ) : null}
-          {teams.length >= MAX ? (
+          <LoadFailed bare queries={[saved, sports, found]} />
+          {/* Sem a lista de hoje não se escolhe: gravar trocaria a do servidor
+              só pelo time novo. */}
+          {!saved.data ? null : teams.length >= MAX ? (
             <Text
               style={[text(13.5, 'Regular', 1.4), { color: palette.muted }]}
             >
@@ -172,7 +176,7 @@ export function HouseTeams() {
                     </Pressable>
                   ))}
                 </View>
-              ) : query.length >= 2 && found.isFetched ? (
+              ) : query.length >= 2 && found.data ? (
                 <Text
                   style={[text(13.5, 'Regular', 1.4), { color: palette.muted }]}
                 >

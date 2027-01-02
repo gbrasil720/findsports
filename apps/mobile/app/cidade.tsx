@@ -1,7 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import * as Location from 'expo-location'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useEffect, useState } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import {
   Keyboard,
   Linking,
@@ -17,6 +17,7 @@ import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { useColumn } from '@/components/layout'
 import { haptic, SWAP } from '@/components/motion'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -101,6 +102,9 @@ export default function City() {
     else router.back()
   }
 
+  // Sem isto, digitar com a busca fora do ar não mostraria nada.
+  const lost = <LoadFailed queries={[suggestions]} />
+
   if (!asSheet)
     return (
       <CityPhone
@@ -109,6 +113,7 @@ export default function City() {
         setTyped={setTyped}
         query={query}
         results={suggestions.data ?? []}
+        lost={lost}
         busy={save.isPending}
         failed={save.isError}
         onPick={pick}
@@ -139,6 +144,7 @@ export default function City() {
         value={typed}
         onChangeText={setTyped}
       />
+      {lost}
       {(suggestions.data?.length ?? 0) > 0 ? (
         <Animated.View entering={SWAP} style={styles.suggestions}>
           {suggestions.data?.slice(0, asSheet ? 4 : undefined).map((city) => (
@@ -226,6 +232,7 @@ function CityPhone({
   setTyped,
   query,
   results,
+  lost,
   busy,
   failed,
   onPick
@@ -235,6 +242,8 @@ function CityPhone({
   setTyped: (value: string) => void
   query: string
   results: Found[]
+  /** O aviso no lugar das sugestões que não vieram. */
+  lost: ReactNode
   busy: boolean
   failed: boolean
   onPick: (city: Found) => void
@@ -347,6 +356,7 @@ function CityPhone({
           ) : null}
         </View>
 
+        {lost}
         {results.length ? (
           <View
             style={[

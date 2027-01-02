@@ -11,16 +11,11 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { LinearGradient } from 'expo-linear-gradient'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View
-} from 'react-native'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Svg, { Circle } from 'react-native-svg'
 import {
   alertFailure,
+  BarPending,
   OwnerCard,
   OwnerLabel,
   OwnerRow,
@@ -31,11 +26,11 @@ import { HouseTeams } from '@/components/house-teams'
 import { useColumnInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { useSoon } from '@/components/soon'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
   BackButton,
-  ErrorState,
   Icon,
   PAPER,
   Text,
@@ -92,30 +87,7 @@ export default function MeuEspaco() {
       onError: alertFailure('Não deu para trocar como o código é conferido')
     })
   )
-  if (!bar)
-    return (
-      <View
-        style={[
-          styles.center,
-          {
-            backgroundColor: palette.bg,
-            paddingLeft: 24 + nav.left,
-            paddingRight: 24 + nav.right
-          }
-        ]}
-        accessibilityLabel="Carregando o bar"
-      >
-        {owner.error ? (
-          <ErrorState
-            title="Não deu para abrir o seu bar."
-            error={owner.error}
-            onRetry={() => owner.refetch()}
-          />
-        ) : (
-          <ActivityIndicator color={palette.muted} />
-        )}
-      </View>
-    )
+  if (!bar) return <BarPending owner={owner} back />
 
   const hours = (bar.openingHours ?? null) as
     | ({ opens: string; closes: string } | null)[]
@@ -240,24 +212,29 @@ export default function MeuEspaco() {
                 </Text>
               </View>
             </View>
-            <View style={styles.profile}>
-              <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
-                <Text style={[text(18, 'Bold', 1.2), { color: palette.ink }]}>
-                  {`Perfil ${done} de ${checklist.length}`}
-                </Text>
-                <Text
-                  style={[
-                    text(14.5, 'Regular', 1.45),
-                    { color: palette.muted }
-                  ]}
-                >
-                  {missing
-                    ? `Falta ${missing.label}: ${missing.why}`
-                    : 'Perfil completo. O torcedor vê tudo o que precisa.'}
-                </Text>
+            {/* A galeria entra na conta: sem as fotos, não se sabe o que falta. */}
+            {photos.data ? (
+              <View style={styles.profile}>
+                <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
+                  <Text style={[text(18, 'Bold', 1.2), { color: palette.ink }]}>
+                    {`Perfil ${done} de ${checklist.length}`}
+                  </Text>
+                  <Text
+                    style={[
+                      text(14.5, 'Regular', 1.45),
+                      { color: palette.muted }
+                    ]}
+                  >
+                    {missing
+                      ? `Falta ${missing.label}: ${missing.why}`
+                      : 'Perfil completo. O torcedor vê tudo o que precisa.'}
+                  </Text>
+                </View>
+                <Ring done={done} total={checklist.length} />
               </View>
-              <Ring done={done} total={checklist.length} />
-            </View>
+            ) : (
+              <LoadFailed bare queries={[photos]} style={{ padding: 14 }} />
+            )}
           </View>
         </View>
 
@@ -649,7 +626,6 @@ const styles = StyleSheet.create({
     fontSize: 11,
     textAlign: 'center'
   },
-  center: { flex: 1, justifyContent: 'center', padding: 24 },
   choices: { flexDirection: 'row', gap: 10 },
   choice: { borderRadius: 20, borderWidth: 2.5, padding: 14, gap: 2 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },

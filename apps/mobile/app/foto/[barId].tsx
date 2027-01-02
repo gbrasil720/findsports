@@ -2,7 +2,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { View } from 'react-native'
 import { PhotoViewer } from '@/components/photo-viewer'
+import { isLost } from '@/components/states'
+import { BackButton, ErrorState } from '@/components/ui'
 import { filterPhotos, parseFilter } from '@/lib/gallery'
+import { useSafeAreaInsets } from '@/lib/insets'
 import { trpc } from '@/lib/trpc'
 
 /*
@@ -20,6 +23,7 @@ export default function Foto() {
   const bar = useQuery(trpc.pubs.getById.queryOptions({ id: barId }))
   const all = bar.data?.photos ?? []
   const photos = filterPhotos(all, parseFilter(all, cat))
+  const insets = useSafeAreaInsets()
   return (
     <View style={{ flex: 1, backgroundColor: '#0b0b09' }}>
       {photos.length ? (
@@ -28,7 +32,21 @@ export default function Foto() {
           start={Math.min(Math.max(0, Number(i) || 0), photos.length - 1)}
           onClose={() => router.back()}
         />
-      ) : null}
+      ) : (
+        <View
+          style={{ flex: 1, paddingTop: insets.top + 6, paddingHorizontal: 16 }}
+        >
+          <BackButton tone="dark" icon="close" />
+          {isLost(bar) ? (
+            <ErrorState
+              title="Não deu para abrir as fotos."
+              error={bar.error}
+              onRetry={bar.refetch}
+              style={{ marginVertical: 'auto' }}
+            />
+          ) : null}
+        </View>
+      )}
     </View>
   )
 }

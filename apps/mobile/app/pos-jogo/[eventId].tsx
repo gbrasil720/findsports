@@ -33,6 +33,7 @@ import { usePalette } from '@/components/theme'
 import {
   ACID,
   ErrorState,
+  errorMessage,
   Icon,
   INK,
   PAPER,
@@ -122,7 +123,9 @@ export default function AfterGame() {
 
   const answer = useMutation(trpc.postGame.answer.mutationOptions())
   const sending = answer.isPending
-  const error = answer.error?.message ?? null
+  const error = answer.error
+    ? errorMessage(answer.error, 'Não deu para enviar. Tente de novo.')
+    : null
   const now = Date.now()
 
   const send = async () => {

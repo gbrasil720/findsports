@@ -93,6 +93,7 @@ import {
   BackButton,
   DISPLAY_FONT_SCALE,
   ErrorState,
+  errorMessage,
   Icon,
   INK,
   PAPER,
@@ -429,7 +430,7 @@ export function BarDetail({
   const withAccount = useWithAccount()
 
   // Uma visita por abertura da página, só depois de ela existir.
-  const loaded = bar.isSuccess
+  const loaded = Boolean(bar.data)
   // "Como chegar" conta para o bar como no web (só torcedor) e, vindo da IA,
   // como ação da resposta.
   const onRoute = () => {
@@ -566,7 +567,8 @@ export function BarDetail({
       : (mySports.data ?? []).slice(0, 1).map((p) => ({ sportId: p.sport.id }))
     if (!targets.length) {
       haptic.warning()
-      router.push('/onboarding/teams?edit=1' as Href)
+      // Sem time e sem esporte: a busca de times pede um esporte antes.
+      router.push('/onboarding/sports?edit=1' as Href)
       return
     }
     try {
@@ -578,8 +580,12 @@ export function BarDetail({
       if (!favorite) favorites.toggle(id)
       haptic.success()
       setAlertOn(true)
-    } catch {
+    } catch (error) {
       haptic.error()
+      Alert.alert(
+        'Não deu para ligar o aviso',
+        errorMessage(error, 'Confira a conexão e tente de novo.')
+      )
     }
   }
   const toggleFavorite = () => {
@@ -606,7 +612,10 @@ export function BarDetail({
                 },
                 onError: (error) => {
                   haptic.error()
-                  Alert.alert('Não deu para enviar', error.message)
+                  Alert.alert(
+                    'Não deu para enviar',
+                    errorMessage(error, 'Confira a conexão e tente de novo.')
+                  )
                 }
               }
             )

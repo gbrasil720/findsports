@@ -363,7 +363,8 @@ export function FanCard({
   bare
 }: {
   name: string
-  teams: string[]
+  /** `null` enquanto não se sabe: "—", sem o convite para escolher. */
+  teams: string[] | null
   /** As siglas do que assiste ("FUT", "F1", "NBA"). */
   sports: string[]
   radius: string | null
@@ -422,7 +423,7 @@ export function FanCard({
         ) : null}
 
         <Field label="Torce para" hot={lit === 'teams'}>
-          {teams.length ? (
+          {teams?.length ? (
             <Text
               style={[styles.teams, { color: lit === 'teams' ? INK : ACID }]}
             >
@@ -440,7 +441,7 @@ export function FanCard({
               ))}
             </Text>
           ) : (
-            <Dash>{bare ? '—' : 'Escolha um time'}</Dash>
+            <Dash>{bare || !teams ? '—' : 'Escolha um time'}</Dash>
           )}
         </Field>
 

@@ -1325,8 +1325,8 @@ invente layout que o projeto não tem.
   torcedor. Na raiz, `useOfflineRouteGuard` manda à abertura a conta que abre tela do
   outro papel (`leavesRoute`: grupo `(bar)` e as telas do dono numa lista, as dos dois
   noutra, o resto é do torcedor), com a sessão ou sem dados; papel desconhecido só fica
-  nas telas dos dois. A abertura mostra o "Sinal caiu" até a sessão chegar (fora do
-  torcedor sem a frase dos favoritos e do código) e então leva à área certa. Tela nova
+  nas telas dos dois. A abertura mostra o "Sinal caiu" até a sessão chegar e então
+  leva à área certa. Tela nova
   do dono entra em `OWNER`, senão a conta de bar é mandada de volta dela.
   O mesmo guarda leva o visitante (`useVisitor`: sem cookie de sessão válido, ou o
   servidor respondeu sem sessão, 401 ou 200 vazio, `isSignedOut`) ao menu Você quando
@@ -1643,11 +1643,12 @@ invente layout que o projeto não tem.
   (`?aba=preferencias|avisos|conta|privacidade`), pela engrenagem do menu "Você" e do
   Perfil, por "Preferências" no menu e pelo sino de Avisos. Contas puras em
   `lib/settings.ts`. No lado a lado a seção abre ao lado do menu "Você"; o dono do bar, que
-  não o tem, fica na tela em coluna. Preferências: a frase do perfil, "Recomeçar sugestões"
+  não o tem, fica na tela em coluna, só com Conta (sem `@usuário` e cidade) e Privacidade (só
+  "Baixar meus dados"): o resto são leituras do torcedor, que o servidor recusa ao bar.
+  Preferências: a frase do perfil, "Recomeçar sugestões"
   (`recommendations.reset`), esportes e times ("Editar" abre `onboarding/sports` e
   `teams` com `?edit=1`, que começam do que a pessoa tem e salvam no fim por
-  `updateMyPreferences` e `updateMyTeams`; voltar sai da edição, porque o expo-router
-  põe as boas-vindas por baixo) e o raio (`updateUser({ searchRadiusKm })`). Conta:
+  `updateMyPreferences` e `updateMyTeams`) e o raio (`updateUser({ searchRadiusKm })`). Conta:
   nome (`updateUser`), cidade (`app/cidade.tsx`, `updateMyCity`), senha
   (`app/senha.tsx`, `changePassword`, derruba os outros aparelhos), sessões
   (`listSessions`, revogar por `/revoke-session-by-id`; a lista pede login de menos de
@@ -2129,7 +2130,8 @@ invente layout que o projeto não tem.
   28/12/2026): merge não gera build. "Lança" é `gh workflow run ios-testflight.yml --ref master`,
   de preferência de manhã, quando há mais Mac no GitHub (actions/runner-images#15291). Gera o
   .ipa de loja no runner `xcode-27` (`eas build --local`, credenciais do EAS) e o entrega pelo
-  `altool`. Antes de subir: `scripts/release/check-ipa.ts` (classe do sistema usada sem o texto
+  `altool` (`send-ipa.ts`: corta a tentativa presa em 8 min, com os filhos, e tenta mais uma vez).
+  Antes de subir: `scripts/release/check-ipa.ts` (classe do sistema usada sem o texto
   de permissão no Info.plist, o ITMS-90683 da build 1; compliance; `PrivacyInfo.xcprivacy`;
   perfil de App Store; versão), a validação da Apple (`altool --validate-app`) e o app aberto
   no simulador sem cair (`smoke-simulator.sh`, perfil `simulator` do `eas.json`, print no
@@ -2178,10 +2180,20 @@ faixa de sem conexão avisa da queda. No app (WEB-485), o
 `ErrorState` tem três formas: a da tela (padrão, com título), `kind="block"` para a
 parte que falhou com o resto funcionando (26c, "Essa parte não carregou" e
 "Recarregar") e `kind="signal"` no Explorar (26a/26b, "Sinal caiu", com "Ver meu
-código" só quando há código de hoje guardado no aparelho, `readTodayCode`). A faixa de "sem conexão" está no
+código" e a frase dele só quando há código de hoje guardado no aparelho, `readTodayCode`;
+os favoritos não ficam guardados). A faixa de "sem conexão" está no
 `PainelShell` e no `_layout.tsx` do app: no app é a 14j do design ("Sem internet · mostrando
 o que estava salvo", vidro escuro, "Tentar"), por cima de folhas e modais
 (`components/offline-banner.tsx`); ao reconectar, a tela é relida. No app, "Simular sem rede" no navegador DEV liga e desliga o `onlineManager`.
+**Nada se afirma antes do dado** (app, 02/01/2027): sem a resposta, a tela não mostra
+zero, padrão, "nenhum", "sem …", "Escolher" nem convite de plano, que a pessoa lê como verdade;
+e não deixa salvar por cima do que não leu (a lista que substitui a do servidor apagaria o que
+estava lá). No lugar vão as peças de `components/states.tsx`: `Waiting` (esqueleto, depois o
+erro com a nova tentativa) quando a tela toda depende dela, e `LoadFailed` (a forma `block`)
+quando é uma parte; na área do dono, `BarState`/`BarPending` (`components/bar-owner.tsx`). O
+teste é `!x.data`, ou `isLost(x)` para o erro (falhou, ou sem rede nem saiu): `isError` e
+`isSuccess` mudam também na releitura que falha com o dado na mão. Sem rede, o próprio
+`Skeleton` vira o aviso, para não dizer "já vem" para sempre.
 
 ### Content-Security-Policy
 

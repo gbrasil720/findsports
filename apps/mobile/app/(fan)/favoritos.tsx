@@ -173,6 +173,8 @@ export default function YourBars() {
   const from = searchCenter(device, city.data)
   const mine = yourBars(visits.data ?? [], saved.data ?? [], from, distanceKm)
   const barRows = mine.bars.filter((b) => hit(b.name, b.neighborhood))
+  // As duas leituras na mão: antes disso a conta de bares sairia menor.
+  const known = Boolean(visits.data && saved.data)
   // "Bares" junta as duas leituras; as outras abas dependem de uma só.
   const queryOf = (which: Tab) =>
     which === 'visits'
@@ -374,9 +376,9 @@ export default function YourBars() {
   const segments = (
     <Segments
       tab={tab}
-      visits={visits.data?.length ?? 0}
-      saved={saved.data?.length ?? 0}
-      bars={mine.bars.length}
+      visits={visits.data?.length}
+      saved={saved.data?.length}
+      bars={known ? mine.bars.length : undefined}
       onPick={(next) => {
         if (next === tab) return
         haptic.select()
@@ -460,10 +462,8 @@ export default function YourBars() {
   const nothing =
     (wide || layout.kind === 'phone' || layout.kind === 'duoClosed') &&
     search === null &&
-    visits.isSuccess &&
-    saved.isSuccess &&
-    !visits.data.length &&
-    !saved.data.length
+    visits.data?.length === 0 &&
+    saved.data?.length === 0
   if (nothing) {
     const column = (
       <ScrollView
@@ -627,10 +627,14 @@ export default function YourBars() {
               [
                 'visits',
                 'Já fui',
-                `${new Set(all.map((v) => v.barId)).size} bares`
+                visits.data && `${new Set(all.map((v) => v.barId)).size} bares`
               ],
-              ['saved', 'Salvos', `${saved.data?.length ?? 0} bares`],
-              ['bars', 'Bares', `${mine.bars.length} no total`]
+              ['saved', 'Salvos', saved.data && `${saved.data.length} bares`],
+              [
+                'bars',
+                'Bares',
+                known ? `${mine.bars.length} no total` : undefined
+              ]
             ] as const
           ).map(([which, title, sub]) => (
             <View key={which} style={styles.wideColumn}>
@@ -641,7 +645,7 @@ export default function YourBars() {
                   {title}
                 </Text>
                 <Text style={[styles.columnSub, { color: palette.muted }]}>
-                  {sub}
+                  {sub ?? ' '}
                 </Text>
               </View>
               <ScrollView
@@ -867,13 +871,14 @@ function Segments({
   onPick
 }: {
   tab: Tab
-  visits: number
-  saved: number
-  bars: number
+  /** As contagens, só com a leitura na mão. */
+  visits?: number
+  saved?: number
+  bars?: number
   onPick: (tab: Tab) => void
 }) {
   const palette = usePalette()
-  const options: [Tab, string, number][] = [
+  const options: [Tab, string, number | undefined][] = [
     ['visits', 'Já fui', visits],
     ['saved', 'Salvos', saved],
     ['bars', 'Bares', bars]
@@ -887,7 +892,9 @@ function Segments({
             key={key}
             accessibilityRole="tab"
             accessibilityState={{ selected: on }}
-            accessibilityLabel={`${label}, ${count}`}
+            accessibilityLabel={
+              count === undefined ? label : `${label}, ${count}`
+            }
             onPress={() => onPick(key)}
             style={[
               styles.segment,
@@ -929,7 +936,7 @@ function Segments({
                   }
                 ]}
               >
-                {count}
+                {count ?? '—'}
               </Text>
             </View>
           </Pressable>

@@ -39,7 +39,7 @@ import {
 } from '@/components/ranking-race'
 import { Segmented } from '@/components/segmented'
 import { useSoon } from '@/components/soon'
-import { Skeleton } from '@/components/states'
+import { LoadFailed, Skeleton } from '@/components/states'
 import { useTabBarSpace } from '@/components/tab-bar'
 import { type Palette, usePalette } from '@/components/theme'
 import {
@@ -633,6 +633,7 @@ export default function Ranking() {
                 onPress={() => setTab('global')}
               />
             ) : null}
+            <LoadFailed queries={[city]} />
           </Animated.View>
         ) : (
           <>
