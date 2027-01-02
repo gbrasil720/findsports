@@ -1,3 +1,4 @@
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import {
@@ -9,7 +10,6 @@ import {
 import { CartaoContaNova } from '@/components/torcedor/conta-nova'
 import { Ic } from '@/components/torcedor/icones'
 import { TorcedorShell } from '@/components/torcedor/shell'
-import { getGameTitle } from '@/domain/reservation-validation'
 import { anoDeHoje, visitasDoAno } from '@/domain/seus-bares'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
@@ -48,13 +48,6 @@ type Jogo = {
   participantFreeText: string | null
   participants: { team: { name: string } }[]
 }
-
-const tituloDe = (jogo: Jogo) =>
-  getGameTitle({
-    championship: jogo.championship,
-    participantFreeText: jogo.participantFreeText,
-    participants: jogo.participants.map((p) => p.team.name)
-  })
 
 function Conteudo() {
   const trpc = useTRPC()
@@ -154,7 +147,7 @@ function Conteudo() {
                         search={{ eventId: jogo.id }}
                       >
                         <b>{brasiliaTime(jogo.startsAt)}</b>
-                        {tituloDe(jogo)}
+                        {gameTitle(jogo)}
                         <br />
                         <span className="muted">{bar.name}</span>
                       </Link>
@@ -202,7 +195,7 @@ function Conteudo() {
                     {proximo ? (
                       <span className="nx">
                         <Ic n="tv" s={15} />
-                        Próximo: {tituloDe(proximo)} ·{' '}
+                        Próximo: {gameTitle(proximo)} ·{' '}
                         {brasiliaTime(proximo.startsAt)}
                       </span>
                     ) : null}
@@ -263,7 +256,7 @@ function Conteudo() {
                     <span>
                       <b>{v.barName}</b>
                       <p>
-                        {getGameTitle(v)} · {v.neighborhood}
+                        {gameTitle(v)} · {v.neighborhood}
                       </p>
                     </span>
                     <span className="vchip">

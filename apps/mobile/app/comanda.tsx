@@ -126,7 +126,7 @@ export default function Comanda() {
                       numberOfLines={2}
                       style={[text(16, 'Bold', 1.25), { color: palette.ink }]}
                     >
-                      {`${gameTitle({ ...game, participants: [] })} · ${shortDate(game.startsAt).toLowerCase()} ${formatTime(game.startsAt)}`}
+                      {`${gameTitle(game)} · ${shortDate(game.startsAt).toLowerCase()} ${formatTime(game.startsAt)}`}
                     </Text>
                     <Text
                       style={[

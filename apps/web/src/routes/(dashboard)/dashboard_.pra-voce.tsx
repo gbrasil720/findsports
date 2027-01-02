@@ -1,4 +1,5 @@
 import { eventWords } from '@findsports_oficial/db/event-noun'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { useEffect, useState } from 'react'
@@ -13,7 +14,6 @@ import {
   type Suggestion,
   whyLines
 } from '@/domain/pra-voce'
-import { getGameTitle } from '@/domain/reservation-validation'
 import { getUserFacingMessage, isRetryableError } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
@@ -437,12 +437,7 @@ function Linha({
         {item.game ? (
           <div className="rd-g">
             <span className="rd-gl">{proximoAqui(item.game.sport?.slug)}</span>
-            <b>
-              {getGameTitle({
-                ...item.game,
-                participants: item.game.participants
-              })}
-            </b>
+            <b>{gameTitle(item.game)}</b>
             <span className="rd-gt mono">
               {gameWhen(item.game.startsAt, now).toLowerCase()}
               {item.game.going ? ` · ${item.game.going.count} vão` : ''}
