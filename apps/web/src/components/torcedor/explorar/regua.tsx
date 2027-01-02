@@ -92,7 +92,8 @@ function Rotulo({
           {estado === 'live' ? (
             <>
               <span className="pulse" />
-              <span className="lv">AO VIVO · começou&nbsp;</span>
+              <span className="lv">AO VIVO ·&nbsp;</span>
+              <span className="co">começou&nbsp;</span>
             </>
           ) : null}
           <span className="hr">{brasiliaTime(jogo.startsAt)}</span>

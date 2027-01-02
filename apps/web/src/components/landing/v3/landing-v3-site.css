@@ -597,6 +597,13 @@
     height: 260px !important;
     bottom: 52px;
   }
+  /* Como o botão vazado: sem fundo, o telão aceso por trás comia a letra. */
+  .lp3 .hero-fine {
+    width: fit-content;
+    background: var(--ink);
+    box-shadow: 0 0 8px 6px var(--ink);
+    text-wrap: balance;
+  }
   .lp3 .hero-in {
     padding-bottom: 150px;
   }
@@ -705,6 +712,7 @@
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scroll-snap-type: x mandatory;
+    scroll-padding-left: var(--gut);
     margin: 0 calc(var(--gut-r) * -1) 0 calc(var(--gut) * -1);
     padding: 6px var(--gut-r) 10px var(--gut);
     scrollbar-width: none;
@@ -1036,6 +1044,20 @@ html.vt-theme::view-transition-new(root) {
 
   .lp3 :is(.nav, .ent-top) .theme-flip {
     display: grid;
+  }
+}
+
+/* O logo e a chamada têm de caber: em tela estreita o tema fica só no rodapé. */
+@media (max-width: 389px) {
+  .lp3 .nav .theme-flip {
+    display: none;
+  }
+}
+
+@media (max-width: 340px) {
+  .lp3 .nav .btn {
+    padding: 0 10px;
+    font-size: 13.5px;
   }
 }
 

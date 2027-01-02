@@ -1807,6 +1807,7 @@ html[data-theme="dark"] .pn3 {
 
   .pn3 .pn-jbar > .pn-tabs button {
     flex: 1;
+    padding: 0 4px;
   }
 
   .pn3 .pn-soon {

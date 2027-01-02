@@ -434,7 +434,7 @@ export function JogosPage({
             <input
               type="text"
               inputMode="search"
-              placeholder="Buscar jogo ou time"
+              placeholder="Buscar jogo"
               enterKeyHint="search"
               autoComplete="off"
               value={query}
