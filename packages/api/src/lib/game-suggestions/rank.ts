@@ -4,6 +4,7 @@ import {
   brasiliaDay
 } from '@findsports_oficial/db/event-window'
 import { ALWAYS_CHAMPIONSHIPS } from '../weekly-games/always'
+import { championshipKey } from '../weekly-games/championship'
 
 /*
  * Ordem e motivo das sugestões do catálogo (WEB-433), sem banco: quanto o
@@ -73,7 +74,7 @@ export function barHistory(
     slots: new Map()
   }
   for (const e of events) {
-    const c = fold(e.championship)
+    const c = championshipKey(e.championship)
     history.championships.set(c, (history.championships.get(c) ?? 0) + 1)
     history.sports.add(e.sportId)
     for (const team of e.teams) {
@@ -182,7 +183,8 @@ function spreadForNewBar(ranked: readonly CatalogCandidate[]) {
 }
 
 export function scoreGame(history: BarHistory, game: CatalogCandidate) {
-  const championship = history.championships.get(fold(game.championship)) ?? 0
+  const championship =
+    history.championships.get(championshipKey(game.championship)) ?? 0
   const team = teamOf(history, game)
   const slots = slotCount(history, game.startsAt)
   let score = 0
@@ -216,7 +218,8 @@ export function reasonFor(history: BarHistory, game: CatalogCandidate) {
     return team.count > 1
       ? `Você já passou ${team.count} jogos do ${team.name}`
       : `Você já passou jogo do ${team.name}`
-  const championship = history.championships.get(fold(game.championship)) ?? 0
+  const championship =
+    history.championships.get(championshipKey(game.championship)) ?? 0
   if (championship > 1) return `Você costuma passar ${game.championship}`
   if (championship === 1) return `Você já passou jogo de ${game.championship}`
   if (slotCount(history, game.startsAt) >= 2) {

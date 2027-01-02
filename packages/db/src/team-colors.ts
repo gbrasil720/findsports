@@ -18,7 +18,7 @@ export const TEAM_COLORS: Record<string, Colors> = {
   // Brasil
   Q83459: ['BRA', '#ffdc02', '#009739'],
   Q35933: ['COR', DARK, WHITE],
-  Q38568: ['SAO', '#d5001c', DARK],
+  Q38568: ['SAO', WHITE, '#d5001c'],
   Q17479: ['FLA', '#c8102e', DARK],
   Q80964: ['PAL', '#006437', WHITE],
   Q80955: ['SAN', WHITE, DARK],
@@ -70,6 +70,9 @@ export const TEAM_COLORS: Record<string, Colors> = {
   Q739701: ['CON', '#0a4ea2', WHITE],
   Q2663005: ['BRU', '#ffd400', '#d5001c'],
   Q674632: ['YPI', '#ffd400', '#00793d'],
+  Q10292312: ['NOV', '#ffd400', DARK],
+  Q557103: ['SBE', '#ffd400', DARK],
+  Q9636189: ['ATC', DARK, WHITE],
 
   // Inglaterra
   Q18656: ['MUN', '#da020e', DARK],
@@ -97,7 +100,7 @@ export const TEAM_COLORS: Record<string, Colors> = {
   Q7156: ['BAR', '#a50044', '#004d98'],
   Q8682: ['RMA', WHITE, '#febe10'],
   Q8701: ['ATM', '#cb3524', '#272e61'],
-  Q8687: ['ATH', '#d5001c', DARK],
+  Q8687: ['ATH', '#d5001c', WHITE],
   Q10333: ['VAL', WHITE, '#f58220'],
   Q10329: ['SEV', WHITE, '#d5001c'],
   Q8780: ['ESP', '#0070b8', WHITE],
@@ -151,7 +154,7 @@ export const TEAM_COLORS: Record<string, Colors> = {
   Q22707: ['HOF', '#1961b5', WHITE],
   Q106394: ['FRE', '#d5001c', DARK],
   Q702455: ['RBL', WHITE, '#d5001c'],
-  Q141971: ['UNI', '#d4011d', '#ffd400'],
+  Q141971: ['UNI', '#d4011d', WHITE],
   Q105254: ['MAI', '#c3141e', WHITE],
   Q97905916: ['AUG', WHITE, '#ba3733'],
   Q160532: ['PAD', '#005ca8', DARK],

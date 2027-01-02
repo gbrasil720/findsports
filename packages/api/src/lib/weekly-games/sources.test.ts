@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, mock, test } from 'bun:test'
 import { weeklyGamesMode, weeklyGamesWeek } from './catalog'
-import { cfPost, extractionInput } from './sources'
+import {
+  calendarOnlyCodes,
+  cfPost,
+  extractionInput,
+  footballDataCodes
+} from './sources'
 
 const cf = { accountId: 'acc', token: 't', gatewayId: 'g' }
 const realFetch = globalThis.fetch
@@ -40,6 +45,18 @@ describe('jogos da semana', () => {
     expect(weeklyGamesWeek('houdini', domingo).monday).toBe('2026-12-21')
     const segunda = new Date('2026-12-28T04:00:00Z')
     expect(weeklyGamesWeek('cron', segunda).monday).toBe('2026-12-28')
+  })
+
+  test('Champions, Premier e La Liga vêm do calendário quando o escopo não as traz', () => {
+    expect([...calendarOnlyCodes(['Copa do Brasil'])]).toEqual([
+      ['CL', 'Champions League'],
+      ['PL', 'Premier League'],
+      ['PD', 'La Liga']
+    ])
+    // A do bar vale pelo escopo, com o nome que ele deu.
+    const names = ['Campeonato Inglês', 'Champions League Feminina']
+    expect([...footballDataCodes(names)]).toEqual([['PL', 'Campeonato Inglês']])
+    expect([...calendarOnlyCodes(names).keys()]).toEqual(['CL', 'PD'])
   })
 
   test('Cloudflare: 5xx tenta de novo, 4xx não', async () => {

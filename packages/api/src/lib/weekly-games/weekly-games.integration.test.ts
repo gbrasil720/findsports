@@ -471,3 +471,131 @@ integrationTest(
     }
   }
 )
+
+integrationTest(
+  'ligas de toda semana entram pelo calendário, sem busca, e variações contam uma vez (WEB-581)',
+  async () => {
+    // Uma segunda de 2027 só deste teste.
+    const now = new Date('2027-04-05T12:00:00Z')
+    const seeded = await seedBar('pro', 'active', null)
+    const { db } = seeded
+    const added = await db
+      .insert(sport)
+      .values(
+        [
+          { name: 'Futebol', slug: 'futebol' },
+          { name: 'Futebol Americano', slug: 'futebol-americano' }
+        ].map((s) => ({ ...s, id: crypto.randomUUID() }))
+      )
+      .onConflictDoNothing()
+      .returning({ id: sport.id })
+    const futebol = await db.query.sport.findFirst({
+      where: (t, o) => o.eq(t.slug, 'futebol')
+    })
+    const publish = (championship: string, day: string) =>
+      db.insert(event).values({
+        barId: seeded.barId,
+        sportId: futebol?.id as string,
+        championship,
+        startsAt: new Date(`${day}T22:00:00Z`)
+      })
+    await publish('Final - Copa do Brasil', '2027-04-01')
+    await publish('Copa do Brasil', '2027-04-02')
+    await publish('Campeonato Espanhol', '2027-04-03')
+    const keys = env as {
+      CF_ACCOUNT_ID?: string
+      FOOTBALL_DATA_API_KEY?: string
+    }
+    const previous = { ...keys }
+    keys.CF_ACCOUNT_ID = 'contadublada'
+    keys.FOOTBALL_DATA_API_KEY = 'chave-dublada'
+    process.env.CLOUDFLARE_API_TOKEN = 'token-dublado'
+    const real = globalThis.fetch
+    const searches: string[] = []
+    const calendars: string[] = []
+    const match = (code: string, home: string, away: string, day: string) => ({
+      utcDate: `${day}T19:00:00Z`,
+      status: 'TIMED',
+      competition: { code },
+      homeTeam: { name: home },
+      awayTeam: { name: away }
+    })
+    const spy = spyOn(globalThis, 'fetch').mockImplementation(((
+      input: Parameters<typeof fetch>[0],
+      init?: Parameters<typeof fetch>[1]
+    ) => {
+      const url = String(input instanceof Request ? input.url : input)
+      const json = (body: unknown) =>
+        Promise.resolve(new Response(JSON.stringify(body), { status: 200 }))
+      if (url.includes('football-data')) {
+        calendars.push(new URL(url).searchParams.get('competitions') ?? '')
+        return json({
+          matches: [
+            match('CL', 'Arsenal FC', 'Inter', '2027-04-06'),
+            match('PL', 'Everton FC', 'Fulham FC', '2027-04-10'),
+            match('PD', 'Sevilla FC', 'Girona FC', '2027-04-11')
+          ]
+        })
+      }
+      if (url.includes('/ai/websearch/')) {
+        searches.push(JSON.parse(String(init?.body)).query)
+        return json({ success: true, result: { items: [] } })
+      }
+      if (url.includes('api.cloudflare.com'))
+        throw new Error(`rede de verdade no teste: ${url}`)
+      return real(input, init)
+    }) as typeof fetch)
+    setAiBinding({
+      run: async () => {
+        throw new Error('sem página, o modelo não é chamado')
+      }
+    })
+    try {
+      const result = await runWeeklyGames('houdini', now)
+      if (!('byChampionship' in result)) throw new Error('não montou')
+      expect(result).toMatchObject({ mode: 'catalog', games: 3, errorCount: 0 })
+      // Uma chamada só, com as três ligas.
+      expect(calendars).toHaveLength(1)
+      expect(calendars[0]?.split(',')).toEqual(
+        expect.arrayContaining(['CL', 'PL', 'PD'])
+      )
+      const run = (name: string) =>
+        result.byChampionship.filter((c) => c.championship === name)
+      expect(run('Champions League')).toMatchObject([
+        { calendarOnly: true, footballData: true, bars: 0, games: 1 }
+      ])
+      expect(run('Premier League')).toMatchObject([
+        { calendarOnly: true, games: 1 }
+      ])
+      // A que o bar passa vale pelo escopo, com o nome dele.
+      expect(run('Campeonato Espanhol')).toMatchObject([
+        { calendarOnly: false, footballData: true, bars: 1, games: 1 }
+      ])
+      expect(run('La Liga')).toEqual([])
+      // As duas grafias são uma vaga, um bar e uma busca.
+      expect(run('Final - Copa do Brasil')).toEqual([])
+      expect(run('Copa do Brasil')).toMatchObject([{ bars: 1, always: true }])
+      expect(searches.filter((q) => /copa do brasil/i.test(q))).toHaveLength(1)
+      // Nenhuma busca paga para as que só vêm do calendário; a do bar tem.
+      const free = /champions|premier|arsenal|everton/i
+      expect(searches.filter((q) => free.test(q))).toEqual([])
+      expect(searches.some((q) => q.startsWith('Sevilla x Girona'))).toBe(true)
+
+      // A passada de quinta também não gasta com elas.
+      searches.length = 0
+      await runWeeklyGames('houdini', now)
+      expect(searches).toHaveLength(1)
+      expect(searches[0]).toContain('Sevilla')
+    } finally {
+      spy.mockRestore()
+      keys.CF_ACCOUNT_ID = previous.CF_ACCOUNT_ID
+      keys.FOOTBALL_DATA_API_KEY = previous.FOOTBALL_DATA_API_KEY
+      delete process.env.CLOUDFLARE_API_TOKEN
+      await db.delete(weeklyGame).where(eq(weeklyGame.weekStart, '2027-04-05'))
+      await db.delete(aiRun).where(eq(aiRun.feature, 'weekly_games'))
+      await seeded.cleanup()
+      const ids = added.map((s) => s.id)
+      if (ids.length) await db.delete(sport).where(inArray(sport.id, ids))
+    }
+  }
+)

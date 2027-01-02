@@ -70,6 +70,29 @@ describe('sugestões do catálogo: ordem e motivo', () => {
     expect(ranked[1]?.reason).toBe('Você costuma passar brasileirao serie a')
   })
 
+  test('o histórico conta as variações do mesmo campeonato (WEB-581)', () => {
+    const history = barHistory([
+      {
+        ...(wednesdays[0] as (typeof wednesdays)[number]),
+        championship: 'Final - Copa do Brasil',
+        teams: []
+      },
+      {
+        ...(wednesdays[1] as (typeof wednesdays)[number]),
+        championship: 'Copa do Brasil',
+        teams: []
+      }
+    ])
+    expect(
+      reasonFor(
+        history,
+        game('Final', '2026-11-16T15:00:00Z', {
+          championship: 'Copa do Brasil'
+        })
+      )
+    ).toBe('Você costuma passar Copa do Brasil')
+  })
+
   test('time da casa vem antes do histórico e vira "Seu time"', () => {
     const history = barHistory(wednesdays, new Map([['pal', 'Palmeiras']]))
     const [first, second] = rankCatalogGames(

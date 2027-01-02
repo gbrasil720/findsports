@@ -1,4 +1,5 @@
 import { fold } from '@findsports_oficial/db/catalog/fold'
+import { championshipKey } from './championship'
 import { hourInPage } from './merge'
 import { parseRobots, robotsAllows } from './robots'
 
@@ -251,13 +252,38 @@ const FOOTBALL_DATA_COMPETITIONS: Record<string, string[]> = {
   EC: ['eurocopa', 'euro 20']
 }
 
+/**
+ * As ligas que vêm do football-data em toda montagem, mesmo sem bar que as
+ * passe (WEB-581): a chamada é uma só para todas as ligas e não custa nada.
+ */
+const CALENDAR_ALWAYS: Record<string, string> = {
+  CL: 'Champions League',
+  PL: 'Premier League',
+  PD: 'La Liga'
+}
+
+/**
+ * Das ligas de toda montagem, as que o escopo não traz (código → nome). Só o
+ * calendário: não ocupam vaga nem gastam busca, nem a de "onde assistir".
+ */
+export function calendarOnlyCodes(championships: readonly string[]) {
+  const covered = footballDataCodes(championships)
+  return new Map(
+    Object.entries(CALENDAR_ALWAYS).filter(([code]) => !covered.has(code))
+  )
+}
+
+/** "Champions League Feminina" e "Premier League Sub-21" não são a liga. */
+const OTHER_COMPETITION = /\b(?:serie [bcd]|femini\w*|women\w*|sub ?-?\d+)\b/
+
 /** Código do football-data → o campeonato do escopo que ele cobre. */
 export function footballDataCodes(championships: readonly string[]) {
   const codes = new Map<string, string>()
   for (const championship of championships) {
-    const name = fold(championship)
+    // A chave junta o que os apelidos não têm ("Campeonato Inglês").
+    const name = `${fold(championship)} | ${championshipKey(championship)}`
     // "Brasileirão Série B" não é a Série A que o football-data tem.
-    if (/serie [bcd]\b/.test(name)) continue
+    if (OTHER_COMPETITION.test(name)) continue
     for (const [code, aliases] of Object.entries(FOOTBALL_DATA_COMPETITIONS))
       if (!codes.has(code) && aliases.some((alias) => name.includes(alias)))
         codes.set(code, championship)
