@@ -1,8 +1,8 @@
 import { getEventEnd } from '@findsports_oficial/db/event-window'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import type { AdminEvent } from '@/components/admin/admin-model'
 import { toCommercialDate } from '@/components/admin/analytics-period'
 import { getEventTemporalState } from '@/domain/events'
-import { getGameTitle } from '@/domain/reservation-validation'
 
 /*
  * Relógio das telas Hoje e Jogos (WEB-501, fase 2): hora e dia de Brasília,
@@ -122,13 +122,7 @@ export function inLabel(ms: number): string {
   return h ? `${h}h${String(total % 60).padStart(2, '0')}` : `${total} min`
 }
 
-export function eventTitle(event: AdminEvent): string {
-  return getGameTitle({
-    championship: event.championship,
-    participantFreeText: event.participantFreeText,
-    participants: event.participants.map((item) => item.team.name)
-  })
-}
+export const eventTitle = (event: AdminEvent): string => gameTitle(event)
 
 export function eventState(event: AdminEvent, now: number) {
   return getEventTemporalState(event.startsAt, event.endsAt, now)

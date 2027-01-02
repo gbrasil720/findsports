@@ -19,7 +19,6 @@ export type ArrivalResult = Validation['registerArrival']
 export type UndoResult = Validation['undoArrival']
 
 export type ValidationWindow = ValidatedReservation['window']
-export type ValidatedGame = ValidatedReservation['event']
 
 export type ValidationWindowStatus = 'not_open' | 'open' | 'closed'
 
@@ -88,19 +87,6 @@ export function getArrivalBlocker(
   }
   const status = getWindowStatus(reservation.window, now)
   return status === 'open' ? null : getWindowMessage(reservation.window, status)
-}
-
-export function getGameTitle(
-  game: Pick<
-    ValidatedGame,
-    'championship' | 'participants' | 'participantFreeText'
-  >
-): string {
-  return (
-    game.participants.join(' × ') ||
-    game.participantFreeText ||
-    game.championship
-  )
 }
 
 export function getCounterLabel(usedCount: number, maxUses: number): string {

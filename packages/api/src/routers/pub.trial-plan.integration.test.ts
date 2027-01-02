@@ -33,7 +33,8 @@ async function stored(t: Awaited<ReturnType<typeof seedBar>>) {
 integrationTest(
   'teste do cadastro em vigor: troca de plano quantas vezes quiser, sem mexer no fim do teste, e o limite do Starter vale na hora',
   async () => {
-    const trialEnd = inDays(90)
+    // Meio dia fora do aniversário, como no `inAMonth` do seed.
+    const trialEnd = inDays(89.5)
     const t = await seedBar('elite', 'trialing', trialEnd)
     const sportId = crypto.randomUUID()
     try {

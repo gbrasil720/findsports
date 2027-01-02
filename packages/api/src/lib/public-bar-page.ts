@@ -6,6 +6,7 @@ import {
   DEFAULT_EVENT_DURATION_INTERVAL,
   DEFAULT_EVENT_DURATION_MS
 } from '@findsports_oficial/db/event-window'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import { bar } from '@findsports_oficial/db/schema/platform'
 
 import { declaredAmenityIds } from './amenities'
@@ -15,7 +16,7 @@ import { resolvePublicGallery } from './bar-gallery'
 import { resolvePublicBarMenu } from './bar-menu'
 import { getCurrentPlan } from './current-plan'
 import { resolveEventScreen } from './event-screen'
-import { byMatchOrder } from './game-participants'
+import { byMatchOrder, gameTitle as gameTitleSql } from './game-participants'
 import { effectiveHouseOffer } from './house-offer'
 import {
   isOpenNow,
@@ -83,17 +84,6 @@ export type PublicBarPage =
       path: string
       bar: Omit<NonNullable<Awaited<ReturnType<typeof readLiveBar>>>, 'userId'>
     }
-
-/** Times, senão o texto livre do bar, senão o campeonato (`formatMatchup`). */
-function titleOf(game: {
-  championship: string
-  participantFreeText: string | null
-  participants: { team: { name: string } | null }[]
-}) {
-  const teams = game.participants.flatMap((p) => (p.team ? [p.team.name] : []))
-  if (teams.length) return teams.join(' × ')
-  return game.participantFreeText || game.championship
-}
 
 async function readLiveBar(barId: string, now: Date) {
   const liveCutoff = new Date(now.getTime() - DEFAULT_EVENT_DURATION_MS)
@@ -190,7 +180,7 @@ async function readLiveBar(barId: string, now: Date) {
     id: game.id,
     startsAt: game.startsAt,
     endsAt: game.endsAt,
-    title: titleOf(game),
+    title: gameTitle(game),
     championship: game.championship,
     sport: game.sport?.name ?? null,
     sportSlug: game.sport?.slug ?? null,
@@ -232,9 +222,7 @@ async function readLiveBar(barId: string, now: Date) {
       stars: review.stars,
       comment: review.comment,
       name: review.name,
-      game: review.participants.length
-        ? review.participants.join(' × ')
-        : review.participantFreeText || review.championship,
+      game: gameTitle(review),
       startsAt: new Date(review.startsAt)
     })),
     ...resolvePublicBarMenu(
@@ -289,13 +277,11 @@ export async function readNearbyGamesToday(barId: string, now = new Date()) {
     SELECT b.id, b.name, b.neighborhood, b.photo_url, g.title, g.starts_at, g.ends_at
     FROM bar b
     CROSS JOIN LATERAL (
-      SELECT e.starts_at, e.ends_at, COALESCE(
-        (SELECT string_agg(t.name, ' × ' ORDER BY ep.position, t.name)
-         FROM event_participants ep JOIN team t ON t.id = ep.team_id
-         WHERE ep.event_id = e.id),
-        NULLIF(e.participant_free_text, ''),
-        e.championship
-      ) AS title
+      SELECT e.starts_at, e.ends_at, ${gameTitleSql({
+        id: sql`e.id`,
+        participantFreeText: sql`e.participant_free_text`,
+        championship: sql`e.championship`
+      })} AS title
       FROM event e
       WHERE e.bar_id = b.id
         AND e.published_at IS NOT NULL

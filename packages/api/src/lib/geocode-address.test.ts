@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'bun:test'
+import { beforeEach, describe, expect, it, spyOn } from 'bun:test'
 import { TRPCError } from '@trpc/server'
 
 import {
@@ -571,15 +571,27 @@ describe('geocoding de endereço (ESC-14, WEB-73)', () => {
 
   it('repete quando bate no limite de consultas por segundo', async () => {
     // O tier grátis permite 2 req/s: a repetição precisa esperar mais de um
-    // segundo, senão gasta a última tentativa no mesmo 429.
+    // segundo, senão gasta a última tentativa no mesmo 429. Vale a espera
+    // pedida, não o relógio, que com a máquina cheia falha ao acaso.
     const f = fetchFalso(
       resposta({ error: 'Rate Limited Second' }, 429),
       resposta(achou('Rua Limitada'))
     )
-    const inicio = Date.now()
-    await geocodeAddress(rua('Rua Limitada'), 'k', f.impl)
+    const esperas: unknown[] = []
+    const relogio = spyOn(globalThis, 'setTimeout').mockImplementation(((
+      fn: () => void,
+      ms: number
+    ) => {
+      esperas.push(ms)
+      queueMicrotask(fn)
+    }) as unknown as typeof setTimeout)
+    try {
+      await geocodeAddress(rua('Rua Limitada'), 'k', f.impl)
+    } finally {
+      relogio.mockRestore()
+    }
     expect(f.chamadas()).toBe(2)
-    expect(Date.now() - inicio).toBeGreaterThanOrEqual(1_000)
+    expect(esperas).toEqual([1_100])
   })
 
   it('NÃO repete quando o endereço simplesmente não existe (404)', async () => {

@@ -232,12 +232,13 @@ cascata). `featured` é a lista curta que a tela mostra sem busca; o resto apare
 ### Título do jogo e card do bar
 
 O título de um jogo sai de `gameTitle` em `packages/db/src/game-title.ts`, sem imports:
-web, app e servidor (chat da IA) usam o mesmo. A regra (dono, 24/10/2026): **dois
-participantes → "A × B"; qualquer outro número (0, 1, ou 3+, como numa corrida, que não
-é confronto) → o texto livre do bar, senão o campeonato**. Leitura em SQL cru usa o irmão
-`gameTitle` de `packages/api/src/lib/game-participants.ts`; um teste de integração
-confere que os dois concordam. Tela que põe um lado de cada (escudos, ticket do código)
-usa `matchSides` (só com dois) e nunca quebra o título de volta.
+web, app e servidor (chat da IA) usam o mesmo. A regra (dono, 24/10/2026 e 02/01/2027):
+**dois participantes → "A × B"; fora do confronto → o texto livre do bar; sem ele, o nome
+do único participante ("GP de São Paulo", na corrida); sem ele, ou com 3+, o campeonato**.
+Leitura em SQL cru usa o irmão `gameTitle` de `packages/api/src/lib/game-participants.ts`;
+um teste de integração confere que os dois concordam. Não escreva outra cópia: o web tinha
+três, e a corrida aparecia com dois nomes. Tela que põe um lado de cada (escudos, ticket do
+código) usa `matchSides` (só com dois) e nunca quebra o título de volta.
 
 O card do bar nas listas (`pubs.search`, `nearbyWithoutGames`, `searchByLocation`) é
 completado depois do cache por `toBarCards` (`routers/pubs.ts`): gasto médio pela
@@ -2089,7 +2090,7 @@ invente layout que o projeto não tem.
   `altool` (`send-ipa.ts`: corta a tentativa presa em 8 min, com os filhos, e tenta mais uma vez).
   Antes de subir: `scripts/release/check-ipa.ts` (classe do sistema usada sem o texto
   de permissão no Info.plist, o ITMS-90683 da build 1; compliance; `PrivacyInfo.xcprivacy`;
-  perfil de App Store; versão), a validação da Apple (`altool --validate-app`) e o app aberto
+  perfil de App Store; versão), a validação da Apple (o mesmo `send-ipa.ts`, com `--validate-app`) e o app aberto
   no simulador sem cair (`smoke-simulator.sh`, perfil `simulator` do `eas.json`, print no
   artifact). Depois: `wait-processing.ts` espera a Apple processar e deixa o job vermelho se
   ela recusar. **A versão de loja vem da tag `ios/v<versão>`** (`next-version.ts`): `feat` (ou

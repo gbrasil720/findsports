@@ -727,9 +727,12 @@ integrationTest(
     const secondEventId = crypto.randomUUID()
     const foreignEventId = crypto.randomUUID()
     const now = new Date()
-    const firstStartsAt = new Date('2026-09-10T20:00:00.000Z')
-    const secondStartsAt = new Date('2026-09-12T20:00:00.000Z')
-    const foreignStartsAt = new Date('2026-09-14T20:00:00.000Z')
+    // Datas de hoje para trás: o Pro só vê os últimos 365 dias.
+    const daysAgo = (days: number) =>
+      new Date(now.getTime() - days * 86_400_000)
+    const firstStartsAt = daysAgo(12)
+    const secondStartsAt = daysAgo(10)
+    const foreignStartsAt = daysAgo(8)
 
     try {
       await db.insert(user).values([
@@ -875,8 +878,8 @@ integrationTest(
       const result = await appRouter
         .createCaller(contextFor(pubUserId, 'pub', now))
         .commercialAnalytics.getMyEventAnalytics({
-          from: '2026-09-01',
-          to: '2026-09-30',
+          from: brasiliaDay(daysAgo(20)),
+          to: brasiliaDay(now),
           comparisonTarget: {
             type: 'events',
             eventIds: [firstEventId, secondEventId, foreignEventId]

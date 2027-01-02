@@ -28,16 +28,17 @@ integrationTest(
       const { entries } = await caller.grimorio.list({
         targetType: 'config',
         targetId: KEY,
-        limit: 2
+        actorId: adminId
       })
-      const mine = entries.filter((e) => e.actorId === adminId)
-      expect(mine.map((e) => e.kind)).toEqual(['config.reset', 'config.set'])
-      expect(mine[1]).toMatchObject({
+      expect(entries).toHaveLength(2)
+      // Pelo tipo: no mesmo milissegundo a ordem é a do id.
+      const entry = (kind: string) => entries.find((e) => e.kind === kind)
+      expect(entry('config.set')).toMatchObject({
         actorName: 'Conta admin',
         before: { padrao: true },
         after: { value: true }
       })
-      expect(mine[0]).toMatchObject({
+      expect(entry('config.reset')).toMatchObject({
         before: { value: true },
         after: { padrao: true }
       })
