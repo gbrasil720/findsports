@@ -8,6 +8,7 @@ import {
 } from '@findsports_oficial/db/schema/platform'
 import { weeklyGame } from '@findsports_oficial/db/schema/weekly-games'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
+import { matchTeams } from '../lib/weekly-games/match-teams'
 import { contextFor, inAMonth, load, seedBar } from './integration-seed'
 
 /**
@@ -157,6 +158,66 @@ integrationTest('Novo jogo: a lista e outro bar respondem', async () => {
     expect(await ask(at, { participantIds: [s.paris, s.villa] })).toMatchObject(
       [{ source: 'list', conflict: 'opponent' }]
     )
+  } finally {
+    await s.cleanup()
+  }
+})
+
+integrationTest('apelido de dois times é o do país do adversário', async () => {
+  const s = await seed()
+  try {
+    const create = async (
+      name: string,
+      country: string,
+      relevance: number,
+      aliases = ''
+    ) => {
+      const id = crypto.randomUUID()
+      await s.db.insert(team).values({
+        id,
+        sportId: s.sportId,
+        name,
+        slug: `t-${id}`,
+        country,
+        relevance,
+        searchText: `${name.toLowerCase()}${aliases}`
+      })
+      return id
+    }
+    await create('Athletic Bilbao', 'ES', 88, ' | athletic')
+    await create('Real Madrid', 'ES', 152)
+    const mineiro = await create('Athletic-MG', 'BR', 9, ' | athletic')
+    const tigre = await create('Novorizontino', 'BR', 16)
+
+    const games = [
+      ['Athletic', 'Novorizontino'],
+      ['Real Madrid', 'Athletic FC'],
+      ['Athletic-MG', 'Real Madrid'],
+      // Adversário fora do catálogo: não dá para saber qual dos dois.
+      ['Athletic', 'Pouso Alegre']
+    ]
+    const found = await matchTeams(s.sportId, games)
+    expect(found.map((sides) => sides.map((t) => t?.name))).toEqual([
+      ['Athletic-MG', 'Novorizontino'],
+      ['Real Madrid', 'Athletic Bilbao'],
+      ['Athletic-MG', 'Real Madrid'],
+      [undefined, undefined]
+    ])
+
+    // Um bar escolheu no catálogo, o outro escreveu: é o mesmo jogo.
+    const at = start()
+    await s.publish(s.b.barId, at, [mineiro, tigre])
+    const ask = (startsAt: Date) =>
+      s.a.owner.pub.gameConflicts({
+        sportId: s.sportId,
+        championship: 'Série B',
+        startsAt: startsAt.toISOString(),
+        participantFreeText: 'Athletic x Novorizontino'
+      })
+    expect(await ask(at)).toEqual([])
+    expect(await ask(new Date(at.getTime() + HOUR))).toMatchObject([
+      { source: 'bar', conflict: 'time' }
+    ])
   } finally {
     await s.cleanup()
   }

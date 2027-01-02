@@ -27,8 +27,7 @@ import {
   type MergedGame,
   markConfirmation,
   mergeGames,
-  splitSides,
-  withoutClubAffixes
+  splitSides
 } from './merge'
 import {
   BROWSER_USD_PER_MS,
@@ -165,15 +164,10 @@ export async function saveCatalog(weekStart: string, games: MergedGame[]) {
     const ofSport = games.filter((g) => g.sportId === sportId)
     const teams = await matchTeams(
       sportId,
-      ofSport.flatMap((g) =>
-        (g.sides ?? []).flatMap((side) => [side, withoutClubAffixes(side)])
-      )
+      ofSport.map((g) => g.sides ?? [])
     )
-    const teamOf = (side: string) =>
-      teams.get(fold(side)) ?? teams.get(withoutClubAffixes(side))
-    const values = ofSport.map((game) => {
-      const home = game.sides ? teamOf(game.sides[0]) : undefined
-      const away = game.sides ? teamOf(game.sides[1]) : undefined
+    const values = ofSport.map((game, i) => {
+      const [home, away] = teams[i] ?? []
       // A regra de `gameTitle`: "A × B" com os nomes do catálogo quando os
       // dois casaram, que é o que um bar que publicou o jogo mostra.
       const title = game.sides

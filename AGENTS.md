@@ -976,12 +976,15 @@ navegável). Duas partes:
 
 ### Jogo que não bate com a lista ou com outro bar (WEB-582)
 
-O mesmo jogo com outro horário ou adversário é erro de digitação de alguém, e um time
-não joga duas vezes no dia. A regra é uma só, `packages/api/src/lib/game-conflicts.ts`
-(conta pura): mesmo esporte, mesmo dia de Brasília (ou inícios a até 6 h, para o jogo
-que vira o dia), um time em comum e outro início ou outro adversário. Feminino e base
-não se comparam com o principal, nem prova sem confronto (sessões da F1). O time casa
-pelo id; o texto livre passa pelo catálogo e, sem ele, pelo nome contido ("Sundowns FC").
+O mesmo jogo com outro horário ou adversário é erro de digitação de alguém. A regra é
+uma só, `packages/api/src/lib/game-conflicts.ts` (conta pura): mesmo esporte, mesmo dia
+de Brasília (ou inícios a até 6 h, para o jogo que vira o dia), um time em comum e outro
+início ou outro adversário. A mais de 12 h no mesmo dia, só o mesmo confronto: na NBA o
+time joga à 00:30 e de novo às 22:00. Feminino e base (a Copinha inclusive) não se
+comparam com o principal, nem prova sem confronto (sessões da F1). O time casa pelo id; o
+texto livre passa pelo catálogo (`weekly-games/match-teams.ts`, o mesmo da lista: apelido
+de dois times, como "Athletic", é o do país do adversário) e, sem ele, pelo nome contido
+("Sundowns FC").
 **Avisa, nunca bloqueia nem corrige sozinha**: a lista da semana também erra. Se a lista
 tem o jogo igual, os outros bares não contam. `known-games.ts` lê o banco:
 

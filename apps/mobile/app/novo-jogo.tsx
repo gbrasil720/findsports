@@ -208,10 +208,14 @@ export default function NovoJogo() {
     Alert.alert(
       'Confira o jogo',
       `Aqui está às ${formatTime(game.startsAt)}.\n${conflicts
-        .map(
-          (other) =>
-            `${other.source === 'list' ? 'A lista da semana tem' : 'Outro bar publicou'} ${other.title} às ${formatTime(other.startsAt)}.`
-        )
+        .map((other) => {
+          const day = brasiliaDay(other.startsAt)
+          const when =
+            day === brasiliaDay(game.startsAt)
+              ? ''
+              : `em ${day.slice(8)}/${day.slice(5, 7)} `
+          return `${other.source === 'list' ? 'A lista da semana tem' : 'Outro bar publicou'} ${other.title} ${when}às ${formatTime(other.startsAt)}.`
+        })
         .join('\n')}`,
       [
         { text: 'Voltar', style: 'cancel' },

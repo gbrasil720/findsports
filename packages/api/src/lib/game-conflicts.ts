@@ -6,7 +6,7 @@ import { NOISE, splitSides } from './weekly-games/merge'
  * O mesmo jogo com horário ou adversário diferente (WEB-582). Conta pura, uma
  * regra só para o "Novo jogo" (web e app) e para a tela Jogos do Houdini: no
  * mesmo dia, um time em comum e outro início ou outro adversário. Um time não
- * joga duas vezes no dia, então um dos dois jogos está errado. Avisa, nunca
+ * joga duas vezes em 12 h, então um dos dois jogos está errado. Avisa, nunca
  * corrige sozinho: a lista da semana também erra. O banco fica em
  * `known-games.ts`.
  */
@@ -35,6 +35,12 @@ type Comparable = Omit<KnownGame, 'source' | 'id' | 'barId' | 'title'>
  */
 const NEAR_MS = 6 * 3_600_000
 
+/**
+ * Mais longe que isto no mesmo dia, só o mesmo confronto: na NBA, quem joga à
+ * 00:30 joga de novo às 22:00, contra outro.
+ */
+const SAME_DAY_MS = 12 * 3_600_000
+
 const words = (name: string) => {
   const all = fold(name).split(/[^a-z0-9]+/)
   const kept = all.filter((w) => w.length > 2 && !NOISE.has(w))
@@ -54,14 +60,18 @@ function sameTeam(a: Side, b: Side) {
   return short.every((word) => word && long.includes(word))
 }
 
-/** Feminino e base usam o time do catálogo do masculino: são outros jogos. */
+/**
+ * Feminino e base usam o time do catálogo do masculino: são outros jogos. A
+ * Copinha é sub-20 sem dizer.
+ */
 function category(game: Comparable) {
-  const text = fold(
-    [game.championship, ...game.sides.map((s) => s.name)].join(' ')
-  )
+  const championship = fold(game.championship)
+  const text = [championship, ...game.sides.map((s) => fold(s.name))].join(' ')
   return [
-    /\bfemin/.test(text) && 'feminino',
-    /\b(?:sub|u)[- ]?(\d{2})\b/.exec(text)?.[1]
+    /\bfem(?:in|\b)|\bwom[ae]n/.test(text) && 'feminino',
+    /copinha|\bjunior|\bcopa (?:sp|sao paulo)\b/.test(championship)
+      ? '20'
+      : /\b(?:sub|u)[- ]?(\d{2})\b/.exec(text)?.[1]
   ].join('|')
 }
 
@@ -88,7 +98,7 @@ export function gameConflict(
     return other ? [[side, other] as const] : []
   })
   const [pair] = common
-  if (!pair) return null
+  if (!pair || (apart > SAME_DAY_MS && common.length < 2)) return null
   if (apart > 0) return 'time'
   if (common.length > 1 || a.sides.length !== 2 || b.sides.length !== 2)
     return null

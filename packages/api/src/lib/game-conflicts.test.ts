@@ -91,6 +91,48 @@ test('o mesmo jogo, ou jogos que não se tocam, não avisam', () => {
   ).toBeNull()
 })
 
+test('dois jogos do mesmo time no dia: NBA em noites seguidas e Copinha', () => {
+  const lakers = game(['Lakers#1', 'Nuggets#2'], '2027-01-12T00:30')
+  expect(
+    gameConflict(lakers, game(['Lakers#1', 'Suns#3'], '2027-01-12T22:00'))
+  ).toBeNull()
+  // O mesmo confronto continua sendo erro: "1:30" de quem quis dizer 21:30.
+  expect(
+    gameConflict(
+      game(['Flamengo#1', 'Vasco#2'], '2027-01-20T01:30'),
+      game(['Flamengo#1', 'Vasco#2'], '2027-01-20T21:30')
+    )
+  ).toBe('time')
+  // Até 12 h, também com outro adversário.
+  expect(
+    gameConflict(lakers, game(['Lakers#1', 'Suns#3'], '2027-01-12T12:30'))
+  ).toBe('time')
+
+  const paulista = game(['São Paulo#1', 'Santos#2'], '2027-01-16T18:30', {
+    championship: 'Paulistão'
+  })
+  const base = (championship: string) =>
+    game(['São Paulo#1', 'Ceará#3'], '2027-01-16T15:00', { championship })
+  for (const championship of [
+    'Copinha',
+    'Copa São Paulo de Futebol Júnior',
+    'Copa SP',
+    'Paulista Sub-20',
+    'Paulistão Fem.',
+    "Women's Champions League"
+  ])
+    expect(gameConflict(paulista, base(championship))).toBeNull()
+  // A Copinha de um bar e a de outro continuam o mesmo jogo.
+  expect(
+    gameConflict(
+      base('Copinha'),
+      game(['São Paulo#1', 'Ceará#3'], '2027-01-16T16:00', {
+        championship: 'Copa São Paulo Sub-20'
+      })
+    )
+  ).toBe('time')
+})
+
 test('a lista que concorda vale mais que outro bar, e o repetido sai um só', () => {
   const certo = ['PSG#1', 'Mamelodi Sundowns#2']
   const lista = game(certo, '2026-12-16T13:00', { source: 'list', barId: null })

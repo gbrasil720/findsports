@@ -9,7 +9,6 @@ import {
   type SQL,
   sql
 } from '@findsports_oficial/db'
-import { fold } from '@findsports_oficial/db/catalog/fold'
 import { bar, event, team } from '@findsports_oficial/db/schema/platform'
 import { weeklyGame } from '@findsports_oficial/db/schema/weekly-games'
 import {
@@ -20,7 +19,6 @@ import {
 } from './game-conflicts'
 import { gameTitle } from './game-participants'
 import { matchTeams } from './weekly-games/match-teams'
-import { withoutClubAffixes } from './weekly-games/merge'
 
 /** Os times de um jogo de `event`, com id, na ordem do confronto. */
 const eventSides = sql<{ id: string; name: string }[]>`COALESCE((
@@ -29,21 +27,10 @@ const eventSides = sql<{ id: string; name: string }[]>`COALESCE((
   WHERE ep.event_id = ${event.id}
 ), '[]'::json)`
 
-/** Liga cada nome solto ao time do catálogo, quando casa. */
-export async function resolveSides(
-  sportId: string,
-  names: string[]
-): Promise<Side[]> {
-  const teams = await matchTeams(
-    sportId,
-    names.flatMap((name) => [name, withoutClubAffixes(name)])
-  )
-  return names.map((name) => ({
-    id:
-      (teams.get(fold(name)) ?? teams.get(withoutClubAffixes(name)))?.id ??
-      null,
-    name
-  }))
+/** Liga cada lado em texto livre ao time do catálogo, quando casa. */
+async function resolveSides(sportId: string, names: string[]): Promise<Side[]> {
+  const [teams] = await matchTeams(sportId, [names])
+  return names.map((name, i) => ({ id: teams?.[i]?.id ?? null, name }))
 }
 
 /**
@@ -126,14 +113,16 @@ export async function readKnownGames(
 
   // Uma consulta por esporte para todos os nomes soltos.
   for (const id of new Set(games.map((g) => g.sportId))) {
-    const loose = games
-      .filter((g) => g.sportId === id)
-      .flatMap((g) => g.sides.filter((s) => !s.id))
-    const resolved = await resolveSides(
-      id,
-      loose.map((s) => s.name)
+    const loose = games.filter(
+      (g) => g.sportId === id && g.sides.some((s) => !s.id)
     )
-    for (const [i, side] of loose.entries()) side.id = resolved[i]?.id ?? null
+    const teams = await matchTeams(
+      id,
+      loose.map((g) => g.sides.map((s) => s.name))
+    )
+    for (const [i, { sides }] of loose.entries())
+      for (const [j, side] of sides.entries())
+        side.id ??= teams[i]?.[j]?.id ?? null
   }
   return games
 }
