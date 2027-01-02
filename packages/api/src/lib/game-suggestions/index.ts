@@ -1,4 +1,5 @@
 import { db, inArray } from '@findsports_oficial/db'
+import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { team } from '@findsports_oficial/db/schema/platform'
 import { type Bolacha, bolacha } from '../bolacha'
 import { catalogSource } from './catalog'
@@ -67,18 +68,26 @@ export interface GameSuggestionSource {
 export const GAME_SUGGESTION_LIMIT = 6
 export const GAME_SUGGESTION_MAX = 10
 
+/**
+ * O mesmo jogo nas duas fontes: no mesmo dia, o mesmo título ou um time em
+ * comum. A hora de cada bar pode ter minutos de diferença da do catálogo.
+ */
+export const sameSuggestion = (a: GameSuggestion, b: GameSuggestion) =>
+  brasiliaDay(a.startsAt) === brasiliaDay(b.startsAt) &&
+  (a.title === b.title ||
+    a.participantIds.some((id) => b.participantIds.includes(id)))
+
 /** Catálogo primeiro; os jogos dos bares perto completam até o limite. */
 export const gameSuggestionSource: GameSuggestionSource = {
   async suggest(request) {
     const fromCatalog = await catalogSource.suggest(request)
     if (fromCatalog.length >= request.limit) return withBolacha(fromCatalog)
-    const keys = new Set(fromCatalog.map((s) => s.key))
     const nearby = await nearbyBarsSource.suggest(request)
     return withBolacha(
-      [...fromCatalog, ...nearby.filter((s) => !keys.has(s.key))].slice(
-        0,
-        request.limit
-      )
+      [
+        ...fromCatalog,
+        ...nearby.filter((s) => !fromCatalog.some((c) => sameSuggestion(c, s)))
+      ].slice(0, request.limit)
     )
   }
 }
