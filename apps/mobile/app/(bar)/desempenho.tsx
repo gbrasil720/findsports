@@ -29,7 +29,7 @@ import {
   useMinuteNow
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { useProfileAlert } from '@/components/profile-alert'
@@ -69,7 +69,7 @@ const BAR = LinearTransition.duration(300).easing(EASE)
 export default function Desempenho() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()

@@ -20,6 +20,7 @@ import Svg, {
   TextPath
 } from 'react-native-svg'
 import { scheduleOnRN } from 'react-native-worklets'
+import { FluidSvg } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { OnsideMark } from '@/components/onside-mark'
 import { usePalette } from '@/components/theme'
@@ -93,14 +94,14 @@ export function DotField({ id, radius = 20 }: { id: string; radius?: number }) {
         { borderRadius: radius, overflow: 'hidden' }
       ]}
     >
-      <Svg style={StyleSheet.absoluteFill}>
+      <FluidSvg style={StyleSheet.absoluteFill}>
         <Defs>
           <Pattern id={id} width={7} height={7} patternUnits="userSpaceOnUse">
             <Circle cx={3.5} cy={3.5} r={1.2} fill="rgba(241,238,230,.07)" />
           </Pattern>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${id})`} />
-      </Svg>
+      </FluidSvg>
     </View>
   )
 }
@@ -108,7 +109,7 @@ export function DotField({ id, radius = 20 }: { id: string; radius?: number }) {
 /** A trama de pontos do placar, só no canto de cima à direita. */
 function Dots() {
   return (
-    <Svg style={styles.dots} pointerEvents="none">
+    <FluidSvg style={styles.dots} pointerEvents="none">
       <Defs>
         <Pattern id="pontos" width={7} height={7} patternUnits="userSpaceOnUse">
           <Circle cx={3.5} cy={3.5} r={1.3} fill="rgba(241,238,230,.16)" />
@@ -122,7 +123,7 @@ function Dots() {
         </Mask>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#pontos)" mask="url(#canto)" />
-    </Svg>
+    </FluidSvg>
   )
 }
 
@@ -181,7 +182,7 @@ export function Seal({
   label = 'TORCEDOR VALIDADO · ONSIDE · 2026 ·',
   fontSize = 9.6,
   around,
-  style: place
+  style: place = styles.sealSpot
 }: Pick<ReturnType<typeof useStamp>, 'stamp' | 'reduced'> & {
   size?: number
   label?: string
@@ -335,16 +336,11 @@ function Issued({
   )
 }
 
-/** A marca pequena: o anel com a bola vermelha. */
-export function MarkSmall() {
-  return <OnsideMark size={18} color={PAPER} dot={LIVE} />
-}
-
 /** A marca da carteirinha (o círculo, "ONSIDE" e o quadrado vermelho). */
 export function CardBrand() {
   return (
     <View style={styles.logo}>
-      <MarkSmall />
+      <OnsideMark size={18} color={PAPER} dot={LIVE} />
       <Text style={styles.word}>ONSIDE</Text>
       <View style={styles.square} />
     </View>
@@ -396,6 +392,8 @@ export function FanCard({
       <View
         style={[
           styles.card,
+          // Sem o pé, o respiro de baixo é do cartão.
+          bare && { paddingBottom: 16 },
           palette.dark && {
             backgroundColor: '#1f1f1a',
             borderWidth: 1,
@@ -708,12 +706,10 @@ const styles = StyleSheet.create({
     color: PAPER,
     fontVariant: ['tabular-nums']
   },
+  // Na carteirinha; no ingresso, o lugar é de quem o usa.
+  sealSpot: { right: 14, top: 50 },
   seal: {
     position: 'absolute',
-    right: 14,
-    top: 50,
-    width: 80,
-    height: 80,
     shadowColor: '#000',
     shadowOpacity: 0.5,
     shadowRadius: 0,

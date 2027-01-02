@@ -204,13 +204,24 @@ export default function YourBars() {
       : undefined
   // No lado a lado, tocar numa linha de qualquer aba escolhe o bar dela
   // (`key` é a linha, para só ela ganhar o contorno); de início, a visita
-  // mais recente.
+  // mais recente. No dobrável a metade da direita é só a lembrança: sem
+  // visita, abre na primeira linha dos salvos, e não vazia.
   const [chosen, setChosen] = useState<{ barId: string; key: string } | null>(
     null
   )
   const all = visits.data ?? []
+  const week = fold && !all[0] ? savedWeek(saved.data ?? [], now) : null
+  const next = week?.groups[0]?.games[0]
+  const idle = week?.idle[0]
   const pick =
-    chosen ?? (all[0] ? { barId: all[0].barId, key: all[0].eventId } : null)
+    chosen ??
+    (all[0]
+      ? { barId: all[0].barId, key: all[0].eventId }
+      : next
+        ? { barId: next.saved.barId, key: next.game.id }
+        : idle
+          ? { barId: idle.barId, key: `idle:${idle.barId}` }
+          : null)
   const memory = pick ? memoryBar(pick.barId, all, saved.data ?? []) : null
   const here = memory ? all.filter((v) => v.barId === memory.barId) : []
   const choose = aside

@@ -7,6 +7,7 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import { BarFront } from '@/components/bar-front'
+import { Push } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { usePalette } from '@/components/theme'
@@ -111,6 +112,7 @@ export function PlanOffer({
           )
         })}
       </View>
+      <Push />
       <View accessibilityRole="radiogroup" style={styles.plans}>
         {PLANS.map((id) => (
           <Chip
@@ -222,7 +224,6 @@ const styles = StyleSheet.create({
   },
   features: {
     marginTop: 18,
-    marginBottom: 'auto',
     borderRadius: 20,
     paddingHorizontal: 16,
     paddingVertical: 2

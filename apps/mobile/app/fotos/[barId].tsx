@@ -9,6 +9,7 @@ import {
   StyleSheet,
   View
 } from 'react-native'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { type Frame, onScreen, PhotoViewer } from '@/components/photo-viewer'
 import { EmptyCard, Skeleton } from '@/components/states'
@@ -37,6 +38,7 @@ export default function Fotos() {
   const { barId, cat } = useLocalSearchParams<{ barId: string; cat?: string }>()
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   useStatusBar('auto')
   const bar = useQuery(trpc.pubs.getById.queryOptions({ id: barId }))
@@ -103,6 +105,7 @@ export default function Fotos() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
+          column(16),
           { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }
         ]}
       >
@@ -218,7 +221,7 @@ export default function Fotos() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingHorizontal: 16, gap: 14 },
+  body: { gap: 14 },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -254,7 +257,13 @@ const styles = StyleSheet.create({
   },
   mosaic: { gap: 6 },
   pair: { flexDirection: 'row', gap: 6 },
-  big: { height: 200, borderRadius: 14, overflow: 'hidden' },
-  cell: { flex: 1, height: 120, borderRadius: 14, overflow: 'hidden' },
+  // 358 × 200 e 176 × 120 no desenho: a proporção vale também no tablet.
+  big: { aspectRatio: 1.79, borderRadius: 14, overflow: 'hidden' },
+  cell: {
+    flex: 1,
+    aspectRatio: 1.47,
+    borderRadius: 14,
+    overflow: 'hidden'
+  },
   fill: { width: '100%', height: '100%' }
 })

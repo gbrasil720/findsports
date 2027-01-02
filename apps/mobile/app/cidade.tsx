@@ -15,6 +15,7 @@ import MapView from 'react-native-maps'
 import Animated from 'react-native-reanimated'
 import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
+import { useColumn } from '@/components/layout'
 import { haptic, SWAP } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -241,6 +242,7 @@ function CityPhone({
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const state = useExploreState()
   useStatusBar('auto')
   const [chosen, setChosen] = useState<Found | null>(null)
@@ -271,6 +273,7 @@ function CityPhone({
         keyboardDismissMode="on-drag"
         contentContainerStyle={[
           styles.body,
+          column(16),
           { paddingTop: insets.top + 12, paddingBottom: 120 + insets.bottom }
         ]}
       >
@@ -453,7 +456,13 @@ function CityPhone({
         ) : null}
       </ScrollView>
       {picked ? (
-        <View style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}>
+        <View
+          style={[
+            styles.foot,
+            column(16),
+            { paddingBottom: insets.bottom + 12 }
+          ]}
+        >
           <BlockButton
             label={busy ? 'Salvando…' : `Mudar para ${picked.name}`}
             busy={busy}
@@ -496,7 +505,7 @@ const CHOSEN = themed('rgba(201,241,53,.28)', 'rgba(201,241,53,.12)')
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingHorizontal: 16, gap: 14 },
+  body: { gap: 14 },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -581,7 +590,7 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 22
   },
-  foot: { position: 'absolute', left: 16, right: 16, bottom: 0 },
+  foot: { position: 'absolute', bottom: 0 },
   mark: { backgroundColor: 'rgba(201,241,53,.7)', color: '#12120f' },
   map: { height: 180, borderRadius: 7, overflow: 'hidden' },
   mapCenter: {

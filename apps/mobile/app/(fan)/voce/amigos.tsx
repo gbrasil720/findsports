@@ -26,6 +26,7 @@ import {
   MonoLabel,
   Ways
 } from '@/components/friends-empty'
+import { useColumnInsets } from '@/components/layout'
 import {
   haptic,
   ScalePress,
@@ -34,7 +35,6 @@ import {
   usePressScale
 } from '@/components/motion'
 import { Skeleton } from '@/components/states'
-import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -62,7 +62,7 @@ import { trpc } from '@/lib/trpc'
 export default function Friends() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
-  const tabBar = useTabBarSpace()
+  const nav = useColumnInsets()
   const palette = usePalette()
   useStatusBar('auto')
   const me = useQuery(trpc.friends.me.queryOptions())
@@ -135,7 +135,12 @@ export default function Friends() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
-          { paddingTop: insets.top + 8, paddingBottom: tabBar + 24 }
+          {
+            paddingTop: insets.top + 8,
+            paddingBottom: nav.bottom + 24,
+            paddingLeft: 16 + nav.left,
+            paddingRight: 16 + nav.right
+          }
         ]}
         refreshControl={<RefreshControl {...pull} tintColor={palette.muted} />}
       >
@@ -189,7 +194,6 @@ export default function Friends() {
           <Skeleton />
         ) : !data ? (
           <ErrorState
-            style={styles.empty}
             title="Não deu para abrir seus amigos."
             error={overview.error}
             onRetry={overview.refetch}
@@ -570,8 +574,7 @@ const styles = StyleSheet.create({
   suggestions: { gap: 10, paddingHorizontal: 16, paddingBottom: 6 },
   // 142 de conteúdo mais o padding, como o `width:142px;padding:12px` do design.
   suggestion: { width: 166, padding: 12, gap: 8, alignItems: 'flex-start' },
-  why: { minHeight: 30 },
-  empty: { alignItems: 'center', gap: 14, paddingVertical: 32 }
+  why: { minHeight: 30 }
 })
 
 type Answered = 'friends' | 'declined' | 'sent'

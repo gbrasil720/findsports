@@ -106,6 +106,7 @@ export default function Devices() {
     <AccountPage
       title="Seus "
       accent="aparelhos"
+      close="Fechar"
       cta={
         others.length ? (
           <Pressable

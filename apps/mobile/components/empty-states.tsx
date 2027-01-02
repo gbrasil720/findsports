@@ -7,6 +7,7 @@ import { Mascot, MascotStill } from '@/components/ai/mascot'
 import { useAiPalette } from '@/components/ai/theme'
 import { Card } from '@/components/card'
 import { dropBox, HardShadow, MapDrop, MeDot } from '@/components/explore'
+import { FluidSvg } from '@/components/layout'
 import { ScalePress } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -124,7 +125,7 @@ export function GhostTicket({
           <View style={[styles.ghostDot, fill(0.1)]} />
         </View>
         {/* Borda tracejada de um lado só não sai no iOS: é SVG. */}
-        <Svg height={2} width="100%" style={{ marginVertical: 2 }}>
+        <FluidSvg height={2} width="100%" style={{ marginVertical: 2 }}>
           <Line
             x1="0"
             y1="1"
@@ -134,7 +135,7 @@ export function GhostTicket({
             strokeWidth={1.5}
             strokeDasharray="4 3"
           />
-        </Svg>
+        </FluidSvg>
         <View
           style={[{ width: '58%', height: 13, borderRadius: 3 }, fill(0.12)]}
         />

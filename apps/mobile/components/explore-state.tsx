@@ -18,6 +18,8 @@ import type { MapFrame } from '@/lib/map-layers'
  * filtros (19d), os atalhos (19e), a busca com IA e as outras abas.
  */
 
+type SheetRest = { top: number; height: number }
+
 type ExploreState = {
   /** Localização do aparelho, se já deu permissão (o onboarding pede). */
   device: Coordinates | null
@@ -49,9 +51,12 @@ type ExploreState = {
    */
   answer: ChatBar[] | null
   clearAnswer: () => void
-  /** Onde a folha parou (distância do topo); `null` até a primeira vez. */
-  resting: number | null
-  setResting: (top: number) => void
+  /**
+   * Onde a folha parou (distância do topo) e a altura da tela naquela hora;
+   * `null` até a primeira vez.
+   */
+  resting: SheetRest | null
+  setResting: (rest: SheetRest) => void
   /**
    * O bar aberto ao lado da lista no tablet deitado (a02): o Explorar troca
    * o mapa pela página dele, e a barra flutuante volta para baixo da lista.
@@ -141,7 +146,7 @@ export function ExploreStateProvider({ children }: { children: ReactNode }) {
       () => {}
     )
   }
-  const [resting, setResting] = useState<number | null>(null)
+  const [resting, setResting] = useState<SheetRest | null>(null)
   const [beside, setBeside] = useState<BesideBar | null>(null)
 
   // Só lê se a permissão já foi dada: quem pede é o toque em "Ver bares

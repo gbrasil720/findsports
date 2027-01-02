@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import { Pressable, Share, StyleSheet, View } from 'react-native'
-import { usePalette } from '@/components/theme'
+import { INK_ON_DARK, usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, PillButton, Text, text } from '@/components/ui'
 import { inviteMessage, inviteUrl } from '@/lib/invite'
 
@@ -16,8 +16,9 @@ export const shareInvite = (code: string) =>
 
 /** O cartão de tinta com o código e "Compartilhar convite". */
 export function InviteCard({ code }: { code: string | undefined }) {
+  const palette = usePalette()
   return (
-    <View style={[styles.invite, styles.dark]}>
+    <View style={[styles.invite, styles.dark, palette.dark && INK_ON_DARK]}>
       <Text style={[styles.eyebrow, { color: ACID }]}>CONVIDE A TURMA</Text>
       <Text style={[styles.inviteTitle, { color: PAPER }]}>
         Assistir é melhor com quem vai junto

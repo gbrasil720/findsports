@@ -9,10 +9,12 @@ import {
 import {
   type Href,
   Redirect,
+  useFocusEffect,
   useLocalSearchParams,
-  useRouter
+  useRouter,
+  useSegments
 } from 'expo-router'
-import { type ReactNode, useState } from 'react'
+import { type ReactNode, useCallback, useState } from 'react'
 import {
   ActivityIndicator,
   Alert,
@@ -142,6 +144,20 @@ export default function Settings() {
   return <SettingsScreen />
 }
 
+/**
+ * Aberta por cima das abas: fecha o que as cobre e mostra a seção nelas. Um
+ * `Redirect` criava outra cópia das abas dentro da folha, cortada no iPad.
+ */
+function BesideYou({ tab }: { tab: Tab }) {
+  const router = useRouter()
+  useFocusEffect(
+    useCallback(() => {
+      router.dismissTo({ pathname: '/voce', params: { aba: tab } })
+    }, [router, tab])
+  )
+  return null
+}
+
 /** Por cima de tudo (`/configuracoes`) ou na aba "Você" (`inTabs`). */
 export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
   const router = useRouter()
@@ -158,11 +174,23 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
   // Fora do celular, uma coluna centrada; no tablet deitado e no dobrável
   // aberto, as seções ficam à direita do menu "Você" (regra 02 da T5).
   const { kind, width } = useLayout()
-  const room =
-    width - (kind === 'duoClosed' ? NAV.duoRail.width : inTabs ? nav.left : 0)
+  // A faixa da direita do Duo: a barra, aqui dentro das abas; por cima delas, só
+  // o relógio e a Dynamic Island, que aberto ficam acima da coluna.
+  const strip = inTabs
+    ? nav.right
+    : kind === 'duoClosed'
+      ? NAV.duoRail.width
+      : 0
+  const room = width - strip - (inTabs ? nav.left : 0)
   const column = Math.min(room, COLUMN)
-  if (kind === 'split')
-    return <Redirect href={{ pathname: '/voce', params: { aba: tab } }} />
+  // O dono do bar não tem o menu "Você": para ele a tela é esta, em coluna.
+  const pub = useAccountKind() === 'pub'
+  if (kind === 'split' && !pub)
+    return inTabs ? (
+      <Redirect href={{ pathname: '/voce', params: { aba: tab } }} />
+    ) : (
+      <BesideYou tab={tab} />
+    )
 
   return (
     <View
@@ -180,8 +208,7 @@ export function SettingsScreen({ inTabs = false }: { inTabs?: boolean }) {
             paddingTop: insets.top + 12,
             paddingBottom: (inTabs ? nav.bottom : insets.bottom) + 32
           },
-          // A faixa da direita do Duo fechado (status e Dynamic Island).
-          kind === 'duoClosed' && { paddingRight: 16 + NAV.duoRail.width },
+          strip > 0 && { paddingRight: 16 + strip },
           room > COLUMN && { width: COLUMN, alignSelf: 'center' }
         ]}
       >
@@ -273,6 +300,13 @@ function Preferences({
     router.push({ pathname: '/onboarding/sports', params: { edit: '1' } })
   const editTeams = () =>
     router.push({ pathname: '/onboarding/teams', params: { edit: '1' } })
+  // Por cima das abas, `navigate` abriria outra cópia delas.
+  const inTabs = useSegments()[0] === '(fan)'
+  const seeTour = () =>
+    (inTabs ? router.navigate : router.dismissTo)({
+      pathname: '/explore',
+      params: { passeio: '1' }
+    })
 
   // Celular (rodada 6): a carteirinha e o que ela mostra, campo a campo.
   if (!wide) {
@@ -328,12 +362,7 @@ function Preferences({
             icon="you"
             title="Rever o passeio"
             value="30 s"
-            onPress={() =>
-              router.navigate({
-                pathname: '/explore',
-                params: { passeio: '1' }
-              })
-            }
+            onPress={seeTour}
           />
         </MenuBox>
       </>
@@ -515,9 +544,7 @@ function Preferences({
         <Row
           title="Rever o passeio"
           sub="Cinco passos pelo Explorar · 30 s"
-          onPress={() =>
-            router.navigate({ pathname: '/explore', params: { passeio: '1' } })
-          }
+          onPress={seeTour}
           chevron
         />
       </Section>

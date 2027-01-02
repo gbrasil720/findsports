@@ -33,6 +33,7 @@ import Animated, {
 import { PlanCta } from '@/components/bar-owner'
 import { useLocalSteps } from '@/components/bar-tour'
 import { Seal, useStamp } from '@/components/fan-card'
+import { useColumn, useLayout, useRoomy } from '@/components/layout'
 import { EASE, haptic, SWAP_OUT, useShake } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { PALETTE, PaletteProvider } from '@/components/theme'
@@ -97,6 +98,9 @@ const FRAME = 260
 export default function ValidarCodigo() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
+  const { kind } = useLayout()
+  const tablet = kind !== 'phone' && kind !== 'duoClosed'
   const reduced = useReducedMotion()
   useStatusBar('light')
   const owner = useOwnerBar()
@@ -246,7 +250,7 @@ export default function ValidarCodigo() {
 
   const busy = lookup.isPending || register.isPending
   const head = (
-    <View style={[styles.top, { top: insets.top + 10 }]}>
+    <View style={[styles.top, column(16), { top: insets.top + 10 }]}>
       <Round label="Fechar" onPress={() => router.back()}>
         <Icon name="close" size={20} color={PAPER} />
       </Round>
@@ -284,13 +288,12 @@ export default function ValidarCodigo() {
           style={styles.dark}
           contentContainerStyle={{
             flexGrow: 1,
-            paddingTop: insets.top + 74,
+            paddingTop: insets.top + 10,
             paddingBottom: insets.bottom + 16,
-            paddingLeft: insets.left + 16,
-            paddingRight: insets.right + 16
+            ...column(16)
           }}
         >
-          <View style={[styles.top, { top: insets.top + 10 }]}>
+          <View style={{ marginBottom: 16 }}>
             <Round label="Fechar" onPress={() => router.back()}>
               <Icon name="close" size={20} color={PAPER} />
             </Round>
@@ -319,7 +322,7 @@ export default function ValidarCodigo() {
               <Text style={styles.sampleTagText}>EXEMPLO</Text>
             </View>
           </View>
-          <View style={styles.invite}>
+          <View style={[styles.invite, tablet && { marginTop: 0 }]}>
             <View style={styles.inviteRow}>
               <PlanMedal plan="elite" size={54} />
               <View style={{ flex: 1, gap: 2 }}>
@@ -344,7 +347,7 @@ export default function ValidarCodigo() {
     return (
       <View style={[styles.dark, { paddingTop: insets.top + 74 }]}>
         {head}
-        <View style={{ paddingHorizontal: 20, gap: 18 }}>
+        <View style={[column(20), { gap: 18 }]}>
           <Text accessibilityRole="header" style={styles.typeTitle}>
             {'DIGITE O '}
             <Text style={{ color: ACID }}>CÓDIGO</Text>
@@ -367,7 +370,13 @@ export default function ValidarCodigo() {
           </Text>
           <Recent rows={recent} />
         </View>
-        <View style={[styles.keyboard, { paddingBottom: insets.bottom + 12 }]}>
+        <View
+          style={[
+            styles.keyboard,
+            column(8),
+            { paddingBottom: insets.bottom + 12 }
+          ]}
+        >
           {KEY_ROWS.map((row) => (
             <View key={row} style={styles.keyRow}>
               {row.split('').map((key) => (
@@ -446,7 +455,15 @@ export default function ValidarCodigo() {
       ) : null}
       <View style={[StyleSheet.absoluteFill, styles.veil]} />
       {head}
-      <View style={[styles.frameWrap, { top: insets.top + 150 }]}>
+      <View
+        style={[
+          styles.frameWrap,
+          column(0),
+          { paddingTop: insets.top + 70 },
+          tablet && { justifyContent: 'center' }
+        ]}
+      >
+        {tablet ? null : <View style={styles.frameGap} />}
         <ScanFrame found={busy} reduced={reduced} />
         <Text style={[text(15, 'SemiBold', 1.3), styles.aim]}>
           {problem ??
@@ -462,7 +479,7 @@ export default function ValidarCodigo() {
             onPress={() => askPermission()}
             style={[
               styles.validate,
-              { alignSelf: 'center', paddingHorizontal: 22 }
+              { alignSelf: 'center', marginTop: 24, paddingHorizontal: 22 }
             ]}
           >
             <Text style={[text(16, 'Bold', 1.2), { color: INK }]}>
@@ -471,30 +488,33 @@ export default function ValidarCodigo() {
           </Pressable>
         ) : null}
       </View>
-      <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
-        <Recent rows={recent} bare />
-        <View style={styles.sheetActions}>
-          <Outline
-            icon="doc"
-            label="Digitar código"
-            onPress={() => {
-              setProblem(null)
-              setMode('type')
-            }}
-          />
-          {owner.bar?.confirmsCodesLater ? (
+      {/* A folha tem fundo: a coluna vai por fora dela. */}
+      <View style={column(12)}>
+        <View style={[styles.sheet, { paddingBottom: insets.bottom + 14 }]}>
+          <Recent rows={recent} bare />
+          <View style={styles.sheetActions}>
             <Outline
               icon="doc"
-              label="Comanda"
-              onPress={() => router.replace('/comanda')}
+              label="Digitar código"
+              onPress={() => {
+                setProblem(null)
+                setMode('type')
+              }}
             />
-          ) : (
-            <Outline
-              icon="people"
-              label="Quem vai"
-              onPress={() => router.dismissTo('/quem-vai')}
-            />
-          )}
+            {owner.bar?.confirmsCodesLater ? (
+              <Outline
+                icon="doc"
+                label="Comanda"
+                onPress={() => router.replace('/comanda')}
+              />
+            ) : (
+              <Outline
+                icon="people"
+                label="Quem vai"
+                onPress={() => router.dismissTo('/quem-vai')}
+              />
+            )}
+          </View>
         </View>
       </View>
     </View>
@@ -519,6 +539,8 @@ function Valid({
   onUndo: () => void
 }) {
   const insets = useSafeAreaInsets()
+  const column = useColumn()
+  const roomy = useRoomy()
   const reduced = useReducedMotion()
   const motion = useStamp('success')
   const left = useSharedValue(1)
@@ -552,7 +574,7 @@ function Valid({
   const marked = g.markedAt ? sinceLabel(g.markedAt, Date.now()) : null
   return (
     <View style={[styles.dark, { paddingTop: insets.top + 10 }]}>
-      <View style={styles.validTop}>
+      <View style={[styles.validTop, column(16)]}>
         <Round label="Fechar" onPress={onClose}>
           <Icon name="close" size={20} color={PAPER} />
         </Round>
@@ -561,7 +583,14 @@ function Valid({
         >{`VALIDADO ${formatTime(new Date(found.at))}`}</Text>
       </View>
       <ScrollView
-        contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 200 }}
+        // Com altura de sobra, o botão vem logo depois do ingresso.
+        style={roomy && { flexGrow: 0 }}
+        contentContainerStyle={{
+          ...column(16),
+          paddingTop: 16,
+          paddingBottom: roomy ? 16 : 200,
+          gap: 12
+        }}
       >
         <View style={styles.ticket}>
           <View style={styles.ticketHead}>
@@ -648,7 +677,14 @@ function Valid({
           </Text>
         </View>
       </ScrollView>
-      <View style={[styles.validFoot, { paddingBottom: insets.bottom + 12 }]}>
+      <View
+        style={[
+          styles.validFoot,
+          !roomy && { position: 'absolute' },
+          column(16),
+          { paddingBottom: insets.bottom + 12 }
+        ]}
+      >
         <Pressable
           accessibilityRole="button"
           onPress={onNext}
@@ -701,6 +737,7 @@ function Stat({ value, label }: { value: string; label: string }) {
 function ScanFrame({ found, reduced }: { found: boolean; reduced: boolean }) {
   const line = useSharedValue(0)
   const close = useSharedValue(1)
+  const size = useSharedValue(FRAME)
   useEffect(() => {
     if (reduced) return
     line.set(
@@ -716,13 +753,18 @@ function ScanFrame({ found, reduced }: { found: boolean; reduced: boolean }) {
     close.set(withTiming(found ? 0.92 : 1, { duration: 150, easing: EASE }))
   }, [found, close])
   const lineStyle = useAnimatedStyle(() => ({
-    transform: [{ translateY: (reduced ? 0.5 : line.get()) * (FRAME - 40) }]
+    transform: [
+      { translateY: (reduced ? 0.5 : line.get()) * (size.get() - 40) }
+    ]
   }))
   const frameStyle = useAnimatedStyle(() => ({
     transform: [{ scale: close.get() }]
   }))
   return (
-    <Animated.View style={[styles.frame, frameStyle]}>
+    <Animated.View
+      style={[styles.frame, frameStyle]}
+      onLayout={(event) => size.set(event.nativeEvent.layout.height)}
+    >
       {(['tl', 'tr', 'bl', 'br'] as const).map((corner) => (
         <View key={corner} style={[styles.corner, CORNERS[corner]]} />
       ))}
@@ -1054,8 +1096,6 @@ const styles = StyleSheet.create({
   inviteRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   top: {
     position: 'absolute',
-    left: 16,
-    right: 16,
     zIndex: 5,
     flexDirection: 'row',
     alignItems: 'center',
@@ -1086,14 +1126,12 @@ const styles = StyleSheet.create({
     fontSize: 14,
     color: PAPER
   },
-  frameWrap: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-    gap: 24
-  },
-  frame: { width: FRAME, height: FRAME },
+  // Entre o topo e a folha. O quadro começa a 150 do topo, como no desenho; em
+  // tela baixa ele sobe e depois encolhe, senão "Permitir a câmera" ia para
+  // baixo da folha.
+  frameWrap: { flex: 1, alignItems: 'center', paddingBottom: 12 },
+  frameGap: { height: 80, flexShrink: 1000 },
+  frame: { height: FRAME, aspectRatio: 1, flexShrink: 1 },
   corner: {
     position: 'absolute',
     width: CORNER,
@@ -1109,12 +1147,13 @@ const styles = StyleSheet.create({
     borderRadius: 2,
     backgroundColor: ACID
   },
-  aim: { color: PAPER, textAlign: 'center', paddingHorizontal: 32 },
+  aim: {
+    color: PAPER,
+    textAlign: 'center',
+    marginTop: 24,
+    paddingHorizontal: 32
+  },
   sheet: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
-    bottom: 0,
     borderRadius: 30,
     backgroundColor: 'rgba(28,28,24,.94)',
     padding: 16,
@@ -1197,10 +1236,7 @@ const styles = StyleSheet.create({
   },
   keyboard: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 8,
     gap: 8
   },
   keyRow: { flexDirection: 'row', justifyContent: 'center', gap: 6 },
@@ -1245,8 +1281,7 @@ const styles = StyleSheet.create({
   validTop: {
     flexDirection: 'row',
     alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 16
+    justifyContent: 'space-between'
   },
   validAt: {
     fontFamily: 'GeistMono-SemiBold',
@@ -1310,7 +1345,7 @@ const styles = StyleSheet.create({
     lineHeight: 16,
     color: '#55554f'
   },
-  seal: { position: 'absolute', right: 10, bottom: 10 },
+  seal: { right: 10, bottom: 10 },
   offer: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1333,7 +1368,7 @@ const styles = StyleSheet.create({
     borderRadius: 20,
     backgroundColor: '#1c1c18'
   },
-  validFoot: { position: 'absolute', left: 16, right: 16, bottom: 0, gap: 10 },
+  validFoot: { bottom: 0, gap: 10 },
   undo: {
     flexDirection: 'row',
     justifyContent: 'space-between',

@@ -15,7 +15,7 @@ import {
   PlanCta
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
-import { useNavInsets } from '@/components/layout'
+import { FluidSvg, useColumnInsets, useRoomy } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { useProfileAlert } from '@/components/profile-alert'
@@ -54,7 +54,7 @@ export default function QuemVai() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   // A barra de abas fica à vista (aba Bar).
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
   // Um aviso por vez, o convite do plano primeiro (dono, 17/12/2026).
@@ -399,14 +399,55 @@ const SAMPLE = [
 function Preview() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
+  const roomy = useRoomy()
   const [foot, setFoot] = useState(260)
+  // No celular, preso ao rodapé por cima da lista; com altura de sobra, logo
+  // abaixo dela.
+  const invite = (
+    <View
+      onLayout={(e) => setFoot(e.nativeEvent.layout.height)}
+      style={
+        !roomy && {
+          position: 'absolute',
+          bottom: nav.bottom + 12,
+          left: 16 + nav.left,
+          right: 16 + nav.right
+        }
+      }
+    >
+      <HardShadow color={palette.drop} offset={4} radius={24} />
+      <View style={[styles.inviteCard, { backgroundColor: palette.card }]}>
+        <View style={styles.inviteMedal}>
+          <PlanMedal plan="elite" size={64} />
+        </View>
+        <Text
+          style={[
+            text(19, 'Bold', 1.25),
+            { color: palette.ink, textAlign: 'center' }
+          ]}
+        >
+          Saiba quem vem, jogo a jogo
+        </Text>
+        <Text
+          style={[
+            text(15, 'Regular', 1.4),
+            { color: palette.muted, textAlign: 'center', marginBottom: 10 }
+          ]}
+        >
+          No Elite, cada “Vou assistir aqui” vira um nome nesta lista, com quem
+          já chegou.
+        </Text>
+        <PlanCta to="elite" />
+      </View>
+    </View>
+  )
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 10,
-          paddingBottom: nav.bottom + foot + 24,
+          paddingBottom: nav.bottom + (roomy ? 0 : foot) + 24,
           paddingLeft: 16 + nav.left,
           paddingRight: 16 + nav.right,
           gap: 14
@@ -459,59 +500,21 @@ function Preview() {
               </OwnerRow>
             ))}
           </OwnerCard>
-          <Svg
-            pointerEvents="none"
-            style={[StyleSheet.absoluteFill, { bottom: -6 }]}
-            width="100%"
-            height="100%"
-            preserveAspectRatio="none"
-          >
-            <Defs>
-              <LinearGradient id="some" x1="0" y1="0" x2="0" y2="1">
-                <Stop offset="0.25" stopColor={palette.bg} stopOpacity="0" />
-                <Stop offset="0.95" stopColor={palette.bg} stopOpacity="1" />
-              </LinearGradient>
-            </Defs>
-            <Rect width="100%" height="100%" fill="url(#some)" />
-          </Svg>
-        </View>
-      </ScrollView>
-      <View
-        onLayout={(e) => setFoot(e.nativeEvent.layout.height)}
-        style={[
-          styles.invite,
-          {
-            bottom: nav.bottom + 12,
-            left: 16 + nav.left,
-            right: 16 + nav.right
-          }
-        ]}
-      >
-        <HardShadow color={palette.drop} offset={4} radius={24} />
-        <View style={[styles.inviteCard, { backgroundColor: palette.card }]}>
-          <View style={styles.inviteMedal}>
-            <PlanMedal plan="elite" size={64} />
+          <View pointerEvents="none" style={styles.sampleFade}>
+            <FluidSvg>
+              <Defs>
+                <LinearGradient id="some" x1="0" y1="0" x2="0" y2="1">
+                  <Stop offset="0.25" stopColor={palette.bg} stopOpacity="0" />
+                  <Stop offset="0.95" stopColor={palette.bg} stopOpacity="1" />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#some)" />
+            </FluidSvg>
           </View>
-          <Text
-            style={[
-              text(19, 'Bold', 1.25),
-              { color: palette.ink, textAlign: 'center' }
-            ]}
-          >
-            Saiba quem vem, jogo a jogo
-          </Text>
-          <Text
-            style={[
-              text(15, 'Regular', 1.4),
-              { color: palette.muted, textAlign: 'center', marginBottom: 10 }
-            ]}
-          >
-            No Elite, cada “Vou assistir aqui” vira um nome nesta lista, com
-            quem já chegou.
-          </Text>
-          <PlanCta to="elite" />
         </View>
-      </View>
+        {roomy ? invite : null}
+      </ScrollView>
+      {roomy ? null : invite}
     </View>
   )
 }
@@ -574,7 +577,8 @@ function Cell({ value, label }: { value: number; label: string }) {
         {value}
       </Text>
       <Text
-        numberOfLines={2}
+        // Uma palavra só encolhe: com duas linhas ela quebrava no meio.
+        numberOfLines={label.includes(' ') ? 2 : 1}
         adjustsFontSizeToFit
         minimumFontScale={0.8}
         style={styles.cellLabel}
@@ -633,7 +637,8 @@ const styles = StyleSheet.create({
     fontSize: 11,
     letterSpacing: 0.8
   },
-  invite: { position: 'absolute' },
+  // Cobre também a sombra sólida do card, que passa 4 da borda.
+  sampleFade: { ...StyleSheet.absoluteFill, right: -4, bottom: -4 },
   inviteCard: { borderRadius: 24, padding: 16, gap: 4 },
   inviteMedal: { alignItems: 'center', marginTop: -48 },
   kicker: {

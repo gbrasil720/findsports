@@ -19,6 +19,7 @@ import {
   PlanCta
 } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
 import { usePalette } from '@/components/theme'
@@ -72,6 +73,7 @@ export default function NovoJogo() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const band = useSkinBand()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const { id, primeiro, sugestao } = useLocalSearchParams<{
@@ -222,7 +224,7 @@ export default function NovoJogo() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
-          padding: 18,
+          ...column(18),
           // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
           // cobre o topo dele); no Android é a tela inteira.
           paddingTop:
@@ -478,7 +480,11 @@ export default function NovoJogo() {
       </ScrollView>
       {full ? null : (
         <View
-          style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}
+          style={[
+            styles.foot,
+            column(18),
+            { paddingBottom: insets.bottom + 12 }
+          ]}
           onLayout={(event) => {
             footTop.current = event.nativeEvent.layout.y
             setFootHeight(event.nativeEvent.layout.height)
@@ -954,7 +960,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  foot: { position: 'absolute', left: 18, right: 18, bottom: 0 },
+  foot: { position: 'absolute', bottom: 0 },
   publish: {
     height: 58,
     borderRadius: 999,

@@ -5,13 +5,11 @@ import * as Location from 'expo-location'
 import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import { useEffect, useRef, useState } from 'react'
 import {
-  Image,
   Linking,
   Pressable,
   ScrollView,
   Share,
   StyleSheet,
-  useColorScheme,
   View
 } from 'react-native'
 import Animated, {
@@ -22,12 +20,19 @@ import Animated, {
   useSharedValue,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg'
+import { Defs, Line, RadialGradient, Rect, Stop } from 'react-native-svg'
 import { JulesEmpty } from '@/components/empty-states'
-import { initials } from '@/components/explore'
+import { initials, Photo } from '@/components/explore'
 import { useExploreState } from '@/components/explore-state'
 import { ActionLine, LineList } from '@/components/game-line'
 import { Glass } from '@/components/glass'
+import {
+  BackdropSvg,
+  FluidSvg,
+  Push,
+  useColumn,
+  useRoomy
+} from '@/components/layout'
 import {
   EASE,
   ErrorText,
@@ -49,7 +54,7 @@ import {
   MiniCard,
   MissingCard
 } from '@/components/suggestions'
-import { usePalette } from '@/components/theme'
+import { useDark, usePalette } from '@/components/theme'
 import {
   ACCENT,
   ACID,
@@ -113,6 +118,9 @@ type Decision = 'liked' | 'passed' | null
 export default function SuggestionsScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
+  // No tablet, cartão e botões ficam juntos, no meio.
+  const roomy = useRoomy()
   const palette = usePalette()
   const dark = palette.dark
   const soon = useSoon()
@@ -375,7 +383,7 @@ export default function SuggestionsScreen() {
     })
     subtitle = `${index} de ${items.length} · volta às ${turn}`
     body = (
-      <View style={{ flex: 1 }}>
+      <View style={[{ flex: 1 }, roomy && { justifyContent: 'center' }]}>
         <View style={styles.deckArea}>
           <Deck
             ref={deck}
@@ -389,7 +397,13 @@ export default function SuggestionsScreen() {
           />
         </View>
         {/* A 28 pt do rodapé, como no design (o indicador de início fica por cima). */}
-        <View style={[styles.controls, { paddingBottom: 28 }]}>
+        <View
+          style={[
+            styles.controls,
+            { paddingBottom: 28 },
+            roomy && { flexGrow: 0, paddingTop: 12 }
+          ]}
+        >
           <DeckButtons
             drag={drag}
             dark={dark}
@@ -450,7 +464,7 @@ export default function SuggestionsScreen() {
   return (
     <View style={[styles.screen, { backgroundColor: palette.bg }]}>
       {dark ? <CenterGlow /> : null}
-      <View style={{ paddingTop: insets.top + 4, flex: 1 }}>
+      <View style={[column(0), { paddingTop: insets.top + 4, flex: 1 }]}>
         {closed ? (
           <View style={styles.closeOnly}>
             <Pressable
@@ -495,7 +509,7 @@ export default function SuggestionsScreen() {
 /** O brilho acid de fundo do escuro (8%, no centro), parado. */
 function CenterGlow() {
   return (
-    <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+    <BackdropSvg>
       <Defs>
         <RadialGradient id="center" cx="50%" cy="50%" rx="80%" ry="50%">
           <Stop offset="0" stopColor={ACID} stopOpacity={0.08} />
@@ -503,7 +517,7 @@ function CenterGlow() {
         </RadialGradient>
       </Defs>
       <Rect width="100%" height="100%" fill="url(#center)" />
-    </Svg>
+    </BackdropSvg>
   )
 }
 
@@ -581,6 +595,8 @@ function Match({
 }) {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn(460)
+  const roomy = useRoomy()
   const session = authClient.useSession()
   const dark = palette.dark
   const hot = dark ? ACID : palette.live
@@ -643,25 +659,32 @@ function Match({
       <View
         style={[
           styles.matchBody,
-          { paddingTop: insets.top + 16, paddingBottom: 28 }
+          column(16),
+          { paddingTop: insets.top + 16, paddingBottom: 28 },
+          roomy && { justifyContent: 'center' }
         ]}
       >
-        <Confetti />
-        <Animated.View entering={POP} style={styles.pair}>
-          <View style={[styles.me, { borderColor: dark ? INK : PAPER }]}>
-            <Text style={styles.meText}>
-              {initials(session.data?.user.name ?? '')}
-            </Text>
-          </View>
-          <View style={[styles.them, { borderColor: dark ? PAPER : INK }]}>
-            {item.photoUrl ? (
-              <Image source={{ uri: item.photoUrl }} style={styles.themPhoto} />
-            ) : null}
-          </View>
-          <View style={[styles.heart, { backgroundColor: INK }]}>
-            <Icon name="fan" size={22} color={ACID} accent={ACID} />
-          </View>
-        </Animated.View>
+        <View style={styles.pair}>
+          <Confetti />
+          <Animated.View entering={POP} style={StyleSheet.absoluteFill}>
+            <View style={[styles.me, { borderColor: dark ? INK : PAPER }]}>
+              <Text style={styles.meText}>
+                {initials(session.data?.user.name ?? '')}
+              </Text>
+            </View>
+            <View style={[styles.them, { borderColor: dark ? PAPER : INK }]}>
+              <Photo
+                uri={item.photoUrl}
+                name={item.name}
+                style={styles.themPhoto}
+                big
+              />
+            </View>
+            <View style={[styles.heart, { backgroundColor: INK }]}>
+              <Icon name="fan" size={22} color={ACID} accent={ACID} />
+            </View>
+          </Animated.View>
+        </View>
         <Animated.View entering={MATCH_TITLE} style={{ alignItems: 'center' }}>
           <Title
             lines={[['COM', 'BINOU!']]}
@@ -789,6 +812,7 @@ function Match({
                 sub={`Quando o bar marcar ${eventWords(sport.slug).female ? 'uma' : 'um'} ${eventWords(sport.slug).one}`}
                 on={sportOn}
                 onChange={setSportOn}
+                last={!team}
               />
             ) : null}
             {team ? (
@@ -804,7 +828,7 @@ function Match({
           </View>
         )}
 
-        <View style={{ flex: 1 }} />
+        <Push />
         {game && gameToday ? (
           <>
             <PillButton
@@ -890,13 +914,14 @@ function Match({
 }
 
 function Confetti() {
-  // Os quadradinhos do design, parados: celebração rara, sem chuva.
+  // Os quadradinhos do design, parados: celebração rara, sem chuva. Medidos
+  // no quadro dos círculos, para acompanhá-los em qualquer tela.
   const bits = [
-    { left: 196, top: 30, size: 10, color: PAPER, rot: 45 },
-    { left: 50, top: 90, size: 12, color: ACID, rot: 20 },
-    { left: 36, top: 180, size: 10, color: LIVE, rot: -15 },
-    { left: 330, top: 72, size: 14, color: LIVE, rot: 12 },
-    { left: 350, top: 182, size: 8, color: PAPER, rot: 45 }
+    { left: 180, top: 27, size: 10, color: PAPER, rot: 45 },
+    { left: 34, top: 87, size: 12, color: ACID, rot: 20 },
+    { left: 20, top: 177, size: 10, color: LIVE, rot: -15 },
+    { left: 314, top: 69, size: 14, color: LIVE, rot: 12 },
+    { left: 334, top: 179, size: 8, color: PAPER, rot: 45 }
   ]
   return (
     <Animated.View
@@ -910,7 +935,7 @@ function Confetti() {
           style={{
             position: 'absolute',
             left: bit.left,
-            top: bit.top + 60,
+            top: bit.top,
             width: bit.size,
             height: bit.size,
             backgroundColor: bit.color,
@@ -928,7 +953,7 @@ function Perforation({ ink }: { ink: string }) {
   return (
     <View style={styles.cut}>
       <View style={[styles.hole, { left: -9, backgroundColor: palette.bg }]} />
-      <Svg height={2} style={{ marginHorizontal: 14 }}>
+      <FluidSvg height={2} style={{ marginHorizontal: 14 }}>
         <Line
           x1={0}
           y1={1}
@@ -938,7 +963,7 @@ function Perforation({ ink }: { ink: string }) {
           strokeWidth={1.5}
           strokeDasharray="5,5"
         />
-      </Svg>
+      </FluidSvg>
       <View style={[styles.hole, { right: -9, backgroundColor: palette.bg }]} />
     </View>
   )
@@ -1062,7 +1087,7 @@ function Closed({ round, now }: { round: Round; now: number }) {
             title={`${liked.length} ${liked.length === 1 ? 'bar' : 'bares'} em Salvos`}
             sub={liked.map((i) => i.name).join(', ')}
             onPress={() =>
-              router.navigate({
+              router.dismissTo({
                 pathname: '/favoritos',
                 params: { aba: 'saved' }
               })
@@ -1441,13 +1466,13 @@ function SeenAll({
         Não sobrou nenhum bar diferente para mostrar agora. Curtir, avaliar e ir
         aos bares melhora a próxima rodada.
       </Text>
-      <View style={{ flex: 1 }} />
+      <Push />
       {liked ? (
         <PillButton
           label={`Ver ${liked === 1 ? 'o que' : `os ${liked} que`} você curtiu`}
           leading="fan"
           onPress={() =>
-            router.navigate({
+            router.dismissTo({
               pathname: '/favoritos',
               params: { aba: 'saved' }
             })
@@ -1481,7 +1506,7 @@ function Locate({
   onSettings: () => void
 }) {
   const palette = usePalette()
-  const scheme = useColorScheme()
+  const keyboard = useDark() ? 'dark' : 'light'
   const dark = palette.dark
   const city = useQuery(trpc.pubs.getMyCity.queryOptions())
   const origin = searchCenter(null, city.data ?? center)
@@ -1588,7 +1613,7 @@ function Locate({
           returnKeyType="search"
           placeholder="Bairro ou endereço"
           placeholderTextColor={palette.muted}
-          keyboardAppearance={scheme === 'dark' ? 'dark' : 'light'}
+          keyboardAppearance={keyboard}
           style={[
             text(16, 'Regular', 1.2),
             styles.input,
@@ -1659,20 +1684,21 @@ const styles = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 3 }
   },
+  // Os 24 de baixo são dos cards de trás. Em tela baixa (Duo, iPhone pequeno)
+  // o baralho encolhe, e os botões continuam à vista.
   deckArea: {
     height: CARD_H + 24,
+    flexShrink: 1,
+    paddingBottom: 24,
     width: CARD_W,
     alignSelf: 'center',
     zIndex: 10
   },
-  controls: { flex: 1, justifyContent: 'flex-end', gap: 14, zIndex: 20 },
-  matchBody: { flex: 1, paddingHorizontal: 16, gap: 20 },
-  pair: {
-    height: 230,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: -20
-  },
+  controls: { flexGrow: 1, justifyContent: 'flex-end', gap: 14, zIndex: 20 },
+  matchBody: { flex: 1, gap: 20 },
+  // A largura do design (390 menos as margens): os dois círculos se encostam
+  // em toda tela, também nos iPhone largos.
+  pair: { width: 358, height: 230, alignSelf: 'center', marginBottom: -20 },
   me: {
     position: 'absolute',
     left: 36,

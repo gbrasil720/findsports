@@ -490,7 +490,9 @@ export default function Explore() {
     Math.max(floor, height - top - 372),
     height - top - 150 - tabSpace
   ]
-  const resting = state.resting ?? snaps[1]
+  // A parada vale na altura em que foi medida: dobrar o aparelho volta ao meio.
+  const resting =
+    state.resting?.height === height ? state.resting.top : snaps[1]
   const { setResting } = state
   const expanded = resting === 0
   const reduced = useReducedMotion()
@@ -706,9 +708,14 @@ export default function Explore() {
       )
     }
   }
+  // No iPhone Duo, abrir ou fechar leva o app para a outra tela, e o mapa da
+  // Apple fica em branco na tela nova: nasce outro, onde a pessoa estava (`view`).
+  const mapKey = layout.kind === 'duoClosed' ? 'fora' : 'dentro'
   // O mapa só aceita `animateToRegion` depois de pronto: a localização que
-  // chegava antes disso se perdia, e o Explorar ficava na cidade do perfil.
-  const [mapReady, setMapReady] = useState(false)
+  // chegava antes disso se perdia, e o Explorar ficava na cidade do perfil. O
+  // pronto é de cada mapa: o novo do Duo abria longe, sem o raio na tela.
+  const [readyMap, setReadyMap] = useState<string | null>(null)
+  const mapReady = readyMap === mapKey
   // Enquadra quando o mapa fica pronto, quando o centro muda, quando chega a
   // primeira resposta e quando a tela gira ou o dobrável abre (a caixa do
   // mapa muda); não a cada filtro, que desfaria o arrasto que a pessoa fez.
@@ -781,7 +788,7 @@ export default function Explore() {
   // mexe 1 pt na lista, fora da tela, para a barra recalcular.
   const [rests, setRests] = useState(0)
   const rested = (to: number) => {
-    setResting(to)
+    setResting({ top: to, height })
     setRests((count) => count + 1)
   }
   /** A mola da folha; quando assenta, a tela fica sabendo onde parou. */
@@ -1104,10 +1111,15 @@ export default function Explore() {
       )}
     </View>
   )
-  const dayRow = <DayRow days={days} value={day} onChange={chooseDay} />
+  const dayRow = (
+    <View ref={tourDays} collapsable={false}>
+      <DayRow days={days} value={day} onChange={chooseDay} />
+    </View>
+  )
   const gameStrip = (
     <GameRow
       games={strip}
+      gutter={phone || table ? 16 : pad}
       chosen={liveOnly ? undefined : game?.key}
       all={
         liveOnly
@@ -1387,12 +1399,9 @@ export default function Explore() {
           ]}
         >
           <MapView
-            // No iPhone Duo, abrir ou fechar leva o app para a outra tela, e o
-            // mapa da Apple fica em branco na tela nova. Recomeça nela, onde a
-            // pessoa estava (`view`).
-            key={layout.kind === 'duoClosed' ? 'fora' : 'dentro'}
+            key={mapKey}
             ref={map}
-            onMapReady={() => setMapReady(true)}
+            onMapReady={() => setReadyMap(mapKey)}
             // A região que o mapa informa vem com o `mapPadding` misturado; os
             // cantos de verdade da tela vêm de `getMapBoundaries`.
             onRegionChangeComplete={() => {
@@ -1898,7 +1907,11 @@ export default function Explore() {
         // Meio dobrado na mesa (a01d, a01g): os chips sobre o mapa, e a
         // lista em duas colunas na metade de baixo.
         <>
-          <View style={[styles.chips, { top: insets.top + 12 }]}>
+          <View
+            ref={tourGames}
+            collapsable={false}
+            style={[styles.chips, { top: insets.top + 12 }]}
+          >
             {gameStrip}
           </View>
           <View
@@ -1915,29 +1928,33 @@ export default function Explore() {
             <Text style={[styles.sheetLine, { color: palette.muted }]}>
               {sheetLineText}
             </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0, marginHorizontal: -20 }}
-              contentContainerStyle={[
-                styles.sheetChips,
-                { paddingHorizontal: 20 }
-              ]}
-            >
-              {chipItems}
-            </ScrollView>
-            <ScrollView
-              style={{ flex: 1, marginHorizontal: -20 }}
-              contentContainerStyle={{
-                paddingHorizontal: 20,
-                paddingTop: 2,
-                paddingBottom: navInsets.bottom + 24,
-                gap: 12
-              }}
-              showsVerticalScrollIndicator={false}
-            >
-              {listBody(cards, styles.grid)}
-            </ScrollView>
+            <View ref={tourFilters} collapsable={false}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ flexGrow: 0, marginHorizontal: -20 }}
+                contentContainerStyle={[
+                  styles.sheetChips,
+                  { paddingHorizontal: 20 }
+                ]}
+              >
+                {chipItems}
+              </ScrollView>
+            </View>
+            <View ref={tourSheet} collapsable={false} style={{ flex: 1 }}>
+              <ScrollView
+                style={{ flex: 1, marginHorizontal: -20 }}
+                contentContainerStyle={{
+                  paddingHorizontal: 20,
+                  paddingTop: 2,
+                  paddingBottom: navInsets.bottom + 24,
+                  gap: 12
+                }}
+                showsVerticalScrollIndicator={false}
+              >
+                {listBody(cards, styles.grid)}
+              </ScrollView>
+            </View>
           </View>
         </>
       ) : (
@@ -1971,7 +1988,13 @@ export default function Explore() {
             <>
               {topRow}
               {dayRow}
-              <View style={{ marginHorizontal: -pad }}>{gameStrip}</View>
+              <View
+                ref={tourGames}
+                collapsable={false}
+                style={{ marginHorizontal: -pad }}
+              >
+                {gameStrip}
+              </View>
             </>
           )}
           <View style={{ gap: 8 }}>
@@ -1992,31 +2015,35 @@ export default function Explore() {
               {sheetLineText}
             </Text>
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ flexGrow: 0, marginHorizontal: -pad }}
-            contentContainerStyle={[
-              styles.sheetChips,
-              { paddingHorizontal: pad }
-            ]}
-          >
-            {chipItems}
-          </ScrollView>
-          <ScrollView
-            style={{ flex: 1, marginHorizontal: -pad }}
-            contentContainerStyle={{
-              paddingHorizontal: pad,
-              paddingTop: 2,
-              // A barra flutuante passa sobre a lista em pé; deitado, sobre o mapa.
-              paddingBottom: (stack ? navInsets.bottom : insets.bottom) + 24,
-              gap: 12
-            }}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Em pé, duas colunas (a01k, a01m, a01o). */}
-            {listBody(cards, stack ? styles.grid : undefined)}
-          </ScrollView>
+          <View ref={tourFilters} collapsable={false}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ flexGrow: 0, marginHorizontal: -pad }}
+              contentContainerStyle={[
+                styles.sheetChips,
+                { paddingHorizontal: pad }
+              ]}
+            >
+              {chipItems}
+            </ScrollView>
+          </View>
+          <View ref={tourSheet} collapsable={false} style={{ flex: 1 }}>
+            <ScrollView
+              style={{ flex: 1, marginHorizontal: -pad }}
+              contentContainerStyle={{
+                paddingHorizontal: pad,
+                paddingTop: 2,
+                // A barra flutuante passa sobre a lista em pé; deitado, sobre o mapa.
+                paddingBottom: (stack ? navInsets.bottom : insets.bottom) + 24,
+                gap: 12
+              }}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* Em pé, duas colunas (a01k, a01m, a01o). */}
+              {listBody(cards, stack ? styles.grid : undefined)}
+            </ScrollView>
+          </View>
         </Animated.View>
       )}
       {stack ? (
@@ -2039,7 +2066,13 @@ export default function Explore() {
         >
           {topRow}
           {dayRow}
-          <View style={{ marginHorizontal: -pad }}>{gameStrip}</View>
+          <View
+            ref={tourGames}
+            collapsable={false}
+            style={{ marginHorizontal: -pad }}
+          >
+            {gameStrip}
+          </View>
         </View>
       ) : null}
       {beside ? (

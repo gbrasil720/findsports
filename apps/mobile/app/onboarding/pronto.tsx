@@ -186,7 +186,11 @@ export default function Pronto() {
                   ]}
                 >
                   <View style={{ width: 54 }}>
-                    <Text style={[styles.time, { color: palette.ink }]}>
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      style={[styles.time, { color: palette.ink }]}
+                    >
                       {formatTime(game.startsAt)}
                     </Text>
                     <Text style={[styles.day, { color: palette.muted }]}>
