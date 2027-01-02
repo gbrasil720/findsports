@@ -218,6 +218,8 @@ html[data-theme="dark"] .lp3.ob3 .ob-free {
   background: var(--sub);
   font-size: 14.5px;
   line-height: 1.45;
+  /* A mensagem sai em linhas (`gameShareMessage`); a prévia também. */
+  white-space: pre-line;
 }
 
 .lp3.ob3 .ob-lnk {

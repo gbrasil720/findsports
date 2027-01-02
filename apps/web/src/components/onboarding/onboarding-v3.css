@@ -1465,10 +1465,12 @@
     bottom / 12px 8px repeat-x;
 }
 
+/* O valor que não cabe ao lado do rótulo desce inteiro, à direita. */
 .lp3.ob3 .rl {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
-  gap: 12px;
+  gap: 0 12px;
   margin: 0;
   /*
    * `backwards`, e não `both`: o `max-height` do fim do papel não fica preso
@@ -1480,6 +1482,10 @@
 .lp3.ob3 .rl > span {
   min-width: 0;
   overflow-wrap: anywhere;
+}
+.lp3.ob3 .rl > span + span {
+  margin-left: auto;
+  text-align: right;
 }
 
 @keyframes ob-feed {

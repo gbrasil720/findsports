@@ -232,7 +232,11 @@ function Sheet({
           className="ph"
           src={bar.photoUrl ?? undefined}
           alt=""
-          fallback={<span className="ph" />}
+          fallback={
+            <span className="ph vazio">
+              <Icon name="beer" size={26} />
+            </span>
+          }
         />
         <span>
           <b>{showGame && game ? game.title : bar.name}</b>
