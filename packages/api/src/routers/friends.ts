@@ -652,7 +652,7 @@ export const friendsRouter = router({
         [...places.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? null
       // O jogo marcado mais próximo que ainda não acabou.
       const next = games
-        .filter((game) => !game.ended && game.barActive)
+        .filter((game) => !game.ended && game.barActive && !game.calledOff)
         .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())[0]
       return {
         ...base,

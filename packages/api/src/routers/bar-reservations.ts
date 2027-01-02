@@ -120,11 +120,16 @@ export const barReservationsRouter = router({
   going: ownerProcedure.query(({ ctx }) =>
     readGoingGames(
       ctx.barId,
-      issuesCounterCode(ctx.subscription)
-        ? validationOpen
-        : // Sem Elite, só quem tem código a honrar: a lista inteira é do
-          // Elite, e um código num jogo distante não a reabre.
-          and(validationOpen, isNotNull(reservation.id))
+      and(
+        validationOpen,
+        // Ninguém vai ao jogo que o bar tirou do ar.
+        isNotNull(event.publishedAt),
+        // Sem Elite, só quem tem código a honrar: a lista inteira é do
+        // Elite, e um código num jogo distante não a reabre.
+        issuesCounterCode(ctx.subscription)
+          ? undefined
+          : isNotNull(reservation.id)
+      )
     )
   ),
 

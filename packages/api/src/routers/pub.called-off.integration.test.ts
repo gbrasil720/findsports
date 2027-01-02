@@ -1,14 +1,24 @@
 import { afterEach, expect, test } from 'bun:test'
 import { eq } from '@findsports_oficial/db'
+import { user } from '@findsports_oficial/db/schema/auth'
+import { event } from '@findsports_oficial/db/schema/platform'
 import { shareLink } from '@findsports_oficial/db/schema/share'
+import { friendship } from '@findsports_oficial/db/schema/social'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
 import { notifyCalledOff } from '../lib/event-called-off'
-import { fakeEmailApi, inAMonth, refusal, seedBar } from './integration-seed'
+import {
+  contextFor,
+  fakeEmailApi,
+  inAMonth,
+  load,
+  refusal,
+  seedBar
+} from './integration-seed'
 
 /**
  * Tirar do ar um jogo que ia passar: some do torcedor, volta com o mesmo
- * botão, e quem tinha marcado recebe um e-mail só. Mais o canal do jogo e
- * quantos abriram o link do bar, que moram na mesma linha de Hoje.
+ * botão, e cada pessoa que tinha marcado recebe um e-mail só. Mais o canal do
+ * jogo e quantas vezes abriram o link do bar, que moram na mesma linha de Hoje.
  */
 const integrationTest = isDisposableTestDatabase() ? test : test.skip
 
@@ -16,6 +26,22 @@ const cleanups: (() => Promise<unknown> | unknown)[] = []
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup()
 })
+
+/** Mais um torcedor, apagado no fim do teste. */
+async function anotherFan(name: string) {
+  const { db, appRouter } = await load()
+  const id = crypto.randomUUID()
+  await db.insert(user).values({
+    id,
+    name,
+    email: `${id}@integration.invalid`,
+    emailVerified: true,
+    role: 'fan',
+    onboardingCompleted: true
+  })
+  cleanups.push(() => db.delete(user).where(eq(user.id, id)))
+  return { id, caller: appRouter.createCaller(contextFor(id, 'fan')) }
+}
 
 integrationTest('tirar do ar avisa quem marcou, uma vez, e volta', async () => {
   const sent = fakeEmailApi(cleanups)
@@ -40,13 +66,20 @@ integrationTest('tirar do ar avisa quem marcou, uma vez, e volta', async () => {
   expect(await seen()).not.toContain(eventId)
   expect(await mine()).toMatchObject({ calledOff: true })
 
-  // De volta ao ar a presença vale; tirar outra vez não manda outro e-mail.
+  // De volta ao ar a presença vale. Tirar outra vez só avisa quem marcou
+  // depois da volta: quem já foi avisado não recebe outro e-mail.
   await seed.owner.pub.updateEvent({ eventId, publish: true })
   expect(await mine()).toMatchObject({ calledOff: false, missed: false })
+  const late = await anotherFan('Chegou Depois')
+  await late.caller.attendance.set({ eventId, attending: true })
   await seed.owner.pub.updateEvent({ eventId, publish: false })
+  for (let i = 0; i < 40 && sent.length < 2; i++) await Bun.sleep(50)
   expect(await notifyCalledOff(eventId)).toBe(0)
   await Bun.sleep(200)
-  expect(sent).toHaveLength(1)
+  expect(sent.map((email) => email.to[0])).toEqual([
+    `${seed.fanId}@integration.invalid`,
+    `${late.id}@integration.invalid`
+  ])
 
   const live = await seed.seedGame({
     startsAt: new Date(Date.now() - 60_000)
@@ -59,6 +92,64 @@ integrationTest('tirar do ar avisa quem marcou, uma vez, e volta', async () => {
     ).code
   ).toBe('PRECONDITION_FAILED')
 })
+
+integrationTest(
+  'jogo tirado do ar some das listas de quem marcou',
+  async () => {
+    fakeEmailApi(cleanups)
+    const seed = await seedBar('elite', 'active', inAMonth(), {
+      confirmsCodesLater: true
+    })
+    cleanups.push(seed.cleanup)
+    const friend = await anotherFan('Marina')
+    await seed.db.insert(friendship).values({
+      requesterId: seed.fanId,
+      addresseeId: friend.id,
+      via: 'search',
+      acceptedAt: new Date()
+    })
+    const { createFriendCall } = await import('../lib/friend-calls')
+    const eventId = await seed.seedGame()
+    await seed.fan.attendance.set({ eventId, attending: true })
+    await createFriendCall({
+      fromUserId: seed.fanId,
+      toUserId: friend.id,
+      eventId,
+      barId: seed.barId
+    })
+    const lists = async () => ({
+      going: (await seed.owner.barReservations.going()).length,
+      calls: (await friend.caller.friends.notices()).calls.length,
+      friendsNext: (await friend.caller.friends.profile({ userId: seed.fanId }))
+        .nextGame?.eventId
+    })
+    expect(await lists()).toEqual({ going: 1, calls: 1, friendsNext: eventId })
+
+    await seed.owner.pub.updateEvent({ eventId, publish: false })
+    expect(await lists()).toEqual({
+      going: 0,
+      calls: 0,
+      friendsNext: undefined
+    })
+
+    // Passou a hora: o que não aconteceu não pergunta "Voltaria?" ao torcedor
+    // nem "Faltou lançar?" ao dono.
+    const afterGame = async () => ({
+      questions: (await seed.fan.postGame.pending()).length,
+      notLogged: (await seed.owner.reservationValidation.notLogged()).length
+    })
+    const startsAt = new Date(Date.now() - 5 * 3_600_000)
+    const move = (publishedAt: Date | null) =>
+      seed.db
+        .update(event)
+        .set({ startsAt, publishedAt })
+        .where(eq(event.id, eventId))
+    await move(new Date())
+    expect(await afterGame()).toEqual({ questions: 1, notLogged: 1 })
+    await move(null)
+    expect(await afterGame()).toEqual({ questions: 0, notLogged: 0 })
+  }
+)
 
 integrationTest('canal do jogo e aberturas do link do bar', async () => {
   const seed = await seedBar('starter', 'active', inAMonth())

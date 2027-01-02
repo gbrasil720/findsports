@@ -15,9 +15,10 @@ import { sendPushQuietly } from './push'
 /*
  * O bar tirou do ar um jogo que ia passar (`pub.updateEvent({ publish:
  * false })`): quem tinha marcado "Vou assistir aqui" recebe um e-mail e um
- * push, uma vez por jogo (`bar_notice`, `game_called_off`), e vê o aviso em
- * Minha agenda (`readMyGames().calledOff`). A presença e o código ficam: se o
- * bar puser o jogo de volta, tudo vale de novo.
+ * push, uma vez por pessoa e jogo (`bar_notice`, `game_called_off`), e vê o
+ * aviso em Minha agenda (`readMyGames().calledOff`). A presença e o código
+ * ficam: se o bar puser o jogo de volta, tudo vale de novo, e quem marcar
+ * depois disso também é avisado se ele sair outra vez.
  *
  * ponytail: e-mail que não cabe na cota do dia (`notices`, 25) não é tentado
  * de novo; a agenda da pessoa já diz. Fila própria quando um jogo tiver mais
@@ -89,17 +90,26 @@ export async function notifyCalledOff(eventId: string) {
         AND NOT coalesce(u.banned, false)
       ORDER BY a.created_at
     `)
-    const first = rows[0]
-    if (!first) return 0
-    const [claimed] = await db
+    if (!rows.length) return 0
+    const ref = (userId: string) => `${eventId}:${userId}`
+    const claimed = await db
       .insert(barNotice)
-      .values({ barId: first.bar_id, kind: 'game_called_off', ref: eventId })
+      .values(
+        rows.map((row) => ({
+          barId: row.bar_id,
+          kind: 'game_called_off' as const,
+          ref: ref(row.user_id)
+        }))
+      )
       .onConflictDoNothing()
       .returning({ ref: barNotice.ref })
-    if (!claimed) return 0
+    const fresh = new Set(claimed.map((row) => row.ref))
+    const people = rows.filter((row) => fresh.has(ref(row.user_id)))
+    const first = people[0]
+    if (!first) return 0
 
     await sendPushQuietly(
-      rows.map((row) => row.user_id),
+      people.map((row) => row.user_id),
       {
         title: `${first.bar_name} não vai mais passar`,
         body: `${first.title}, ${WHEN.format(new Date(first.starts_at))}.`,
@@ -107,7 +117,7 @@ export async function notifyCalledOff(eventId: string) {
       }
     )
     let sent = 0
-    for (const [i, row] of rows.entries()) {
+    for (const [i, row] of people.entries()) {
       if (!row.email_verified) continue
       try {
         await sendEmail({
@@ -130,7 +140,7 @@ export async function notifyCalledOff(eventId: string) {
               evt: 'called_off_budget',
               eventId,
               sent,
-              waiting: rows.length - i
+              waiting: people.length - i
             })
           )
           return sent

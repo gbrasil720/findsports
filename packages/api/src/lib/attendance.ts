@@ -616,7 +616,7 @@ export async function readInterestSignal(
     })
     .from(event)
     .leftJoin(attendance, eq(attendance.eventId, event.id))
-    .where(eq(event.barId, barId))
+    .where(and(eq(event.barId, barId), isNotNull(event.publishedAt)))
     .groupBy(event.id)
   return interestSignal(games)
 }

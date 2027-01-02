@@ -135,7 +135,8 @@ export async function readCallNotices(me: string, days: number) {
       FROM friend_call c
       JOIN "user" u ON u.id = ${received ? sql`c.from_user_id` : sql`c.to_user_id`}
         AND u.banned IS NOT TRUE
-      JOIN event e ON e.id = c.event_id
+      -- Jogo que o bar tirou do ar não tem convite para aceitar.
+      JOIN event e ON e.id = c.event_id AND e.published_at IS NOT NULL
       JOIN bar b ON b.id = c.bar_id AND b.is_active
       WHERE ${
         received

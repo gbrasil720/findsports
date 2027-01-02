@@ -4,6 +4,7 @@ import {
   eq,
   gte,
   inArray,
+  isNotNull,
   isNull,
   lte,
   type SQL,
@@ -598,6 +599,8 @@ export const reservationValidationRouter = router({
       .where(
         and(
           eq(bar.userId, userId),
+          // O jogo que saiu do ar não aconteceu: não falta lançar nada.
+          isNotNull(event.publishedAt),
           isNull(reservationCode.retiredAt),
           eq(reservationCode.usedCount, 0),
           eq(reservation.status, 'confirmed'),
