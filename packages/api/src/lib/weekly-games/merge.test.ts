@@ -188,6 +188,34 @@ describe('jogos da semana: contas puras', () => {
     expect(games[0]?.channels).toEqual(['Prime Video'])
   })
 
+  test('na mesma hora, times de nome parecido são jogos diferentes', () => {
+    // Do mesmo calendário: a última rodada da Champions é toda no mesmo horário.
+    const champions = [
+      'Bayern München x PSV',
+      'Villarreal x Bayer 04 Leverkusen',
+      'Manchester United x Inter',
+      'Porto x Manchester City'
+    ]
+    const games = mergeGames([
+      ...champions.map((name) => found(name, [], null)),
+      // A página escreve um lado de outro jeito: soma no jogo certo.
+      found('Man City x Porto', ['TNT Sports'], 'https://a')
+    ])
+    expect(games.map((g) => g.name)).toEqual(champions)
+    expect(games.map((g) => g.channels)).toEqual([[], [], [], ['TNT Sports']])
+    // De campeonatos diferentes: a Portuguesa de São Paulo e a do Rio.
+    expect(
+      mergeGames([
+        found('Portuguesa x Palmeiras', [], 'https://sp', {
+          championship: 'Paulistão'
+        }),
+        found('Flamengo x Portuguesa-RJ', [], 'https://rj', {
+          championship: 'Campeonato Carioca'
+        })
+      ])
+    ).toHaveLength(2)
+  })
+
   test('sigla de clube na ponta sai para casar com o catálogo', () => {
     expect(withoutClubAffixes('CR Vasco da Gama')).toBe('vasco da gama')
     expect(withoutClubAffixes('Chapecoense AF')).toBe('chapecoense')

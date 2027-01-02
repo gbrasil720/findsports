@@ -234,7 +234,10 @@ export function mergeGames(found: readonly FoundGame[]): MergedGame[] {
 
 /**
  * O mesmo jogo com um lado escrito de outro jeito ("CA Mineiro" e
- * "Atlético-MG"): mesmo início e um dos lados com a mesma chave.
+ * "Atlético-MG"): mesmo início e um dos lados com a mesma chave. Só entre
+ * fontes do mesmo campeonato: a chave tem cinco letras, e na mesma lista
+ * "Manchester United" e "Manchester City" às 17:00 são dois jogos, como
+ * "Portuguesa" no Paulistão e no Carioca.
  */
 function sameKickoff(
   games: Iterable<MergedGame>,
@@ -245,6 +248,10 @@ function sameKickoff(
   for (const other of games)
     if (
       other.startsAt.getTime() === game.startsAt.getTime() &&
+      other.championship === game.championship &&
+      !other.sources.some(
+        (s) => s.kind === game.source.kind && s.url === game.source.url
+      ) &&
       other.key
         .split('|')[1]
         ?.split('-')
