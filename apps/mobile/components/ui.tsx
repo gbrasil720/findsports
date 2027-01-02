@@ -41,7 +41,7 @@ import Animated, {
 import Svg, { Circle, Ellipse, G, Path, Rect } from 'react-native-svg'
 import { AuthBrand, type BrandCopy } from '@/components/auth-brand'
 import { Glass } from '@/components/glass'
-import { NAV, useLayout } from '@/components/layout'
+import { useColumn, useLayout } from '@/components/layout'
 import {
   EASE,
   enterAt,
@@ -1098,8 +1098,9 @@ export function usePullRefresh(refetch: () => Promise<unknown>) {
  * de lado quando isto é verdade.
  */
 export function useBrandFrame() {
-  const { kind } = useLayout()
-  return kind === 'split' || kind === 'stack'
+  const { kind, sheet } = useLayout()
+  // Numa folha, com o teclado aberto, a foto não deixava lugar para o campo.
+  return !sheet && (kind === 'split' || kind === 'stack')
 }
 
 /**
@@ -1169,11 +1170,12 @@ export function Screen({
   const router = useRouter()
   const asSheet = useAccountSheet()
   const sheetMode = sheet && asSheet
-  const framed = brand && (layout.kind === 'split' || layout.kind === 'stack')
+  const brandFrame = useBrandFrame()
+  const framed = brand && brandFrame
   // Na mesa (Duo em laptop, Flex Mode), os campos em cima e o teclado embaixo.
   const table = layout.kind === 'table'
-  // A faixa da direita do Duo fechado (status e Dynamic Island).
-  const strip = layout.kind === 'duoClosed' ? NAV.duoRail.width : 0
+  // Fora da faixa da direita do Duo fechado e, numa folha, no meio dela.
+  const margins = useColumn(480)
   const tablet = IS_TABLET_NAV(layout.nav)
   const brandWidth = tablet ? Math.round(layout.width * 0.55) : layout.split
   const copy = typeof brand === 'object' ? brand : undefined
@@ -1397,10 +1399,9 @@ export function Screen({
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{
+          ...margins(header ? 0 : padding),
           flexGrow: 1,
           paddingTop: header ? 0 : insets.top + top,
-          paddingLeft: header ? 0 : padding,
-          paddingRight: (header ? 0 : padding) + strip,
           paddingBottom: 24,
           gap
         }}
@@ -1412,8 +1413,7 @@ export function Screen({
         <Animated.View
           entering={entering('footer', items.length)}
           style={{
-            paddingLeft: 16,
-            paddingRight: 16 + strip,
+            ...margins(16),
             paddingTop: 12,
             paddingBottom: Math.max(insets.bottom - 4, 16),
             gap: 12

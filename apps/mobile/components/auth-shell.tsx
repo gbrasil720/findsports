@@ -74,7 +74,8 @@ function Framed({ title, step, footer, children }: AuthShellProps) {
 
 function Phone({ title, step, art, tall, footer, children }: AuthShellProps) {
   const insets = useSafeAreaInsets()
-  const column = useColumn()
+  const { sheet } = useLayout()
+  const column = useColumn(480)
   const top = column(22)
   const palette = usePalette()
   useStatusBar('light')
@@ -91,53 +92,60 @@ function Phone({ title, step, art, tall, footer, children }: AuthShellProps) {
         contentContainerStyle={{ flexGrow: 1 }}
         bounces={false}
       >
-        <View
-          style={[
-            styles.top,
-            top,
-            // A marca (34) e 30 de respiro antes do título, sempre.
-            {
-              paddingTop: insets.top + 8 + 34 + 30,
-              minHeight: tall ? 440 : 330
-            }
-          ]}
-        >
+        <View style={styles.ink}>
           <DotField id="conta" radius={0} />
           <View
             style={[
-              styles.head,
+              styles.top,
+              top,
+              // A marca (34) e 30 de respiro antes do título, sempre.
               {
-                top: insets.top + 8,
-                left: top.paddingLeft,
-                right: top.paddingRight
+                paddingTop: insets.top + 8 + 34 + 30,
+                // A folha do tablet é mais baixa que o celular.
+                minHeight: tall && !sheet ? 440 : 330
               }
             ]}
           >
-            <Mark />
-            {step ? <Text style={styles.step}>{step}</Text> : null}
+            <View
+              style={[
+                styles.head,
+                {
+                  top: insets.top + 8,
+                  left: top.paddingLeft,
+                  right: top.paddingRight
+                }
+              ]}
+            >
+              <Mark />
+              {step ? <Text style={styles.step}>{step}</Text> : null}
+            </View>
+            <View accessible accessibilityRole="header">
+              <Text style={[styles.title, { color: PAPER }]}>{title[0]}</Text>
+              <Text style={[styles.title, { color: ACID }]}>{title[1]}</Text>
+            </View>
+            {art}
           </View>
-          <View accessible accessibilityRole="header">
-            <Text style={[styles.title, { color: PAPER }]}>{title[0]}</Text>
-            <Text style={[styles.title, { color: ACID }]}>{title[1]}</Text>
-          </View>
-          {art}
         </View>
         <View
           style={[
             styles.sheet,
-            column(20),
-            {
-              paddingBottom: Math.max(insets.bottom, 16) + 16,
-              backgroundColor: palette.dark ? '#1c1c18' : palette.bg
-            }
+            { backgroundColor: palette.dark ? '#1c1c18' : palette.bg }
           ]}
         >
-          {children}
-          {footer ? (
-            <View style={[styles.footer, { borderTopColor: palette.line }]}>
-              {footer}
-            </View>
-          ) : null}
+          <View
+            style={[
+              styles.form,
+              column(20),
+              { paddingBottom: Math.max(insets.bottom, 16) + 16 }
+            ]}
+          >
+            {children}
+            {footer ? (
+              <View style={[styles.footer, { borderTopColor: palette.line }]}>
+                {footer}
+              </View>
+            ) : null}
+          </View>
         </View>
       </ScrollView>
     </View>
@@ -280,13 +288,8 @@ export function AuthLink({
 }
 
 const styles = StyleSheet.create({
-  top: {
-    backgroundColor: INK,
-    paddingBottom: 44,
-    justifyContent: 'flex-end',
-    gap: 18,
-    overflow: 'hidden'
-  },
+  ink: { backgroundColor: INK, overflow: 'hidden' },
+  top: { paddingBottom: 44, justifyContent: 'flex-end', gap: 18 },
   head: {
     position: 'absolute',
     flexDirection: 'row',
@@ -310,10 +313,9 @@ const styles = StyleSheet.create({
     flex: 1,
     marginTop: -18,
     borderTopLeftRadius: 28,
-    borderTopRightRadius: 28,
-    paddingTop: 22,
-    gap: 12
+    borderTopRightRadius: 28
   },
+  form: { flex: 1, paddingTop: 22, gap: 12 },
   footer: {
     marginTop: 'auto',
     paddingTop: 14,

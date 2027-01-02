@@ -1928,11 +1928,17 @@ invente layout que o projeto não tem.
   nos dois dobráveis antes do "pronto".
 - **Girar e dobrar com a tela aberta:** `Svg` com medida em % é `FluidSvg`, e o fundo de tela
   inteira, `BackdropSvg`: no iOS o react-native-svg guarda o traçado do primeiro tamanho. Cada
-  `fullScreenModal` mede a própria área segura (`ownInsets`, no `screenLayout` da raiz), porque
+  `fullScreenModal` mede a própria área segura (`OwnFrame`, no `screenLayout` da raiz), porque
   ele tira a raiz do app da janela. No Duo, o mapa do Explorar é outro em cada tela (o "pronto"
   é de cada um) e a parada da folha só vale na altura em que foi medida. Dentro de um `Modal`
   do RN, nada de `entering` em peça que depende do tamanho dele, que o RN supõe antes de medir:
   anime `transform`, como a folha do dia em `opening-hours.tsx`.
+- **Tela aberta por cima de um modal:** no iOS o cartão vira folha, menor que a janela no iPad
+  e no Duo aberto ("Esqueci a senha" em "Trocar a senha", o bar na busca). Ali `useLayout()` é
+  `stack` com `sheet: true`, na medida da folha (`SheetLayout`, também pelo `OwnFrame`), e as
+  telas de entrar vão sem a foto. Tela que pode abrir assim lê a largura de `useLayout()`, não
+  da janela. A apresentação de fato só existe no `ScreenPresentationContext`, importado de
+  dentro do expo-router: confira o caminho ao subir a versão.
 - **De uma tela por cima das abas para uma aba:** `router.dismissTo`. `navigate`, `replace` e
   `<Redirect>` abrem outra cópia das abas dentro da folha.
 - **Liquid glass:** o que o design faz em vidro (botão "Pular", card sobre mapa ou foto) usa

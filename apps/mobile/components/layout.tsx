@@ -1,6 +1,12 @@
 import * as ScreenOrientation from 'expo-screen-orientation'
 import * as SystemUI from 'expo-system-ui'
-import { createContext, type ReactNode, useContext, useEffect } from 'react'
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState
+} from 'react'
 import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import Svg, { type SvgProps } from 'react-native-svg'
@@ -38,6 +44,46 @@ export function useLayout() {
  * que layout elas estão, para não aplicarem de novo a faixa do Duo ou a mesa.
  */
 export const InnerLayout = createContext<Layout | null>(null)
+
+/**
+ * A tela empilhada sobre um modal: o iPad e o Duo aberto a mostram numa folha
+ * menor que a janela. Ali ela é uma coluna na medida da folha. Pela janela, a
+ * foto das telas de entrar cobria o formulário e a lista de Avisos espremia.
+ */
+export function SheetLayout({ children }: { children: ReactNode }) {
+  const window = useLayout()
+  const [sheet, setSheet] = useState({
+    width: window.width,
+    height: window.height
+  })
+  const wide = window.kind === 'split' || window.kind === 'stack'
+  return (
+    <View
+      style={{ flex: 1 }}
+      onLayout={({ nativeEvent: { layout } }) =>
+        setSheet({ width: layout.width, height: layout.height })
+      }
+    >
+      <InnerLayout.Provider
+        value={
+          wide
+            ? {
+                ...window,
+                ...sheet,
+                kind: 'stack',
+                nav: 'none',
+                split: sheet.width,
+                gap: 0,
+                sheet: true
+              }
+            : null
+        }
+      >
+        {children}
+      </InnerLayout.Provider>
+    </View>
+  )
+}
 
 /** Medidas da navegação de cada aparelho, as do design (gen/adapt-dev.js). */
 export const NAV = {

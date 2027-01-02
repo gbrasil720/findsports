@@ -10,11 +10,15 @@ import {
   ThemeProvider,
   usePathname
 } from 'expo-router'
+// A apresentação de fato: cartão aberto sobre um modal vira 'modal'. O
+// expo-router não a exporta.
+import { ScreenPresentationContext } from 'expo-router/build/react-navigation/native-stack/utils/ScreenPresentationContext'
 import * as SplashScreen from 'expo-splash-screen'
 import {
   type ReactElement,
   type ReactNode,
   useCallback,
+  useContext,
   useMemo,
   useState
 } from 'react'
@@ -29,6 +33,7 @@ import { ActionDone } from '@/components/action-done'
 import { DevTab } from '@/components/dev-tab'
 import { ExploreStateProvider } from '@/components/explore-state'
 import {
+  SheetLayout,
   useLayout,
   usePortraitLock,
   useWindowBackground
@@ -66,24 +71,23 @@ function NavigationTheme({ children }: { children: ReactNode }) {
 }
 
 /**
- * A tela cheia por cima tira a raiz do app da janela (iOS), e é na raiz que a
- * área segura é medida: dobrar ou girar com ela aberta a deixava com as margens
- * e a forma de antes. Cada uma mede a própria. Só no iOS, onde a apresentação
- * não muda com a tela aberta: no Android a medalha vira cartão ao redimensionar,
- * e envolver a tela no meio do caminho a montava de novo.
+ * No iOS, a tela aberta por cima das outras mede a própria área.
+ * - Tela cheia: tira a raiz do app da janela, e é na raiz que a área segura é
+ *   medida. Dobrar ou girar com ela aberta a deixava com as margens e a forma
+ *   de antes.
+ * - Empilhada sobre um modal: sai numa folha menor que a janela.
+ *
+ * No Android não: a apresentação muda com a tela aberta (a medalha vira cartão
+ * ao redimensionar), e envolver a tela no meio do caminho a montava de novo.
  */
-const ownInsets = ({
-  options,
-  children
-}: {
-  options: { presentation?: string }
-  children: ReactElement
-}) =>
-  Platform.OS === 'ios' && options.presentation === 'fullScreenModal' ? (
-    <SafeAreaProvider>{children}</SafeAreaProvider>
-  ) : (
-    children
-  )
+function OwnFrame({ children }: { children: ReactElement }) {
+  const presentation = useContext(ScreenPresentationContext)
+  if (Platform.OS !== 'ios') return children
+  if (presentation === 'fullScreenModal')
+    return <SafeAreaProvider>{children}</SafeAreaProvider>
+  if (presentation === 'modal') return <SheetLayout>{children}</SheetLayout>
+  return children
+}
 
 export default function Layout() {
   const [fontsLoaded] = useFonts({
@@ -134,7 +138,9 @@ export default function Layout() {
                 <Animated.View style={[{ flex: 1 }, appStyle]}>
                   <Stack
                     screenOptions={{ headerShown: false }}
-                    screenLayout={ownInsets}
+                    screenLayout={({ children }) => (
+                      <OwnFrame>{children}</OwnFrame>
+                    )}
                   >
                     {/* "O jogo de hoje" troca para o Explorar sem volta: é troca,
                 não avanço, então fade em vez de deslizar (rodada 1). */}
