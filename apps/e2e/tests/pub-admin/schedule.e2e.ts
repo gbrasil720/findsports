@@ -286,7 +286,9 @@ test('Starter cria até o limite do mês e depois é mandado para os planos', as
   await press(page, dialog.getByRole('button', { name: 'Publicar jogo' }))
   await expect(dialog).toBeHidden()
 
-  // No limite: o motivo no lugar da folha, e o caminho para o upgrade.
+  // No limite: o motivo no lugar da folha, e o caminho para o upgrade. O link já
+  // existe quando falta um; quem diz que acabou é o aviso.
+  await expect(page.locator('#painel-main')).toContainText(LIMIT_REACHED_UNTIL)
   await expect(
     page.getByRole('link', { name: 'Fazer upgrade' }).first()
   ).toHaveAttribute('href', '/plan?origin=admin')
