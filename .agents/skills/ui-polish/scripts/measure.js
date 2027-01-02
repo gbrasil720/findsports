@@ -141,34 +141,42 @@
   }
   if (edge === 'bottom') return finish()
 
-  /* Rolagem lateral da página. */
-  const de = document.documentElement
-  if (de.scrollWidth > de.clientWidth + 1) {
-    const clipped = (el) => {
-      for (let p = el.parentElement; p && p !== de; p = p.parentElement)
-        if (css.get(p) && css.get(p).overflowX !== 'visible') return true
-      return false
-    }
-    const off = all.filter((el) => {
-      const r = el.getBoundingClientRect()
-      return (r.right > de.clientWidth + 1 || r.left < -1) && !clipped(el)
-    })
-    const set = new Set(off)
-    for (const el of off)
-      if (!set.has(el.parentElement))
-        add(
-          'rolagem-lateral',
-          'erro',
-          el,
-          `passa da tela em ${Math.round(el.getBoundingClientRect().right - de.clientWidth)} px`
-        )
-    if (!off.length)
-      add(
-        'rolagem-lateral',
-        'erro',
-        null,
-        `a página rola ${de.scrollWidth - de.clientWidth} px de lado`
+  /*
+   * O que sai da tela de lado, pela posição de cada peça: o `html` tem
+   * `overflow-x: clip` (globals.css), então a página corta em vez de rolar e o
+   * `scrollWidth` dela não acusa nada.
+   */
+  const inside = (el) => {
+    for (let p = el; p !== document.body; p = p.parentElement) {
+      // Faixa que anda sem parar entra e sai da tela de propósito.
+      if (
+        p
+          .getAnimations()
+          .some((a) => a.effect?.getTiming().iterations === Infinity)
       )
+        return true
+      if (p === el) continue
+      const o = (css.get(p) ?? getComputedStyle(p)).overflowX
+      if (o === 'auto' || o === 'scroll') return true
+      // Caixa menor que a tela que corta: carrossel, reticências, enfeite.
+      const r = p.getBoundingClientRect()
+      if (
+        o !== 'visible' &&
+        r.width < vw - 1 &&
+        r.left >= -1 &&
+        r.right <= vw + 1
+      )
+        return true
+    }
+    return false
+  }
+  const controlSet = new Set(interactive)
+  for (const el of all) {
+    if (!controlSet.has(el) && !ownText(el)) continue
+    const r = el.getBoundingClientRect()
+    const off = Math.round(Math.max(r.right - vw, -r.left))
+    if (off > 1 && onPage(el) && !inside(el))
+      add('rolagem-lateral', 'erro', el, `passa da tela em ${off} px`)
   }
 
   const canvas = document.createElement('canvas').getContext('2d', {

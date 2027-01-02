@@ -34,7 +34,7 @@ Cada uma já custou uma correção aqui. Entre parênteses, a regra de `measure.
 
 Layout
 1. Nada preso à janela cobre conteúdo nem controle: aviso de cookies (`--onside-consent-space`), abas, avisos da casca, barra de ação do rodapé, "Pular o passeio". No fim da rolagem o último item passa inteiro acima da barra: a folga é a altura medida dela. (`coberto`)
-2. A página não rola de lado em 390. `overflow-x: clip`, não `hidden`, senão nada `sticky` gruda. (`rolagem-lateral`)
+2. Nada passa da tela de lado em 390, nem em 360, a largura mais comum de Android (`--widths 360`). O `html` corta em vez de rolar, então a peça some calada. `overflow-x: clip`, não `hidden`, senão nada `sticky` gruda. (`rolagem-lateral`)
 3. Altura de tela no celular é `100dvh` ou `100svh`. `100vh` fica atrás da barra do navegador. (`100vh`)
 4. O que encosta na borda desconta a área segura (`--gl`, `--gr`, `env(safe-area-inset-*)`).
 5. A primeira dobra da tela de uso responde "qual jogo, onde, quem vai" ou o número do dia. Filtro e configuração vêm depois do resultado.
