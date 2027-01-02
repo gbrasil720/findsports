@@ -192,7 +192,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
         {
           type: 'p',
           content:
-            'A sua localização é usada para calcular distância e ordenar resultados. O mapa em si é servido pela nossa própria infraestrutura; apenas as buscas por endereço passam por um fornecedor externo de geocodificação, como explicamos na seção 9.'
+            'A sua localização é usada para calcular distância e ordenar resultados. No site, o mapa em si é servido pela nossa própria infraestrutura, e no app ele é o do próprio celular (seção 9.3); apenas as buscas por endereço passam por um fornecedor externo de geocodificação, como explicamos na seção 9.'
         },
         {
           type: 'h3',
@@ -624,18 +624,23 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
         {
           type: 'p',
           content:
-            'O mapa da Onside é construído sobre dados abertos do OpenStreetMap, servidos no formato Protomaps a partir da nossa própria infraestrutura. Na prática: navegar, arrastar e dar zoom no mapa não envia nada para terceiros — os blocos de imagem do mapa saem dos nossos servidores, como qualquer outra parte do site.'
+            'No site, o mapa da Onside é construído sobre dados abertos do OpenStreetMap, servidos no formato Protomaps a partir da nossa própria infraestrutura. Na prática: navegar, arrastar e dar zoom no mapa não envia nada para terceiros — os blocos de imagem do mapa saem dos nossos servidores, como qualquer outra parte do site.'
         },
         {
           type: 'p',
           content:
-            'A exceção é a busca por endereço. Quando você digita um endereço ou pede os bares perto de você, essa consulta é enviada ao LocationIQ, que converte texto em coordenadas e vice-versa. É o único momento em que uma informação de localização sua toca um fornecedor externo, e ele recebe apenas a consulta necessária para responder.'
+            'A exceção é a busca por endereço. Quando você digita um endereço ou pede os bares perto de você, essa consulta é enviada ao LocationIQ, que converte texto em coordenadas e vice-versa. No site, é o único momento em que uma informação de localização sua toca um fornecedor externo, e ele recebe apenas a consulta necessária para responder.'
         },
         {
           type: 'attention',
           label: 'Atenção',
           content:
             'Essa escolha é deliberada. Preferimos uma base de mapas aberta, hospedada por nós, a um provedor de mapas ligado a uma grande plataforma de publicidade — porque assim a sua movimentação pelo mapa não vira insumo de perfil publicitário de ninguém.'
+        },
+        {
+          type: 'p',
+          content:
+            'No app, o mapa é o do próprio celular: o da Apple no iPhone e o do Google no Android. Para desenhá-lo, a Apple ou o Google recebe a área do mapa que está na sua tela, conforme a política de privacidade de cada um.'
         },
         {
           type: 'h3',
