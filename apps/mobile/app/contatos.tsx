@@ -24,6 +24,7 @@ import {
   useFriendActions
 } from '@/components/friends'
 import { GroupLabel, LineList } from '@/components/game-line'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { Skeleton } from '@/components/states'
 import { INK_ON_DARK, usePalette } from '@/components/theme'
@@ -51,6 +52,7 @@ const MAX_EMAILS = 500
 export default function ContactsScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   useStatusBar('auto')
   const [state, setState] = useState<
@@ -121,6 +123,7 @@ export default function ContactsScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
+          column(16),
           { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }
         ]}
       >
@@ -330,7 +333,7 @@ export default function ContactsScreen() {
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingHorizontal: 16, gap: 14 },
+  body: { gap: 14 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',

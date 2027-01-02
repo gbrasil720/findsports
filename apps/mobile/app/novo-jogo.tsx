@@ -13,17 +13,21 @@ import {
   View
 } from 'react-native'
 import {
+  BarState,
   OwnerCard,
   OwnerLabel,
   OwnerRow,
   PlanCta
 } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { PlanMedal } from '@/components/plan-medal'
+import { isLost, Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
+  ErrorState,
   errorMessage,
   Icon,
   INK,
@@ -72,6 +76,7 @@ export default function NovoJogo() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const band = useSkinBand()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const { id, primeiro, sugestao } = useLocalSearchParams<{
@@ -211,6 +216,57 @@ export default function NovoJogo() {
     })
   }
 
+  const head = (
+    <View style={styles.head}>
+      <Text
+        accessibilityRole="header"
+        style={[styles.title, { color: palette.ink }]}
+      >
+        {id ? 'Editar jogo' : first ? 'Seu primeiro jogo' : 'Novo jogo'}
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel="Fechar"
+        hitSlop={12}
+        onPress={() =>
+          first ? router.replace('/completar-perfil') : router.back()
+        }
+        style={[styles.close, { backgroundColor: palette.mark }]}
+      >
+        <Icon name="close" size={20} color={palette.ink} />
+      </Pressable>
+    </View>
+  )
+  // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
+  // cobre o topo dele); no Android é a tela inteira.
+  const top = first || Platform.OS === 'android' ? insets.top + 12 : 22 + band
+  // Sem o bar não se sabem as características, a oferta nem o plano, e com
+  // `?id=`, sem os jogos, a tela seria a de criar: o padrão iria gravado.
+  const waiting = !bar ? (
+    <BarState owner={owner} />
+  ) : !id || editing ? null : events.data ? (
+    <Note>Esse jogo não está mais na grade.</Note>
+  ) : (
+    <Waiting queries={[events]} title="Não deu para abrir o jogo." count={1} />
+  )
+  if (waiting)
+    return (
+      <View style={{ flex: 1, backgroundColor: palette.bg }}>
+        <View
+          style={{
+            ...column(18),
+            flex: 1,
+            gap: 12,
+            paddingTop: top,
+            paddingBottom: insets.bottom
+          }}
+        >
+          {head}
+          {waiting}
+        </View>
+      </View>
+    )
+
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
@@ -222,38 +278,13 @@ export default function NovoJogo() {
         keyboardShouldPersistTaps="handled"
         automaticallyAdjustKeyboardInsets
         contentContainerStyle={{
-          padding: 18,
-          // No iOS a modal é um cartão abaixo da barra de status (a faixa da pele
-          // cobre o topo dele); no Android é a tela inteira.
-          paddingTop:
-            first || Platform.OS === 'android' ? insets.top + 12 : 22 + band,
+          ...column(18),
+          paddingTop: top,
           paddingBottom: (footHeight ?? insets.bottom + 86) + 24,
           gap: 12
         }}
       >
-        <View style={styles.head}>
-          <Text
-            accessibilityRole="header"
-            style={[styles.title, { color: palette.ink }]}
-          >
-            {editing
-              ? 'Editar jogo'
-              : first
-                ? 'Seu primeiro jogo'
-                : 'Novo jogo'}
-          </Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Fechar"
-            hitSlop={12}
-            onPress={() =>
-              first ? router.replace('/completar-perfil') : router.back()
-            }
-            style={[styles.close, { backgroundColor: palette.mark }]}
-          >
-            <Icon name="close" size={20} color={palette.ink} />
-          </Pressable>
-        </View>
+        {head}
 
         {blocked && !full ? (
           <Note>O bar está fora do ar: publique um jogo depois de voltar.</Note>
@@ -377,6 +408,12 @@ export default function NovoJogo() {
                   </Pressable>
                 )
               })
+            ) : isLost(suggestions) ? (
+              <ErrorState
+                title="Não deu para carregar os jogos."
+                error={suggestions.error}
+                onRetry={() => suggestions.refetch()}
+              />
             ) : (
               <Note>
                 {suggestions.isPending
@@ -478,7 +515,11 @@ export default function NovoJogo() {
       </ScrollView>
       {full ? null : (
         <View
-          style={[styles.foot, { paddingBottom: insets.bottom + 12 }]}
+          style={[
+            styles.foot,
+            column(18),
+            { paddingBottom: insets.bottom + 12 }
+          ]}
           onLayout={(event) => {
             footTop.current = event.nativeEvent.layout.y
             setFootHeight(event.nativeEvent.layout.height)
@@ -954,7 +995,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center'
   },
-  foot: { position: 'absolute', left: 18, right: 18, bottom: 0 },
+  foot: { position: 'absolute', bottom: 0 },
   publish: {
     height: 58,
     borderRadius: 999,

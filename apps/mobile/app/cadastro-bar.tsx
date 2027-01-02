@@ -10,6 +10,7 @@ import Svg, { Circle, Path } from 'react-native-svg'
 import { AuthField } from '@/components/auth-shell'
 import { HardShadow } from '@/components/explore'
 import { DotField } from '@/components/fan-card'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import {
   HoursEditor,
@@ -77,6 +78,7 @@ export default function CadastroBar() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   // Só em desenvolvimento: `?recibo=1` abre direto no comprovante, com um bar
   // de exemplo, para conferir a impressão sem cadastrar outro bar.
   const { recibo } = useLocalSearchParams<{ recibo?: string }>()
@@ -251,7 +253,7 @@ export default function CadastroBar() {
         contentContainerStyle={{
           paddingTop: insets.top + 8,
           paddingBottom: insets.bottom + 140,
-          paddingHorizontal: 20,
+          ...column(20),
           gap: 16
         }}
       >
@@ -655,7 +657,11 @@ export default function CadastroBar() {
       <View
         style={[
           styles.foot,
-          { paddingBottom: insets.bottom + 10, backgroundColor: bg }
+          {
+            paddingBottom: insets.bottom + 10,
+            ...column(20),
+            backgroundColor: bg
+          }
         ]}
       >
         <Pressable
@@ -1135,10 +1141,7 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 20,
     paddingTop: 12,
     gap: 12
   },

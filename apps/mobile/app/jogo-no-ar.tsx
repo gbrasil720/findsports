@@ -10,6 +10,7 @@ import { useState } from 'react'
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native'
 import QRCode from 'react-qr-code'
 import { HardShadow, Photo } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, Text, text, useStatusBar } from '@/components/ui'
@@ -29,6 +30,7 @@ export default function JogoNoAr() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const { title, startsAt } = useLocalSearchParams<{
     title?: string
@@ -57,7 +59,7 @@ export default function JogoNoAr() {
         contentContainerStyle={{
           paddingTop: insets.top + 24,
           paddingBottom: insets.bottom + 150,
-          paddingHorizontal: 18,
+          ...column(18),
           gap: 16
         }}
       >
@@ -217,7 +219,11 @@ export default function JogoNoAr() {
       <View
         style={[
           styles.foot,
-          { paddingBottom: insets.bottom + 10, backgroundColor: palette.bg }
+          {
+            paddingBottom: insets.bottom + 10,
+            ...column(18),
+            backgroundColor: palette.bg
+          }
         ]}
       >
         <Pressable
@@ -317,10 +323,7 @@ const styles = StyleSheet.create({
   outline: { borderWidth: 1.5 },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 18,
     paddingTop: 12,
     gap: 12,
     alignItems: 'stretch'

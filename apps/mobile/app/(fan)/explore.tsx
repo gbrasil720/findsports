@@ -62,13 +62,14 @@ import {
   sheetLine,
   WidenBlock
 } from '@/components/explore-board'
-import { useExploreState, useShotSource } from '@/components/explore-state'
+import { useExploreState } from '@/components/explore-state'
 import { Glass } from '@/components/glass'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { EASE, haptic, ScalePress, SWAP } from '@/components/motion'
 import { useOnline } from '@/components/offline-banner'
 import { OnsideMark } from '@/components/onside-mark'
 import { useSoon } from '@/components/soon'
+import { isLost } from '@/components/states'
 import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
 import { useTourTarget } from '@/components/tour'
@@ -145,23 +146,19 @@ const today = () => brasiliaDay(Date.now())
 type AnyBar = BoardBar | QuietBar
 
 /**
- * `capture`: esta é a tela que a aba "Você" fotografa para pôr sob o menu.
- * A cópia de reserva da "Você" (antes da primeira foto) não se fotografa.
- */
-/**
  * Saudação e lugar cabem nos 40 pt do avatar até 1,1×: o cabeçalho tem medida
  * fixa sobre o mapa (atalhos, folha e câmera contam a partir dele), e acima
  * disso a segunda linha empurraria o título para cima dos atalhos.
  */
 const HEAD_FONT_SCALE = 1.1
 
-export default function Explore({ capture = true }: { capture?: boolean }) {
+export default function Explore() {
   const router = useRouter()
   // As peças que o passeio guiado cerca (rodada 5, 3b).
-  const tourGames = useTourTarget('jogos', capture)
-  const tourSheet = useTourTarget('folha', capture)
-  const tourFilters = useTourTarget('filtros', capture)
-  const tourDays = useTourTarget('dias', capture)
+  const tourGames = useTourTarget('jogos')
+  const tourSheet = useTourTarget('folha')
+  const tourFilters = useTourTarget('filtros')
+  const tourDays = useTourTarget('dias')
   const insets = useSafeAreaInsets()
   const palette = usePalette()
   const session = authClient.useSession()
@@ -198,10 +195,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   useStatusBar(palette.dark ? 'light' : 'dark')
 
   // De onde a busca parte: o aparelho (se já deu permissão), a cidade do
-  // perfil ou São Paulo. Localização, filtros e folha vêm do estado que as
-  // abas dividem (a aba "Você" mostra este mesmo Explorar sob o menu).
+  // perfil ou São Paulo. Localização, filtros e folha vêm do estado que
+  // outras telas também leem (filtros, atalhos, busca com IA).
   const state = useExploreState()
-  const shotSource = useShotSource('explore', capture)
   const { device, district, liveOnly, filters } = state
   // Sem conta: sem cidade do perfil nem preferências (o app abre aberto).
   const fan = useFan()
@@ -241,7 +237,15 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   })
   // "Ver meu código" (26a): o código de hoje guardado no aparelho, o mesmo da
   // manutenção; sem ele, o botão sai.
-  const saved = board.isError ? readTodayCode(session.data?.user.id) : null
+  // Sem rede e sem a cidade, a régua nem chega a ser pedida.
+  const failed = isLost(board) || (!ready && isLost(city))
+  // A cidade primeiro: sem ela a régua voltaria em São Paulo.
+  const retry = async () => {
+    if (isLost(city)) await city.refetch()
+    return board.refetch()
+  }
+  const retrying = board.isFetching || city.isFetching
+  const saved = failed ? readTodayCode(session.data?.user.id) : null
   const codeOnDevice = saved
     ? () =>
         router.push({
@@ -443,21 +447,23 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // chegam.
   const nothing =
     phone &&
-    !!board.data &&
-    (!few || (nearby.isFetched && !nearby.isPlaceholderData)) &&
-    bars.length + quiet.length === 0
-  // A altura do vazio 4A (o raio, o texto e as saídas), medida na tela.
+    (failed ||
+      (!!board.data &&
+        (!few || (nearby.isFetched && !nearby.isPlaceholderData)) &&
+        bars.length + quiet.length === 0))
+  // A altura do vazio 4A (o raio, o texto e as saídas) ou do "Sinal caiu",
+  // medida na tela.
   const [emptyHeight, setEmptyHeight] = useState(0)
   // Sem conta, o convite para criar uma vem abaixo do vazio e entra no teto.
   const [nudgeHeight, setNudgeHeight] = useState(0)
-  const showsEmpty = nothing && noGames
+  const showsEmpty = nothing && (failed || noGames)
   // Sem o vazio 4A, a folha descida até o título escondia o porquê atrás das
   // abas: ele vai na linha, que fica sempre à vista (dono, 17/12/2026).
-  const blank = nothing && !showsEmpty && !board.isError
+  const blank = nothing && !showsEmpty
   // Com o jogo escolhido fora do raio o convite sai: com a régua aberta a
   // folha subia por cima da fileira de jogos, onde está a volta ao "Todos".
   // Com a folha no título ele também sai: ficava apagado atrás das abas.
-  const nudge = !fan && !(showsEmpty && away) && !blank
+  const nudge = !fan && !failed && !(showsEmpty && away) && !blank
   // A régua aberta fica no vazio também (build 16: arrastar até um raio sem
   // bares não pode tirá-la da mão): a folha sobe a altura dela.
   const [rulerHeight, setRulerHeight] = useState(0)
@@ -495,7 +501,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     Math.max(floor, height - top - 372),
     height - top - 150 - tabSpace
   ]
-  const resting = state.resting ?? snaps[1]
+  // A parada vale na altura em que foi medida: dobrar o aparelho volta ao meio.
+  const resting =
+    state.resting?.height === height ? state.resting.top : snaps[1]
   const { setResting } = state
   const expanded = resting === 0
   const reduced = useReducedMotion()
@@ -711,9 +719,14 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       )
     }
   }
+  // No iPhone Duo, abrir ou fechar leva o app para a outra tela, e o mapa da
+  // Apple fica em branco na tela nova: nasce outro, onde a pessoa estava (`view`).
+  const mapKey = layout.kind === 'duoClosed' ? 'fora' : 'dentro'
   // O mapa só aceita `animateToRegion` depois de pronto: a localização que
-  // chegava antes disso se perdia, e o Explorar ficava na cidade do perfil.
-  const [mapReady, setMapReady] = useState(false)
+  // chegava antes disso se perdia, e o Explorar ficava na cidade do perfil. O
+  // pronto é de cada mapa: o novo do Duo abria longe, sem o raio na tela.
+  const [readyMap, setReadyMap] = useState<string | null>(null)
+  const mapReady = readyMap === mapKey
   // Enquadra quando o mapa fica pronto, quando o centro muda, quando chega a
   // primeira resposta e quando a tela gira ou o dobrável abre (a caixa do
   // mapa muda); não a cada filtro, que desfaria o arrasto que a pessoa fez.
@@ -786,7 +799,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // mexe 1 pt na lista, fora da tela, para a barra recalcular.
   const [rests, setRests] = useState(0)
   const rested = (to: number) => {
-    setResting(to)
+    setResting({ top: to, height })
     setRests((count) => count + 1)
   }
   /** A mola da folha; quando assenta, a tela fica sabendo onde parou. */
@@ -911,9 +924,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   const wasNothing = useRef(false)
   // biome-ignore lint/correctness/useExhaustiveDependencies: só quando a lista esvazia ou enche
   useEffect(() => {
-    // A posição da folha é dividida com a outra tela do Explorar (a de trás
-    // na pilha mede outra barra): só a que está à vista a decide. A troca só
-    // é anotada à vista, para a mudança feita em /filtros contar na volta.
+    // A troca só é anotada à vista, para a mudança feita em /filtros contar na
+    // volta.
     if (!focused) return
     const changed = wasNothing.current !== nothing
     wasNothing.current = nothing
@@ -951,7 +963,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     : layout.wide
       ? 44
       : 34
-  const column = (mapBox.width - 12) / 2
+  const column = (mapBox.width - 2 * pad - 12) / 2
 
   // Em pé e na mesa, os cards em duas colunas (`columns` é a largura de
   // uma). Com um bar aberto ao lado, ele fica marcado na lista (a02).
@@ -1110,10 +1122,15 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       )}
     </View>
   )
-  const dayRow = <DayRow days={days} value={day} onChange={chooseDay} />
+  const dayRow = (
+    <View ref={tourDays} collapsable={false}>
+      <DayRow days={days} value={day} onChange={chooseDay} />
+    </View>
+  )
   const gameStrip = (
     <GameRow
       games={strip}
+      gutter={phone || table ? 16 : pad}
       chosen={liveOnly ? undefined : game?.key}
       all={
         liveOnly
@@ -1131,8 +1148,6 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     />
   )
 
-  // A régua não veio (26a): a folha volta à pergunta de sempre.
-  const failed = board.isError && !board.data
   // O título da folha: o jogo em Anton, ou "Rolando agora" no "Ao vivo".
   const sheetTitleNow = liveOnly ? (
     <Text numberOfLines={1} style={[styles.sheetTitle, { color: palette.ink }]}>
@@ -1154,7 +1169,8 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     />
   ) : (
     <Text numberOfLines={1} style={[styles.sheetTitle, { color: palette.ink }]}>
-      {failed
+      {/* A régua não veio (26a), ou ainda vem: a pergunta de sempre. */}
+      {!board.data
         ? 'ONDE VAI SER?'
         : quiet.length
           ? 'BARES PERTO DE VOCÊ'
@@ -1164,7 +1180,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   // Trocar o jogo é só estado: o título faz crossfade (150 ms).
   const sheetTitle = (
     <Animated.View
-      key={liveOnly ? 'ao-vivo' : all ? 'todos' : (game?.key ?? 'nada')}
+      key={
+        liveOnly
+          ? 'ao-vivo'
+          : all
+            ? 'todos'
+            : (game?.key ?? (board.data ? 'nada' : 'buscando'))
+      }
       entering={SWAP}
     >
       {sheetTitleNow}
@@ -1186,8 +1208,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
     liveOnly && liveGames.length === 0
       ? `nada ao vivo agora até ${radiusKm} km`
       : `nenhum bar ${loneWords ? `${loneWords.ofThis} ${loneWords.one} ` : ''}com esses filtros`
+  // Releitura que falhou também mostra o que estava salvo, e diz de quando é.
   const sheetLineText =
-    !online && savedAt
+    (!online || board.isRefetchError) && savedAt
       ? blank
         ? `${blankLine} · salvo às ${savedAt}`
         : `${game ? `${formatTime(game.startsAt)} · ` : ''}salvo às ${savedAt}`
@@ -1273,16 +1296,24 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
       : `Nenhum bar ${eventWords(game?.sport.slug).ofThis} ${eventWords(game?.sport.slug).one} com esses filtros.`
   const listBody = (content: ReactNode, grid?: object) => (
     <>
-      {board.isError ? (
-        <ErrorState
-          kind="signal"
-          title="Não deu pra carregar os bares."
-          error={board.error}
-          onRetry={() => board.refetch()}
-          retrying={board.isFetching}
-          onCode={codeOnDevice}
-          style={{ paddingTop: 4, paddingBottom: 24 }}
-        />
+      {failed ? (
+        <View
+          onLayout={(e) =>
+            setEmptyHeight(Math.ceil(e.nativeEvent.layout.height))
+          }
+        >
+          <ErrorState
+            kind="signal"
+            title="Não deu pra carregar os bares."
+            error={board.error}
+            onRetry={retry}
+            retrying={retrying}
+            onCode={codeOnDevice}
+            // No celular a folha sobe até caber o cartão, e só ele.
+            ghosts={!phone}
+            style={{ paddingTop: 4, paddingBottom: phone ? 4 : 24 }}
+          />
+        </View>
       ) : !board.data ? (
         <Text style={[text(14), styles.note, { color: palette.muted }]}>
           Buscando o que passa…
@@ -1338,7 +1369,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           anyGame={all}
           onWiden={() => state.setFilters({ ...filters, radius: wider })}
         />
-      ) : board.data && !board.isError && bars.length + quiet.length > 0 ? (
+      ) : board.data && bars.length + quiet.length > 0 ? (
         <ListEnd
           count={count + quiet.length}
           km={radiusKm}
@@ -1359,11 +1390,7 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
   )
 
   return (
-    <View
-      ref={shotSource.ref}
-      collapsable={false}
-      style={{ flex: 1, backgroundColor: palette.bg }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
       {/* O mapa fica sempre neste lugar da árvore: girar o tablet ou abrir o
           dobrável só muda a caixa dele, sem remontar (a posição, os pinos e
           o bar tocado continuam onde estavam), em 250 ms (rodada 9). */}
@@ -1397,12 +1424,9 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           ]}
         >
           <MapView
-            // No iPhone Duo, abrir ou fechar leva o app para a outra tela, e o
-            // mapa da Apple fica em branco na tela nova. Recomeça nela, onde a
-            // pessoa estava (`view`).
-            key={layout.kind === 'duoClosed' ? 'fora' : 'dentro'}
+            key={mapKey}
             ref={map}
-            onMapReady={() => setMapReady(true)}
+            onMapReady={() => setReadyMap(mapKey)}
             // A região que o mapa informa vem com o `mapPadding` misturado; os
             // cantos de verdade da tela vêm de `getMapBoundaries`.
             onRegionChangeComplete={() => {
@@ -1901,6 +1925,16 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
           bars={bars}
           gameOf={gameOf}
           searching={!board.data}
+          failed={
+            failed ? (
+              <ErrorState
+                title="Não deu pra carregar os bares."
+                error={board.error}
+                onRetry={retry}
+                retrying={retrying}
+              />
+            ) : null
+          }
           onOpen={open}
           onGo={go}
         />
@@ -1908,7 +1942,11 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         // Meio dobrado na mesa (a01d, a01g): os chips sobre o mapa, e a
         // lista em duas colunas na metade de baixo.
         <>
-          <View style={[styles.chips, { top: insets.top + 12 }]}>
+          <View
+            ref={tourGames}
+            collapsable={false}
+            style={[styles.chips, { top: insets.top + 12 }]}
+          >
             {gameStrip}
           </View>
           <View
@@ -1925,29 +1963,33 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
             <Text style={[styles.sheetLine, { color: palette.muted }]}>
               {sheetLineText}
             </Text>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              style={{ flexGrow: 0, marginHorizontal: -20 }}
-              contentContainerStyle={[
-                styles.sheetChips,
-                { paddingHorizontal: 20 }
-              ]}
-            >
-              {chipItems}
-            </ScrollView>
-            <ScrollView
-              style={{ flex: 1, marginHorizontal: -20 }}
-              contentContainerStyle={{
-                paddingHorizontal: 20,
-                paddingTop: 2,
-                paddingBottom: navInsets.bottom + 24,
-                gap: 12
-              }}
-              showsVerticalScrollIndicator={false}
-            >
-              {listBody(cards, styles.grid)}
-            </ScrollView>
+            <View ref={tourFilters} collapsable={false}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                style={{ flexGrow: 0, marginHorizontal: -20 }}
+                contentContainerStyle={[
+                  styles.sheetChips,
+                  { paddingHorizontal: 20 }
+                ]}
+              >
+                {chipItems}
+              </ScrollView>
+            </View>
+            <View ref={tourSheet} collapsable={false} style={{ flex: 1 }}>
+              <ScrollView
+                style={{ flex: 1, marginHorizontal: -20 }}
+                contentContainerStyle={{
+                  paddingHorizontal: 20,
+                  paddingTop: 2,
+                  paddingBottom: navInsets.bottom + 24,
+                  gap: 12
+                }}
+                showsVerticalScrollIndicator={false}
+              >
+                {listBody(cards, styles.grid)}
+              </ScrollView>
+            </View>
           </View>
         </>
       ) : (
@@ -1981,7 +2023,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
             <>
               {topRow}
               {dayRow}
-              <View style={{ marginHorizontal: -pad }}>{gameStrip}</View>
+              <View
+                ref={tourGames}
+                collapsable={false}
+                style={{ marginHorizontal: -pad }}
+              >
+                {gameStrip}
+              </View>
             </>
           )}
           <View style={{ gap: 8 }}>
@@ -2002,31 +2050,35 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
               {sheetLineText}
             </Text>
           </View>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{ flexGrow: 0, marginHorizontal: -pad }}
-            contentContainerStyle={[
-              styles.sheetChips,
-              { paddingHorizontal: pad }
-            ]}
-          >
-            {chipItems}
-          </ScrollView>
-          <ScrollView
-            style={{ flex: 1, marginHorizontal: -pad }}
-            contentContainerStyle={{
-              paddingHorizontal: pad,
-              paddingTop: 2,
-              // A barra flutuante passa sobre a lista em pé; deitado, sobre o mapa.
-              paddingBottom: (stack ? navInsets.bottom : insets.bottom) + 24,
-              gap: 12
-            }}
-            showsVerticalScrollIndicator={false}
-          >
-            {/* Em pé, duas colunas (a01k, a01m, a01o). */}
-            {listBody(cards, stack ? styles.grid : undefined)}
-          </ScrollView>
+          <View ref={tourFilters} collapsable={false}>
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              style={{ flexGrow: 0, marginHorizontal: -pad }}
+              contentContainerStyle={[
+                styles.sheetChips,
+                { paddingHorizontal: pad }
+              ]}
+            >
+              {chipItems}
+            </ScrollView>
+          </View>
+          <View ref={tourSheet} collapsable={false} style={{ flex: 1 }}>
+            <ScrollView
+              style={{ flex: 1, marginHorizontal: -pad }}
+              contentContainerStyle={{
+                paddingHorizontal: pad,
+                paddingTop: 2,
+                // A barra flutuante passa sobre a lista em pé; deitado, sobre o mapa.
+                paddingBottom: (stack ? navInsets.bottom : insets.bottom) + 24,
+                gap: 12
+              }}
+              showsVerticalScrollIndicator={false}
+            >
+              {/* Em pé, duas colunas (a01k, a01m, a01o). */}
+              {listBody(cards, stack ? styles.grid : undefined)}
+            </ScrollView>
+          </View>
         </Animated.View>
       )}
       {stack ? (
@@ -2049,7 +2101,13 @@ export default function Explore({ capture = true }: { capture?: boolean }) {
         >
           {topRow}
           {dayRow}
-          <View style={{ marginHorizontal: -pad }}>{gameStrip}</View>
+          <View
+            ref={tourGames}
+            collapsable={false}
+            style={{ marginHorizontal: -pad }}
+          >
+            {gameStrip}
+          </View>
         </View>
       ) : null}
       {beside ? (
@@ -2125,6 +2183,7 @@ function Cover({
   bars,
   gameOf,
   searching,
+  failed,
   onOpen,
   onGo
 }: {
@@ -2132,6 +2191,8 @@ function Cover({
   // No "Todos" cada bar é de um jogo; a capa não tem a fileira de jogos.
   gameOf: (bar: BoardBar) => RowGame | undefined
   searching: boolean
+  /** O erro da régua, no lugar do "Buscando…". */
+  failed: ReactNode
   onOpen: (bar: BoardBar) => void
   onGo: (bar: BoardBar) => void
 }) {
@@ -2149,11 +2210,13 @@ function Cover({
   if (!bar || !game)
     return (
       <View style={[StyleSheet.absoluteFill, styles.coverEmpty]}>
-        <Text style={[text(14, 'Regular', 1.4), styles.coverEmptyText]}>
-          {searching
-            ? 'Buscando o que passa…'
-            : 'Nenhum bar por perto com algo marcado.'}
-        </Text>
+        {failed ?? (
+          <Text style={[text(14, 'Regular', 1.4), styles.coverEmptyText]}>
+            {searching
+              ? 'Buscando o que passa…'
+              : 'Nenhum bar por perto com algo marcado.'}
+          </Text>
+        )}
       </View>
     )
   const live = game.live

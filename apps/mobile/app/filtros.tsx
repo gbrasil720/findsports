@@ -6,7 +6,9 @@ import { type ReactNode, useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated'
 import { useExploreState } from '@/components/explore-state'
+import { useColumn } from '@/components/layout'
 import { haptic, ScalePress } from '@/components/motion'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, PAPER, PillButton, Text, text } from '@/components/ui'
 import { useFan } from '@/lib/account'
@@ -48,6 +50,7 @@ import { trpc } from '@/lib/trpc'
 export default function FiltersSheet() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   const state = useExploreState()
   const session = authClient.useSession()
@@ -117,11 +120,18 @@ export default function FiltersSheet() {
   // O que mudou (TestFlight 14, 5A): ponto no grupo e "Aplicar" no botão.
   const changes = filterChanges(state.filters, draft, profileKm, pinsBase, pins)
   const summary = changeSummary(changes, state.filters, draft, profileKm)
-  const bars = preview.isFetching
-    ? null
-    : count || !preview.isFetched
-      ? `${count} ${count === 1 ? 'bar' : 'bares'}`
-      : 'nenhum bar'
+  // Sem a contagem o botão aplica, sem prometer número nem dizer "nenhum".
+  const bars =
+    preview.isFetching || !preview.data
+      ? null
+      : count
+        ? `${count} ${count === 1 ? 'bar' : 'bares'}`
+        : 'nenhum bar'
+  const applyLabel = bars
+    ? `Aplicar · ${bars}`
+    : preview.isFetching
+      ? 'Contando…'
+      : 'Aplicar'
 
   const pin = (key: Shortcut) => {
     haptic.select()
@@ -142,6 +152,7 @@ export default function FiltersSheet() {
         style={[styles.screen, { backgroundColor: palette.sheet }]}
         contentContainerStyle={[
           styles.body,
+          column(18),
           { paddingBottom: insets.bottom + 132 }
         ]}
       >
@@ -299,6 +310,7 @@ export default function FiltersSheet() {
               )
             })}
           </View>
+          <LoadFailed queries={[days]} style={{ width: '100%' }} />
         </Group>
 
         <Group title="Distância" changed={changes.radius}>
@@ -397,6 +409,7 @@ export default function FiltersSheet() {
               />
             ]
           })}
+          <LoadFailed queries={[sports]} style={{ width: '100%' }} />
         </Group>
 
         {FILTER_GROUPS.map((group) => (
@@ -429,6 +442,7 @@ export default function FiltersSheet() {
       <View
         style={[
           styles.foot,
+          column(18),
           {
             backgroundColor: palette.sheet,
             borderTopColor: palette.line,
@@ -481,9 +495,7 @@ export default function FiltersSheet() {
             {/* Sem mudança o botão só fecha; com mudança diz que aplica e
                 quantos bares vêm (TestFlight 14, 5A). */}
             <PillButton
-              label={
-                summary ? (bars ? `Aplicar · ${bars}` : 'Contando…') : 'Fechar'
-              }
+              label={summary ? applyLabel : 'Fechar'}
               height={52}
               onPress={summary ? apply : () => router.back()}
             />
@@ -618,7 +630,7 @@ function FilterChip({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingHorizontal: 18, paddingTop: 22, gap: 16 },
+  body: { paddingTop: 22, gap: 16 },
   head: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -723,12 +735,9 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
     gap: 8,
     paddingTop: 12,
-    paddingHorizontal: 18,
     borderTopWidth: StyleSheet.hairlineWidth
   },
   footRow: { flexDirection: 'row', gap: 10 },

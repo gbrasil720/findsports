@@ -150,9 +150,11 @@ export function YouMenu(props: YouMenuProps) {
   const free = width - nav.left - nav.right
   const menuWidth = Math.min(340 * useLetter(), free - 24)
   const side = kind === 'rail' ? { left: nav.left } : { right: nav.right }
+  // Fechado, o vidro some: com um tamanho mínimo, sobrava um quadradinho dele na
+  // tela até a mola acabar de assentar.
   const pane = useAnimatedStyle(() => ({
-    width: 75 + (menuWidth - 75) * grown.get(),
-    height: 54 + (tall - 54) * grown.get()
+    width: menuWidth * grown.get(),
+    height: tall * grown.get()
   }))
   if (!mounted) return null
   return (

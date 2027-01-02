@@ -10,7 +10,7 @@ import { CartaoContaNova } from '@/components/torcedor/conta-nova'
 import { Ic } from '@/components/torcedor/icones'
 import { TorcedorShell } from '@/components/torcedor/shell'
 import { getGameTitle } from '@/domain/reservation-validation'
-import { visitasDoAno } from '@/domain/seus-bares'
+import { anoDeHoje, visitasDoAno } from '@/domain/seus-bares'
 import { getUserFacingMessage } from '@/lib/user-facing-error'
 import { useTRPC } from '@/utils/trpc'
 
@@ -69,7 +69,7 @@ function Conteudo() {
   })
   const salvos = favoritos.data ?? []
   const fui = visitas.data ?? []
-  const ano = new Date().getFullYear()
+  const ano = anoDeHoje()
   const doAno = visitasDoAno(fui, ano)
   const hoje = brasiliaDay(new Date())
   const semana = Array.from({ length: 7 }, (_, i) => shiftDay(hoje, i))

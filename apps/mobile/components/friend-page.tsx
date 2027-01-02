@@ -15,14 +15,14 @@ import { useFriendActions, type Via } from '@/components/friends'
 import { DuelCard } from '@/components/friends-activity'
 import { GroupLabel } from '@/components/game-line'
 import { Glass } from '@/components/glass'
+import { useColumn } from '@/components/layout'
 import { MedalImage } from '@/components/medal'
 import { ScalePress } from '@/components/motion'
 import { useSoon } from '@/components/soon'
-import { Skeleton } from '@/components/states'
+import { Waiting } from '@/components/states'
 import { INK_ON_DARK, usePalette } from '@/components/theme'
 import {
   ACID,
-  ErrorState,
   Icon,
   INK,
   LIVE,
@@ -62,6 +62,7 @@ export function FriendPage({
   const router = useRouter()
   const safe = useSafeAreaInsets()
   const insets = pane ?? safe
+  const column = useColumn()
   const palette = usePalette()
   const soon = useSoon()
   const via = VIAS.find((v) => v === viaParam) ?? 'search'
@@ -103,6 +104,7 @@ export function FriendPage({
       <ScrollView
         contentContainerStyle={[
           styles.body,
+          !pane && column(16),
           { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }
         ]}
       >
@@ -148,15 +150,10 @@ export function FriendPage({
           ) : null}
         </View>
 
-        {profile.isPending ? (
-          <Skeleton />
-        ) : profile.isError || !person ? (
-          <ErrorState
-            style={styles.empty}
+        {!person ? (
+          <Waiting
+            queries={[profile]}
             title="Não deu para abrir esse perfil."
-            error={profile.error}
-            onRetry={profile.refetch}
-            retrying={profile.isFetching}
           />
         ) : (
           <>
@@ -669,6 +666,5 @@ const styles = StyleSheet.create({
     marginBottom: -4
   },
   commonBar: { flexBasis: '30%', flexGrow: 1, minWidth: 0, gap: 6 },
-  commonPhoto: { width: '100%', height: 72, borderRadius: 6 },
-  empty: { alignItems: 'center', gap: 14, paddingVertical: 32 }
+  commonPhoto: { width: '100%', height: 72, borderRadius: 6 }
 })

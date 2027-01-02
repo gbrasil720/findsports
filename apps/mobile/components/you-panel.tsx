@@ -147,9 +147,10 @@ export function YouPanel({
       icon: 'fan',
       label: 'Seus bares',
       soon: '',
-      meta: visits.data
-        ? String(yourBarCount(visits.data, saved.data ?? []))
-        : undefined,
+      meta:
+        visits.data && saved.data
+          ? String(yourBarCount(visits.data, saved.data))
+          : undefined,
       open: () => router.navigate('/favoritos')
     },
     ...(games ? [{ ...games, meta: today ? `${today} hoje` : undefined }] : []),
