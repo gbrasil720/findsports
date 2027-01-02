@@ -1,4 +1,8 @@
 import { randomUUID } from 'node:crypto'
+import {
+  brasiliaDay,
+  brasiliaDayStart
+} from '@findsports_oficial/db/event-window'
 import { signIn } from '../../fixtures/auth'
 import { insert, query } from '../../fixtures/db'
 import { lastEmailTo } from '../../fixtures/email'
@@ -71,6 +75,38 @@ test('a semana vai ao ar com um botão, e tirar um jogo avisa quem ia', async ({
   await expect(
     page.getByRole('listitem').filter({ hasText: rascunho.championship })
   ).toContainText('marcou que vai')
+})
+
+test('"Não vai", no recado do jogo de hoje, só tira do ar com um sim', async ({
+  page
+}) => {
+  // Na página já é amanhã às 10:00: o jogo das 20:00 é o de hoje e ainda falta
+  // muito para o balcão abrir, a qualquer hora em que a suíte rode.
+  const dia = brasiliaDayStart(brasiliaDay(inDays(1))).getTime()
+  await page.clock.setFixedTime(dia + 10 * 3_600_000)
+  const pub = await createPub()
+  const { eventId, championship } = await createEvent(pub.barId, {
+    startsAt: new Date(dia + 20 * 3_600_000)
+  })
+  await createTicket(eventId)
+  await signIn(page, pub.user)
+  await page.goto('/admin')
+  const naoVai = page.getByRole('button', { name: 'Não vai' })
+  const folha = page.getByRole('dialog', {
+    name: `Tirar ${championship} do ar?`
+  })
+
+  await naoVai.click()
+  await expect(folha).toContainText(
+    '1 pessoa marcou que vai. Avisamos por você.'
+  )
+  await folha.getByRole('button', { name: 'Deixar no ar' }).click()
+  await expect(folha).toBeHidden()
+  expect(await noAr(pub.barId)).toEqual([championship])
+
+  await naoVai.click()
+  await folha.getByRole('button', { name: 'Tirar do ar' }).click()
+  await expect.poll(() => noAr(pub.barId)).toEqual([])
 })
 
 test('bar fora do ar: nada diz que o jogo está no ar nem põe outro', async ({
