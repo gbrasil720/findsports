@@ -203,7 +203,7 @@ jobs:
   e2e:
     # Suíte Playwright (WEB-174, docs/e2e.md): build em Node contra um Postgres
     # descartável, Chromium desktop + Pixel 7, sem rede externa.
-    # `desktop`/`mobile` divididos em 8 shards pelo tempo medido de cada
+    # `desktop`/`mobile` divididos em 12 shards pelo tempo medido de cada
     # arquivo (`apps/e2e/shard.ts`). Não mais que isso: a conta roda 20 jobs
     # por vez, e com vários PRs abertos o shard a mais espera na fila. Os
     # `*-serial` num job à parte, porque como dependência eles puxariam a suíte

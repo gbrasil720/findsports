@@ -570,11 +570,11 @@ integrationTest(
   'alerta de códigos sem validar vale por jogo e espera o prazo do bar',
   async () => {
     const min = UNVALIDATED_CODES_ALERT_MIN
-    // Encerrados há 2 dias, 1 dia e 1 hora: 25 h vencem o balcão, não a comanda.
+    // Encerrados há 49 h, 24 h e 1 h: 24 h vencem o balcão, não a comanda.
     const ctx = await seed({
       elite: true,
       fans: min,
-      offsets: [-2 * DAY - 3 * HOUR, -DAY - 3 * HOUR, -4 * HOUR]
+      offsets: [-2 * DAY - 4 * HOUR, -DAY - 3 * HOUR, -4 * HOUR]
     })
     const [closed, yesterday, recent] = ctx.gameIds as [string, string, string]
     const admin = (await import('./index')).appRouter.createCaller(

@@ -100,7 +100,9 @@ jobs:
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s\n' "$ASC_KEY_P8" > ~/.appstoreconnect/private_keys/AuthKey_"$ASC_KEY_ID".p8
       - name: Validação da Apple
-        run: xcrun altool --validate-app -f "$RUNNER_TEMP/onside.ipa" -t ios --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
+        # O mesmo `altool` do envio, com o mesmo corte: também pode ficar preso.
+        timeout-minutes: 20
+        run: bun apps/mobile/scripts/release/send-ipa.ts "$RUNNER_TEMP/onside.ipa" --validate-app
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: onside-ipa

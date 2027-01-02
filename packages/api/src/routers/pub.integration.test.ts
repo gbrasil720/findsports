@@ -11,7 +11,7 @@ import {
   team
 } from '@findsports_oficial/db/schema/platform'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
-import { contextFor, load } from './integration-seed'
+import { contextFor, inAMonth, load } from './integration-seed'
 
 const integrationTest = isDisposableTestDatabase() ? test : test.skip
 
@@ -23,8 +23,7 @@ integrationTest(
     const barId = crypto.randomUUID()
     const sportId = crypto.randomUUID()
     const now = new Date()
-    const currentPeriodEnd = new Date(now)
-    currentPeriodEnd.setUTCMonth(currentPeriodEnd.getUTCMonth() + 1)
+    const currentPeriodEnd = inAMonth()
 
     await db.insert(user).values({
       id: userId,
