@@ -566,9 +566,7 @@ export function BarPage({
                     replace: true,
                     resetScroll: false
                   })
-                  document
-                    .getElementById('today')
-                    ?.scrollIntoView({ block: 'start', behavior: 'smooth' })
+                  rolarAte('today')
                 }}
               />
             ) : null}
@@ -721,11 +719,7 @@ export function BarPage({
               className="btn b-acid"
               type="button"
               tabIndex={ctaOn ? 0 : -1}
-              onClick={() =>
-                document
-                  .getElementById('perto')
-                  ?.scrollIntoView({ block: 'start', behavior: 'smooth' })
-              }
+              onClick={() => rolarAte('perto')}
             >
               O que passa perto
             </button>
@@ -774,6 +768,15 @@ export function BarPage({
     </div>
   )
 }
+
+/** Leva a tela até o bloco; quem pede menos movimento não a vê rolar. */
+const rolarAte = (id: string) =>
+  document.getElementById(id)?.scrollIntoView({
+    block: 'start',
+    behavior: matchMedia('(prefers-reduced-motion: reduce)').matches
+      ? 'auto'
+      : 'smooth'
+  })
 
 /** O rodapé fixo do celular aparece quando o botão do cartão passou para cima. */
 function usePastAnchor(ref: React.RefObject<HTMLElement | null>) {

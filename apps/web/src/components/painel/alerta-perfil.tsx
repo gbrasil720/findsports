@@ -136,7 +136,8 @@ export function irParaCampo(id: string): () => void {
       : el
           .closest('section')
           ?.querySelector<HTMLElement>('input, textarea, button')
-    el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches
+    el.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' })
     campo?.focus({ preventScroll: true })
   }
   frame = requestAnimationFrame(tentar)
