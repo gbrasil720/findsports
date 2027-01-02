@@ -87,13 +87,20 @@ describe('runWithCut', () => {
   test('acabou no meio da listagem: o filho que ela traz também morre', async () => {
     await withFile(async (file) => {
       const dir = dirname(file)
-      // `ps` lento: fotografa na hora e só responde depois que o primeiro acabou.
+      // `ps` de mentira: só responde depois que o primeiro processo acabou, e ele
+      // só acaba depois de o `ps` ser chamado. Nada aqui conta tempo: com a
+      // máquina cheia, qualquer prazo falha ao acaso.
       writeFileSync(
         join(dir, 'ps'),
-        '#!/bin/bash\nlist=$(/bin/ps "$@"); sleep 0.5; echo "$list"\n',
+        `#!/bin/bash
+        cd "\${0%/*}"; touch asked
+        while [ ! -s log ] || kill -0 "$(cat root)" 2> /dev/null; do sleep 0.02; done
+        echo "$(cat log) $(cat root)"`,
         { mode: 0o755 }
       )
-      const script = `set -m; (trap '' TERM; exec sleep 30 > /dev/null) & echo $! > "$1"; sleep 0.4`
+      const script = `cd "\${1%/*}"; echo $$ > root; set -m
+        (trap '' TERM; exec sleep 30 > /dev/null) & echo $! > log
+        until [ -e asked ]; do sleep 0.02; done`
       const slow = job(sh(script, file), 200, 5000, {
         PATH: `${dir}:${process.env.PATH}`
       })
