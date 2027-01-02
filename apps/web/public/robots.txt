@@ -9,5 +9,7 @@ Disallow: /houdini
 Disallow: /app$
 Disallow: /app/
 Disallow: /api/
+# Os cartazes: a imagem da prévia do link no Facebook, no X e no LinkedIn.
+Allow: /api/share/
 
 Sitemap: https://www.onside.sh/sitemap.xml
