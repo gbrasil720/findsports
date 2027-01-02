@@ -560,8 +560,12 @@ Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
 - **Avisos do plano** (`avisos.tsx`): bar fora do ar, limite de jogos, plano parado e, só
   nos últimos 14 dias, o fim do teste do cadastro.
 - **Tirar do ar:** `pub.updateEvent({ publish: false })` devolve o jogo a rascunho. Quem
-  tinha marcado recebe e-mail e push, uma vez por jogo (`lib/event-called-off.ts`), e vê
-  o aviso em Minha agenda; a presença e o código ficam, para o caso de o jogo voltar.
+  tinha marcado recebe e-mail e push, uma vez por pessoa e jogo
+  (`lib/event-called-off.ts`, `bar_notice` com `<jogo>:<pessoa>`: se o jogo volta e cai de
+  novo, só quem marcou depois é avisado), e vê o aviso em Minha agenda; a presença e o
+  código ficam, para o caso de o jogo voltar. Lista que lê presença (pós-jogo, chamado de
+  amigo, próximo jogo do amigo, "Faltou lançar?", quem vai, números do bar) filtra
+  `event.published_at`: jogo fora do ar não conta.
 - **Canal do jogo:** `event.channel` (até 40 caracteres, opcional), escrito no "Novo jogo"
   e corrigido em Hoje.
 
@@ -570,14 +574,23 @@ Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
 - **O cartaz** é uma árvore de nós só (`packages/api/src/lib/share-card/card.ts`, de um
   jogo, e `week.ts`, da semana). A página a desenha (`painel/cartaz.tsx`, medidas em
   `cqw`) e o servidor a transforma em PNG (`render.ts`, satori e resvg em WebAssembly):
-  `/api/share/card.png` e `/api/share/week.png`, abertos, dez minutos de cache na borda.
-  As escolhas são listas fechadas (`packages/db/src/share-card.ts`): nada de texto livre,
-  porque promoção no cartaz só sai da oferta da casa do Elite.
+  `/api/share/card.png` e `/api/share/week.png`, abertos. O cache da borda é pelo que a
+  imagem mostra, não pelo endereço (`pngResponse`, `http.ts`): mudou o jogo, a imagem nova
+  sai na hora, e parâmetro inventado na URL não desenha de novo. As escolhas são listas
+  fechadas (`packages/db/src/share-card.ts`): nada de texto livre, porque promoção no
+  cartaz só sai da oferta da casa do Elite. A chamada que não vale para o jogo ("Telão e
+  som ligados" sem os dois, "Hoje tem jogo aqui" em outro dia) vira a primeira que vale
+  (`validShareCalls`, na folha e na imagem). "N vão" só no Elite: o dono vê a partir de 5,
+  quem não é do bar, do piso público (15).
+- **Letra do cartaz:** as fontes só têm o latim básico, então todo texto passa por
+  `printable` (`metrics.ts`): emoji sai, "Świątek" vira "Swiatek". `fitLines` nunca passa
+  das linhas nem da altura pedidas (corta com "…"), e `markRoom` dá a folga do acento e da
+  cedilha na altura de linha justa.
 - **O link** é `/j/<código>` (tabela `share_link`, com as escolhas do cartaz e `opens`):
   conta quem abriu, menos robô de prévia, e leva a `/bar/<slug>?jogo=…&ref=…`, cuja prévia
   no WhatsApp é o mesmo cartaz. O da semana é a página do bar com `?ref=semana`.
-  `share.sheet` é aberta (visitante divulga como torcedor); `share.eventOpens` e
-  `share.barStats` são do dono.
+  `share.sheet` é aberta (visitante divulga como torcedor); `share.eventOpens` é
+  do dono.
 - **O gerador é pesado e só entra por `import()`**: a página do bar o carrega apenas com
   `?jogo=` ou `?ref=semana` (`functions/public-bar.ts`). Import estático ali quebrou
   `/bar/<slug>` no build (ciclo de chunks com o `qr.js`), sem aparecer no `vite dev`. Os
@@ -680,9 +693,10 @@ que o admin copia da Meta (`ad_campaign`, `houdini.ads.setNumbers`, Grimório
 ### Baixar meus dados (WEB-418)
 
 `account.requestExport` monta o JSON no servidor e o manda de anexo para o e-mail da
-sessão: para o bar, conta, bar (com os dados da nota), plano e jogos, nada de torcedor;
-para quem não é bar, perfil, preferências, bares salvos, jogos e avaliações (o web não
-tem amigos nem conquistas, e o arquivo não inventa essas seções). Um pedido a cada 24 h
+sessão: para o bar, conta, bar (com os dados da nota), plano, jogos (com o canal) e os
+links de divulgação que criou, nada de torcedor; para quem não é bar, perfil,
+preferências, bares salvos, jogos, avaliações e os links que criou (o web não tem amigos
+nem conquistas, e o arquivo não inventa essas seções). Um pedido a cada 24 h
 por conta (`rate_limit`, chave `data-export:user:<id>`): o segundo volta
 `TOO_MANY_REQUESTS` com a frase para a tela, e envio que falha devolve o pedido. No
 painel, Configurações → Privacidade → "Pedir arquivo". Testes de integração e E2E não
