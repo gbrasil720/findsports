@@ -1,11 +1,12 @@
 /*
  * O que nunca vai ao PostHog dentro de um endereço: o token do reset de senha
  * (`/reset-password?token=`), a sessão que o servidor devolve ao app
- * (`?cookie=`), códigos (`?code=`) e o ponto do "Avisar quando tiver"
- * (`?acao=area.<lat>_<lng>_<raio>`, também dentro de um `callbackUrl`). O SDK anota a URL da página em todo
- * evento (`$current_url`, `$referrer`, `$initial_current_url`…), então a
- * limpeza vale no `before_send` (`posthog.ts`) e na página vista
- * (`capturePageview`).
+ * (`?cookie=`), códigos (`?code=`), o link curto de um jogo (`?ref=`, diria
+ * quem abriu o link de quem; `?ref=semana` não é de ninguém e fica) e o ponto
+ * do "Avisar quando tiver" (`?acao=area.<lat>_<lng>_<raio>`, também dentro de
+ * um `callbackUrl`). O SDK anota a URL da página em todo evento
+ * (`$current_url`, `$referrer`, `$initial_current_url`…), então a limpeza vale
+ * no `before_send` (`posthog.ts`) e na página vista (`capturePageview`).
  */
 const SENSIVEIS = ['token', 'cookie', 'code']
 
@@ -14,6 +15,7 @@ export function semDadosSensiveis(endereco: string): string {
   try {
     const url = new URL(endereco)
     for (const nome of SENSIVEIS) url.searchParams.delete(nome)
+    if (url.searchParams.get('ref') !== 'semana') url.searchParams.delete('ref')
     return url.toString().replace(/area\.-?\d+_-?\d+_/g, 'area.')
   } catch {
     return endereco.split('?')[0] ?? ''

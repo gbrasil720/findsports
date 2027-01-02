@@ -30,6 +30,17 @@ describe('URL sem dados sensíveis para o PostHog', () => {
     ).not.toContain('2355')
   })
 
+  test('tira o link curto de quem compartilhou e mantém o da semana', () => {
+    expect(
+      semDadosSensiveis(
+        'https://www.onside.sh/bar/ze-1a2b3c4d?jogo=j1&ref=K7MP2X'
+      )
+    ).toBe('https://www.onside.sh/bar/ze-1a2b3c4d?jogo=j1')
+    expect(
+      semDadosSensiveis('https://www.onside.sh/bar/ze-1a2b3c4d?ref=semana')
+    ).toBe('https://www.onside.sh/bar/ze-1a2b3c4d?ref=semana')
+  })
+
   test('o que não é URL perde a query', () => {
     expect(semDadosSensiveis('/reset-password?token=abc')).toBe(
       '/reset-password'
