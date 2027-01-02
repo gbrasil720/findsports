@@ -434,6 +434,7 @@ html[data-theme="dark"] .tc {
     box-shadow 0.2s var(--ease),
     background 0.2s;
   overflow: hidden;
+  container-type: inline-size;
   z-index: 1;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -449,29 +450,54 @@ html[data-theme="dark"] .tc {
   font: 500 11.5px / 1 var(--mono);
   color: var(--muted);
 }
-/* O card tem altura fixa: hora e campeonato ficam numa linha, senão num card
-   curto um campeonato comprido quebra e passa por cima do título. A hora nunca
-   encolhe; as reticências caem primeiro no campeonato e, num card ao vivo
-   estreito (60 min = 92 px), depois no "AO VIVO · começou". */
+/* O card tem altura fixa: a linha de cima é uma só, senão num card curto um
+   campeonato comprido quebra e passa por cima do título. O que não cabe sai
+   inteiro, do menos para o mais importante: o campeonato, o "começou" e o "AO
+   VIVO" (ficam o ponto vermelho e a cor). A hora fica sempre. Sai pela largura,
+   e não pelo `display`, para o leitor de tela continuar lendo tudo. */
 .tc .gm .t1 > span:first-child {
   display: flex;
   align-items: center;
   min-width: 0;
   white-space: nowrap;
 }
-.tc .gm .t1 .pulse,
-.tc .gm .t1 .hr {
+.tc .gm .t1 > span:first-child > span {
   flex-shrink: 0;
-}
-.tc .gm .t1 .lv,
-.tc .gm .t1 .ch {
-  min-width: 0;
   overflow: hidden;
+}
+.tc .gm .t1 > span:first-child > .ch {
+  flex-shrink: 1;
   text-overflow: ellipsis;
 }
-/* Um milhão, e não mil: uma fração de pixel tirada do "começou" já o corta. */
-.tc .gm .t1 .ch {
-  flex-shrink: 1000000;
+/* Todo card do celular e o de 2 h da régua caem aqui. */
+@container (max-width: 240px) {
+  .tc .gm.live .t1 .ch {
+    width: 0;
+  }
+}
+@container (max-width: 180px) {
+  .tc .gm .t1 .co {
+    width: 0;
+  }
+}
+@container (max-width: 155px) {
+  .tc .gm.past .t1 .ch {
+    width: 0;
+  }
+}
+@container (max-width: 125px) {
+  .tc .gm .t1 .lv {
+    width: 0;
+  }
+}
+/* Jogo de 1 h (92 px): o número de bares não deixava ler o título. */
+@container (max-width: 90px) {
+  .tc .gm .t1 .ch {
+    width: 0;
+  }
+  .tc .gm .t2 .n {
+    display: none;
+  }
 }
 .tc .gm .t1 > span:last-child {
   flex-shrink: 0;
@@ -1764,6 +1790,8 @@ html[data-theme="dark"] .tc .m-d {
   overflow-x: auto;
   overscroll-behavior-x: contain;
   scroll-snap-type: x mandatory;
+  /* Sem ele o encaixe cola o card na borda da tela, fora da margem. */
+  scroll-padding-left: var(--gl);
   padding: 12px var(--gr) 6px var(--gl);
   scrollbar-width: none;
 }
