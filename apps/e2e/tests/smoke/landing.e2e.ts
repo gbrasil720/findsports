@@ -168,15 +168,13 @@ test.describe('medalha 3D', () => {
   test.use({ deviceScaleFactor: 1 })
 
   test('desenha na tela e para longe dela', async ({ page }) => {
+    // Conta os desenhos sem pintar: sem placa de vídeo, o primeiro quadro leva
+    // mais de 10 s no CI.
     await page.addInitScript({
-      content: `{
-        const draw = WebGL2RenderingContext.prototype.drawElements
-        window.desenhos = 0
-        WebGL2RenderingContext.prototype.drawElements = function (...args) {
-          window.desenhos++
-          return draw.apply(this, args)
-        }
-      }`
+      content: `window.desenhos = 0
+        for (const f of ['drawElements', 'drawArrays', 'drawElementsInstanced']) {
+          WebGL2RenderingContext.prototype[f] = () => void desenhos++
+        }`
     })
     await page.goto('/')
     const html = page.frameLocator('.stage iframe').locator('html')
