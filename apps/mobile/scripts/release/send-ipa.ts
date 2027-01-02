@@ -68,14 +68,17 @@ export function runWithCut(
       for (const pid of await family(child.pid)) seen.add(pid)
       kill(name)
     }
+    let cutting: Promise<void> | undefined
     const timer = setTimeout(() => {
       cut = true
-      void killFamily('SIGTERM')
-      killer = setTimeout(() => void killFamily('SIGKILL'), graceMs)
+      cutting = killFamily('SIGTERM')
+      killer = setTimeout(() => {
+        cutting = killFamily('SIGKILL')
+      }, graceMs)
     }, cutMs)
     // Grupo próprio não recebe o cancelamento do job: repassa.
     const cancelled = () => {
-      void killFamily('SIGKILL').finally(() => process.exit(1))
+      cutting = killFamily('SIGKILL').finally(() => process.exit(1))
     }
     process.once('SIGINT', cancelled)
     process.once('SIGTERM', cancelled)
@@ -89,8 +92,10 @@ export function runWithCut(
       finish()
       reject(error)
     })
-    child.once('exit', (code) => {
+    child.once('exit', async (code) => {
       finish()
+      // Acabou no meio de um corte: a listagem ainda pode trazer filhos.
+      await cutting
       // O primeiro processo acabou; filho que sobrou não segue enviando junto
       // com a tentativa seguinte.
       kill('SIGKILL')
