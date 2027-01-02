@@ -62,7 +62,9 @@ jobs:
     name: build, simulador e envio
     needs: version
     runs-on: xcode-27
-    timeout-minutes: 120
+    # Em 30/12/2026 o envio só começou aos 106 min (simulador lento) e o limite
+    # de 120 o cancelou no meio. Cabe isso mais os 20 min do envio.
+    timeout-minutes: 135
     environment: testflight
     env:
       APP_VERSION: ${{ needs.version.outputs.version }}
@@ -120,14 +122,10 @@ jobs:
           path: ${{ runner.temp }}/abertura.png
           retention-days: 14
       - name: Envio
-        # O altool já ficou preso por mais de 25 min sem enviar nada (0.6.0); o
-        # normal são 2. Passou de 8, morre e tenta de novo. Repetir é seguro: a
-        # Apple recusa o mesmo build number duas vezes.
-        run: |
-          send() {
-            perl -e 'alarm 480; exec @ARGV' xcrun altool --upload-app -f "$RUNNER_TEMP/onside.ipa" -t ios --api-key "$ASC_KEY_ID" --api-issuer "$ASC_ISSUER_ID"
-          }
-          send || send
+        # Duas tentativas de 8 min no script; este limite é a rede de segurança,
+        # para um envio preso não gastar o resto do job.
+        timeout-minutes: 20
+        run: bun apps/mobile/scripts/release/send-ipa.ts "$RUNNER_TEMP/onside.ipa"
 
   testflight:
     name: processamento da Apple

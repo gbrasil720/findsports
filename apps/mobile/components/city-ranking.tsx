@@ -14,9 +14,10 @@ import {
   StyleSheet,
   View
 } from 'react-native'
-import Svg, { Line } from 'react-native-svg'
+import { Line } from 'react-native-svg'
 import { Card } from '@/components/card'
 import { Avatar } from '@/components/friends'
+import { FluidSvg } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -164,7 +165,7 @@ export function Cut({
 }) {
   const palette = usePalette()
   const dash = (
-    <Svg height={2} style={{ flex: 1 }}>
+    <FluidSvg height={2} style={{ flex: 1 }}>
       <Line
         x1={0}
         y1={1}
@@ -174,7 +175,7 @@ export function Cut({
         strokeWidth={1}
         strokeDasharray="4,4"
       />
-    </Svg>
+    </FluidSvg>
   )
   return (
     <Pressable

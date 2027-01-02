@@ -373,6 +373,8 @@ function PlanSelection() {
   const mode = getPlanPageMode(subscription)
   const regularize = mode === 'regularize'
   const onTrial = mode === 'trial'
+  // Assinatura da App Store (WEB-475): o site mostra, não vende nem troca.
+  const appStore = mode === 'app_store'
   const header = getPlanHeader(subscription)
   const trialNotice = getTrialNotice(subscription)
   const cancelNotice = getCancelNotice(subscription)
@@ -406,9 +408,10 @@ function PlanSelection() {
     : null
   // O plano que a página trata como do bar: o vigente, o parado que se
   // regulariza, ou o do teste ou da assinatura que acabou.
-  const ownPlan = regularize
-    ? (subscription?.plan ?? null)
-    : (currentPlan ?? subscription?.plan ?? null)
+  const ownPlan =
+    regularize || appStore
+      ? (subscription?.plan ?? null)
+      : (currentPlan ?? subscription?.plan ?? null)
   // Sem plano vigente, o que a faixa contrata: o da assinatura, vigente ou
   // não, e o Pro só para quem nunca teve uma (WEB-249).
   const defaultPlan = getDefaultPlanSelection(subscription)
@@ -564,7 +567,7 @@ function PlanSelection() {
   function cardAction(plan: Plan): CardAction | null {
     // Assinatura paga parada não passa pelo checkout: a faixa leva a
     // regularizar (WEB-170).
-    if (regularize) return null
+    if (regularize || appStore) return null
     if (onTrial) {
       // No teste, cada cartão testa o próprio plano, sem cartão (WEB-358).
       if (plan.id === subscription?.plan) {
@@ -637,7 +640,7 @@ function PlanSelection() {
   function badgeFor(plan: Plan): string | null {
     if (plan.id !== ownPlan) return null
     if (onTrial) return 'TESTANDO AGORA'
-    if (currentPlan || regularize) return 'SEU PLANO'
+    if (currentPlan || regularize || appStore) return 'SEU PLANO'
     if (subscription?.standing === 'trial_ended') return 'SEU TESTE'
     return 'ÚLTIMO PLANO'
   }
@@ -797,6 +800,12 @@ function PlanSelection() {
     primary = (
       <Link to="/admin/billing" className="btn btn-acid">
         Atualizar pagamento
+      </Link>
+    )
+  } else if (appStore) {
+    primary = (
+      <Link to="/admin/billing" className="btn btn-ink">
+        Ver a assinatura
       </Link>
     )
   } else if (onTrial && subscription) {

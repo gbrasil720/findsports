@@ -1,17 +1,12 @@
 import * as Location from 'expo-location'
-import { useIsFocused } from 'expo-router'
 import * as SecureStore from 'expo-secure-store'
 import {
   createContext,
   type ReactNode,
   useContext,
   useEffect,
-  useRef,
-  useState,
-  useSyncExternalStore
+  useState
 } from 'react'
-import { Appearance, type View } from 'react-native'
-import { captureRef, releaseCapture } from 'react-native-view-shot'
 import type { ChatBar } from '@/lib/ai-events'
 import { onAccountGone } from '@/lib/auth-client'
 import type { Coordinates } from '@/lib/explore'
@@ -19,12 +14,11 @@ import { type Filters, NO_FILTERS, type Shortcut } from '@/lib/filters'
 import type { MapFrame } from '@/lib/map-layers'
 
 /*
- * O estado do Explorar que as abas do torcedor dividem: a aba "Você" mostra o
- * mesmo Explorar por baixo do menu (2c), então filtros, posição da folha e
- * localização precisam ser os mesmos nas duas, senão trocar de aba mudaria
- * a tela de baixo. A tela de baixo da "Você" é uma foto da aba de onde a
- * pessoa veio (`useShot`, mais abaixo).
+ * O estado do Explorar que outras telas também leem ou mudam: a folha de
+ * filtros (19d), os atalhos (19e), a busca com IA e as outras abas.
  */
+
+type SheetRest = { top: number; height: number }
 
 type ExploreState = {
   /** Localização do aparelho, se já deu permissão (o onboarding pede). */
@@ -57,9 +51,12 @@ type ExploreState = {
    */
   answer: ChatBar[] | null
   clearAnswer: () => void
-  /** Onde a folha parou (distância do topo); `null` até a primeira vez. */
-  resting: number | null
-  setResting: (top: number) => void
+  /**
+   * Onde a folha parou (distância do topo) e a altura da tela naquela hora;
+   * `null` até a primeira vez.
+   */
+  resting: SheetRest | null
+  setResting: (rest: SheetRest) => void
   /**
    * O bar aberto ao lado da lista no tablet deitado (a02): o Explorar troca
    * o mapa pela página dele, e a barra flutuante volta para baixo da lista.
@@ -149,7 +146,7 @@ export function ExploreStateProvider({ children }: { children: ReactNode }) {
       () => {}
     )
   }
-  const [resting, setResting] = useState<number | null>(null)
+  const [resting, setResting] = useState<SheetRest | null>(null)
   const [beside, setBeside] = useState<BesideBar | null>(null)
 
   // Só lê se a permissão já foi dada: quem pede é o toque em "Ver bares
@@ -217,92 +214,4 @@ export function useExploreState() {
   const value = useContext(Context)
   if (!value) throw new Error('useExploreState fora de app/(fan)')
   return value
-}
-
-/*
- * A foto que a aba "Você" põe sob o menu: a da última aba vista (Explorar ou
- * Seus bares). Uma segunda cópia viva do Explorar montava outro mapa, que
- * recarregava os tiles. A aba troca no nativo, sem esperar o JS (esperar
- * fazia a lente da barra ir, voltar e ir de novo), então a foto já tem de
- * estar pronta: a tela em foco se fotografa meio segundo depois de cada
- * mudança. Fica fora do contexto para a foto nova não renderizar as telas.
- */
-type ShotSource =
-  | 'explore'
-  | 'bars'
-  | 'agenda'
-  | 'casa'
-  | 'jogos'
-  | 'desempenho'
-// Com o tema em que foi tirada: a barra de status do menu Você segue a foto,
-// não o tema de agora (o sistema pode trocar com o menu aberto).
-type Shot = { uri: string; dark: boolean }
-const shots: Partial<Record<ShotSource, Shot>> = {}
-// A aba que a pessoa viu por último: é ela que vai sob o menu.
-let lastSource: ShotSource = 'explore'
-// Sobe quando a conta sai: foto começada antes não volta a ser guardada.
-let shotGeneration = 0
-const shotListeners = new Set<() => void>()
-const notify = () => {
-  for (const listener of shotListeners) listener()
-}
-// A foto mostra a tela da conta (os bares salvos): sai com ela.
-onAccountGone(() => {
-  shotGeneration++
-  for (const source of Object.keys(shots) as ShotSource[]) {
-    const shot = shots[source]
-    if (shot) releaseCapture(shot.uri)
-    delete shots[source]
-  }
-  lastSource = 'explore'
-  notify()
-})
-
-/** A foto da última aba vista; `undefined` antes da primeira. */
-export function useShot() {
-  return useSyncExternalStore(
-    (listener) => {
-      shotListeners.add(listener)
-      return () => shotListeners.delete(listener)
-    },
-    () => shots[lastSource]
-  )
-}
-
-/**
- * A tela a fotografar (`ref`). `again` pede outra foto onde a mudança não
- * renderiza nada (rolagem).
- */
-export function useShotSource(source: ShotSource, enabled = true) {
-  const ref = useRef<View>(null)
-  const focused = useIsFocused()
-  const [, setTick] = useState(0)
-  useEffect(() => {
-    if (!enabled || !focused) return
-    if (lastSource !== source) {
-      lastSource = source
-      notify()
-    }
-    // ~70 ms no simulador: parado há meio segundo, não pesa num gesto.
-    const timer = setTimeout(() => {
-      // Carregando ou com erro, a tela não tem o que fotografar.
-      if (!ref.current) return
-      const generation = shotGeneration
-      const dark = Appearance.getColorScheme() === 'dark'
-      captureRef(ref, { format: 'jpg', quality: 0.9, result: 'tmpfile' })
-        .then((uri) => {
-          if (generation !== shotGeneration) {
-            releaseCapture(uri)
-            return
-          }
-          const old = shots[source]
-          if (old) releaseCapture(old.uri)
-          shots[source] = { uri, dark }
-          notify()
-        })
-        .catch(() => {})
-    }, 500)
-    return () => clearTimeout(timer)
-  })
-  return { ref, again: () => setTick((t) => t + 1) }
 }

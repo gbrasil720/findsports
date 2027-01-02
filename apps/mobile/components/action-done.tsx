@@ -10,6 +10,7 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import { scheduleOnRN } from 'react-native-worklets'
+import { useColumn } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { ACID, Icon, INK, PAPER, Text, text } from '@/components/ui'
 import { refreshSession } from '@/lib/auth-client'
@@ -33,6 +34,7 @@ export function ActionDone() {
   const done = useDone()
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn(460)
   const reduced = useReducedMotion()
   const shown = useSharedValue(0)
   const later = useMutation(
@@ -79,7 +81,8 @@ export function ActionDone() {
   return (
     <Animated.View
       accessibilityRole="alert"
-      style={[styles.spot, { bottom: insets.bottom + 78 }, style]}
+      pointerEvents="box-none"
+      style={[styles.spot, column(12), { bottom: insets.bottom + 78 }, style]}
     >
       <View style={styles.card}>
         <View style={styles.head}>
@@ -136,7 +139,7 @@ export function ActionDone() {
 
 const styles = StyleSheet.create({
   // 112 do pé, como `.fresh` (a barra de início dentro).
-  spot: { position: 'absolute', left: 12, right: 12 },
+  spot: { position: 'absolute' },
   // `.fresh`: raio 26, 18 de respiro e a sombra dura de 4 (a funda some no
   // RN sem duas camadas; fica a dura, que é a que se lê).
   card: {

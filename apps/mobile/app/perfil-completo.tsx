@@ -3,7 +3,11 @@ import { gameTitle } from '@findsports_oficial/db/game-title'
 import { useQuery } from '@tanstack/react-query'
 import { useRouter } from 'expo-router'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { BarState } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
+import { useColumn } from '@/components/layout'
+import { Waiting } from '@/components/states'
+import { PALETTE, PaletteProvider } from '@/components/theme'
 import {
   ACID,
   Icon,
@@ -30,18 +34,18 @@ import { Plate } from './cadastro-bar'
 export default function PerfilCompleto() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   useStatusBar('light')
   const owner = useOwnerBar()
   const bar = owner.bar
   const events = useQuery(trpc.pub.getMyEvents.queryOptions())
   const photos = useQuery(trpc.pub.photos.queryOptions())
-  const sub = useQuery(trpc.pub.getMySubscription.queryOptions())
   const now = Date.now()
   const next = (events.data ?? []).find(
     (g) => gameState(g, now) === 'upcoming' || gameState(g, now) === 'live'
   )
-  const end = sub.data?.currentPeriodEnd
-    ? new Date(sub.data.currentPeriodEnd)
+  const end = bar?.subscription?.currentPeriodEnd
+    ? new Date(bar.subscription.currentPeriodEnd)
     : null
   const hasCover =
     Boolean(bar?.photoUrl) ||
@@ -89,13 +93,59 @@ export default function PerfilCompleto() {
       .filter(Boolean)
   ]
 
+  const foot = (
+    <View
+      style={[styles.foot, column(18), { paddingBottom: insets.bottom + 10 }]}
+    >
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => router.replace('/casa')}
+      >
+        <HardShadow color="#7f9a12" offset={4} radius={999} />
+        <View style={styles.cta}>
+          <Text style={[text(18, 'Bold', 1.2), { color: INK }]}>
+            Ir para Hoje na casa
+          </Text>
+        </View>
+      </Pressable>
+    </View>
+  )
+
+  // A lista diz o que falta: só com tudo o que ela conta na mão.
+  if (!bar || !events.data || !photos.data)
+    return (
+      <PaletteProvider value={PALETTE.dark}>
+        <View style={{ flex: 1, backgroundColor: INK }}>
+          <View
+            style={{
+              ...column(18),
+              flex: 1,
+              paddingTop: insets.top + 24,
+              paddingBottom: insets.bottom + 120
+            }}
+          >
+            {bar ? (
+              <Waiting
+                queries={[events, photos]}
+                title="Não deu para abrir o seu bar."
+                count={3}
+              />
+            ) : (
+              <BarState owner={owner} />
+            )}
+          </View>
+          {foot}
+        </View>
+      </PaletteProvider>
+    )
+
   return (
     <View style={{ flex: 1, backgroundColor: INK }}>
       <ScrollView
         contentContainerStyle={{
           paddingTop: insets.top + 24,
           paddingBottom: insets.bottom + 120,
-          paddingHorizontal: 18,
+          ...column(18),
           gap: 14
         }}
       >
@@ -105,8 +155,8 @@ export default function PerfilCompleto() {
             : `QUASE LÁ · ${doneCount} DE ${rows.length}`}
         </Text>
         <Plate
-          name={bar?.name ?? ''}
-          address={bar ? `${bar.address} · ${bar.neighborhood}` : null}
+          name={bar.name}
+          address={`${bar.address} · ${bar.neighborhood}`}
           tags={tags}
           today={
             next
@@ -182,19 +232,7 @@ export default function PerfilCompleto() {
           </Pressable>
         </View>
       </ScrollView>
-      <View style={[styles.foot, { paddingBottom: insets.bottom + 10 }]}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={() => router.replace('/casa')}
-        >
-          <HardShadow color="#7f9a12" offset={4} radius={999} />
-          <View style={styles.cta}>
-            <Text style={[text(18, 'Bold', 1.2), { color: INK }]}>
-              Ir para Hoje na casa
-            </Text>
-          </View>
-        </Pressable>
-      </View>
+      {foot}
     </View>
   )
 }
@@ -224,10 +262,7 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 18,
     paddingTop: 12,
     backgroundColor: INK
   },

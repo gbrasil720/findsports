@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { type StyleProp, StyleSheet, View, type ViewStyle } from 'react-native'
+import { useOnline } from '@/components/offline-banner'
 import { usePalette } from '@/components/theme'
-import { Text, text } from '@/components/ui'
+import { ErrorState, Text, text } from '@/components/ui'
 
 /*
  * As peças de estado da rodada 7 (tela 5), para cada tela não inventar a
@@ -19,6 +20,18 @@ export function Skeleton({
   style?: StyleProp<ViewStyle>
 }) {
   const palette = usePalette()
+  const online = useOnline()
+  // Sem rede a consulta nem sai: o esqueleto diria "já vem" para sempre. Quem
+  // tenta de novo é a faixa "Sem internet", por isso sem botão aqui.
+  if (!online)
+    return (
+      <ErrorState
+        title="Não deu para carregar."
+        error={null}
+        onRetry={() => {}}
+        style={style}
+      />
+    )
   return (
     <View
       style={[{ gap: 10, marginTop: 8 }, style]}
@@ -52,6 +65,85 @@ export function Skeleton({
         </View>
       ))}
     </View>
+  )
+}
+
+/** Uma consulta do React Query, no que as peças abaixo leem dela. */
+type Loading = {
+  isLoadingError: boolean
+  isPending?: boolean
+  isPaused?: boolean
+  error: unknown
+  refetch: () => unknown
+}
+
+/**
+ * Não há dado nem vai haver agora: a leitura falhou ou, sem rede, nem saiu.
+ * Releitura que falha com o dado na mão não conta.
+ */
+export const isLost = (query: Omit<Loading, 'error' | 'refetch'>) =>
+  query.isLoadingError || Boolean(query.isPending && query.isPaused)
+
+const lost = (queries: Loading[]) => {
+  const failed = queries.filter(isLost)
+  return {
+    error: failed[0]?.error,
+    any: failed.length > 0,
+    retry: () => failed.map((query) => query.refetch())
+  }
+}
+
+/**
+ * No lugar do conteúdo que ainda não veio: o esqueleto enquanto carrega, o
+ * erro com a nova tentativa se falhou. Antes da resposta a tela não mostra
+ * zero, padrão, "sem …" nem convite de plano: a pessoa leria como verdade.
+ */
+export function Waiting({
+  queries,
+  title,
+  count
+}: {
+  queries: Loading[]
+  /** O do erro: "Não deu para abrir o seu bar." */
+  title: string
+  /** Cartões do esqueleto. */
+  count?: number
+}) {
+  // Sem rede a consulta nem sai: é falha também.
+  const online = useOnline()
+  const failed = lost(queries)
+  if (!failed.any && online) return <Skeleton count={count} />
+  return (
+    <ErrorState
+      title={title}
+      error={failed.error}
+      onRetry={failed.retry}
+      // Com a tela só para ele, fica no meio.
+      style={{ marginVertical: 'auto' }}
+    />
+  )
+}
+
+/** A parte que não veio, com o resto da tela de pé (26c). Sem falha, nada. */
+export function LoadFailed({
+  queries,
+  bare,
+  style
+}: {
+  queries: Loading[]
+  /** Dentro de um cartão: o aviso sem outro cartão em volta. */
+  bare?: boolean
+  style?: StyleProp<ViewStyle>
+}) {
+  const failed = lost(queries)
+  if (!failed.any) return null
+  return (
+    <ErrorState
+      kind="block"
+      error={failed.error}
+      onRetry={failed.retry}
+      style={[bare && styles.bare, style]}
+    />
   )
 }
 
@@ -97,6 +189,7 @@ export function EmptyCard({
 }
 
 const styles = StyleSheet.create({
+  bare: { padding: 0, backgroundColor: 'transparent', shadowOpacity: 0 },
   card: {
     flexDirection: 'row',
     gap: 14,

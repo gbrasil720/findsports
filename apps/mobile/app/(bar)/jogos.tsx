@@ -11,6 +11,7 @@ import Animated, {
   useReducedMotion
 } from 'react-native-reanimated'
 import {
+  BarPending,
   OwnerCard,
   OwnerLabel,
   OwnerRow,
@@ -19,10 +20,10 @@ import {
   useMinuteNow
 } from '@/components/bar-owner'
 import { HardShadow } from '@/components/explore'
-import { useShotSource } from '@/components/explore-state'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
+import { isLost } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -71,9 +72,7 @@ export default function Jogos() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
-  const nav = useNavInsets()
-  // A foto que vai sob o menu do Bar (`(menu)/menu.tsx`).
-  const shot = useShotSource('jogos')
+  const nav = useColumnInsets()
   const reduced = useReducedMotion()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const profileAlert = useProfileAlert()
@@ -136,16 +135,15 @@ export default function Jogos() {
   ).slice(0, 6)
   const edit = (id: string) =>
     router.push({ pathname: '/novo-jogo', params: { id } })
+  // Sem a resposta, nenhuma contagem: "0 jogos" seria mentira.
+  const loaded = Boolean(events.data)
+  const counted = owner.elite && Boolean(going.data)
+
+  if (!owner.bar) return <BarPending owner={owner} />
 
   return (
-    <View
-      ref={shot.ref}
-      collapsable={false}
-      style={{ flex: 1, backgroundColor: palette.bg }}
-    >
+    <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
-        onScrollEndDrag={shot.again}
-        onMomentumScrollEnd={shot.again}
         contentContainerStyle={{
           paddingTop: insets.top + 18,
           paddingBottom: nav.bottom + 110,
@@ -158,7 +156,17 @@ export default function Jogos() {
         <View style={styles.head}>
           <View style={{ flex: 1, minWidth: 0 }}>
             <Text style={[styles.kicker, { color: palette.muted }]}>
-              {`ESTA SEMANA · ${inWeek.length} ${inWeek.length === 1 ? 'JOGO' : 'JOGOS'}${owner.elite ? ` · ${weekGoing} ${weekGoing === 1 ? 'VAI' : 'VÃO'}` : ''}`}
+              {[
+                'ESTA SEMANA',
+                loaded
+                  ? `${inWeek.length} ${inWeek.length === 1 ? 'JOGO' : 'JOGOS'}`
+                  : null,
+                loaded && counted
+                  ? `${weekGoing} ${weekGoing === 1 ? 'VAI' : 'VÃO'}`
+                  : null
+              ]
+                .filter(Boolean)
+                .join(' · ')}
             </Text>
             <Text
               accessibilityRole="header"
@@ -181,7 +189,7 @@ export default function Jogos() {
                 key={d}
                 accessibilityRole="button"
                 accessibilityState={{ selected: d === day }}
-                accessibilityLabel={`${dayKicker(Date.parse(`${d}T15:00:00Z`))}, ${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}`}
+                accessibilityLabel={`${dayKicker(Date.parse(`${d}T15:00:00Z`))}${loaded ? `, ${games.length} ${games.length === 1 ? 'jogo' : 'jogos'}` : ''}`}
                 onPress={() => {
                   haptic.select()
                   setTab('next')
@@ -214,11 +222,11 @@ export default function Jogos() {
                           ]}
                         />
                       ))
-                  ) : (
+                  ) : loaded ? (
                     <View
                       style={[styles.dash, { backgroundColor: palette.line }]}
                     />
-                  )}
+                  ) : null}
                 </View>
               </Pressable>
             )
@@ -229,8 +237,8 @@ export default function Jogos() {
 
         <PillTabs
           items={[
-            ['next', `Próximos · ${upcoming.length}`],
-            ['drafts', `Rascunhos · ${drafts.length}`],
+            ['next', loaded ? `Próximos · ${upcoming.length}` : 'Próximos'],
+            ['drafts', loaded ? `Rascunhos · ${drafts.length}` : 'Rascunhos'],
             ['past', 'Como foi']
           ]}
           value={tab}
@@ -241,7 +249,7 @@ export default function Jogos() {
           off={palette.muted}
         />
 
-        {events.isError ? (
+        {isLost(events) ? (
           <ErrorState
             title="Não deu para carregar seus jogos."
             error={events.error}
@@ -305,7 +313,7 @@ export default function Jogos() {
                           >
                             {gameTitle(game)}
                           </Text>
-                          {owner.elite &&
+                          {counted &&
                           (state === 'live' || state === 'upcoming') ? (
                             <View
                               style={[
@@ -332,7 +340,7 @@ export default function Jogos() {
                             style={[ownerText.line, { color: palette.muted }]}
                           >
                             {[
-                              owner.elite &&
+                              counted &&
                               (state === 'live' || state === 'upcoming')
                                 ? game.attendanceEnabled === false
                                   ? 'lista desligada'

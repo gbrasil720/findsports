@@ -13,13 +13,12 @@ import {
 } from '@/components/city-ranking'
 import { useLayout, useNavInsets } from '@/components/layout'
 import { SWAP } from '@/components/motion'
-import { Skeleton } from '@/components/states'
+import { Waiting } from '@/components/states'
 import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
   BackButton,
-  PillButton,
   Text,
   Title,
   text,
@@ -91,18 +90,8 @@ export default function CityRanking() {
           </View>
         </View>
 
-        {board.isPending ? (
-          <Skeleton />
-        ) : board.isError && !board.data ? (
-          <View style={styles.stack}>
-            <Text style={[text(15, 'SemiBold'), { color: palette.ink }]}>
-              Não deu para abrir o ranking.
-            </Text>
-            <PillButton
-              label="Tentar de novo"
-              onPress={() => board.refetch()}
-            />
-          </View>
+        {!board.data ? (
+          <Waiting queries={[board]} title="Não deu para abrir o ranking." />
         ) : !head ? (
           <Text style={[text(15, 'Regular', 1.45), { color: palette.muted }]}>
             Escolha sua cidade para ver sua posição nela.

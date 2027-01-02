@@ -32,9 +32,13 @@ export function MyFanCard() {
   return (
     <FanCard
       name={user?.name ?? 'Torcedor'}
-      teams={(teams.data ?? [])
-        .filter((team) => team.kind !== 'race')
-        .map((team) => team.name)}
+      teams={
+        teams.data
+          ? teams.data
+              .filter((team) => team.kind !== 'race')
+              .map((team) => team.name)
+          : null
+      }
       sports={(prefs.data ?? []).map((pref) => sportMark(pref.sport.name))}
       radius={`${user?.searchRadiusKm ?? 3} km`}
       base={(state.device && state.district) || city.data?.name || null}

@@ -221,7 +221,9 @@ function InicioPage() {
             <span className="lbl">Pagando</span>
             <span className="num">{o ? num.format(o.bars.pagando) : '—'}</span>
             <span className="foot">
-              {n ? `${n.revenue.card} cartão · ${n.revenue.pix} Pix` : ' '}
+              {n
+                ? `${n.revenue.card} cartão · ${n.revenue.pix} Pix${n.revenue.appStore ? ` · ${n.revenue.appStore} App Store` : ''}`
+                : ' '}
             </span>
           </Link>
           <Link to="/houdini/numeros" className="hd-stat">

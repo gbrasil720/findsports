@@ -1,7 +1,7 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { withLayoutContext } from 'expo-router'
 import { TabRouter, useNavigationBuilder } from 'expo-router/react-navigation'
-import { type ReactNode, useEffect } from 'react'
+import { type ReactNode, useEffect, useState } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { usePalette } from '@/components/theme'
 
@@ -18,8 +18,12 @@ import { usePalette } from '@/components/theme'
  *
  * Também não é `opacity: 0` (o vidro do sistema não desenha depois) nem
  * `display: none` (refaz o layout, e as listas animam ao voltar).
+ *
+ * A última é a pilha do menu ("Você", "Bar"), de fundo transparente: sob ela
+ * fica a aba de onde se veio, viva. Já foi uma foto dela, e fotografar travava a
+ * lente da barra a cada troca.
  */
-function Screens({ children }: { children?: ReactNode }) {
+function Screens({ children, home }: { children?: ReactNode; home?: boolean }) {
   const palette = usePalette()
   const queryClient = useQueryClient()
   const { state, descriptors, NavigationContent } = useNavigationBuilder(
@@ -35,6 +39,10 @@ function Screens({ children }: { children?: ReactNode }) {
       { cancelRefetch: false }
     )
   }, [state.index, queryClient])
+  const menu = state.routes.length - 1
+  const [last, setLast] = useState(0)
+  if (state.index !== menu && state.index !== last) setLast(state.index)
+  const under = state.index === menu ? (home ? 0 : last) : null
   return (
     <NavigationContent>
       {state.routes.map((route, index) => {
@@ -47,9 +55,12 @@ function Screens({ children }: { children?: ReactNode }) {
             pointerEvents={focused ? 'auto' : 'none'}
             style={[
               StyleSheet.absoluteFill,
-              // O fundo atrás dos cantos da tela que desliza.
-              { backgroundColor: palette.bg },
-              { transform: [{ translateX: focused ? 0 : 10_000 }] }
+              index === menu ? null : { backgroundColor: palette.bg },
+              {
+                transform: [
+                  { translateX: focused || index === under ? 0 : 10_000 }
+                ]
+              }
             ]}
           >
             {descriptors[route.key].render()}
@@ -62,9 +73,16 @@ function Screens({ children }: { children?: ReactNode }) {
 
 const Navigator = withLayoutContext(Screens, undefined, true)
 
-export function TabScreens({ names }: { names: string[] }) {
+/** `home`: sob o menu, sempre a primeira aba (sem conta, as outras não abrem). */
+export function TabScreens({
+  names,
+  home = false
+}: {
+  names: string[]
+  home?: boolean
+}) {
   return (
-    <Navigator>
+    <Navigator home={home}>
       {names.map((name) => (
         <Navigator.Screen key={name} name={name} />
       ))}

@@ -1,3 +1,4 @@
+import { QA_EMAIL } from '@findsports_oficial/auth/qa-email'
 import { db } from '@findsports_oficial/db'
 import { aiTranscript } from '@findsports_oficial/db/schema/ai'
 import { getAppConfig } from '../app-config'
@@ -9,8 +10,6 @@ import type { ChatEvent } from './events'
  * `@onside.local`, os mesmos de `anonymize-preview.ts`) e os e-mails de
  * `ai.transcript_emails`.
  */
-const QA_EMAIL = /(\+qa[^@]*@|@[a-z0-9.-]+\.test$|@onside\.local$)/i
-
 export function isTestAccount(
   user: { email: string; role?: string | null },
   listed: readonly string[]

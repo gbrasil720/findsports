@@ -84,12 +84,20 @@ export function dismissNotice(now = Date.now()) {
  * `view` vai no topo do conteúdo da tela; `toast`, na raiz dela (o aviso
  * curto do "Agora não" fica por cima de tudo, como os outros do app).
  */
-export function useProfileAlert() {
+export function useProfileAlert({
+  enabled = true
+}: {
+  enabled?: boolean
+} = {}) {
   const palette = usePalette()
   const router = useRouter()
   const reduced = useReducedMotion()
   const soon = useSoon()
-  const query = useQuery(trpc.pub.getProfileAlert.queryOptions({ skip: SKIP }))
+  // Só lê quando pode mostrar: a leitura grava `shown_on` no servidor.
+  const query = useQuery({
+    ...trpc.pub.getProfileAlert.queryOptions({ skip: SKIP }),
+    enabled
+  })
   // Some na hora do "Agora não"; falha no servidor traz de volta.
   const [hidden, setHidden] = useState<ProfileAlert | null>(null)
   const dismiss = useMutation(
@@ -101,7 +109,7 @@ export function useProfileAlert() {
     })
   )
   const alert = query.data?.alert ?? null
-  const copy = alert && alert !== hidden ? COPY[alert] : null
+  const copy = enabled && alert && alert !== hidden ? COPY[alert] : null
 
   const view = copy ? (
     <Animated.View

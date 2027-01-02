@@ -161,3 +161,9 @@ export function pixUpgradeCents({
   const cents = Math.round(diff * months * 100 * fraction)
   return cents < STRIPE_MIN_BRL_CENTS ? 0 : cents
 }
+
+/** Como o bar paga, no Houdini: "cartão", "Pix" ou "App Store". */
+export function paysWith(provider: string | null | undefined): string {
+  if (provider === 'abacatepay') return 'Pix'
+  return provider === 'app_store' ? 'App Store' : 'cartão'
+}

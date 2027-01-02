@@ -94,14 +94,14 @@ integrationTest(
       expect(mine(card.barId).length).toBeGreaterThanOrEqual(11)
       expect(mine(card.barId)[0]).toMatchObject({
         cents: 14_700,
-        pix: false,
+        via: 'cartão',
         founder: false,
         leadId: lead?.id,
         paidSince: '2026-03-15'
       })
       expect(mine(pix.barId)[0]).toMatchObject({
         cents: 29_700 - 2800,
-        pix: true,
+        via: 'Pix',
         founder: true,
         leadId: null
       })
@@ -184,8 +184,9 @@ integrationTest(
     const now = new Date()
     const today = brasiliaDay(now)
     // Meio-dia de Brasília do dia 2 do mês passado e de hoje.
+    // Pelo mês de Brasília: no fim do mês o UTC já virou e cairia no mês atual.
     const lastMonth = new Date(
-      Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 2, 15)
+      Date.UTC(Number(today.slice(0, 4)), Number(today.slice(5, 7)) - 2, 2, 15)
     )
     const earlierToday = new Date(`${today}T03:30:00Z`)
 

@@ -1,5 +1,6 @@
 import { relations, sql } from 'drizzle-orm'
 import {
+  bigint,
   boolean,
   check,
   customType,
@@ -630,8 +631,14 @@ export const subscription = pgTable(
     // Assinatura no provedor de cobrança. As duas nulas é o trial criado no
     // cadastro: o bar ainda não contratou nada. Genéricas de propósito, para um
     // segundo provedor (Pix) não pedir coluna nova.
-    provider: text('provider', { enum: ['stripe', 'abacatepay'] }),
+    provider: text('provider', { enum: ['stripe', 'abacatepay', 'app_store'] }),
     externalSubscriptionId: text('external_subscription_id').unique(),
+    /**
+     * App Store: o `sequence` do último aviso do Superwall gravado. Os avisos
+     * chegam repetidos e fora de ordem, e o de número menor não vale
+     * (`packages/auth/src/app-store-webhook.ts`).
+     */
+    providerSequence: bigint('provider_sequence', { mode: 'number' }),
     /** Desconto fixo mensal em reais na assinatura do Stripe; null = desconhecido. */
     monthlyDiscountReais: integer('monthly_discount_reais'),
     currentPeriodEnd: timestamp('current_period_end'),

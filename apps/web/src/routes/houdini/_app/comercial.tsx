@@ -5,6 +5,7 @@ import {
 } from '@findsports_oficial/api/lib/crm/panel'
 import { PLAN_NAMES } from '@findsports_oficial/api/lib/plan-limits'
 import type { AppRouter } from '@findsports_oficial/api/routers/index'
+import { paysWith } from '@findsports_oficial/auth/stripe-plan'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { createFileRoute, Link } from '@tanstack/react-router'
@@ -261,8 +262,7 @@ function PainelPage() {
                       <span className="txt">
                         <b>{b.name}</b>
                         <small>
-                          {PLAN_NAMES[b.plan]} ·{' '}
-                          {b.provider === 'abacatepay' ? 'Pix' : 'cartão'}
+                          {PLAN_NAMES[b.plan]} · {paysWith(b.provider)}
                         </small>
                       </span>
                       <span className="end">{brl.format(b.mrr)}</span>

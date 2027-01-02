@@ -14,6 +14,7 @@ import {
   type Radius,
   useOnboarding
 } from '@/components/onboarding'
+import { LoadFailed } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, Text, TextInput, text } from '@/components/ui'
 import { SAO_PAULO } from '@/lib/explore'
@@ -238,6 +239,7 @@ function CityStep({ onPick }: { onPick: (city: City) => void }) {
           })}
         </View>
       ) : null}
+      <LoadFailed queries={[found]} />
     </ObPage>
   )
 }
@@ -302,9 +304,9 @@ function RadiusStep({ center }: { center: { lat: number; lng: number } }) {
             </NoteStrong>{' '}
             no raio · nenhum com algo marcado hoje
           </>
-        ) : (
+        ) : quiet.data ? (
           `Nenhum bar até ${choices.radius} km ainda`
-        )
+        ) : undefined
       }
       cta={<AcidButton label="Continuar" onPress={next} />}
     >

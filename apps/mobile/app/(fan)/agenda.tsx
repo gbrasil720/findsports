@@ -13,7 +13,7 @@ import {
 import { CheckInCard } from '@/components/check-in'
 import { MyGamesEmpty } from '@/components/empty-states'
 import { BarRow, dayLabel } from '@/components/explore'
-import { useExploreState, useShotSource } from '@/components/explore-state'
+import { useExploreState } from '@/components/explore-state'
 import {
   GameLine,
   GroupLabel,
@@ -24,7 +24,7 @@ import { useLayout, useNavInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { Segmented } from '@/components/segmented'
 import { useSoon } from '@/components/soon'
-import { Skeleton } from '@/components/states'
+import { isLost, LoadFailed, Skeleton } from '@/components/states'
 import { useTabBarSpace } from '@/components/tab-bar'
 import { usePalette } from '@/components/theme'
 import {
@@ -71,7 +71,6 @@ import { canUnmark, useUnmark } from '@/lib/unmark'
  */
 
 export default function MyGames() {
-  const shot = useShotSource('agenda')
   const router = useRouter()
   const insets = useSafeAreaInsets()
   const tabBar = useTabBarSpace()
@@ -136,13 +135,13 @@ export default function MyGames() {
     (game) => dayLabel(game.startsAt, now) === 'Hoje'
   )
   const nav = useNavInsets()
-  if (layout.kind === 'cover' && mine.isSuccess && !markedToday)
+  if (layout.kind === 'cover' && mine.data && !markedToday)
     return <CoverEmpty />
 
   // Fora do celular a lista fica numa coluna; vazia na tela larga, os jogos
   // de hoje perto vão ao lado, para marcar um (Adaptativo 10, regra 01).
   const usable = layout.width - nav.left - nav.right
-  const aside = layout.kind === 'split' && mine.isSuccess && !games.length
+  const aside = layout.kind === 'split' && !!mine.data && !games.length
   const listWidth = aside
     ? layout.gap
       ? layout.split
@@ -156,8 +155,6 @@ export default function MyGames() {
 
   return (
     <View
-      ref={shot.ref}
-      collapsable={false}
       style={[
         styles.screen,
         { backgroundColor: palette.bg },
@@ -445,7 +442,9 @@ function TodayNear() {
       <Text style={[text(13), { color: palette.muted, marginTop: -6 }]}>
         Marque um e ele aparece na Minha agenda.
       </Text>
-      {search.isPending ? (
+      {isLost(search) ? (
+        <LoadFailed queries={[search]} />
+      ) : search.isPending ? (
         <Skeleton />
       ) : bars.length ? (
         bars
@@ -619,16 +618,11 @@ function NearThisWeek({ marked }: { marked: Set<string> }) {
   const router = useRouter()
   const { bars, search } = useGamesNear()
   const now = Date.now()
-  if (search.isError && !search.data)
+  if (isLost(search))
     return (
       <>
         <GroupLabel>Outros jogos perto</GroupLabel>
-        <ErrorState
-          kind="block"
-          error={search.error}
-          retrying={search.isFetching}
-          onRetry={() => search.refetch()}
-        />
+        <LoadFailed queries={[search]} />
       </>
     )
   const week = bars

@@ -68,7 +68,13 @@ export function GameLine({
       ]}
     >
       <View style={{ width: 58 }}>
-        <Text style={[styles.time, { color: palette.ink }]}>{time}</Text>
+        <Text
+          numberOfLines={1}
+          adjustsFontSizeToFit
+          style={[styles.time, { color: palette.ink }]}
+        >
+          {time}
+        </Text>
         <Text style={[styles.day, { color: palette.muted }]}>
           {day.toLocaleUpperCase('pt-BR')}
         </Text>

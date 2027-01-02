@@ -1,6 +1,7 @@
 import {
   ANNUAL_MONTHS,
-  FOUNDER_DISCOUNT_REAIS
+  FOUNDER_DISCOUNT_REAIS,
+  paysWith
 } from '@findsports_oficial/auth/stripe-plan'
 import { brasiliaDay } from '@findsports_oficial/db/event-window'
 
@@ -17,7 +18,7 @@ export type BillingSub = {
   barId: string
   barName: string
   plan: 'starter' | 'pro' | 'elite'
-  provider: 'stripe' | 'abacatepay' | null
+  provider: 'stripe' | 'abacatepay' | 'app_store' | null
   /** `active` paga; `trialing` é teste com cartão; `past_due` atrasou. */
   status: string
   annual: boolean
@@ -36,7 +37,8 @@ export type Charge = {
   barName: string
   plan: BillingSub['plan']
   annual: boolean
-  pix: boolean
+  /** "cartão", "Pix" ou "App Store" (`paysWith`). Na App Store, `cents` é o bruto, antes da comissão da Apple. */
+  via: string
   founder: boolean
   /** "AAAA-MM-DD" de Brasília. */
   day: string
@@ -91,7 +93,7 @@ export function chargesOf(sub: BillingSub, from: string, to: string): Charge[] {
     barName: sub.barName,
     plan: sub.plan,
     annual: sub.annual,
-    pix: sub.provider === 'abacatepay',
+    via: paysWith(sub.provider),
     founder: isFounder(sub),
     cents: chargeCents(sub),
     paidSince: sub.paidSince ? brasiliaDay(sub.paidSince) : null,

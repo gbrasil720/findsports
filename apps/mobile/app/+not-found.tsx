@@ -7,9 +7,11 @@ import { useQuery } from '@tanstack/react-query'
 import { type Href, useRouter } from 'expo-router'
 import { setStatusBarStyle } from 'expo-status-bar'
 import { useEffect, useState } from 'react'
-import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native'
-import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg'
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import Svg, { Path } from 'react-native-svg'
 import { useExploreState } from '@/components/explore-state'
+import { useColumn, useLayout } from '@/components/layout'
+import { LedBackdrop } from '@/components/maintenance'
 import { usePressScale } from '@/components/motion'
 import { ACID, INK, PAPER, PillButton, Text, text } from '@/components/ui'
 import { formatTime, SAO_PAULO } from '@/lib/explore'
@@ -32,6 +34,8 @@ const CITY_RADIUS_KM = 25
 export default function NotFound() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
+  const wide = useLayout().kind !== 'phone'
   const { localCity, device } = useExploreState()
   const center = device ?? localCity ?? SAO_PAULO
   const [now] = useState(() => new Date())
@@ -67,27 +71,13 @@ export default function NotFound() {
 
   return (
     <View style={styles.screen}>
-      <View style={StyleSheet.absoluteFill} pointerEvents="none">
-        <Image
-          source={require('@/assets/images/splash/led.webp')}
-          style={[StyleSheet.absoluteFill, { opacity: 0.22 }]}
-          resizeMode="cover"
-        />
-        <Svg style={StyleSheet.absoluteFill}>
-          <Defs>
-            <LinearGradient id="apaga404" x1="0" y1="0" x2="0" y2="1">
-              <Stop offset="0.04" stopColor={INK} stopOpacity={1} />
-              <Stop offset="0.3" stopColor={INK} stopOpacity={0.55} />
-              <Stop offset="0.6" stopColor={INK} stopOpacity={0.7} />
-              <Stop offset="0.92" stopColor={INK} stopOpacity={1} />
-            </LinearGradient>
-          </Defs>
-          <Rect width="100%" height="100%" fill="url(#apaga404)" />
-        </Svg>
-      </View>
+      <LedBackdrop opacity={0.22} />
       <ScrollView
         contentContainerStyle={[
           styles.body,
+          column(18),
+          // Na tela alta do tablet, o lance fica no meio, não no alto.
+          wide && { justifyContent: 'center' },
           {
             paddingTop: insets.top + 14,
             paddingBottom: Math.max(insets.bottom, 16) + 18
@@ -209,7 +199,7 @@ function GameRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: INK },
-  body: { flexGrow: 1, paddingHorizontal: 18, alignItems: 'center', gap: 12 },
+  body: { flexGrow: 1, alignItems: 'center', gap: 12 },
   board: {
     alignSelf: 'stretch',
     flexDirection: 'row',

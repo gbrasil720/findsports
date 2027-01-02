@@ -2,7 +2,9 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
+import { BarState } from '@/components/bar-owner'
 import { HardShadow, Photo } from '@/components/explore'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -56,6 +58,7 @@ export default function CompletarPerfil() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const owner = useOwnerBar()
   const bar = owner.bar
@@ -152,6 +155,38 @@ export default function CompletarPerfil() {
           ? 'Salvar'
           : 'Salvar e continuar'
 
+  const back = (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Voltar"
+      hitSlop={10}
+      onPress={() =>
+        step > 0 && !only ? setStep((step - 1) as Step) : router.back()
+      }
+    >
+      <Icon name="back" size={22} color={palette.ink} />
+    </Pressable>
+  )
+  // Os passos saem do bar (o horário só a quem não tem, a oferta só no
+  // Elite): antes dele, o horário que já existe seria pedido de novo.
+  if (!bar)
+    return (
+      <View style={{ flex: 1, backgroundColor: palette.bg }}>
+        <View
+          style={{
+            ...column(20),
+            flex: 1,
+            gap: 16,
+            paddingTop: insets.top + 8,
+            paddingBottom: insets.bottom
+          }}
+        >
+          <View style={styles.top}>{back}</View>
+          <BarState owner={owner} />
+        </View>
+      </View>
+    )
+
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
       <ScrollView
@@ -160,21 +195,12 @@ export default function CompletarPerfil() {
         contentContainerStyle={{
           paddingTop: insets.top + 8,
           paddingBottom: insets.bottom + 150,
-          paddingHorizontal: 20,
+          ...column(20),
           gap: 16
         }}
       >
         <View style={styles.top}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Voltar"
-            hitSlop={10}
-            onPress={() =>
-              step > 0 && !only ? setStep((step - 1) as Step) : router.back()
-            }
-          >
-            <Icon name="back" size={22} color={palette.ink} />
-          </Pressable>
+          {back}
           <Text
             style={[styles.mono, { color: palette.muted }]}
           >{`COMPLETAR · ${step + 1} DE ${last + 1}`}</Text>
@@ -211,10 +237,10 @@ export default function CompletarPerfil() {
               recebe mais toques.
             </Text>
             <View style={styles.cover}>
-              {cover || bar?.photoUrl ? (
+              {cover || bar.photoUrl ? (
                 <Photo
-                  uri={cover ?? bar?.photoUrl ?? null}
-                  name={bar?.name ?? ''}
+                  uri={cover ?? bar.photoUrl}
+                  name={bar.name}
                   style={StyleSheet.absoluteFill}
                 />
               ) : (
@@ -490,7 +516,11 @@ export default function CompletarPerfil() {
       <View
         style={[
           styles.foot,
-          { paddingBottom: insets.bottom + 10, backgroundColor: palette.bg }
+          {
+            paddingBottom: insets.bottom + 10,
+            ...column(20),
+            backgroundColor: palette.bg
+          }
         ]}
       >
         {primary ? (
@@ -669,10 +699,7 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 20,
     paddingTop: 12,
     gap: 12
   },

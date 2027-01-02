@@ -92,3 +92,44 @@ export function blocksCardOverPix(
     subscription.externalSubscriptionId !== null
   )
 }
+
+/**
+ * Assinatura viva na App Store (WEB-475): só a pessoa cancela, no iPhone, e
+ * qualquer checkout do site abriria uma segunda. Vale também para a
+ * cobrança que falhou, que a Apple segue tentando.
+ */
+export function onAppStore(
+  subscription:
+    | {
+        status: string
+        externalSubscriptionId: string | null
+        provider: string | null
+      }
+    | null
+    | undefined
+): boolean {
+  return (
+    subscription?.provider === 'app_store' &&
+    subscription.externalSubscriptionId !== null &&
+    subscription.status !== 'cancelled'
+  )
+}
+
+/**
+ * A Apple ainda vai cobrar (WEB-521): a exclusão da conta espera a pessoa
+ * cancelar no iPhone. Cancelada, libera na hora, mesmo com período pago pela
+ * frente: a Apple pede que dê para excluir sem esperar.
+ */
+export function renewsOnAppStore(
+  subscription:
+    | (NonNullable<Parameters<typeof onAppStore>[0]> & {
+        cancelAt: Date | null
+      })
+    | null
+    | undefined
+): boolean {
+  return onAppStore(subscription) && !subscription?.cancelAt
+}
+
+export const APP_STORE_MANAGED =
+  'Sua assinatura é pela App Store. Para trocar ou cancelar, abra Ajustes › seu nome › Assinaturas no iPhone.'

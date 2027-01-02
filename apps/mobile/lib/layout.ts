@@ -48,6 +48,8 @@ export type Layout = {
   gap: number
   /** 13″ e Tab S11 Ultra deitados: cabe uma terceira coluna. */
   wide: boolean
+  /** Numa folha por cima de um modal (`SheetLayout`), menor que a janela. */
+  sheet?: boolean
 }
 
 /** Abaixo disso é celular (o maior iPhone tem 440 pt; o Duo fechado, 466). */

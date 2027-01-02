@@ -3,6 +3,7 @@ import { type Href, useLocalSearchParams, useRouter } from 'expo-router'
 import * as ScreenOrientation from 'expo-screen-orientation'
 import { DevSettings, Pressable, StyleSheet, Text, View } from 'react-native'
 import { useLayout } from '@/components/layout'
+import { nextSplash } from '@/components/splash'
 import { BackButton, INK, MUTED, Screen, Title, text } from '@/components/ui'
 import { usePosture } from '@/modules/fold-posture'
 
@@ -16,7 +17,13 @@ import { usePosture } from '@/modules/fold-posture'
 
 const EMAIL = 'gabriel@onside.sh'
 
-type Item = { code: string; label: string; href?: Href; reload?: true }
+type Item = {
+  code: string
+  label: string
+  href?: Href
+  /** Recarrega o app para mostrar esta splash. */
+  reload?: 'completa' | 'curta'
+}
 
 const BAR_DO_ZE = 'b0b0b0b0-0000-4000-8000-000000000e01'
 
@@ -30,8 +37,9 @@ const SECTIONS: { title: string; items: Item[] }[] = [
     title: '02 Splash',
     items: [
       // A splash é do layout e segue o tema do sistema: só um recarregamento
-      // do app a mostra de novo.
-      { code: '8a/8b', label: 'Splash (recarrega o app)', reload: true }
+      // do app a mostra de novo. A completa é a da primeira abertura do dia.
+      { code: 'B1', label: 'Splash completa (recarrega)', reload: 'completa' },
+      { code: 'B2', label: 'Splash curta (recarrega)', reload: 'curta' }
     ]
   },
   {
@@ -355,7 +363,7 @@ export default function Dev() {
               item={item}
               onPress={() =>
                 item.reload
-                  ? DevSettings.reload()
+                  ? nextSplash(item.reload).then(() => DevSettings.reload())
                   : item.href && open(item.href)
               }
             />
