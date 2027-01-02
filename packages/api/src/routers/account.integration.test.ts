@@ -5,6 +5,7 @@ import { rateLimit, user } from '@findsports_oficial/db/schema/auth'
 import { event, userFavoriteBars } from '@findsports_oficial/db/schema/platform'
 import { barRating } from '@findsports_oficial/db/schema/rating'
 import { friendship } from '@findsports_oficial/db/schema/social'
+import { DEFAULT_SHARE_CARD } from '@findsports_oficial/db/share-card'
 import { isDisposableTestDatabase } from '@findsports_oficial/db/utils/db-resolver'
 import { barData, dataExportLimitKey, fanData } from './account'
 import {
@@ -173,7 +174,13 @@ integrationTest('bar recebe a conta, o bar, o plano e os jogos', async () => {
   cleanups.push(() => forgetLimit(ctx.ownerId))
   const { db } = ctx
   try {
-    await ctx.seedGame({ startsAt: new Date(Date.now() + 86_400_000) })
+    const eventId = await ctx.seedGame({
+      startsAt: new Date(Date.now() + 86_400_000),
+      channel: 'Premiere'
+    })
+    const link = { ...DEFAULT_SHARE_CARD, eventId }
+    const mine = await ctx.owner.share.createLink(link)
+    const theirs = await ctx.fan.share.createLink(link)
     await db.insert(attendance).values({
       userId: ctx.fanId,
       eventId: await ctx.seedGame({
@@ -194,6 +201,12 @@ integrationTest('bar recebe a conta, o bar, o plano e os jogos', async () => {
     expect(data.bar?.name).toBe('Bar de integração')
     expect(data.subscription?.plan).toBe('elite')
     expect(data.games).toHaveLength(2)
+    expect(data.games[1].channel).toBe('Premiere')
+    // O link que cada um criou sai no arquivo de quem criou.
+    const codes = (file: { shareLinks: { code: string }[] }) =>
+      file.shareLinks.map((l) => l.code)
+    expect(codes(data)).toEqual([mine.code])
+    expect(codes(await fanData(ctx.fanId))).toEqual([theirs.code])
     // De torcedor, nada: nem quem marcou presença.
     expect(JSON.stringify(data)).not.toContain(ctx.fanId)
   } finally {
