@@ -27,7 +27,6 @@ import {
   type StyleProp,
   StyleSheet,
   type TextInputProps,
-  useColorScheme,
   useWindowDimensions,
   View,
   type ViewStyle
@@ -59,11 +58,13 @@ import {
 } from '@/components/text'
 import {
   ACID,
+  DARK_AT_OPEN,
   INK,
   LIVE,
   PALETTE,
   PAPER,
-  type Palette
+  type Palette,
+  useDark
 } from '@/components/theme'
 import { APP_VERSION, HELP_URL } from '@/lib/env'
 import { useSafeAreaInsets } from '@/lib/insets'
@@ -81,15 +82,15 @@ export { ACCENT, ACID, INK, LIVE, MUTED, PAPER } from '@/components/theme'
  * Cores que seguem o tema do sistema, tiradas da tabela de
  * `components/theme.tsx`. São cores dinâmicas do iOS: trocam sozinhas, então
  * servem no `StyleSheet` de módulo e no SVG. Onde a cor é calculada em JS
- * (`interpolateColor`, gradiente), use `usePalette()`.
- *
- * ponytail: no Android ficam no claro; lá a fonte é `usePalette()`, trocar
- * estas por ela quando o app for testado no Android.
+ * (`interpolateColor`, gradiente), use `usePalette()`. No Android são cores
+ * fixas, as do tema de quando o app abriu (`useDark`).
  */
 export const themed = (light: string, dark: string) =>
   (Platform.OS === 'ios'
     ? DynamicColorIOS({ light, dark })
-    : light) as unknown as string
+    : DARK_AT_OPEN
+      ? dark
+      : light) as unknown as string
 const fromTable = (key: Exclude<keyof Palette, 'dark'>) =>
   themed(PALETTE.light[key], PALETTE.dark[key])
 /** Texto e traço: tinta no claro, papel no escuro. */
@@ -1050,11 +1051,11 @@ export function useStatusBar(asked: 'light' | 'dark' | 'auto') {
   const wanted = useContext(StatusBarOver) ?? asked
   // "auto" resolvido aqui: o do expo-status-bar só olha o tema na hora da
   // chamada, e trocar o tema com a tela aberta deixaria a barra errada.
-  const scheme = useColorScheme()
+  const dark = useDark()
   // Na pele, a barra de status fica sobre a faixa, não sobre a tela.
   const mode = useSkin()?.mode ?? null
   const style = skinBarStyle(
-    wanted === 'auto' ? (scheme === 'dark' ? 'light' : 'dark') : wanted,
+    wanted === 'auto' ? (dark ? 'light' : 'dark') : wanted,
     mode
   )
   useFocusEffect(useCallback(() => setStatusBarStyle(style), [style]))
@@ -1474,8 +1475,8 @@ export function BackButton({
   onPress?: () => void
 }) {
   const router = useRouter()
-  const scheme = useColorScheme()
-  const tone = forced ?? (scheme === 'dark' ? 'dark' : 'light')
+  const dark = useDark()
+  const tone = forced ?? (dark ? 'dark' : 'light')
   return (
     <Pressable
       accessibilityRole="button"
@@ -1504,8 +1505,8 @@ export function GlassRound({
   tone?: 'light' | 'dark'
   children: ReactNode
 }) {
-  const scheme = useColorScheme()
-  const tone = forced ?? (scheme === 'dark' ? 'dark' : 'light')
+  const dark = useDark()
+  const tone = forced ?? (dark ? 'dark' : 'light')
   return (
     <View style={forced !== 'dark' && styles.roundBase}>
       <Glass tone={tone} interactive style={styles.round}>

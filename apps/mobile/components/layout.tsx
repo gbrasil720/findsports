@@ -1,16 +1,10 @@
 import * as ScreenOrientation from 'expo-screen-orientation'
 import * as SystemUI from 'expo-system-ui'
 import { createContext, type ReactNode, useContext, useEffect } from 'react'
-import {
-  Platform,
-  StyleSheet,
-  useColorScheme,
-  useWindowDimensions,
-  View
-} from 'react-native'
+import { Platform, StyleSheet, useWindowDimensions, View } from 'react-native'
 import { useSafeAreaFrame } from 'react-native-safe-area-context'
 import Svg, { type SvgProps } from 'react-native-svg'
-import { INK, PAPER } from '@/components/theme'
+import { INK, PAPER, useDark } from '@/components/theme'
 import { useSafeAreaInsets } from '@/lib/insets'
 import { classify, type Layout, locksPortrait } from '@/lib/layout'
 import { usePosture } from '@/modules/fold-posture'
@@ -176,7 +170,7 @@ export function BackdropSvg({ children }: { children: ReactNode }) {
  * de tarefas fixa mostra a janela, que era cinza.
  */
 export function useWindowBackground() {
-  const dark = useColorScheme() === 'dark'
+  const dark = useDark()
   useEffect(() => {
     SystemUI.setBackgroundColorAsync(dark ? INK : PAPER).catch(() => {})
   }, [dark])

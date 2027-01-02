@@ -68,7 +68,9 @@ function NavigationTheme({ children }: { children: ReactNode }) {
 /**
  * A tela cheia por cima tira a raiz do app da janela (iOS), e é na raiz que a
  * área segura é medida: dobrar ou girar com ela aberta a deixava com as margens
- * e a forma de antes. Cada uma mede a própria.
+ * e a forma de antes. Cada uma mede a própria. Só no iOS, onde a apresentação
+ * não muda com a tela aberta: no Android a medalha vira cartão ao redimensionar,
+ * e envolver a tela no meio do caminho a montava de novo.
  */
 const ownInsets = ({
   options,
@@ -77,7 +79,7 @@ const ownInsets = ({
   options: { presentation?: string }
   children: ReactElement
 }) =>
-  options.presentation === 'fullScreenModal' ? (
+  Platform.OS === 'ios' && options.presentation === 'fullScreenModal' ? (
     <SafeAreaProvider>{children}</SafeAreaProvider>
   ) : (
     children

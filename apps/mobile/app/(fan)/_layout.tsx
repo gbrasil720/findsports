@@ -501,7 +501,7 @@ export default function FanTabs() {
       {pathname === '/explore' &&
       !touring &&
       !menuOpen &&
-      resting?.top !== 0 &&
+      !(resting?.top === 0 && resting.height === layout.height) &&
       layout.kind === 'phone' ? (
         <TourInvite top={insets.top + 196} onOpen={() => setTouring(true)} />
       ) : null}

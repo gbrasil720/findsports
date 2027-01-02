@@ -10,7 +10,6 @@ import {
   ScrollView,
   Share,
   StyleSheet,
-  useColorScheme,
   View
 } from 'react-native'
 import Animated, {
@@ -55,7 +54,7 @@ import {
   MiniCard,
   MissingCard
 } from '@/components/suggestions'
-import { usePalette } from '@/components/theme'
+import { useDark, usePalette } from '@/components/theme'
 import {
   ACCENT,
   ACID,
@@ -1507,7 +1506,7 @@ function Locate({
   onSettings: () => void
 }) {
   const palette = usePalette()
-  const scheme = useColorScheme()
+  const keyboard = useDark() ? 'dark' : 'light'
   const dark = palette.dark
   const city = useQuery(trpc.pubs.getMyCity.queryOptions())
   const origin = searchCenter(null, city.data ?? center)
@@ -1614,7 +1613,7 @@ function Locate({
           returnKeyType="search"
           placeholder="Bairro ou endereço"
           placeholderTextColor={palette.muted}
-          keyboardAppearance={scheme === 'dark' ? 'dark' : 'light'}
+          keyboardAppearance={keyboard}
           style={[
             text(16, 'Regular', 1.2),
             styles.input,

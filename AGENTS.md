@@ -1830,9 +1830,9 @@ invente layout que o projeto não tem.
   as mesmas formas com tinta e papel trocados e o acid no lugar do vermelho. **Uma tabela de
   cores só**, `PALETTE` em `components/theme.tsx` (claro e escuro), lida de dois jeitos:
   `usePalette()`, que lê o `PaletteProvider` montado em `app/_layout` (cor calculada em JS:
-  `palette.dark ? … : …`, `interpolateColor`, gradiente, tom do `Glass`; é a forma que vale
-  no Android), e as constantes de `components/ui.tsx` (`FG`, `BG`, `SUB`, `HOT`, `CARD`,
-  `LINE`, `DROP`, `EDGE`, `SPARK`…), que saem da mesma tabela como `DynamicColorIOS`: trocam
+  `palette.dark ? … : …`, `interpolateColor`, gradiente, tom do `Glass`), e as constantes de
+  `components/ui.tsx` (`FG`, `BG`, `SUB`, `HOT`, `CARD`, `LINE`, `DROP`, `EDGE`, `SPARK`…),
+  que saem da mesma tabela como `DynamicColorIOS`: trocam
   sozinhas e servem no `StyleSheet` de módulo e no SVG, sem hook. Cor nova que mais de uma
   peça usa entra na tabela; `themed(claro, escuro)` fica para um valor avulso de um lugar
   só. Peça não recebe a paleta por prop: chama `usePalette()`. Trocar uma cor de uma peça
@@ -1840,8 +1840,10 @@ invente layout que o projeto não tem.
   tela escura) vai dentro de `<PaletteProvider value={…}>`, que vale para tudo dentro dele.
   A IA (`components/ai/theme.ts`) e a medalha (`useMedalPalette`) estendem a tabela com as
   cores só delas. Texto sem `color` sai preto: passe `FG`. `INK`/`PAPER` são as cores
-  fixas (texto e ícone sobre acid ficam `INK`, com `accent={LIVE}`). No Android as
-  constantes dinâmicas ficam no claro.
+  fixas (texto e ícone sobre acid ficam `INK`, com `accent={LIVE}`). **No Android o tema é
+  o de quando o app abriu** (`DARK_AT_OPEN`), nas constantes e na paleta, até ele abrir de
+  novo: lá não há cor dinâmica. Tema em JS é `useDark()`, nunca o `useColorScheme` do
+  react-native, que misturaria os dois.
 - **Fonte grande do iOS:** o `Text` de `components/ui.tsx` acompanha o "Texto maior" até
   `MAX_FONT_SCALE` (1,35×, o maior tamanho fora dos de acessibilidade); acima disso,
   chips, botões e cards de altura fixa cortavam o rótulo (nos de acessibilidade a letra
