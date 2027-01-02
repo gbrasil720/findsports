@@ -400,7 +400,7 @@ function Semana({
             type="button"
             className="pm-neutro"
             disabled={conferir.chave in pendentes}
-            onClick={() => void trocar(conferir)}
+            onClick={() => setTirando(conferir)}
           >
             Não vai
           </button>

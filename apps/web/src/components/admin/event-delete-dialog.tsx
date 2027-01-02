@@ -42,11 +42,18 @@ export function getDeleteBlock(
 }
 
 /**
- * O que a exclusão apaga junto; `null` quando não há nada. Do interesse sai
- * só a menção: o bar nunca vê quantos marcaram (ADR 0003, "Presença").
+ * O que a exclusão faz além de apagar o jogo; `null` quando não há nada. Jogo
+ * no ar que ainda vai passar: quem marcou é avisado (`pub.deleteEvent`). Do
+ * interesse sai só a menção: o bar nunca vê quantos marcaram (ADR 0003,
+ * "Presença").
  */
-export function getDeleteConsequences(deletion: Deletion): string | null {
+export function getDeleteConsequences(
+  { deletion, publishedAt, startsAt }: AdminEvent,
+  now = Date.now()
+): string | null {
   if (!deletion) return null
+  const warns =
+    deletion.hasAttendance && publishedAt !== null && Date.parse(startsAt) > now
   const items: string[] = []
   if (deletion.closedReservations > 0) {
     items.push(
@@ -57,10 +64,17 @@ export function getDeleteConsequences(deletion: Deletion): string | null {
       )} (de quem desistiu de ir)`
     )
   }
-  if (deletion.hasAttendance) {
+  if (deletion.hasAttendance && !warns) {
     items.push('o interesse que os torcedores marcaram neste jogo')
   }
-  return items.length > 0 ? `Também apaga ${list.format(items)}.` : null
+  return (
+    [
+      warns && 'Tem gente marcada. Avisamos quem ia.',
+      items.length > 0 && `Também apaga ${list.format(items)}.`
+    ]
+      .filter(Boolean)
+      .join(' ') || null
+  )
 }
 
 type Props = {
@@ -87,7 +101,7 @@ export function EventDeleteDialog({
   // Ação destrutiva: o foco começa em quem não apaga nada.
   const cancelRef = useRef<HTMLButtonElement>(null)
   const block = getDeleteBlock(event.deletion)
-  const consequences = getDeleteConsequences(event.deletion)
+  const consequences = getDeleteConsequences(event)
   const title = gameTitle({
     ...event,
     participants: event.participants.map((item) => item.team.name)

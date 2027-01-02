@@ -97,6 +97,40 @@ integrationTest('tirar do ar avisa quem marcou, uma vez, e volta', async () => {
   ).toBe('PRECONDITION_FAILED')
 })
 
+integrationTest('excluir jogo no ar avisa quem marcou', async () => {
+  const sent = fakeEmailApi(cleanups)
+  const seed = await seedBar('starter', 'active', inAMonth())
+  cleanups.push(seed.cleanup)
+  const mark = async (participantFreeText: string) => {
+    const eventId = await seed.seedGame({ participantFreeText })
+    await seed.fan.attendance.set({ eventId, attending: true })
+    return eventId
+  }
+  // Rascunho já avisou ao sair do ar, e jogo que começou não avisa mais.
+  const draft = await mark('Rascunho')
+  const started = await mark('Já começou')
+  await seed.db
+    .update(event)
+    .set({ publishedAt: null })
+    .where(eq(event.id, draft))
+  await seed.db
+    .update(event)
+    .set({ startsAt: new Date(Date.now() - 60_000) })
+    .where(eq(event.id, started))
+  const upcoming = await mark('Final da casa')
+  for (const eventId of [draft, started, upcoming]) {
+    await seed.owner.pub.deleteEvent({ eventId })
+  }
+
+  for (let i = 0; i < 40 && !sent.length; i++) await Bun.sleep(50)
+  await Bun.sleep(200)
+  expect(sent).toHaveLength(1)
+  expect(sent[0]).toMatchObject({
+    to: [`${seed.fanId}@integration.invalid`],
+    subject: 'Bar de integração não vai mais passar Final da casa'
+  })
+})
+
 integrationTest(
   'jogo tirado do ar some das listas de quem marcou',
   async () => {

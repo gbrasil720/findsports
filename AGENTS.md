@@ -573,7 +573,9 @@ Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
   (`lib/event-called-off.ts`, `bar_notice` com `<jogo>:<pessoa>`: se o jogo volta e cai de
   novo, só quem marcou depois é avisado), e vê o aviso em Minha agenda; a presença e o
   código ficam, para o caso de o jogo voltar, mas `readMyGames` só devolve o código com o
-  jogo no ar. Lista que lê presença (pós-jogo, chamado de amigo, próximo jogo do amigo,
+  jogo no ar. "Não vai", no recado, pede a mesma confirmação. **Excluir** um jogo no ar que
+  ainda não começou avisa do mesmo jeito (`pub.deleteEvent`, que lê quem marcou antes de
+  apagar). Lista que lê presença (pós-jogo, chamado de amigo, próximo jogo do amigo,
   "Faltou lançar?", quem vai, números do bar) filtra `event.published_at`: jogo fora do ar
   não conta.
 - **Canal do jogo:** `event.channel` (até 40 caracteres, opcional), escrito no "Novo jogo"
@@ -598,7 +600,9 @@ Desenho aprovado pelo dono em 29/12/2026 ("a semana pronta"); a pele está em
   cedilha na altura de linha justa.
 - **O link** é `/j/<código>` (tabela `share_link`, com as escolhas do cartaz e `opens`):
   conta quem abriu, menos robô de prévia, e leva a `/bar/<slug>?jogo=…&ref=…`, cuja prévia
-  no WhatsApp é o mesmo cartaz. O da semana é a página do bar com `?ref=semana`.
+  no WhatsApp é o mesmo cartaz. O da semana é a página do bar com `?ref=semana`. O `ref`
+  do jogo não vai ao PostHog (`semDadosSensiveis`): a política diz que não guardamos quem
+  abriu.
   `share.sheet` é aberta (visitante divulga como torcedor); `share.eventOpens` é
   do dono.
 - **O gerador é pesado e só entra por `import()`**: a página do bar o carrega apenas com

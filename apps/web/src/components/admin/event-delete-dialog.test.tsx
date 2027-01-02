@@ -14,10 +14,20 @@ const NOTHING: Deletion = {
   hasAttendance: false
 }
 
-function renderizar(deletion: AdminEvent['deletion'], error?: string) {
+const ONTEM = new Date(Date.now() - 86_400_000).toISOString()
+const AMANHA = new Date(Date.now() + 86_400_000).toISOString()
+
+function renderizar(
+  deletion: AdminEvent['deletion'],
+  error?: string,
+  game: Partial<Pick<AdminEvent, 'startsAt' | 'publishedAt'>> = {}
+) {
   const event = {
     id: 'jogo',
     championship: 'Brasileirão',
+    startsAt: ONTEM,
+    publishedAt: ONTEM,
+    ...game,
     participantFreeText: null,
     participants: [
       { team: { name: 'Palmeiras' } },
@@ -69,6 +79,19 @@ describe('EventDeleteDialog', () => {
     expect(renderizar({ ...NOTHING, hasAttendance: true }).text).toContain(
       'Também apaga o interesse que os torcedores marcaram neste jogo.'
     )
+  })
+
+  test('jogo que ainda vai passar: diz que avisamos quem ia', () => {
+    const marcado = { ...NOTHING, hasAttendance: true }
+    const aviso = 'Tem gente marcada. Avisamos quem ia.'
+    const { text } = renderizar(marcado, undefined, { startsAt: AMANHA })
+    expect(text).toContain(aviso)
+    expect(text).not.toContain('o interesse que')
+
+    // Rascunho já avisou quando saiu do ar; jogo que começou não avisa.
+    for (const game of [{ startsAt: AMANHA, publishedAt: null }, {}]) {
+      expect(renderizar(marcado, undefined, game).text).not.toContain(aviso)
+    }
   })
 
   test('bloqueado explica o motivo e a saída, sem botão de excluir', () => {

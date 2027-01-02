@@ -109,7 +109,7 @@ import {
   issuesCounterCode,
   type SubscriptionForPlan
 } from '../lib/current-plan'
-import { notifyCalledOff } from '../lib/event-called-off'
+import { notifyCalledOff, readMarkedOnAir } from '../lib/event-called-off'
 import { getEventCreationPolicy } from '../lib/event-creation-policy'
 import {
   getEventDeletionBlock,
@@ -1572,7 +1572,7 @@ export const pubRouter = router({
 
       const existingBar = await getOwnBar(userId)
 
-      await db.transaction(async (tx) => {
+      const marked = await db.transaction(async (tx) => {
         // A trava na linha do jogo fecha a corrida com o pedido que chega no
         // meio: o insert de reserva ou avaliação pega KEY SHARE nesta linha
         // pelo FK, então ou ele já está gravado e entra na contagem abaixo,
@@ -1601,9 +1601,12 @@ export const pubRouter = router({
           throw new TRPCError({ code: 'PRECONDITION_FAILED', message: block })
         }
 
+        const people = await readMarkedOnAir(tx, input.eventId)
         await tx.delete(event).where(eq(event.id, input.eventId))
+        return people
       })
 
+      if (marked.length) runInBackground(notifyCalledOff(input.eventId, marked))
       return { success: true }
     }),
 
