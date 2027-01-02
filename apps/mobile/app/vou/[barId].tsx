@@ -15,6 +15,7 @@ import Animated, { useReducedMotion } from 'react-native-reanimated'
 import { Mascot, MascotStill } from '@/components/ai/mascot'
 import { useAiPalette } from '@/components/ai/theme'
 import { dayLabel } from '@/components/explore'
+import { useColumn, useRoomy } from '@/components/layout'
 import { ErrorText, haptic, SWAP } from '@/components/motion'
 import { AcidButton, ObTitle } from '@/components/ob-frame'
 import { usePalette } from '@/components/theme'
@@ -61,6 +62,8 @@ export default function GoingSheet() {
   }>()
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
+  const roomy = useRoomy()
   const palette = usePalette()
   const queryClient = useQueryClient()
   // O jogo cuja presença acabou de ser marcada: a comemoração do Jules.
@@ -151,6 +154,7 @@ export default function GoingSheet() {
       <View
         style={[
           styles.body,
+          column(18),
           styles.head,
           { flex: 1, backgroundColor: palette.bg }
         ]}
@@ -210,6 +214,20 @@ export default function GoingSheet() {
     sending: data.issuesCode ? 'Gerando código…' : 'Confirmando…'
   })
 
+  const button = (
+    <AcidButton
+      label={label}
+      // "Tentar de novo" repete o que falhou (marcar ou desmarcar).
+      onPress={() =>
+        phase === 'failed' && set.variables
+          ? set.mutate(set.variables)
+          : confirm()
+      }
+      busy={phaseBusy(phase)}
+      disabled={phase === 'idle' && mine.attending && !mine.code}
+    />
+  )
+
   // O ScrollView é filho direto da tela: é o único jeito de o
   // react-native-screens o medir pelo tamanho da folha. Dentro de uma View
   // ele cai no caminho antigo (RNSScreen.mm), que copia também a origem da
@@ -220,7 +238,8 @@ export default function GoingSheet() {
         style={{ flex: 1, backgroundColor: palette.bg }}
         contentContainerStyle={[
           styles.body,
-          { paddingBottom: insets.bottom + 96 }
+          column(18),
+          { paddingBottom: insets.bottom + (roomy ? 24 : 96) }
         ]}
         showsVerticalScrollIndicator={false}
       >
@@ -350,6 +369,10 @@ export default function GoingSheet() {
             : null}
         </ErrorText>
 
+        {/* No tablet, logo depois do conteúdo: preso embaixo, ficava a meia
+            tela dele. */}
+        {roomy ? button : null}
+
         {/* Código validado não volta atrás: o servidor recusa. */}
         {mine.attending && !mine.validated ? (
           <View style={{ alignItems: 'center' }}>
@@ -370,27 +393,20 @@ export default function GoingSheet() {
         pointerEvents="box-none"
         style={StyleSheet.absoluteFill}
       >
-        <View
-          style={[
-            styles.dock,
-            {
-              backgroundColor: palette.bg,
-              paddingBottom: Math.max(insets.bottom - 6, 16)
-            }
-          ]}
-        >
-          <AcidButton
-            label={label}
-            // "Tentar de novo" repete o que falhou (marcar ou desmarcar).
-            onPress={() =>
-              phase === 'failed' && set.variables
-                ? set.mutate(set.variables)
-                : confirm()
-            }
-            busy={phaseBusy(phase)}
-            disabled={phase === 'idle' && mine.attending && !mine.code}
-          />
-        </View>
+        {roomy ? null : (
+          <View
+            style={[
+              styles.dock,
+              column(18),
+              {
+                backgroundColor: palette.bg,
+                paddingBottom: Math.max(insets.bottom - 6, 16)
+              }
+            ]}
+          >
+            {button}
+          </View>
+        )}
         {/* Montada desde a abertura da folha, invisível: o Jules já está
           carregado quando a presença é confirmada (sem tela vazia). */}
         <Party
@@ -439,6 +455,8 @@ function Party({
   action: { label: string; onPress: () => void }
 }) {
   const palette = usePalette()
+  const column = useColumn(460)
+  const roomy = useRoomy()
   const ai = useAiPalette()
   const reduced = useReducedMotion()
   // A cena do ingresso é uma reação: só toca vindo de outro estado.
@@ -465,13 +483,14 @@ function Party({
           transitionProperty: 'opacity',
           transitionDuration: 160,
           backgroundColor: palette.bg,
-          paddingTop: PARTY_TOP,
-          paddingHorizontal: 24
-        }
+          paddingTop: PARTY_TOP
+        },
+        // A folha do tablet não encolhe: a comemoração fica no meio dela.
+        roomy && { justifyContent: 'center' }
       ]}
     >
       <View
-        style={{ gap: 8 }}
+        style={[column(24), { gap: 8 }]}
         onLayout={(event) => onHeight(event.nativeEvent.layout.height)}
       >
         {reduced ? (
@@ -757,7 +776,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center'
   },
   // `.fs`: 18 dos lados, 12 entre as peças.
-  body: { paddingHorizontal: 18, gap: 12 },
+  body: { gap: 12 },
   head: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -853,10 +872,7 @@ const styles = StyleSheet.create({
   },
   dock: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 18,
     paddingTop: 10
   }
 })

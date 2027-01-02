@@ -7,14 +7,18 @@ import {
   StyleSheet,
   View
 } from 'react-native'
+import { useColumn } from '@/components/layout'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
   Icon,
   INK,
+  Screen,
   Text,
   TextInput,
+  Title,
   text,
+  useAccountSheet,
   useStatusBar
 } from '@/components/ui'
 import { useSafeAreaInsets } from '@/lib/insets'
@@ -23,16 +27,12 @@ import { useSafeAreaInsets } from '@/lib/insets'
  * As telas de segurança dentro da Conta (rodada 8, telas 6b e 6c): voltar
  * redondo, "CONTA" em mono (ou os passos), o título em Anton com a última
  * palavra em destaque, o conteúdo e o botão preso embaixo.
+ *
+ * Fora do celular, a folha das telas curtas da conta (regra 06 da a08): no
+ * meio da tela, ou na metade da direita do dobrável aberto.
  */
 
-export function AccountPage({
-  title,
-  accent,
-  steps,
-  back = true,
-  cta,
-  children
-}: {
+type AccountPageProps = {
   /** "Trocar a "; o destaque vem em `accent` ("senha"). */
   title: string
   accent: string
@@ -41,10 +41,50 @@ export function AccountPage({
   back?: boolean
   /** O botão (e o que vai junto) preso embaixo. */
   cta?: ReactNode
+  /** O sair da folha: "Fechar" onde não há o que cancelar. */
+  close?: string
   children: ReactNode
-}) {
+}
+
+export function AccountPage(props: AccountPageProps) {
+  return useAccountSheet() ? <AsSheet {...props} /> : <Phone {...props} />
+}
+
+function AsSheet({
+  title,
+  accent,
+  steps,
+  back = true,
+  cta,
+  close,
+  children
+}: AccountPageProps) {
+  return (
+    <Screen
+      gap={14}
+      sheet={{ close: back ? close : null, still: (steps?.current ?? 1) > 1 }}
+      footer={cta}
+    >
+      {steps ? <Steps {...steps} /> : null}
+      <Title lines={[[title, accent]]} size={32} />
+      {/* Juntos, com o respiro do celular: a lista dos aparelhos vem num
+          fragmento, que a entrada em sequência contaria como uma peça só. */}
+      <View style={{ gap: 14 }}>{children}</View>
+    </Screen>
+  )
+}
+
+function Phone({
+  title,
+  accent,
+  steps,
+  back = true,
+  cta,
+  children
+}: AccountPageProps) {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   useStatusBar('auto')
   return (
@@ -56,6 +96,7 @@ export function AccountPage({
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={[
           styles.body,
+          column(16),
           { paddingTop: insets.top + 6, paddingBottom: 24 }
         ]}
       >
@@ -96,6 +137,7 @@ export function AccountPage({
         <View
           style={[
             styles.cta,
+            column(16),
             { paddingBottom: Math.max(insets.bottom, 16) + 8 }
           ]}
         >
@@ -260,7 +302,7 @@ export function StrengthRule({ score }: { score: number }) {
 }
 
 const styles = StyleSheet.create({
-  body: { paddingHorizontal: 16, gap: 14 },
+  body: { gap: 14 },
   top: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -327,5 +369,5 @@ const styles = StyleSheet.create({
   },
   strength: { flexDirection: 'row', gap: 4 },
   strengthBar: { flex: 1, height: 5, borderRadius: 3 },
-  cta: { paddingHorizontal: 16, paddingTop: 8, gap: 10 }
+  cta: { paddingTop: 8, gap: 10 }
 })

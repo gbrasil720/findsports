@@ -16,11 +16,13 @@ import {
   View
 } from 'react-native'
 import Animated from 'react-native-reanimated'
-import Svg, { Circle, Defs, Pattern, Rect } from 'react-native-svg'
+import { Circle, Defs, Pattern, Rect } from 'react-native-svg'
 import QRCode from 'react-qr-code'
 import { CardBrand } from '@/components/fan-card'
+import { FluidSvg, useColumn } from '@/components/layout'
 import { haptic, SWAP } from '@/components/motion'
 import { useSoon } from '@/components/soon'
+import { isLost, Waiting } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
@@ -51,6 +53,7 @@ const codeFromScan = (data: string) =>
 export default function MyCode() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   const soon = useSoon()
   const queryClient = useQueryClient()
@@ -110,7 +113,11 @@ export default function MyCode() {
     <View
       style={[
         styles.screen,
-        { backgroundColor: palette.bg, paddingTop: insets.top + 8 }
+        {
+          backgroundColor: palette.bg,
+          paddingTop: insets.top + 8,
+          ...column(16)
+        }
       ]}
     >
       <View style={styles.head}>
@@ -147,12 +154,15 @@ export default function MyCode() {
         {tab === 'mine' ? 'Meu código' : 'Ler um código'}
       </Text>
 
-      {tab === 'mine' ? (
+      {tab === 'mine' && isLost(me) ? (
+        // Enquanto carrega, o cartão já está no lugar, com o QR em branco.
+        <Waiting queries={[me]} title="Não deu para abrir o seu código." />
+      ) : tab === 'mine' ? (
         <Animated.View key="mine" entering={SWAP} style={styles.mine}>
           {/* O cartão no desenho da carteirinha, em tinta nos dois temas. */}
           <View style={styles.card}>
             <View style={styles.dots} pointerEvents="none">
-              <Svg style={StyleSheet.absoluteFill}>
+              <FluidSvg style={StyleSheet.absoluteFill}>
                 <Defs>
                   <Pattern
                     id="convite"
@@ -169,7 +179,7 @@ export default function MyCode() {
                   </Pattern>
                 </Defs>
                 <Rect width="100%" height="100%" fill="url(#convite)" />
-              </Svg>
+              </FluidSvg>
             </View>
             <View style={styles.cardTop}>
               <CardBrand />
@@ -360,7 +370,7 @@ const styles = StyleSheet.create({
   },
   linkRow: { flexDirection: 'row', alignItems: 'center', maxWidth: '100%' },
   link: { fontFamily: 'GeistMono-SemiBold', fontSize: 12, color: '#aaa9a4' },
-  screen: { flex: 1, paddingHorizontal: 16, gap: 16 },
+  screen: { flex: 1, gap: 16 },
   head: {
     flexDirection: 'row',
     alignItems: 'center',

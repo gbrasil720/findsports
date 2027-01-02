@@ -16,6 +16,11 @@ const MESES = [
   'dez'
 ] as const
 
+/** O ano de hoje em Brasília: o do aparelho, na virada, difere do servidor. */
+export function anoDeHoje() {
+  return Number(brasiliaDay(new Date()).slice(0, 4))
+}
+
 /**
  * "Já fui" e o perfil (WEB-501): as visitas de um ano (dia de Brasília do
  * jogo), em jogos, bares, bairros e por mês.

@@ -17,6 +17,7 @@ import Animated, {
 import { scheduleOnRN } from 'react-native-worklets'
 import { useExploreState } from '@/components/explore-state'
 import { GroupLabel, LineList } from '@/components/game-line'
+import { useColumn } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -54,6 +55,7 @@ const ROW = 52
 export default function ShortcutsScreen() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   const state = useExploreState()
   useStatusBar('auto')
@@ -119,6 +121,7 @@ export default function ShortcutsScreen() {
       <ScrollView
         contentContainerStyle={[
           styles.body,
+          column(16),
           { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 32 }
         ]}
       >
@@ -452,7 +455,7 @@ function SortRow({
 
 const styles = StyleSheet.create({
   screen: { flex: 1 },
-  body: { paddingHorizontal: 16, gap: 14 },
+  body: { gap: 14 },
   head: {
     flexDirection: 'row',
     justifyContent: 'space-between',

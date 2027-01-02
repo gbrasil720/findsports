@@ -9,6 +9,7 @@ import {
   View
 } from 'react-native'
 import { GroupLabel, LineList } from '@/components/game-line'
+import { useColumn } from '@/components/layout'
 import { Segmented } from '@/components/segmented'
 import { roleLabel, SkinAvatar, settled } from '@/components/skin'
 import { usePalette } from '@/components/theme'
@@ -49,6 +50,7 @@ type Account = {
 export default function EnterSkin() {
   const router = useRouter()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   const palette = usePalette()
   useStatusBar('auto')
   const session = authClient.useSession()
@@ -109,7 +111,7 @@ export default function EnterSkin() {
     return <Redirect href="/" />
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
-      <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
+      <View style={[styles.top, column(16), { paddingTop: insets.top + 8 }]}>
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Fechar"
@@ -135,7 +137,7 @@ export default function EnterSkin() {
 
       {me && !ready ? (
         me.role === 'admin' ? (
-          <View style={[styles.body, { gap: 20 }]}>
+          <View style={[styles.body, column(16), { gap: 20 }]}>
             <Text style={[text(16, 'Regular', 1.45), { color: palette.ink }]}>
               Para entrar na conta de alguém, ligue a verificação em duas etapas
               na sua.
@@ -152,6 +154,7 @@ export default function EnterSkin() {
           keyboardDismissMode="on-drag"
           contentContainerStyle={[
             styles.body,
+            column(16),
             { paddingBottom: insets.bottom + 32 }
           ]}
         >
@@ -299,7 +302,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 14,
-    paddingHorizontal: 16,
     paddingBottom: 14
   },
   round: {
@@ -320,7 +322,7 @@ const styles = StyleSheet.create({
     marginVertical: -7.5,
     flexShrink: 1
   },
-  body: { paddingHorizontal: 16, paddingTop: 4, gap: 14 },
+  body: { paddingTop: 4, gap: 14 },
   field: {
     height: 52,
     borderRadius: 26,

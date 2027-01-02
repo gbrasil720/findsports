@@ -15,6 +15,7 @@ import Animated, {
   withTiming
 } from 'react-native-reanimated'
 import { FullWindowOverlay } from 'react-native-screens'
+import { useColumn } from '@/components/layout'
 import { EASE, haptic, SWAP, usePressScale } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -83,6 +84,7 @@ export function OfflineBanner() {
   const online = useOnline()
   const insets = useSafeAreaInsets()
   const palette = usePalette()
+  const column = useColumn(460)
   const queryClient = useQueryClient()
   const [trying, setTrying] = useState(false)
   const press = usePressScale(0.95)
@@ -115,67 +117,72 @@ export function OfflineBanner() {
     <Animated.View
       entering={ENTER}
       exiting={EXIT}
-      style={[
-        styles.banner,
-        { top: insets.top + 2, backgroundColor: palette.dark ? '#26261f' : INK }
-      ]}
+      pointerEvents="box-none"
+      style={[styles.spot, column(12), { top: insets.top + 2 }]}
     >
       <View
-        accessibilityRole="alert"
-        accessibilityLabel={LABEL}
-        style={styles.message}
+        style={[
+          styles.banner,
+          { backgroundColor: palette.dark ? '#26261f' : INK }
+        ]}
       >
-        <Icon name="wifi" size={18} color={ACID} accent={LIVE} />
-        <View style={{ flex: 1 }}>
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[text(13, 'Bold', 1.3), { color: PAPER }]}
-          >
-            Sem internet
-          </Text>
-          <Text
-            numberOfLines={1}
-            maxFontSizeMultiplier={MAX_FONT_SCALE}
-            style={[text(12, 'Regular', 1.3), { color: '#aaa9a4' }]}
-          >
-            mostrando o que estava salvo
-          </Text>
-        </View>
-      </View>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={trying ? 'Tentando' : 'Tentar de novo'}
-        accessibilityState={{ busy: trying }}
-        disabled={trying}
-        hitSlop={6}
-        onPressIn={press.onPressIn}
-        onPressOut={press.onPressOut}
-        onPress={retry}
-      >
-        <Animated.View style={[styles.try, press.style]}>
-          {/* A largura é a do rótulo maior: trocar não empurra o texto. */}
-          <Text
-            aria-hidden
-            maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
-            style={[text(14.5, 'Bold'), styles.sizer]}
-          >
-            Tentando…
-          </Text>
-          <Animated.View
-            key={trying ? 'trying' : 'idle'}
-            entering={SWAP}
-            style={styles.tryLabel}
-          >
+        <View
+          accessibilityRole="alert"
+          accessibilityLabel={LABEL}
+          style={styles.message}
+        >
+          <Icon name="wifi" size={18} color={ACID} accent={LIVE} />
+          <View style={{ flex: 1 }}>
             <Text
-              maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
-              style={[text(14.5, 'Bold'), { color: INK }]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[text(13, 'Bold', 1.3), { color: PAPER }]}
             >
-              {trying ? 'Tentando…' : 'Tentar'}
+              Sem internet
             </Text>
+            <Text
+              numberOfLines={1}
+              maxFontSizeMultiplier={MAX_FONT_SCALE}
+              style={[text(12, 'Regular', 1.3), { color: '#aaa9a4' }]}
+            >
+              mostrando o que estava salvo
+            </Text>
+          </View>
+        </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={trying ? 'Tentando' : 'Tentar de novo'}
+          accessibilityState={{ busy: trying }}
+          disabled={trying}
+          hitSlop={6}
+          onPressIn={press.onPressIn}
+          onPressOut={press.onPressOut}
+          onPress={retry}
+        >
+          <Animated.View style={[styles.try, press.style]}>
+            {/* A largura é a do rótulo maior: trocar não empurra o texto. */}
+            <Text
+              aria-hidden
+              maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+              style={[text(14.5, 'Bold'), styles.sizer]}
+            >
+              Tentando…
+            </Text>
+            <Animated.View
+              key={trying ? 'trying' : 'idle'}
+              entering={SWAP}
+              style={styles.tryLabel}
+            >
+              <Text
+                maxFontSizeMultiplier={DISPLAY_FONT_SCALE}
+                style={[text(14.5, 'Bold'), { color: INK }]}
+              >
+                {trying ? 'Tentando…' : 'Tentar'}
+              </Text>
+            </Animated.View>
           </Animated.View>
-        </Animated.View>
-      </Pressable>
+        </Pressable>
+      </View>
     </Animated.View>
   )
 
@@ -189,11 +196,9 @@ export function OfflineBanner() {
 }
 
 const styles = StyleSheet.create({
+  spot: { position: 'absolute' },
   // `.off7`: 12 das bordas, canto 18, sombra dura de 4.
   banner: {
-    position: 'absolute',
-    left: 12,
-    right: 12,
     borderRadius: 18,
     flexDirection: 'row',
     alignItems: 'center',

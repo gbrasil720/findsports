@@ -1,10 +1,10 @@
-import { MenuBackdrop } from '@/components/menu-backdrop'
-import Explore from '../explore'
+import { useStatusBar } from '@/components/ui'
 
-/*
- * A aba "Você" mostra a aba de onde se veio (Explorar ou Seus bares) sob o
- * menu de vidro (2c); o menu fica em `../_layout.tsx`.
+/**
+ * O fundo da pilha da aba "Você": vazio e transparente. Sob o menu de vidro (2c,
+ * em `../_layout.tsx`) aparece a aba de onde se veio (`TabScreens`).
  */
 export default function YouBehindMenu() {
-  return <MenuBackdrop fallback={<Explore capture={false} />} />
+  useStatusBar('auto')
+  return null
 }

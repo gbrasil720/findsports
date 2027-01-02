@@ -1,11 +1,25 @@
 import { createContext, type ReactNode, useContext } from 'react'
-import { useColorScheme } from 'react-native'
+import { Appearance, Platform, useColorScheme } from 'react-native'
 
 /*
  * A tabela de cores do app, claro e escuro. É a fonte das duas formas de cor:
- * `usePalette()` (JS, para cor calculada e para o Android) e as constantes
- * dinâmicas do iOS de `components/ui.tsx` (`FG`, `BG`...), que saem daqui.
+ * `usePalette()` (JS, para cor calculada) e as constantes de
+ * `components/ui.tsx` (`FG`, `BG`...), que saem daqui.
  */
+
+/** O tema do sistema quando o app abriu. */
+export const DARK_AT_OPEN = Appearance.getColorScheme() === 'dark'
+
+/**
+ * O app está no escuro? Use no lugar do `useColorScheme` do react-native. No
+ * Android vale o tema da abertura até o app abrir de novo: só o iOS tem cor
+ * dinâmica, e lá as constantes são fixas. Com metade da tela seguindo o
+ * sistema, saía papel sobre papel.
+ */
+export function useDark() {
+  const now = useColorScheme() === 'dark'
+  return Platform.OS === 'ios' ? now : DARK_AT_OPEN
+}
 
 export const INK = '#12120f'
 export const PAPER = '#f1eee6'
@@ -112,7 +126,7 @@ export function PaletteProvider({
   value?: Palette
   children: ReactNode
 }) {
-  const system = PALETTE[useColorScheme() === 'dark' ? 'dark' : 'light']
+  const system = PALETTE[useDark() ? 'dark' : 'light']
   return <Current.Provider value={value ?? system}>{children}</Current.Provider>
 }
 

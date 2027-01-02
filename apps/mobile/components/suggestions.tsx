@@ -911,7 +911,7 @@ const styles = StyleSheet.create({
   slotNumber: { fontFamily: 'Anton', fontSize: 11, marginVertical: -4 },
   card: {
     width: CARD_W,
-    height: CARD_H,
+    flex: 1,
     borderRadius: 28,
     overflow: 'hidden',
     backgroundColor: INK
@@ -1028,8 +1028,15 @@ const styles = StyleSheet.create({
   pillRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   pillSolid: { backgroundColor: ACID },
   pillGhost: { backgroundColor: 'rgba(241,238,230,.1)' },
-  deck: { width: CARD_W, height: CARD_H, alignSelf: 'center' },
-  layer: { position: 'absolute', left: 0, top: 0, transformOrigin: '50% 100%' },
+  // Quem usa dá a altura (`CARD_H` no desenho); os cards a preenchem.
+  deck: { width: CARD_W, flex: 1, alignSelf: 'center' },
+  layer: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    transformOrigin: '50% 100%'
+  },
   topCard: {
     transformOrigin: '50% 120%',
     // Com fundo, o iOS desenha a sombra pela caixa e não recalcula pelo

@@ -20,8 +20,9 @@ import Animated, {
   withSpring,
   withTiming
 } from 'react-native-reanimated'
-import Svg, { Line } from 'react-native-svg'
+import { Line } from 'react-native-svg'
 import { Glass } from '@/components/glass'
+import { FluidSvg } from '@/components/layout'
 import { haptic, usePressScale } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, LIVE, PAPER, Text, text } from '@/components/ui'
@@ -661,7 +662,7 @@ export function Perforation({
       <View style={[styles.notch, notch, { left: -radius }]} />
       {/* Tracejado em SVG: no iOS o React Native não desenha borda
           tracejada de um lado só. */}
-      <Svg height={2} style={[styles.dashed, { marginHorizontal: inset }]}>
+      <FluidSvg height={2} style={[styles.dashed, { marginHorizontal: inset }]}>
         <Line
           x1={0}
           y1={1}
@@ -671,7 +672,7 @@ export function Perforation({
           strokeWidth={1.5}
           strokeDasharray="4.5,4.5"
         />
-      </Svg>
+      </FluidSvg>
       <View
         style={[styles.notch, notch, { right: -radius, overflow: 'hidden' }]}
       >

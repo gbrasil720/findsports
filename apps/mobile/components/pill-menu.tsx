@@ -6,12 +6,13 @@ import {
   Pressable,
   StyleSheet,
   useWindowDimensions,
-  type View
+  View
 } from 'react-native'
 import Animated, {
   type EntryExitAnimationFunction,
   withTiming
 } from 'react-native-reanimated'
+import { NAV, useLayout } from '@/components/layout'
 import { EASE, haptic } from '@/components/motion'
 import { Icon, Text, text } from '@/components/ui'
 
@@ -107,6 +108,8 @@ export function PillMenu({
   onClose: () => void
 }) {
   const win = useWindowDimensions()
+  // No Duo fechado, fora da faixa da direita (o relógio e a rede).
+  const strip = useLayout().kind === 'duoClosed' ? NAV.duoRail.width : 0
   if (!at) return null
   const height = 34 + options.length * ROW + 12
   // Com o teclado aberto, o chão é o topo dele (a lista ficaria por baixo).
@@ -114,7 +117,7 @@ export function PillMenu({
     ? (Keyboard.metrics()?.screenY ?? win.height)
     : win.height
   const below = at.y + at.height + GAP + height <= floor - 24
-  const left = Math.max(12, Math.min(at.x, win.width - MENU_W - 12))
+  const left = Math.max(12, Math.min(at.x, win.width - strip - MENU_W - 12))
   return (
     <Modal transparent visible animationType="none" onRequestClose={onClose}>
       <Pressable
@@ -122,78 +125,85 @@ export function PillMenu({
         style={StyleSheet.absoluteFill}
         onPress={onClose}
       />
-      <Animated.View
-        entering={below ? IN_BELOW : IN_ABOVE}
-        accessibilityRole="menu"
-        accessibilityLabel={title}
+      {/* A caixa encosta na pílula pelo topo da janela. Presa por `bottom`, a
+          lista dependeria da altura que o RN supõe para o Modal antes de medir
+          a janela, e o `entering` a prenderia nela. */}
+      <View
+        pointerEvents="box-none"
         style={[
-          styles.menu,
+          styles.spot,
+          { left },
           below
-            ? { top: at.y + at.height + GAP, transformOrigin: 'top left' }
-            : {
-                bottom: win.height - at.y + GAP,
-                transformOrigin: 'bottom left'
-              },
-          {
-            left,
-            backgroundColor: palette.card,
-            borderColor: palette.line,
-            shadowColor: palette.drop
-          }
+            ? { top: at.y + at.height + GAP }
+            : { top: 0, height: at.y - GAP, justifyContent: 'flex-end' }
         ]}
       >
-        <Text style={[styles.title, { color: palette.muted }]}>
-          {title.toLocaleUpperCase('pt-BR')}
-        </Text>
-        {options.map((o, i) => {
-          const on = i === selected
-          return (
-            <Pressable
-              key={o.label}
-              accessibilityRole="menuitem"
-              accessibilityState={{ selected: on }}
-              onPress={() => {
-                onClose()
-                if (i === selected) return
-                haptic.select()
-                onSelect(i)
-              }}
-              style={({ pressed }) => [
-                styles.row,
-                pressed || on ? { backgroundColor: palette.mark } : null
-              ]}
-            >
-              <Text
-                numberOfLines={1}
-                style={[
-                  text(15, on ? 'Bold' : 'Regular', 1.3),
-                  { color: palette.ink, flex: 1 }
+        <Animated.View
+          entering={below ? IN_BELOW : IN_ABOVE}
+          accessibilityRole="menu"
+          accessibilityLabel={title}
+          style={[
+            styles.menu,
+            {
+              transformOrigin: below ? 'top left' : 'bottom left',
+              backgroundColor: palette.card,
+              borderColor: palette.line,
+              shadowColor: palette.drop
+            }
+          ]}
+        >
+          <Text style={[styles.title, { color: palette.muted }]}>
+            {title.toLocaleUpperCase('pt-BR')}
+          </Text>
+          {options.map((o, i) => {
+            const on = i === selected
+            return (
+              <Pressable
+                key={o.label}
+                accessibilityRole="menuitem"
+                accessibilityState={{ selected: on }}
+                onPress={() => {
+                  onClose()
+                  if (i === selected) return
+                  haptic.select()
+                  onSelect(i)
+                }}
+                style={({ pressed }) => [
+                  styles.row,
+                  pressed || on ? { backgroundColor: palette.mark } : null
                 ]}
               >
-                {o.label}
-              </Text>
-              {o.detail ? (
-                <Text style={[styles.detail, { color: palette.muted }]}>
-                  {o.detail}
+                <Text
+                  numberOfLines={1}
+                  style={[
+                    text(15, on ? 'Bold' : 'Regular', 1.3),
+                    { color: palette.ink, flex: 1 }
+                  ]}
+                >
+                  {o.label}
                 </Text>
-              ) : null}
-              <Icon
-                name="check"
-                size={15}
-                color={on ? palette.ink : 'transparent'}
-              />
-            </Pressable>
-          )
-        })}
-      </Animated.View>
+                {o.detail ? (
+                  <Text style={[styles.detail, { color: palette.muted }]}>
+                    {o.detail}
+                  </Text>
+                ) : null}
+                <Icon
+                  name="check"
+                  size={15}
+                  color={on ? palette.ink : 'transparent'}
+                />
+              </Pressable>
+            )
+          })}
+        </Animated.View>
+      </View>
     </Modal>
   )
 }
 
 const styles = StyleSheet.create({
+  spot: { position: 'absolute', width: MENU_W },
   menu: {
-    position: 'absolute',
-    width: MENU_W,
     borderRadius: 18,
     borderWidth: 1,
     padding: 6,

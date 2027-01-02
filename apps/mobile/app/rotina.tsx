@@ -5,6 +5,7 @@ import { useState } from 'react'
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native'
 import { HardShadow } from '@/components/explore'
 import { HouseTeams } from '@/components/house-teams'
+import { useColumn } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import {
@@ -30,6 +31,7 @@ export default function Rotina() {
   const router = useRouter()
   const palette = usePalette()
   const insets = useSafeAreaInsets()
+  const column = useColumn()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const [games, setGames] = useState(8)
   const [spend, setSpend] = useState(60)
@@ -55,7 +57,7 @@ export default function Rotina() {
         contentContainerStyle={{
           paddingTop: insets.top + 8,
           paddingBottom: insets.bottom + 120,
-          paddingHorizontal: 20,
+          ...column(20),
           gap: 16
         }}
       >
@@ -185,7 +187,11 @@ export default function Rotina() {
       <View
         style={[
           styles.foot,
-          { paddingBottom: insets.bottom + 10, backgroundColor: palette.bg }
+          {
+            paddingBottom: insets.bottom + 10,
+            ...column(20),
+            backgroundColor: palette.bg
+          }
         ]}
       >
         <Pressable
@@ -317,10 +323,7 @@ const styles = StyleSheet.create({
   },
   foot: {
     position: 'absolute',
-    left: 0,
-    right: 0,
     bottom: 0,
-    paddingHorizontal: 20,
     paddingTop: 12
   },
   cta: {

@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import { Pressable, StyleSheet, View } from 'react-native'
 import Animated from 'react-native-reanimated'
-import Svg, { Line } from 'react-native-svg'
+import { Line } from 'react-native-svg'
+import { FluidSvg } from '@/components/layout'
 import { haptic, usePressScale } from '@/components/motion'
 import { usePalette } from '@/components/theme'
 import { ACID, Icon, INK, Text, text } from '@/components/ui'
@@ -153,7 +154,7 @@ export function OfferCard({
           <Icon name="ticket" size={26} color={INK} accent={INK} />
           {/* O picote do canhoto em SVG: no iOS o React Native não desenha
               borda tracejada de um lado só. */}
-          <Svg width={2} style={styles.offerCut}>
+          <FluidSvg width={2} style={styles.offerCut}>
             <Line
               x1={1}
               y1={0}
@@ -163,7 +164,7 @@ export function OfferCard({
               strokeWidth={1.5}
               strokeDasharray="4.5,4.5"
             />
-          </Svg>
+          </FluidSvg>
         </View>
         <View
           style={[

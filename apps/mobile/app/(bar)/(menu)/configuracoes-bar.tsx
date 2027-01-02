@@ -10,13 +10,14 @@ import {
 } from 'react-native'
 import {
   alertFailure,
+  BarPending,
   OwnerCard,
   OwnerLabel,
   OwnerRow,
   PlanNudge
 } from '@/components/bar-owner'
 import { askBarTour } from '@/components/bar-tour'
-import { useNavInsets } from '@/components/layout'
+import { useColumnInsets } from '@/components/layout'
 import { haptic } from '@/components/motion'
 import { useProfileAlert } from '@/components/profile-alert'
 import { usePalette } from '@/components/theme'
@@ -53,7 +54,7 @@ export default function ConfiguracoesBar() {
   const palette = usePalette()
   const insets = useSafeAreaInsets()
   // A barra de abas fica à vista (aba Bar).
-  const nav = useNavInsets()
+  const nav = useColumnInsets()
   useStatusBar(palette.dark ? 'light' : 'dark')
   const params = useLocalSearchParams<{ aba?: Tab }>()
   const [tab, setTab] = useState<Tab>(params.aba ?? 'bar')
@@ -89,6 +90,8 @@ export default function ConfiguracoesBar() {
   const hours = (bar?.openingHours ?? null) as
     | ({ opens: string; closes: string } | null)[]
     | null
+
+  if (!bar) return <BarPending owner={owner} back />
 
   return (
     <View style={{ flex: 1, backgroundColor: palette.bg }}>
@@ -167,7 +170,7 @@ export default function ConfiguracoesBar() {
                       [true, 'Depois, pela comanda']
                     ] as const
                   ).map(([later, label]) => {
-                    const on = (bar?.confirmsCodesLater ?? false) === later
+                    const on = (bar.confirmsCodesLater ?? false) === later
                     return (
                       <Pressable
                         key={label}
@@ -237,7 +240,7 @@ export default function ConfiguracoesBar() {
                 title="Oferta da casa"
                 sub={
                   owner.elite
-                    ? (bar?.houseOffer ?? 'sem oferta')
+                    ? (bar.houseOffer ?? 'sem oferta')
                     : 'do plano Elite'
                 }
                 onPress={() => router.push('/meu-espaco')}
@@ -245,7 +248,13 @@ export default function ConfiguracoesBar() {
               <Link
                 icon="camera"
                 title="Fotos e descrição"
-                sub={inReview ? `${inReview} em revisão` : 'no ar'}
+                sub={
+                  !photos.data
+                    ? ''
+                    : inReview
+                      ? `${inReview} em revisão`
+                      : 'no ar'
+                }
                 onPress={() => router.push('/fotos-do-bar')}
               />
               {/* O passeio do bar (rodada 11), como em Preferências do torcedor. */}
@@ -329,7 +338,7 @@ export default function ConfiguracoesBar() {
                 first
                 title="Resumo da semana"
                 sub="toda segunda, com os jogos e quem foi"
-                on={bar?.noticeWeeklySummary ?? true}
+                on={bar.noticeWeeklySummary ?? true}
                 onChange={(next) =>
                   notices.mutateAsync({ weeklySummary: next })
                 }
@@ -337,13 +346,13 @@ export default function ConfiguracoesBar() {
               <Toggle
                 title="Jogo lotando"
                 sub="quando um jogo passa de 20 pessoas"
-                on={bar?.noticeGameFilling ?? true}
+                on={bar.noticeGameFilling ?? true}
                 onChange={(next) => notices.mutateAsync({ gameFilling: next })}
               />
               <Toggle
                 title="Grade vazia"
                 sub="segunda sem nenhum jogo na semana"
-                on={bar?.noticeEmptySchedule ?? false}
+                on={bar.noticeEmptySchedule ?? false}
                 onChange={(next) =>
                   notices.mutateAsync({ emptySchedule: next })
                 }

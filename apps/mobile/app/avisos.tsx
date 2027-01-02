@@ -32,12 +32,11 @@ import {
 } from '@/components/motion'
 import { Segmented } from '@/components/segmented'
 import { useSoon } from '@/components/soon'
-import { Skeleton } from '@/components/states'
+import { isLost, LoadFailed, Skeleton } from '@/components/states'
 import { usePalette } from '@/components/theme'
 import {
   ACID,
   DISPLAY_FONT_SCALE,
-  ErrorState,
   errorMessage,
   Icon,
   INK,
@@ -188,7 +187,7 @@ export default function Notices() {
   const callPhase = actionPhase([answerCall])
   const respondPhase = actionPhase([actions.respond])
   const sources = [mine, medals, friendNotices, asked]
-  const failed = sources.find((q) => q.isError)
+  const failed = sources.some(isLost)
   const unreadFriends = notices.filter(
     (n) => inTab(n, 'friends') && !read.includes(n.id)
   ).length
@@ -338,16 +337,7 @@ export default function Notices() {
         ) : null}
 
         {/* O que não abriu não vira "nada por aqui" (WEB-460). */}
-        {failed && loaded ? (
-          <ErrorState
-            kind="block"
-            error={failed.error}
-            onRetry={() => {
-              for (const q of sources) if (q.isError) q.refetch()
-            }}
-            retrying={sources.some((q) => q.isFetching)}
-          />
-        ) : null}
+        {loaded ? <LoadFailed queries={sources} /> : null}
         {!loaded ? (
           <Skeleton />
         ) : shown.length ? (
