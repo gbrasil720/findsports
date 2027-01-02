@@ -17,6 +17,14 @@ import { getPublicBar } from '@/functions/public-bar'
 import { pageHead } from '@/lib/page-head'
 import { SITE_URL } from '@/lib/site'
 
+const barSearch = (search: Record<string, unknown>): BarPageSearch => ({
+  ...(typeof search.jogo === 'string' ? { jogo: search.jogo } : {}),
+  // Lida pela página (`lerAcao`), que aceita também o formato antigo.
+  ...(typeof search.acao === 'string' ? { acao: search.acao } : {}),
+  // O código do link curto (`/j/<código>`): só a prévia do link o lê.
+  ...(typeof search.ref === 'string' ? { ref: search.ref } : {})
+})
+
 /**
  * A página pública do bar (decisão do dono, 05/11/2026): aberta sem login,
  * indexável com o bar no ar. O endereço é `/bar/<nome-e-bairro>-<8 hex do
@@ -25,18 +33,12 @@ import { SITE_URL } from '@/lib/site'
  * `noindex`; link sem bar, 404.
  */
 export const Route = createFileRoute('/bar/$slug')({
-  validateSearch: (search: Record<string, unknown>): BarPageSearch => ({
-    ...(typeof search.jogo === 'string' ? { jogo: search.jogo } : {}),
-    // Lida pela página (`lerAcao`), que aceita também o formato antigo.
-    ...(typeof search.acao === 'string' ? { acao: search.acao } : {}),
-    // O código do link curto (`/j/<código>`): só a prévia do link o lê.
-    ...(typeof search.ref === 'string' ? { ref: search.ref } : {})
-  }),
-  loaderDeps: ({ search }) => ({ jogo: search.jogo, ref: search.ref }),
-  loader: async ({ params, location, deps }) => {
-    const page = await getPublicBar({
-      data: { slug: params.slug, jogo: deps.jogo, ref: deps.ref }
-    })
+  validateSearch: barSearch,
+  loader: async ({ params, location }) => {
+    // Sem `loaderDeps`: só a prévia do link lê o jogo, e com ele ali tocar num
+    // jogo da página esperaria o servidor para trocar.
+    const { jogo, ref } = barSearch(location.search)
+    const page = await getPublicBar({ data: { slug: params.slug, jogo, ref } })
     if (!page) throw notFound()
     if (page.path !== `/bar/${params.slug}`) {
       throw redirect({
