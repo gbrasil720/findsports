@@ -5,11 +5,11 @@
  *   ASC_KEY_ID=… ASC_ISSUER_ID=… \
  *     bun apps/mobile/scripts/release/send-ipa.ts <arquivo.ipa>
  *
- * O `xcrun altool` abre outros processos, então o corte vale para o grupo
- * inteiro e termina em SIGKILL, que não dá para ignorar. O `alarm` do perl
- * mandava um SIGALRM só para o primeiro e o envio passou do corte (WEB-583).
+ * O `xcrun altool` abre outros processos, então o corte vale para todos eles e
+ * termina em SIGKILL, que não dá para ignorar. O `alarm` do perl mandava um
+ * SIGALRM só para o primeiro e o envio passou do corte (WEB-583).
  */
-import { spawn } from 'node:child_process'
+import { spawn, spawnSync } from 'node:child_process'
 
 /** O normal são 2 min. */
 const CUT_MS = 8 * 60_000
@@ -18,6 +18,22 @@ const GRACE_MS = 10_000
 const ATTEMPTS = 2
 
 export type Outcome = { code: number | null; cut: boolean; seconds: number }
+
+/**
+ * O processo e todos os que ele abriu. O sinal ao grupo não basta: o `altool`
+ * abre o Transporter por NSTask, que dá a cada filho um grupo só dele.
+ */
+function family(root: number): number[] {
+  const { stdout } = spawnSync('ps', ['-axo', 'pid=', '-o', 'ppid='], {
+    encoding: 'utf8'
+  })
+  const rows = stdout.split('\n').map((line) => line.trim().split(/\s+/))
+  const found = [root]
+  for (const parent of found)
+    for (const [pid, ppid] of rows)
+      if (Number(ppid) === parent) found.push(Number(pid))
+  return found
+}
 
 export function runWithCut(
   command: string[],
@@ -32,12 +48,17 @@ export function runWithCut(
     const child = spawn(file, args, { stdio: 'inherit', detached: true })
     let cut = false
     let killer: Timer | undefined
+    // Quem perde o pai sai da árvore: os já vistos continuam na conta.
+    const seen = new Set<number>()
     const signal = (name: NodeJS.Signals) => {
       if (child.pid === undefined) return
-      try {
-        process.kill(-child.pid, name)
-      } catch {
-        // O grupo já acabou.
+      for (const pid of family(child.pid)) seen.add(pid)
+      for (const pid of [-child.pid, ...seen]) {
+        try {
+          process.kill(pid, name)
+        } catch {
+          // Já acabou.
+        }
       }
     }
     const timer = setTimeout(() => {

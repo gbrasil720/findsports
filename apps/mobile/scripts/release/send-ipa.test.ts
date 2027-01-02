@@ -47,6 +47,17 @@ describe('runWithCut', () => {
     })
   })
 
+  test('corta também o filho com grupo próprio, como os do NSTask', async () => {
+    await withFile(async (file) => {
+      // `set -m`: cada processo em segundo plano ganha o próprio grupo.
+      const script = `set -m; trap '' TERM; sleep 30 & echo $! > "$1"; while :; do wait; done`
+      const outcome = await runWithCut(sh(script, file), 500, 200)
+      expect(outcome.cut).toBe(true)
+      await Bun.sleep(100)
+      expect(alive(Number(readFileSync(file, 'utf8')))).toBe(false)
+    })
+  })
+
   test('filho que sobra do primeiro processo também morre', async () => {
     await withFile(async (file) => {
       await runWithCut(sh('sleep 30 & echo $! > "$1"', file), 5000, 100)
