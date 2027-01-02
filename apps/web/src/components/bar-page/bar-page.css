@@ -28,6 +28,8 @@
   --hot: #12120f;
   --hot-line: rgba(241, 238, 230, 0.12);
   --shadow: 0 3px 0 var(--drop), 0 24px 40px -32px rgba(18, 18, 15, 0.45);
+  /* Janela e folha têm a cor da página: no escuro, o fio as separa do fundo. */
+  --fio: transparent;
   --display: "Anton", "Impact", "Arial Narrow", sans-serif;
   --text: "Archivo", ui-sans-serif, system-ui, sans-serif;
   --mono: "Geist Mono", ui-monospace, Menlo, monospace;
@@ -54,6 +56,7 @@ html[data-theme="dark"] .bp-layer {
   --spark: #c9f135;
   --hot: #1c1c18;
   --shadow: 0 3px 0 #000, 0 24px 40px -30px rgba(0, 0, 0, 0.8);
+  --fio: var(--line2);
   color-scheme: dark;
 }
 html:has(.bp),
@@ -225,6 +228,7 @@ html[data-theme="dark"]:has(.bp) body {
 }
 .bp .ic,
 .bp-layer .ic {
+  flex: none;
   width: 44px;
   height: 44px;
   padding: 0;
@@ -1386,7 +1390,9 @@ dialog.bp-layer::backdrop {
   margin: 0;
   width: min(460px, 100%);
   height: 100dvh;
-  box-shadow: -30px 0 60px -20px rgba(0, 0, 0, 0.4);
+  box-shadow:
+    inset 1px 0 0 var(--fio),
+    -30px 0 60px -20px rgba(0, 0, 0, 0.4);
   display: flex;
   flex-direction: column;
   padding: 22px 28px 28px;
@@ -1426,6 +1432,12 @@ dialog.bp-layer::backdrop {
   object-fit: cover;
   background: #12120f;
   display: block;
+}
+/* Bar sem foto: o chopp, como na folha de entrar do torcedor (`.ctx-h`). */
+.bp-layer .ctx .ph.vazio {
+  color: #c9f135;
+  display: grid;
+  place-items: center;
 }
 /* A confirmação da `?acao=` (`ConfirmSheet`): o ícone da ação no lugar da foto. */
 .bp-layer .ctx .ph.acao {
@@ -1534,10 +1546,13 @@ dialog.bp-layer::backdrop {
 .bp-layer.modal[open] {
   width: min(440px, calc(100% - 32px));
   max-height: calc(100% - 48px);
+  /* O Tailwind zera a margem do `<dialog>`, que é quem o põe no centro. */
+  margin: auto;
   overflow-y: auto;
   overscroll-behavior: contain;
   border-radius: 28px;
   box-shadow:
+    inset 0 0 0 1px var(--fio),
     0 4px 0 rgba(0, 0, 0, 0.55),
     0 30px 60px -18px rgba(0, 0, 0, 0.7);
   padding: 24px;
@@ -1616,6 +1631,8 @@ dialog.bp-layer::backdrop {
   font-size: 13.5px;
   color: var(--muted);
   line-height: 1.35;
+  /* A mensagem sai em linhas (`gameShareMessage`); a prévia também. */
+  white-space: pre-line;
 }
 .bp-layer .preview .u {
   font: 500 12px var(--mono);
@@ -1921,7 +1938,9 @@ dialog.bp-layer::backdrop {
     border-radius: 28px 28px 0 0;
     padding: 12px var(--gr) calc(22px + env(safe-area-inset-bottom, 0px))
       var(--gl);
-    box-shadow: 0 -20px 60px -20px rgba(0, 0, 0, 0.5);
+    box-shadow:
+      inset 0 1px 0 var(--fio),
+      0 -20px 60px -20px rgba(0, 0, 0, 0.5);
     animation-name: bp-sheet-up;
   }
   @keyframes bp-sheet-up {

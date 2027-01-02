@@ -1,15 +1,13 @@
 import { describe, expect, it } from 'bun:test'
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import {
   formatDayLabel,
   formatGameSubtitle,
-  formatMatchup,
   getBarInitials,
   getPlanPresentation,
   groupEventsByDay,
-  type NormalizedPub,
   type ProfileEvent,
-  resolveHeroEvent,
-  resolveProfileActions
+  resolveHeroEvent
 } from './pub-profile'
 
 const NOW = new Date('2026-08-19T20:00:00.000Z')
@@ -97,29 +95,6 @@ describe('resolveHeroEvent', () => {
   })
 })
 
-describe('formatMatchup', () => {
-  it('usa os times quando existem', () => {
-    const event = makeEvent({
-      participants: [
-        { team: { name: 'Palmeiras', logoUrl: null } },
-        { team: { name: 'Santos', logoUrl: null } }
-      ],
-      participantFreeText: 'ignorado'
-    })
-
-    expect(formatMatchup(event)).toBe('Palmeiras × Santos')
-  })
-
-  it('cai para o texto livre do bar', () => {
-    const event = makeEvent({ participantFreeText: 'Clássico paulista' })
-    expect(formatMatchup(event)).toBe('Clássico paulista')
-  })
-
-  it('cai para o campeonato quando não há mais nada', () => {
-    expect(formatMatchup(makeEvent())).toBe('Brasileirão')
-  })
-})
-
 describe('formatGameSubtitle', () => {
   it('mostra o campeonato quando o título são os times', () => {
     expect(
@@ -130,7 +105,7 @@ describe('formatGameSubtitle', () => {
   it('não repete o campeonato que já é o título (WEB-307)', () => {
     const event = makeEvent()
     expect(
-      formatGameSubtitle(formatMatchup(event), ['Futebol', event.championship])
+      formatGameSubtitle(gameTitle(event), ['Futebol', event.championship])
     ).toBe('Futebol')
     expect(formatGameSubtitle('Brasileirão', ['Brasileirão'])).toBe('')
   })
@@ -215,28 +190,5 @@ describe('getBarInitials', () => {
 
   it('aguenta nome de uma palavra só', () => {
     expect(getBarInitials('Boteco')).toBe('B')
-  })
-})
-
-describe('resolveProfileActions', () => {
-  const pub = {
-    name: 'Bar',
-    phone: '+5511999999999',
-    phoneAcceptsWhatsapp: true,
-    latitude: '-23.56',
-    longitude: '-46.68',
-    address: 'Rua 1',
-    events: []
-  } as unknown as NormalizedPub
-
-  it('monta WhatsApp, rota e telefone, sem reserva de mesa', () => {
-    const actions = resolveProfileActions(pub, null)
-    expect(Object.keys(actions).sort()).toEqual([
-      'directionsUrl',
-      'phone',
-      'whatsappUrl'
-    ])
-    expect(actions.whatsappUrl).toContain('wa.me')
-    expect(actions.phone).toBe('+5511999999999')
   })
 })

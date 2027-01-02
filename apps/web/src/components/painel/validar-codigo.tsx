@@ -1,3 +1,4 @@
+import { gameTitle } from '@findsports_oficial/db/game-title'
 import {
   ARRIVAL_UNDO_WINDOW_MS,
   CODE_ALPHABET,
@@ -17,7 +18,6 @@ import {
   getArrivalBlocker,
   getArrivalErrorMessage,
   getCounterLabel,
-  getGameTitle,
   getLookupErrorMessage,
   getUndoErrorMessage,
   type ValidatedReservation,
@@ -248,7 +248,7 @@ function Conteudo({ onClose }: { onClose: () => void }) {
 
   const blocker = found ? getArrivalBlocker(found, now) : null
   const full = found ? found.usedCount >= found.maxUses : false
-  const game = found ? getGameTitle(found.event) : ''
+  const game = found ? gameTitle(found.event) : ''
 
   return (
     <div className="pn-val-in">

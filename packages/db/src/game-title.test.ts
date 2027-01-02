@@ -32,13 +32,21 @@ describe('gameTitle', () => {
     expect(gameTitle({ ...base, participants: pilots })).toBe('Fórmula 1')
   })
 
-  test('nenhum ou um participante: o texto livre, senão o campeonato', () => {
+  test('nenhum participante: o texto livre, senão o campeonato', () => {
     expect(
       gameTitle({ ...base, participants: [], participantFreeText: 'UFC 300' })
     ).toBe('UFC 300')
     expect(gameTitle({ ...base, participants: [] })).toBe('Fórmula 1')
-    expect(gameTitle({ ...base, participants: ['Verstappen'] })).toBe(
-      'Fórmula 1'
+  })
+
+  test('um participante: o texto livre, senão o nome dele (o GP)', () => {
+    const race = { ...base, participants: [{ team: { name: 'GP da Itália' } }] }
+    expect(gameTitle(race)).toBe('GP da Itália')
+    expect(gameTitle({ ...race, participantFreeText: '  ' })).toBe(
+      'GP da Itália'
+    )
+    expect(gameTitle({ ...race, participantFreeText: 'Treino livre' })).toBe(
+      'Treino livre'
     )
   })
 
